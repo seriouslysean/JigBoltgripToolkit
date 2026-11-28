@@ -1,7 +1,7 @@
 # 0013. Thanks delay: Quick 1 to 3 s, Relaxed 3 to 5 s
 
 - Date: 2026-11-26
-- Status: accepted
+- Status: accepted, the Quick range superseded by 0097
 - Scope: Buffulator
 - Kind: thanks
 

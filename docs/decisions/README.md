@@ -126,7 +126,8 @@ One file per decision across the toolkit and its modules, in the MADR shape (adr
 | No. | Decision | Scope | Status |
 |---|---|---|---|
 | 0012 | [Thanks emotes are checkboxes, picked at random](0012-thanks-emotes-are-checkboxes-picked-at-random.md) | Buffulator | accepted |
-| 0013 | [Thanks delay: Quick 1 to 3 s, Relaxed 3 to 5 s](0013-thanks-delay-quick-1-to-3-s-relaxed-3-to-5-s.md) | Buffulator | accepted |
+| 0013 | [Thanks delay: Quick 1 to 3 s, Relaxed 3 to 5 s](0013-thanks-delay-quick-1-to-3-s-relaxed-3-to-5-s.md) | Buffulator | accepted, Quick superseded by 0097 |
+| 0097 | [Quick thanks waits 2 to 4 seconds](0097-quick-thanks-waits-2-to-4-seconds.md) | Buffulator | accepted |
 | 0014 | [Many buffs get one thanks](0014-many-buffs-get-one-thanks.md) | Buffulator | accepted |
 | 0015 | [A player is thanked once per buff](0015-a-player-is-thanked-once-per-buff.md) | Buffulator | accepted |
 | 0034 | [Thanks on by default, /thank alone](0034-thanks-on-by-default-thank-alone.md) | Buffulator | accepted |
@@ -151,6 +152,7 @@ One file per decision across the toolkit and its modules, in the MADR shape (adr
 | 0080 | [Buffulator offers a buff again in its last two minutes](0080-buffulator-offers-a-buff-again-in-its-last-two-minutes.md) | Buffulator | accepted |
 | 0092 | [Buffulator sends a failed player to the back of the line](0092-buffulator-sends-a-failed-player-to-the-back-of-the-line.md) | Buffulator | accepted |
 | 0095 | [Buffulator gives each player one blessing, by class](0095-buffulator-gives-each-player-one-blessing-by-class.md) | Buffulator | accepted, checks in game pending |
+| 0096 | [Buffulator's line goes you, your group, your target, strangers](0096-buffulators-line-goes-you-group-target-strangers.md) | Buffulator | accepted, checks in game pending |
 | 0084 | [Devices speak in the terms of their work](0084-devices-speak-in-the-terms-of-their-work.md) | all modules | accepted |
 | 0091 | [Plain notices are grey and dry, in the game's own words](0091-plain-notices-are-grey-and-dry-in-the-game-s-own-words.md) | all modules | accepted |
 | 0093 | [A monitoring line is one fuller diagnostic sentence](0093-a-monitoring-line-is-one-fuller-diagnostic-sentence.md) | all modules | accepted |
