@@ -21,7 +21,7 @@ A player keeps one blessing from each paladin: "Players may only have one Blessi
 - The first one that is turned on, known, able to land at their level and not on them already, from anyone. Greater Blessings count as that blessing and are never cast.
 - A player who wears a blessing from you keeps that one; it is refreshed or raised in rank, never swapped.
 - A player wearing a blessing whose caster is hidden is passed over, since it may be yours.
-- Each blessing has a checkbox.
+- The options page has a Blessings checkbox and a Primary Blessing choice: Best for Class (the default, the table above), or one blessing given first to every class it is in the table for; the rest of the table follows.
 
 ## Reasons
 
@@ -33,6 +33,8 @@ A player keeps one blessing from each paladin: "Players may only have one Blessi
 
 ## Rejected
 
+- A checkbox per blessing: it takes a blessing away and cannot put one first.
+- A second choice for the alternate: the same blessing could be set twice, and the class table is the better alternate.
 - Kings for everyone: half the attack power for melee, less mana for casters.
 - Swapping your own blessing for a better pick: it undoes a hand cast.
 - A rule for camp benefits, which can hold the same effects (spell 1229741): what happens when both land is not known.
