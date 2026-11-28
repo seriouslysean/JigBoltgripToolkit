@@ -211,13 +211,14 @@ The library prints every chat line, and an addon keeps no chat formatting of its
 | Call | Prints | Use |
 |---|---|---|
 | `lib:Say(module, line, ...)` | the gear mark, "Boltgrip's", the device's name, the noise and a period, the report | a voiced line: `line` is a `Voice.lua` entry `{ noise, report, reportOne }`, the arguments format the report, and a first argument of 1 picks `reportOne` |
-| `lib:Print(text)` | the gear mark, the text | a plain line: an error's text, a development answer |
+| `lib:Print(text)` | the gear mark, the text, in Blizzard's light grey | a plain notice: a short fact for the player (where a macro went), an error's text, a development answer; no device voice (decision 0091) |
 | `lib:PrintBlock(header, rows)` | the header with the mark, then rows aligned under its text | several lines that belong together, such as help |
 
 - The mark is the world map's gear. The line color is the family's own, a teal (5BD9DE) chosen in game because it matches none of the game's chat colors; measured against the client's `ChatTypeInfo` on 2026-11-25, its nearest neighbours are party chat and the Battle.net whisper.
 - Only the device's name has its own color: a class color from `RAID_CLASS_COLORS`, with a quarter of the line color mixed in so the names sit together. A module names its class once, at `NewModule`.
 - Devices: Recipe Vacuum Druid, Tackletron Shaman, the sparkle tool Paladin, the buff tool Warlock. Mage is not used: it is too close to the line color.
 - A failure is a voiced line followed by the error's text on a plain line, so the text stays exact.
+- A plain notice is grey and dry: it reads like the game's own system and settings text (`ERR_NOT_IN_COMBAT`, "Bindings saved."), short, in game terms, with no device voice; use a Blizzard global string when one says it (decision 0091).
 
 Known limits: text copied out of chat may lose the gear (not tested), and "Boltgrip's" carries the family either way; lines printed this way get no Blizzard timestamp; they cannot be redirected to another chat frame.
 
