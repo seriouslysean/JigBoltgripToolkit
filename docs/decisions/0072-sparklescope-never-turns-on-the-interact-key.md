@@ -11,7 +11,7 @@ On keyboard and mouse, sparkles need Enable Interact Key (`softTargetInteract` w
 
 ## Decision
 
-Sparklescope never sets it. The options page says sparkles need it on with keyboard and mouse (0027), and the module reads the player's own value. On keyboard with it off, Sparklescope says once per install "sputters. No target lock! Requires \"Enable Interact Key\"!", naming the setting by the client's own string, since the options page alone went unseen: two listed chests and a Peacebloom showed no sparkle on the Mac on 2026-11-28 with the key off.
+Sparklescope never sets it. The options page says sparkles need it on with keyboard and mouse (0027), and the module reads the player's own value. On keyboard with it off, Sparklescope says once per install "sputters. Unable to augment object visual glitter factor! Please enable the \"Enable Interact Key\" setting!", naming the setting by the client's own string, since the options page alone went unseen: two listed chests and a Peacebloom showed no sparkle on the Mac on 2026-11-28 with the key off.
 
 ## Reasons
 
