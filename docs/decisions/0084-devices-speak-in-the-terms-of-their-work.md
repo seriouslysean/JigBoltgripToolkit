@@ -4,7 +4,7 @@
 - Status: accepted
 - Scope: all modules
 - Kind: voice
-- Amended by: 0093, for monitoring lines only
+- Amended by: 0093
 
 ## Context
 
@@ -17,7 +17,7 @@ Each device speaks in the terms of what it does, taken from the game's own machi
 ## Reasons
 
 - A line in the device's own terms reads as the device at work, which is the toolkit's voice (standards.md, "Voice").
-- Terms taken from the game's machines fit the world; invented jargon does not.
+- The game's own terms come first. Other on-brand words fit too, invented ones included: gnomes invent their jargon.
 - One set of terms per device keeps its lines consistent with each other.
 
 ## Rejected

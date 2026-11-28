@@ -4,7 +4,7 @@
 - Status: accepted
 - Scope: all modules
 - Kind: voice
-- Amends: 0084, for monitoring lines only
+- Amends: 0084
 
 ## Context
 
@@ -17,7 +17,7 @@ A line where a device watches or measures is a monitoring line:
 - It uses one fuller diagnostic sentence, at most two beats in all, each ending in "!".
 - It may name an invented reading as flavor ("splash coherence"). An invented reading never carries a number.
 
-Alerts stay short beats, and every other line keeps the rules of 0084. Facts stay exact in every line: counts, names and places are real.
+Alerts stay short beats. In every line, the game's own terms come first; other on-brand words, invented ones included, may join them. Facts stay exact in every line: counts, names and places are real.
 
 Model: "Angling protocol active! Line extended, sensors monitoring bobber for splash coherence!"
 
@@ -30,7 +30,7 @@ Model: "Angling protocol active! Line extended, sensors monitoring bobber for sp
 ## Rejected
 
 - The fuller sentence for every line: an alert has to be read at a glance.
-- Keeping 0084's bar on invented jargon for monitoring lines: it leaves only the plain words that read as chopped.
+- Barring invented jargon, as 0084 first did: gnomes invent it, and without it only the plain words that read as chopped are left.
 
 ## Tests
 
