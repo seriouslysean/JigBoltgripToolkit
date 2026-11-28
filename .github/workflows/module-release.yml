@@ -1,0 +1,42 @@
+# The release every toolkit module makes from a tag: the module's checks, then the BigWigs packager, which fills the version from the
+# tag, strips the debug blocks, and publishes a GitHub release. It also uploads to CurseForge when the TOC has X-Curse-Project-ID and
+# the caller passes CF_API_TOKEN. A tag with "beta" in it is a beta on both. A module's .github/workflows/release.yml calls it:
+#   on: { push: { tags: ["v*"] } }
+#   permissions: { contents: write }
+#   jobs:
+#     release:
+#       uses: seriouslysean/JigBoltgripToolkit/.github/workflows/module-release.yml@<commit sha>
+#       secrets:
+#         CF_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
+name: module-release
+
+on:
+  workflow_call:
+    secrets:
+      CF_API_TOKEN:
+        required: false
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    uses: ./.github/workflows/module-ci.yml
+
+  release:
+    needs: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # the packager builds the changelog from the last tag
+          persist-credentials: false
+      - uses: BigWigsMods/packager@01e8631a69c69d7654c788d152630d5fed9e3812 # v2.7.0
+        with:
+          pandoc: "false" # only WoWInterface uploads need it
+        env:
+          CF_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
+          GITHUB_API_TOKEN: ${{ github.token }}

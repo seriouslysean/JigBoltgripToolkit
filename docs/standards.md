@@ -323,7 +323,7 @@ Every module's options page is built by the library from data: `lib:BuildOptions
 - A working-build line in chat (blocked actions, errors from a watch handler, troubleshooting answers) goes through `lib:Debug`: Blizzard's grey, `GRAY_FONT_COLOR`, with a `[Debug]` tag, so it reads apart from a player's line in chat and in a screenshot. Releases print none.
 
 - Code between `--@debug@` and `--@end-debug@` exists in a checkout and is stripped from released builds by the BigWigs packager (its README, on `debug` blocks: "never. Code will only run when using an unpackaged source."). Development commands, captures and timing live there.
-- The release copy the checks build is our own: `tests/module-check.sh` drops the marked blocks from Lua files with one `awk` line. The packager has not yet run on any module, so its output is unverified; the first release builds the tested copy with the packager itself (`-d` skips uploading, `-z` skips the zip).
+- The release copy the checks build is our own: `tests/module-check.sh` drops the marked blocks from Lua files with one `awk` line. The packager has not yet run on any module, so its output is unverified; the first release builds the tested copy with the packager itself (`-d` skips uploading, `-z` skips the zip). A module releases from a tag through `.github/workflows/module-release.yml`; a tag with "beta" in it is a beta on GitHub and CurseForge (the packager's `release.sh`, v2.7.0).
 - A file must still compile with the marked blocks removed; check it.
 - Commands for players reporting a problem ship in every build and are listed in the chat help only. Development commands are removed once their question is answered.
 - A development command prints one or two lines to chat and puts the detail in the log.
