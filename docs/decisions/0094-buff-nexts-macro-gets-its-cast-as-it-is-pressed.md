@@ -12,7 +12,7 @@
 
 ## Decision
 
-- Buff Next is one general macro, shared by every character, holding one fixed line: `/click BuffulatorMacro`, a plain button.
+- Buff Next is one general macro named Buffulator, the module's own name so it is unique in the list, shared by every character, holding one fixed line: `/click BuffulatorMacro`, a plain button.
 - Pressed out of combat, that button's code adds the next player's cast below the line with `EditMacro`, and the game runs it on the same press. The cast is taken out on the next frame.
 - Buffulator makes the macro once. A macro the player deletes is not made again; Make on the options page brings it back. With general macros full, the error area and chat say so.
 - The secure button, its key binding and the tap on the line stay as in 0032 and 0070.
