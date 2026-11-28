@@ -26,8 +26,8 @@ A player keeps one blessing from each paladin: "Players may only have one Blessi
 ## Reasons
 
 - Might is attack power for melee only (`SpellEffect`, aura 99): 25, 61 and 133 at levels 20, 40 and 60. Wisdom is 12, 24 and 40 mana every 5 seconds. Kings is 10% of every stat.
-- A warrior or rogue has no mana, and Kings matches Might's 133 only at 665 Strength, at 2 attack power a Strength (assumed from the original game).
-- A stranger's spec cannot be read, and Kings helps every one of a druid's, paladin's and shaman's.
+- A warrior or rogue has no mana. For them Might outdoes Kings while levelling; the crossover is near full raid gear: the Classic Era simulator's stat weights put Kings at about 180 attack power for a fully buffed fury warrior and 132 for a rogue, against Might's 133 (wowsims/classic `7779ebb`, worked out from its published stats and weights, not run; Classic Era, not Forever). At about half those stats Kings is 90 and 66.
+- A stranger's spec cannot be read, and Kings helps every one of a druid's, paladin's and shaman's. The same figures put Might ahead of Kings for retribution (78) and enhancement (114), and behind for a fully buffed cat druid (155).
 - For a hunter Might has no ranged effect. Kings over Wisdom is a judgment: power over less drinking.
 - A blessing given by hand is a choice the next press must not undo.
 
