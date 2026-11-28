@@ -11,7 +11,7 @@ On keyboard and mouse, sparkles need Enable Interact Key (`softTargetInteract` w
 
 ## Decision
 
-Sparklescope never sets it. The options page says sparkles need it on with keyboard and mouse (0027), and the module reads the player's own value.
+Sparklescope never sets it. The options page says sparkles need it on with keyboard and mouse (0027), and the module reads the player's own value. On keyboard with it off, Sparklescope says once per install "sputters. Lens array dark! Turn on Enable Interact Key to aim it!", since the options page alone went unseen: two listed chests and a Peacebloom showed no sparkle on the Mac on 2026-11-28 with the key off.
 
 ## Reasons
 
@@ -26,7 +26,7 @@ Sparklescope never sets it. The options page says sparkles need it on with keybo
 ## Versions
 
 - client 1.60.1
-- Sparklescope6000 d2d7ea7
+- Sparklescope6000 d2d7ea7; 50a3179 (the once-only line)
 
 ## Tests
 
