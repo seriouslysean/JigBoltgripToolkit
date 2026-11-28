@@ -1,7 +1,7 @@
 # 0002. Omniadjustor never acts on equipment set items; no other gate yet
 
 - Date: 2026-11-25
-- Status: accepted
+- Status: accepted, "no other gate yet" superseded by 0098
 - Scope: Omniadjustor
 - Kind: safety
 
