@@ -190,7 +190,12 @@ The toolkit's chat lines show a gnomish machine at work: the noise it makes, the
 6. Word bank. A new monitoring line picks from these words, game terms first, mixed and matched, or uses another on-brand word; the line itself is still chosen before it ships.
    - Readings, game terms: resonance, coherence, pressure, polarity, flux, static, anomaly. Then on-brand: vibration, tension, cohesion.
    - Device words: aquadynamic, gyromatic, gyrostabilizer, hyperconductive, microfilament, sensors, lens, detector.
-   - The game terms are item and spell names in the client's data (build 1.60.1.71091), and "sensors" is from OOX-17/TN. A name in the data is not proof a player meets it.
+   - Tackletron: anti-escape countermeasures, scanning life forms (not everything it catches is alive: chests and the like), ripples, velocity quotient.
+   - Recipe Vacuum: flow gauge, collectronic, gizmonitor, triangulated (the verb, as in the pin line).
+   - Sparklescope 6000: hyper-radiant, telescopic lens, spatial lock, residue.
+   - Buffulator and Omniadjustor: recalibrating, calibrate, supercharge, overcharge, servo-balancers, combobule rating.
+   - The per-device words come from the game's text: dialogue, quests and books in a Classic 1.12.1 database dump, items and spells in build 1.60.1.71091. Being in that text is not proof it is in Forever.
+   - The shared game terms are item and spell names in the client's data (build 1.60.1.71091), and "sensors" is from OOX-17/TN. A name in the data is not proof a player meets it.
 7. Fitting the game's forms is the aim. What a line never borrows is one of the game's own chat colors (whisper, emote, system announcement), which would make it read as that kind of message.
 
 ### Plain text
