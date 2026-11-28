@@ -200,3 +200,4 @@ One file per decision across the toolkit and its modules, in the MADR shape (adr
 | 0082 | [Checks run on PUC Lua 5.1](0082-checks-run-on-puc-lua-5-1.md) | all modules | accepted |
 | 0085 | [Each client update is audited by one script](0085-each-client-update-is-audited-by-one-script.md) | all modules | accepted |
 | 0086 | [Nothing names another addon as a source](0086-nothing-names-another-addon-as-a-source.md) | all modules | accepted |
+| 0099 | [A module releases from a tag](0099-a-module-releases-from-a-tag.md) | all modules | accepted |

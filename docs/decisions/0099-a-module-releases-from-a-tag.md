@@ -1,0 +1,39 @@
+# 0099. A module releases from a tag
+
+- Date: 2026-11-28
+- Status: accepted
+- Scope: all modules
+- Kind: release
+
+## Context
+
+No module had been released. Recipe Vacuum goes first, as a beta on CurseForge; the others follow once it has worked.
+
+## Decision
+
+- A pushed version tag releases one module, through `.github/workflows/module-release.yml`: the module's checks, then the BigWigs packager at a pinned commit.
+- A tag is pushed only after the owner says yes to that version. There is no approval step on GitHub.
+- Each module has its own version, `v0.1.0-beta.1` first. "beta" in the tag makes it a beta on GitHub and CurseForge.
+- The same zip goes to a GitHub release and to CurseForge. CurseForge needs `X-Curse-Project-ID` in the TOC and the repository secret `CF_API_TOKEN`.
+- `CHANGELOG.md` follows Keep a Changelog, in plain words for players. A change a player can see adds its line under Unreleased in the same commit; a change they cannot see adds none. The packager publishes it (`manual-changelog`).
+- Betas and releases are the same code, with no working log. An alpha, with the log, goes only to friends, by hand.
+- Problems are reported in the repository's GitHub issues.
+
+## Reasons
+
+- The packager supports Forever and reads the markers and `.pkgmeta` the modules already have (v2.7.0, `release.sh`).
+- Run with uploading off, v2.7.0 built a Forever zip of all five modules on 2026-11-28, and every Lua file in them compiled.
+- A public beta reaches strangers; the working log holds character names.
+
+## Rejected
+
+- A changelog made from commit messages: they are written for developers.
+- One version for the suite: a ready module would wait for the slowest.
+
+## Tests
+
+- The packager's run above. Uploading is untested.
+
+## Reopen if
+
+- A beta needs its players' logs.
