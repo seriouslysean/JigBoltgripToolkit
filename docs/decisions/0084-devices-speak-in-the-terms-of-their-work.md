@@ -4,6 +4,7 @@
 - Status: accepted
 - Scope: all modules
 - Kind: voice
+- Amended by: 0093, for monitoring lines only
 
 ## Context
 

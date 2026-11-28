@@ -151,6 +151,7 @@ One file per decision across the toolkit and its modules, in the MADR shape (adr
 | 0092 | [Buffulator sends a failed player to the back of the line](0092-buffulator-sends-a-failed-player-to-the-back-of-the-line.md) | Buffulator | accepted |
 | 0084 | [Devices speak in the terms of their work](0084-devices-speak-in-the-terms-of-their-work.md) | all modules | accepted |
 | 0091 | [Plain notices are grey and dry, in the game's own words](0091-plain-notices-are-grey-and-dry-in-the-game-s-own-words.md) | all modules | accepted |
+| 0093 | [A monitoring line is one fuller diagnostic sentence](0093-a-monitoring-line-is-one-fuller-diagnostic-sentence.md) | all modules | accepted |
 
 ## Name
 
