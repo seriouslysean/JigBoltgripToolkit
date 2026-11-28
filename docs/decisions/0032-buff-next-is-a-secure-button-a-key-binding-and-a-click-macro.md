@@ -1,7 +1,7 @@
 # 0032. Buff Next is a secure button, a key binding and a /click macro
 
 - Date: 2026-11-27
-- Status: accepted
+- Status: accepted, the macro superseded by 0094
 - Scope: Buffulator
 - Kind: buffing
 
