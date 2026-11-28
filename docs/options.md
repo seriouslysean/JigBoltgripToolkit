@@ -36,8 +36,9 @@ Every row is built by `lib:BuildOptions` from one of these. Nothing else goes on
 |---|---|---|
 | `heading` | Naming a group of rows | Passed (18 checkboxes under 3 headers) |
 | `checkbox` | One thing that is on or off | Passed (3 plain, 18 under headers) |
-| `checkbox` with `under` | An on or off that only matters while its parent checkbox is on | Passed (a parent and 4 children) |
-| `choice` | One of 2 to 5 named values | Passed (sliders with named stops) |
+| `checkbox` with `under` | An on or off that only matters while its parent checkbox is on | Passed as a parent initializer (a parent and 4 children); unproven as built since MINOR 93 |
+| `choice` | One of 2 to 5 named values | Passed with 2 and 3 stops. 4 and 5 stops unproven |
+| `choice` with `under` | A choice that only matters while its parent checkbox is on | Unproven |
 | `keybinding` | A key for an action in `Bindings.xml` | Unproven: no Deck pass yet |
 | Kit buttons (Commands, Links, Working Build) | An action with no saved value | Unproven. A page with button rows blocked once and passed once |
 
@@ -49,7 +50,7 @@ Every row is built by `lib:BuildOptions` from one of these. Nothing else goes on
 
 ## Banned controls
 
-| Banned | Measured reason |
+| Banned | Reason. Each Deck result is one run on 2026-11-26 or 27, kept as a summary with no log; another addon's taint was found in one of that day's sessions |
 |---|---|
 | Dropdown (`Settings.CreateDropdown`, `Settings.SetupCVarDropdown`) | Deck: it cycles, but opening it traps the cursor and breaks navigation for the session |
 | Checkbox with a dropdown (`CreateSettingsCheckboxDropdownInitializer`) | Holds the same dropdown. Not measured by itself |
@@ -119,7 +120,7 @@ Blizzard has no text row under a setting. Everything a row says is in its toolti
 3. Never hide a row by state. Blizzard does (`Shared/Gamepad.lua:70-73`, `Shared/Audio.lua:273`); for us it is banned (Deck).
 4. A row this client or character can never use is left out when the page is built, as Blizzard leaves out what the client lacks (`Frame/Controls.lua:104`, `Frame/Interface.lua:115`).
 5. A need outside the page (a game setting, a profession) goes in the note, by Blizzard's label.
-6. Until `under` works on a `choice`, a choice that depends on a checkbox comes after that checkbox's children, not between them.
+6. A `checkbox` or a `choice` can be a child (`under`). The kit indents it, greys it by a modify predicate and asks again when the parent's setting changes. It sets no parent initializer, so a child keeps the full-size font and Options search lists it without its parent (decision 0100).
 
 ## Order and grouping
 
@@ -230,7 +231,7 @@ Left to review, because a pattern cannot judge them: the "-s" verb form, stops f
 Found while writing this page. Each is the kit's, not a module's. Gap 1 is closed in conformance, not in the library.
 
 1. Closed: `BuildOptions` still drops a `note` on a `keybinding` row without a word, but conformance now fails a note or tooltip there (Notes 5). The row kind `button` is likewise rejected, since `BuildOptions` never built it.
-2. `under` works only on a `checkbox`. A `choice` cannot be a child, so Buffulator's Thank Delay stays live while its parent is off. A slider under a parent is Blizzard's own shape (`Shared/Audio.lua:333`) and is not measured on the Deck.
+2. Closed (MINOR 93): `under` works on a `choice`. A slider under a checkbox has no recorded Deck pass. Blizzard's own slider child greys under a dropdown (`Frame/Colorblind.lua:22-34`); none in its pages sits under a checkbox.
 3. A `choice` does not write its default into saved data until it is changed, so modules repeat the default where they read it (Sparklescope 6000 `Finds.lua:11`, Buffulator `Settings.lua:9-13`).
 4. The `keybinding` row and the kit's button rows have no clean Deck pass. Every module page ends in button rows, and two pages hold key binding rows.
 5. standards.md, "Options", says a choice's tooltip has one line "Label: description" for each option. The code shows the label on its own line over the sentence, because settings text takes no colons. Blizzard's own format is "Label: description" (`Settings/Blizzard_Settings.lua:458`).

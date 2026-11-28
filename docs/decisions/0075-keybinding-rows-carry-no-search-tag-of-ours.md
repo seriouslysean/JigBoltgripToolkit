@@ -36,3 +36,7 @@ The kit's key binding row adds no search tag (MINOR 85). The binding stays finda
 ## Result (2026-11-27)
 
 Not the cause: with every module on MINOR 85 the search still blocked `IsUserOAuthed`. The Mac's Logs/taint.log (15:15:43) names the real path: Blizzard builds its own Keybindings category at load and reads each binding's header with `_G[cat]` (Keybindings.lua:221, not securecall'd) and its name through GetBindingName (BindingUtil.lua:143). Any addon that sets BINDING_HEADER_ or BINDING_NAME_ globals taints the values Blizzard stores, and search later reads them: "Execution tainted by Buffulator while reading global BINDING_HEADER_JIGBOLTGRIPTOOLKIT", BINDING_NAME_CLICK BuffulatorBuffNext, TackletronButton, and another installed addon's. The search-tag removal stays (it was redundant with Blizzard's own tags); the block is a Blizzard gap any addon with named bindings triggers. Found by the Buffulator session.
+
+## Correction (2026-11-28)
+
+The result above blames reads that Blizzard wraps: `_G[cat]` runs inside `securecallfunction(GetBindingCategoryName, cat)` (Keybindings.lua:248) and the name inside `securecallfunction(GetBindingName, action)` (:204); the Mac's taint.log of 2026-11-28 shows that wrapper in both stacks. Two fields of ours are read unprotected by search instead, and decision 0100 removes both.

@@ -247,6 +247,15 @@ describe("load order", function()
 	local registered, made, changed, built, m, tk, optionsSaved
 	it("sections follow the toolkit's order whatever order a module lists them in", function()
 		registered, made, changed = {}, {}, nil
+		-- Blizzard's child: indented, greyed by its predicates, asked again when a variable it names changes. Setting a parent
+		-- writes a field Options search reads unprotected, so nothing here may.
+		local function Child(row)
+			row.predicates, row.variables = {}, {}
+			function row:SetParentInitializer() error("a row of ours sets no parent initializer") end
+			function row:Indent() self.indented = true end
+			function row:AddModifyPredicate(fn) table.insert(self.predicates, fn) end
+			function row:AddEvaluateStateCVar(variable) table.insert(self.variables, variable) end
+		end
 		Settings.VarType = { Boolean = "boolean", Number = "number", String = "string" }
 		-- As Blizzard's add-on setting does: the value is read from and written to the module's table.
 		Settings.RegisterAddOnSetting = function(_, variable, key, store, varType, _, default)
@@ -259,7 +268,7 @@ describe("load order", function()
 		end
 		Settings.CreateCheckbox = function(_, setting, tooltip)
 			local row = { checkbox = setting.key, tooltip = tooltip }
-			function row:SetParentInitializer(parent) self.parent = parent end
+			Child(row)
 			table.insert(buttons, row); made[setting.key] = row
 			return row
 		end
@@ -270,6 +279,7 @@ describe("load order", function()
 		end
 		Settings.CreateSlider = function(_, setting, options, tooltip)
 			local row = { slider = setting.key, options = options, tooltip = tooltip }
+			Child(row)
 			table.insert(buttons, row); made[setting.key] = row
 			return row
 		end
@@ -287,6 +297,9 @@ describe("load order", function()
 				{ kind = "choice", key = "mode", label = "Mode", tooltip = "t", default = 20,
 					values = { { value = 10, label = "One", description = "The first." }, { value = 20, label = "Two" },
 						{ value = 30, label = "Three" } }, onChange = function(value) changed = value end },
+				{ kind = "checkbox", key = "pick", label = "Pick Things", tooltip = "t", default = true },
+				{ kind = "choice", key = "kind", label = "Kind", tooltip = "t", default = 1, under = "pick",
+					values = { { value = 1, label = "One" }, { value = 2, label = "Two" } } },
 			} },
 			{ heading = "Thing Sources", place = "sources", rows = {
 				{ kind = "choice", key = "level", label = "Thing Sources", default = 1,
@@ -326,8 +339,41 @@ describe("load order", function()
 	it("a note joins its row's tooltip", function()
 		assert(made.record.tooltip == "t\nWhy.", "a note joins its row's tooltip")
 	end)
-	it("an indented checkbox sits under its parent", function()
-		assert(made.announce.parent == made.record, "an indented checkbox sits under its parent")
+	-- Fails if a checkbox or a choice under a checkbox stops greying with it, or stops hearing it change; a choice ignored
+	-- under and stayed live while its checkbox was off.
+	for _, case in ipairs({ { what = "checkbox", child = "announce", parent = "record" }, { what = "choice", child = "kind", parent = "pick" } }) do
+		it("a " .. case.what .. " under a checkbox is indented, greys with it and hears it change", function()
+			local row, parent = made[case.child], registered[case.parent]
+			assert(row.indented and #row.predicates == 1 and row.variables[1] == "Delta_" .. case.parent)
+			parent:SetValue(false)
+			local off = row.predicates[1]()
+			parent:SetValue(true)
+			assert(off == false and row.predicates[1]() == true)
+		end)
+	end
+	it("a row with no under is not indented and never greys", function()
+		assert(not made.record.indented and #made.record.predicates == 0 and #made.mode.predicates == 0)
+	end)
+	-- Fails if a row may name a parent below it, or one that is not a checkbox.
+	it("under names a checkbox listed above the row", function()
+		for _, parent in ipairs({ "later", "level" }) do
+			local ok = pcall(tk.BuildOptions, tk, m, {}, { { heading = "Odd", place = "features", rows = {
+				{ kind = "choice", key = "level", label = "Level", tooltip = "t", default = 1, values = { { value = 1, label = "A" }, { value = 2, label = "B" } } },
+				{ kind = "checkbox", key = "odd" .. parent, label = "Odd", tooltip = "t", default = true, under = parent },
+				{ kind = "checkbox", key = "later", label = "Later", tooltip = "t", default = true } } } })
+			assert(not ok, "under " .. parent)
+		end
+	end)
+	-- Fails if the key binding row is built by the Blizzard helper whose replaced functions taint Options search.
+	it("a key binding row carries none of our functions", function()
+		local helper, element, index = CreateKeybindingEntryInitializer, Settings.CreateElementInitializer, C_KeyBindings
+		local template, data
+		CreateKeybindingEntryInitializer = function() error("the helper taints search") end
+		Settings.CreateElementInitializer = function(made_, given) template, data = made_, given return { keybinding = true } end
+		C_KeyBindings = { GetBindingIndex = function() return 7 end }
+		tk:BuildOptions(m, {}, { { heading = "Keybindings", place = "blizzard", rows = { { kind = "keybinding", binding = "CLICK X:LeftButton" } } } })
+		CreateKeybindingEntryInitializer, Settings.CreateElementInitializer, C_KeyBindings = helper, element, index
+		assert(template == "KeyBindingFrameBindingTemplate" and data.bindingIndex == 7 and data.search == true)
 	end)
 	-- Fails if a choice row stops mapping the slider's position to the module's saved value and back, or an
 	-- unknown saved value (a removed option) no longer reads as the default.
