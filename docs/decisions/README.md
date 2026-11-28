@@ -148,6 +148,7 @@ One file per decision across the toolkit and its modules, in the MADR shape (adr
 | 0057 | [Chat lines are a noise and a report, once where they repeat](0057-chat-lines-are-a-noise-and-a-report-once-where-they-repeat.md) | Tackletron | accepted |
 | 0079 | [Sparklescope says a line when it learns an unknown chest](0079-sparklescope-says-a-line-when-it-learns-an-unknown-chest.md) | Sparklescope 6000 | accepted |
 | 0080 | [Buffulator offers a buff again in its last two minutes](0080-buffulator-offers-a-buff-again-in-its-last-two-minutes.md) | Buffulator | accepted |
+| 0092 | [Buffulator sends a failed player to the back of the line](0092-buffulator-sends-a-failed-player-to-the-back-of-the-line.md) | Buffulator | accepted |
 | 0084 | [Devices speak in the terms of their work](0084-devices-speak-in-the-terms-of-their-work.md) | all modules | accepted |
 | 0091 | [Plain notices are grey and dry, in the game's own words](0091-plain-notices-are-grey-and-dry-in-the-game-s-own-words.md) | all modules | accepted |
 
