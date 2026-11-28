@@ -617,6 +617,25 @@ describe("load order", function()
 			"an event frame counts its events in its own dispatcher")
 	end)
 
+	-- Fails if a burst of calls in one frame runs the work once each (Deck: 134 row refreshes in one login frame,
+	-- 42 ms), or if the work never runs again after its first run.
+	it("a coalesced function runs once for a burst of calls, and again after it", function()
+		local realTimer, realClock = C_Timer, debugprofilestop
+		local queue = {}
+		C_Timer = { After = function(_, fn) queue[#queue + 1] = fn end }
+		debugprofilestop = function() return 0 end
+		local runs = 0
+		local refresh = toolkit:Coalesce(fresh, function() runs = runs + 1 end)
+		for _ = 1, 134 do refresh() end
+		for _, fn in ipairs(queue) do fn() end
+		local afterBurst = runs
+		queue = {}
+		refresh()
+		for _, fn in ipairs(queue) do fn() end
+		C_Timer, debugprofilestop = realTimer, realClock
+		assert(afterBurst == 1 and runs == 2, ("ran %d times for the burst, %d after one more call"):format(afterBurst, runs))
+	end)
+
 	-- Fails if a share made by an older copy keeps running that copy's code after a newer copy loads (a method
 	-- bound at creation instead of looked up at call time).
 	it("a share made by an older copy runs the newer copy's methods", function()

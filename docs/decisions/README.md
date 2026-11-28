@@ -51,6 +51,7 @@ One file per decision across the toolkit and its modules, in the MADR shape (adr
 |---|---|---|---|
 | 0003 | [A split always advances; no frame of ours over 5 ms](0003-a-split-always-advances-no-frame-of-ours-over-5-ms.md) | all modules | accepted |
 | 0019 | [Don't fix edge cases that don't exist](0019-don-t-fix-edge-cases-that-don-t-exist.md) | all modules | accepted |
+| 0089 | [A burst of calls shares one run through the kit](0089-a-burst-of-calls-shares-one-run-through-the-kit.md) | all modules | accepted |
 
 ## Scope
 

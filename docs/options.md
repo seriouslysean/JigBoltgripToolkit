@@ -159,6 +159,7 @@ Every page groups its controls logically and adds notes where needed:
 4. A greyed child is skipped by the d-pad. That is Blizzard's behavior, not a fault (`Settings/Blizzard_SettingControls.lua:314-318`).
 5. A page does not change its rows while it is open.
 6. An unproven shape is named as untested in the release notes until its Deck pass is recorded.
+7. A key binding row stays as Blizzard builds it, with no gamepad branch (Gamepad 1). On the Deck (2026-11-28) it takes any pad button as the key, B included, and offers no pad press to cancel or unbind: every pad button goes to the listener as a key (`Settings/Blizzard_Keybindings.lua:7-9`), only Escape stops listening (`:89-92`), and unbinding is a right click (`:434-443`). Use the module's macro row there, and undo a stray bind with the trackpad.
 
 ## Validating a page
 

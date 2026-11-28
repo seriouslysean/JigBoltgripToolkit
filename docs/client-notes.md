@@ -25,6 +25,7 @@ What WoW Forever's client does that any toolkit module can run into, as measured
 
 - Blizzard orders its own Settings pages with `CUSTOM_GAMEPLAY_SETTINGS_ORDER` (`GameplaySettingsGroup.lua`) and titles them `COMBAT_LABEL`, `SETTINGS_KEYBINDINGS_LABEL`, `AUDIO_LABEL`.
 - `CreateSettingsButtonInitializer`'s click handler receives the clicked button (`Blizzard_SettingControls.lua`), not text.
+- Known gap, not fixed: a row of an addon's options page drawn in combat prints "Interface action failed because of an AddOn" (Mac, 2026-11-28, Options open in combat; the stack holds Blizzard files only). Each row's `Init` marks its tooltip for gamepad navigation (`Blizzard_SettingControls.lua:376`, `SmartNavigation_SetButtonFrame`); the row's data was made by addon code, so the write runs insecure and `SecureHelper.lua:26-28` refuses it in combat. Read from the source, not measured: Blizzard's own rows write directly (`SecureHelper.lua:145-150`), and the frame only lacks its tooltip mark until it is drawn again out of combat. Reached by opening or scrolling any addon's options page mid-fight; nothing in the kit or the modules redraws a settings list. A fix would mean no settings rows at all.
 - An addon's Settings dropdown runs the addon's option function when opened, so it taints under the Gamepad UI; Blizzard's slider does not open a menu.
 
 ## Text and language
