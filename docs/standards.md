@@ -190,7 +190,7 @@ The toolkit's chat lines show a gnomish machine at work: the noise it makes, the
 6. Word bank. A new monitoring line picks from these words, game terms first, mixed and matched, or uses another on-brand word; the line itself is still chosen before it ships.
    - Readings, game terms: resonance, coherence, pressure, polarity, flux, static, anomaly. Then on-brand: vibration, tension, cohesion.
    - Device words: aquadynamic, gyromatic, gyrostabilizer, hyperconductive, microfilament, sensors, lens, detector.
-   - The game terms are item and spell names in the client's data (build 1.60.1.71091), and "sensors" is from OOX-17/TN; "microfilament" has no source on record. A name in the data is not proof a player meets it.
+   - The game terms are item and spell names in the client's data (build 1.60.1.71091), and "sensors" is from OOX-17/TN. A name in the data is not proof a player meets it.
 7. Fitting the game's forms is the aim. What a line never borrows is one of the game's own chat colors (whisper, emote, system announcement), which would make it read as that kind of message.
 
 ### Plain text
