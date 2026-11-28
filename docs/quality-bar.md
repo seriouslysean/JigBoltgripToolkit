@@ -53,7 +53,7 @@ The checklist every Jig Boltgrip's Toolkit addon meets before a release. Each li
 ## Fast
 
 - [ ] Speed is measured in the game, not judged from the code. The working build logs its own timings.
-- [ ] No frame of ours over 5 ms in normal play, first opens included: `tools/perf-deck` passes on a Deck session that used every feature.
+- [ ] No frame of ours over 5 ms in normal play, first opens included: `tools/perf-deck` passes on a Deck session that used every feature. Login (its first 10 s) is measured and reported apart, not held to the 5 ms (decision 0003).
 - [ ] Every cache has a named reason it refreshes. Work per row and per redraw is cached or done only for what is on screen.
 - [ ] Ordinary play costs next to nothing.
 
