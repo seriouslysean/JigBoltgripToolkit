@@ -137,6 +137,18 @@ describe("load order", function()
 		end)
 	end
 
+	-- These specs run without AceLocale, where an unlisted string still reads; with it, as in the game, reading one is an error.
+	it("every string the kit says is in its own list", function()
+		local text = assert(io.open(LIBRARY)):read("*a")
+		local listed = {}
+		for entry in text:match("for _, text in ipairs%(%{(.-)%}%) do\n%s*english%[text%] = true"):gmatch('"(.-)"') do listed[entry] = true end
+		local missing = {}
+		for used in text:gmatch('L%["(.-)"%]') do
+			if not listed[used] then missing[#missing + 1] = used end
+		end
+		assert(next(listed) and #missing == 0, "not in the kit's string list: " .. table.concat(missing, "; "))
+	end)
+
 	-- Fails if two modules that keep finds could differ in keys, defaults or the rules of sending and taking in.
 	it("the source rows and the share's rules are the kit's", function()
 		NewClient()
