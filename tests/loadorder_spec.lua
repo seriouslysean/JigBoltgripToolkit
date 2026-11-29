@@ -166,6 +166,10 @@ describe("load order", function()
 		GetProfessionInfo = function(index) return "x", 1, index * 100, 300, 0, 0, index == 1 and 202 or 185 end
 		local saved, own = {}, {}
 		module.saved, module.characterSaved = saved, own
+		local probed = false
+		tk:RegisterCommands(module, { { action = "probe", description = "Probe", troubleshooting = true, run = function() probed = true end } })
+		tk:Dispatch(module.command, "probe")
+		assert(not probed, "a development command is not there to run")
 		tk:StartLog(module, saved, { LOOT_READY = function() end, NAME_PLATE_UNIT_ADDED = function() end })
 		tk:Trace(module, "drop kept", "item", 5, "name", "Thrall")
 		tk:Trace(module, "pool slice", "rows", 5)

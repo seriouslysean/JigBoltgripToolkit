@@ -21,6 +21,8 @@ A working build's log is made for the owner's own clients. On the Deck it held 1
 
 - Amended 2026-11-29, replacing "the module says once that the log is kept and can be sent": a module shows no notice of the log. Nothing leaves the disk and the file names nobody, so a notice protects nothing and is one more thing in the player's way. Each module's `docs/using.md` says where the file is and where to send it. Recipe Vacuum's line in its first-choice panel stays, as that panel's own text.
 
+- Amended 2026-11-29: a tester build has none of a module's development commands (entries marked `troubleshooting`); the kit leaves them out when the commands are registered.
+
 ## Reasons
 
 - An allow list fails toward less data: a new trace line cannot leak by being forgotten.

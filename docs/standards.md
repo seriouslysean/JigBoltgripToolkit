@@ -357,6 +357,7 @@ A working build handed to other players, which every beta and release is, so the
 - A character's number is kept in its own saved table (`Character`), and the account's table keeps only how many were given: the account's file, the one a player sends, holds no character ID. A module that marks data by character uses that number, never a GUID.
 - The session line says class, race, level and each profession's rank (`CharacterFacts`), in place of who the character is.
 - It has no switch. Nothing leaves the player's disk until they send the file, so the log is always on. A module shows no notice of it; its `docs/using.md` says where the file is and where to send it.
+- It has no development commands: `RegisterCommands` leaves out every entry marked `troubleshooting`, so none runs and none is listed in help. The kit's own watch and log commands stay.
 - A module adds a line to `testerKeep` only for a question someone will answer with it.
 - Of the watch handlers a module passes to `StartLog`, a tester build runs only the events named in `module.testerWatch`; with no list it runs none. The module passes every handler and keeps no build check of its own.
 - A module writes another player's name only under the key `name` or `target`; the kit labels those in every line (`Trace`). Free text from the game (an error message, a macro) is not listed in `testerKeep`.
