@@ -150,6 +150,10 @@ describe("load order", function()
 		local spec = { options = function() return options end }
 		pcall(tk.NewShare, tk, { addon = "Alpha" }, spec)
 		assert(spec.sending() == false and spec.receiving() == true, "sending follows Share My Finds, taking in follows the level")
+		local levelless = { options = function() return { shareFinds = false } end }
+		pcall(tk.NewShare, tk, { addon = "Alpha" }, levelless)
+		assert(tk:ShareRow({ addon = "Alpha" }, {}).key == "shareFinds" and levelless.sending() == false and levelless.receiving() == true,
+			"a module with no levels has the one row, and takes friends' finds in whether or not it sends")
 		options.sourceLevel, options.shareFinds = tk.SOURCE_LEVEL.SELF, true
 		assert(spec.sending() == true and spec.receiving() == false and tk.TakesFriends(options) == false, "Self Found takes nothing in and still sends")
 	end)
