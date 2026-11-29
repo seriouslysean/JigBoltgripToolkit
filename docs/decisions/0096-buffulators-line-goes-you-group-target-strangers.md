@@ -12,7 +12,7 @@ Your own top-up waited behind a stranger with nothing. A player under the cursor
 ## Decision
 
 - The order is you, a player who buffed you in the last 2 minutes, your group, your target, players on nameplates, then the player under the cursor. A missing buff comes before a top-up; a failed player comes last (0092).
-- Arcane Intellect and Divine Spirit go to everyone (0076), players with mana first: a warrior or rogue waits behind the rest of your group, or of the strangers. A group member never waits behind a stranger, and your target waits for nobody.
+- Arcane Intellect and Divine Spirit go to everyone (0076), players with mana first: a warrior or rogue waits behind the rest of your group, or of the strangers. A group member never waits behind a stranger, your target included. Your target is your pick, so a warrior or rogue you target does not wait behind other strangers.
 - Intellect (or Spirit) for Warriors and Rogues, a checkbox under Arcane Intellect or Divine Spirit, is on by default; off, warriors and rogues are not offered that buff, your target included.
 
 ## Reasons
