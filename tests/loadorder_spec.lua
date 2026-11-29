@@ -217,6 +217,8 @@ describe("load order", function()
 		tk:LogBlamed("lua error message=\"elsewhere\"", "Interface/AddOns/Other/Other.lua:9: y")
 		tk:LogState(module)
 		tk:LogState(module)
+		tk:LogCharacter(module)
+		tk:LogCharacter(module)
 		local text = table.concat(saved.devLog, "\n")
 		assert(#set == 0, "no setting is changed")
 		assert(text:find("build_kind=tester map=1429", 1, true) and tk.LogLine("x", tk:Place(module)) == "x map=1429 instance=false",
@@ -230,7 +232,8 @@ describe("load order", function()
 		assert(watched.LOOT_READY and not watched.NAME_PLATE_UNIT_ADDED, "only listed handlers run")
 		assert(not text:find("Player-1", 1, true) and saved.characters == 1 and own.character == 1 and saved.testerCharacters == nil,
 			"the account's table holds no character ID")
-		assert(text:find("class=1 race=7 skills=185:200,202:100", 1, true), "the session says class, race and skills")
+		local _, characters = text:gsub("character level=30 skills=185:200,202:100", "")
+		assert(text:find("class=1 race=7", 1, true) and characters == 1, "the session says class and race, and one line the level and skills")
 		assert(text:find("Alpha/Core.lua", 1, true) and not text:find("Other", 1, true) and not text:find("elsewhere", 1, true),
 			"only our own faults are kept")
 	end)

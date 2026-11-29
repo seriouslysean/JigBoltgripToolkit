@@ -42,6 +42,8 @@ What WoW Forever's client does that any toolkit module can run into, as measured
 - With `core.fileMode false` a new script is committed without its execute bit, and CI cannot run it (exit 126). Give it the bit in the index: `git update-index --chmod=+x <file>`.
 - Run a module's CI with act before its first push, not only the kit's.
 
+- `GetProfessions()` gives nothing while an addon's files load: a session line written at `ADDON_LOADED` read no profession ranks for a level 30 character with professions (Deck, 2026-11-29, 8 of 8 session lines). The kit writes them on `PLAYER_ENTERING_WORLD` instead (`LogCharacter`). Unverified until the next Deck log: that they read there.
+
 ## Audited source
 
 The commit of Gethe/wow-ui-source `forever` the kit's lists, citations and notes were last checked against; `tools/client-audit.sh` starts from it, and each audit moves it (`.claude/skills/client-audit/SKILL.md`).
