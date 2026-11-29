@@ -17,6 +17,8 @@ A working build's log is made for the owner's own clients. On the Deck it held 1
 - Amended 2026-11-29: a character's number lives in its own saved table and the account's table holds only a count, so the account's file holds no character ID. The session line carries class, race, level and profession ranks instead.
 - Amended 2026-11-29: a tester build has no switch for its log, and every beta and release is a tester build. The module says once that the log is kept and can be sent.
 
+- Amended 2026-11-29: the kit limits a tester build's watch handlers to the events a module lists (`module.testerWatch`), and labels other players under `name` and `target` in every module's lines, not only the share's. Both were Recipe Vacuum's or the share's own code; every module needs them.
+
 ## Reasons
 
 - An allow list fails toward less data: a new trace line cannot leak by being forgotten.
@@ -29,7 +31,7 @@ A working build's log is made for the owner's own clients. On the Deck it held 1
 
 ## Tests
 
-- `tests/loadorder_spec.lua`, "a tester build changes no setting, keeps no name and logs only what is listed": it fails when a setting is changed, a name is kept, or an unlisted line is written.
+- `tests/loadorder_spec.lua`, "a tester build changes no setting, keeps no name, logs only what is listed and runs only listed handlers": it fails when a setting is changed, a name is kept, an unlisted line is written or an unlisted handler is registered.
 - In game: save size, load time and login work of a tester build against the working build. Pending.
 
 ## Reopen if

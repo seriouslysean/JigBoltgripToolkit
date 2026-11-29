@@ -353,11 +353,13 @@ A working build handed to other players, which every beta and release is, so the
 
 - It changes no setting, logs no d-pad, counts no events and shows no corner label or working rows.
 - Its log keeps the session, device, performance, sharing and handler-error lines of the kit, and the module's own lines named in `module.testerKeep`. At most 4,000 lines.
-- The player's characters are written as `me-1`, `me-2`; other players as `peer-1`, for that session only. An error line keeps only our own frames and has the player's own name taken out. Other names inside free error text cannot be known.
+- The player's characters are written as `me-1`, `me-2`; other players as `peer-1`, for that session only, in the kit's lines and the module's alike. An error line keeps only our own frames and has the player's own name taken out. Other names inside free error text cannot be known.
 - A character's number is kept in its own saved table (`Character`), and the account's table keeps only how many were given: the account's file, the one a player sends, holds no character ID. A module that marks data by character uses that number, never a GUID.
 - The session line says class, race, level and each profession's rank (`CharacterFacts`), in place of who the character is.
 - It has no switch. Nothing leaves the player's disk until they send the file, so the log is always on and the module says so once, where the player first chooses.
 - A module adds a line to `testerKeep` only for a question someone will answer with it.
+- Of the watch handlers a module passes to `StartLog`, a tester build runs only the events named in `module.testerWatch`; with no list it runs none. The module passes every handler and keeps no build check of its own.
+- A module writes another player's name only under the key `name` or `target`; the kit labels those in every line (`Trace`). Free text from the game (an error message, a macro) is not listed in `testerKeep`.
 - Enforced by: the kit's specs.
 
 ## Versions
@@ -367,6 +369,7 @@ The kit follows LibStub's versioning, as Ace3 does: the major is in the name (`J
 ## Repository
 
 - `README.md`, `AGENTS.md` (the kit's opening, then rules, file layout, a table of the docs), a one-line `CLAUDE.md`, `LICENSE` (GPL-3.0), `.pkgmeta`, `.luacheckrc`, `.busted`, `.gitignore`, `.editorconfig`, `scripts/check`, `scripts/deploy-deck`, `.githooks/pre-push` and `.github/workflows/ci.yml` at the root; every other document in lowercase `docs/`. Enforced by: conformance.
+- A release needs `CHANGELOG.md` (the players' changelog), `manual-changelog` in `.pkgmeta`, `.github/workflows/release.yml` calling the kit's `module-release.yml`, and `X-Curse-Project-ID` in the TOC. The skeleton carries the first three; the ID comes with the module's CurseForge project. Enforced by: the release workflow's first step, which fails the tag when one is missing.
 - `README.md` is short and has one shape: the title; one line saying what the addon is, as "A WoW Forever addon for ..."; the line "Part of Jig Boltgrip's Toolkit", linking the kit as the main repository; `## Install`; and last, the kit's License section (`tests/readme-license.md`), word for word. How to use the addon goes in `docs/using.md`. Enforced by: conformance (the Install heading, the License section and the toolkit link); the wording of the one line, by review.
 - Every hand-written Lua file the addon ships opens with one line, `-- GPL-3.0 with additional terms under section 7: README.md, "License".`, and the kit's file with the same line naming the toolkit's README: section 7 of the license wants its added terms in each source file or a notice there saying where they are. A generated data table carries its generator's line instead. Enforced by: conformance.
 - The TOC sets `IconTexture` to one of Blizzard's own icons, and `X-License: GPL-3.0`. `Category` is the family's own name where the wiki recommends Blizzard's standard category names: a named exception, so the AddOns list groups the modules together. Enforced by: conformance.

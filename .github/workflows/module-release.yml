@@ -1,5 +1,5 @@
 # The release every toolkit module makes from a tag: the module's checks, then the BigWigs packager, which fills the version from the
-# tag, strips the debug blocks, and publishes a GitHub release. It also uploads to CurseForge when the TOC has X-Curse-Project-ID and
+# tag and publishes a GitHub release. It also uploads to CurseForge when the TOC has X-Curse-Project-ID and
 # the caller passes CF_API_TOKEN. A tag with "beta" in it is a beta on both. Every tag is built as a tester build
 # (docs/standards.md): it keeps its debug blocks and its TOC is stamped, so a player's file can come back with its log. A module's .github/workflows/release.yml calls it:
 #   on: { push: { tags: ["v*"] } }
@@ -35,6 +35,14 @@ jobs:
         with:
           fetch-depth: 0 # the packager builds the changelog from the last tag
           persist-credentials: false
+      # A tag with a release file missing would publish without its changelog or skip CurseForge with no error.
+      - name: Check the release files
+        run: |
+          missing=0
+          [ -f CHANGELOG.md ] || { echo "::error::CHANGELOG.md is missing"; missing=1; }
+          grep -q '^manual-changelog:' .pkgmeta || { echo "::error::.pkgmeta has no manual-changelog"; missing=1; }
+          grep -q '^## X-Curse-Project-ID: [0-9]' ./*.toc || { echo "::error::the TOC has no X-Curse-Project-ID"; missing=1; }
+          exit "$missing"
       # The packager strips every debug block and copies the working tree, so the blocks are renamed out of its reach here.
       - name: Build as a tester build
         run: |

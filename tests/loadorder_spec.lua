@@ -137,16 +137,16 @@ describe("load order", function()
 		end)
 	end
 
-	-- Fails if a build handed to other players changes a setting, keeps a name, or writes a line that is not listed for it.
-	it("a tester build changes no setting, keeps no name and logs only what is listed", function()
+	-- Fails if a build handed to other players changes a setting, keeps a name, writes a line or runs a handler that is not listed for it.
+	it("a tester build changes no setting, keeps no name, logs only what is listed and runs only listed handlers", function()
 		NewClient()
-		local set, frames = {}, {}
+		local set, frames, watched = {}, {}, {}
 		C_AddOns.GetAddOnMetadata = function(_, field)
 			return field == "X-Toolkit-Build" and "tester" or field == "Title" and "Alpha title" or nil
 		end
 		C_CVar = { GetCVar = function() return "0" end, SetTempCVar = function(name) set[#set + 1] = name end }
 		CreateFrame = function()
-			local frame = { SetScript = function() end, RegisterEvent = function() end, UnregisterAllEvents = function() end }
+			local frame = { SetScript = function() end, RegisterEvent = function(_, event) watched[event] = true end, UnregisterAllEvents = function() end }
 			frames[#frames + 1] = frame
 			return frame
 		end
@@ -161,12 +161,13 @@ describe("load order", function()
 		local tk = LibStub("JigBoltgripToolkit-1.0")
 		local module = tk:RegisterModule("Alpha")
 		module.testerKeep = { ["drop kept"] = true }
+		module.testerWatch = { LOOT_READY = true }
 		GetProfessions = function() return 2, 1 end
 		GetProfessionInfo = function(index) return "x", 1, index * 100, 300, 0, 0, index == 1 and 202 or 185 end
 		local saved, own = {}, {}
 		module.saved, module.characterSaved = saved, own
-		tk:StartLog(module, saved, {})
-		tk:Trace(module, "drop kept", "item", 5)
+		tk:StartLog(module, saved, { LOOT_READY = function() end, NAME_PLATE_UNIT_ADDED = function() end })
+		tk:Trace(module, "drop kept", "item", 5, "name", "Thrall")
 		tk:Trace(module, "pool slice", "rows", 5)
 		tk:LogAll("pad move", "dir", "UP")
 		tk:LogBlamed("lua error message=\"Corvus broke\"", "Interface/AddOns/Alpha/Core.lua:1: x\nInterface/AddOns/Other/Other.lua:9: y")
@@ -176,6 +177,8 @@ describe("load order", function()
 		assert(text:find("drop kept", 1, true) and not text:find("pool slice", 1, true) and not text:find("pad move", 1, true),
 			"only listed lines are kept")
 		assert(not text:find("Corvus", 1, true) and text:find("character=me-1", 1, true), "no name is kept")
+		assert(not text:find("Thrall", 1, true) and text:find("name=peer-1", 1, true), "another player in a module's line is a label")
+		assert(watched.LOOT_READY and not watched.NAME_PLATE_UNIT_ADDED, "only listed handlers run")
 		assert(not text:find("Player-1", 1, true) and saved.characters == 1 and own.character == 1 and saved.testerCharacters == nil,
 			"the account's table holds no character ID")
 		assert(text:find("class=1 race=7 skills=185:200,202:100", 1, true), "the session says class, race and skills")
