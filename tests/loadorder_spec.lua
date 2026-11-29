@@ -144,7 +144,7 @@ describe("load order", function()
 		C_AddOns.GetAddOnMetadata = function(_, field)
 			return field == "X-Toolkit-Build" and "tester" or field == "Title" and "Alpha title" or nil
 		end
-		C_CVar = { GetCVar = function() return "0" end, SetTempCVar = function(name) set[#set + 1] = name end }
+		C_CVar = { GetCVar = function() return "0.4" end, SetTempCVar = function(name) set[#set + 1] = name end }
 		CreateFrame = function()
 			local frame = { SetScript = function() end, RegisterEvent = function(_, event) watched[event] = true end, UnregisterAllEvents = function() end }
 			frames[#frames + 1] = frame
@@ -154,7 +154,10 @@ describe("load order", function()
 		UnitName, UnitLevel, UnitGUID = function() return "Corvus" end, function() return 30 end, function() return "Player-1-00000001" end
 		UnitClass, UnitRace = function() return "Warrior", "WARRIOR", 1 end, function() return "Gnome", "Gnome", 7 end
 		GetPhysicalScreenSize, GetLocale = function() return 1280, 800 end, function() return "enUS" end
-		C_Map = { GetBestMapForUnit = function() end }
+		C_Map = { GetBestMapForUnit = function() return 1429 end, GetMapInfo = function() return { name = "Elwynn" } end,
+			GetPlayerMapPosition = function() return { GetXY = function() return 0.5, 0.25 end } end }
+		C_MapExplorationInfo = { GetExploredAreaIDsAtPosition = function() return { 42 } end }
+		IsInInstance = function() return false end
 		GetSubZoneText, date = function() return "" end, function() return "12:00:00 " end
 		hooksecurefunc = function() end
 		Load(CURRENT)
@@ -166,20 +169,27 @@ describe("load order", function()
 		GetProfessionInfo = function(index) return "x", 1, index * 100, 300, 0, 0, index == 1 and 202 or 185 end
 		local saved, own = {}, {}
 		module.saved, module.characterSaved = saved, own
-		local probed, status = false, false
-		tk:RegisterCommands(module, { { action = "probe", description = "Probe", troubleshooting = true, run = function() probed = true end },
-			{ action = "status", description = "Status", troubleshooting = true, tester = true, run = function() status = true end } })
+		local probed = false
+		tk:RegisterCommands(module, { { action = "probe", description = "Probe", troubleshooting = true, run = function() probed = true end } })
 		tk:Dispatch(module.command, "probe")
-		tk:Dispatch(module.command, "status")
-		assert(not probed and status, "a development command is not there to run, and one marked for testers is")
+		assert(not probed, "a development command is not there to run")
+		assert(tk.LogLine("x", tk:Place(module)) == "x instance=false", "a module that takes no place says none")
+		module.testerFacts = { place = true }
+		module.state, module.stateCVars = function() return "key", "F" end, { "Sound_SFXVolume" }
 		tk:StartLog(module, saved, { LOOT_READY = function() end, NAME_PLATE_UNIT_ADDED = function() end })
 		tk:Trace(module, "drop kept", "item", 5, "name", "Thrall")
 		tk:Trace(module, "pool slice", "rows", 5)
 		tk:LogAll("pad move", "dir", "UP")
 		tk:LogBlamed("lua error message=\"Corvus broke\"", "Interface/AddOns/Alpha/Core.lua:1: x\nInterface/AddOns/Other/Other.lua:9: y")
 		tk:LogBlamed("lua error message=\"elsewhere\"", "Interface/AddOns/Other/Other.lua:9: y")
+		tk:LogState(module)
+		tk:LogState(module)
 		local text = table.concat(saved.devLog, "\n")
 		assert(#set == 0, "no setting is changed")
+		assert(text:find("build_kind=tester map=1429", 1, true) and tk.LogLine("x", tk:Place(module)) == "x map=1429 instance=false",
+			"a module that takes the place gets the map, and no spot it did not take")
+		local _, states = text:gsub("state key=F sound_sfxvolume=0.4", "")
+		assert(states == 1, "the module's state is one line, written again only when it changes")
 		assert(text:find("drop kept", 1, true) and not text:find("pool slice", 1, true) and not text:find("pad move", 1, true),
 			"only listed lines are kept")
 		assert(not text:find("Corvus", 1, true) and text:find("character=me-1", 1, true), "no name is kept")
