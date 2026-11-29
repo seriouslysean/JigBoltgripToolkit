@@ -151,7 +151,7 @@ describe("load order", function()
 		pcall(tk.NewShare, tk, { addon = "Alpha" }, spec)
 		assert(spec.sending() == false and spec.receiving() == true, "sending follows Share My Finds, taking in follows the level")
 		options.sourceLevel, options.shareFinds = tk.SOURCE_LEVEL.SELF, true
-		assert(spec.sending() == true and spec.receiving() == false, "Self Found takes nothing in and still sends")
+		assert(spec.sending() == true and spec.receiving() == false and tk.TakesFriends(options) == false, "Self Found takes nothing in and still sends")
 	end)
 
 	-- Fails if a build handed to other players changes a setting, keeps a name, writes a line or runs a handler that is not listed for it.
