@@ -1,6 +1,7 @@
 # The release every toolkit module makes from a tag: the module's checks, then the BigWigs packager, which fills the version from the
 # tag, strips the debug blocks, and publishes a GitHub release. It also uploads to CurseForge when the TOC has X-Curse-Project-ID and
-# the caller passes CF_API_TOKEN. A tag with "beta" in it is a beta on both. A module's .github/workflows/release.yml calls it:
+# the caller passes CF_API_TOKEN. A tag with "beta" in it is a beta on both, and is built as a tester build (docs/standards.md):
+# it keeps its debug blocks and its TOC is stamped. A module's .github/workflows/release.yml calls it:
 #   on: { push: { tags: ["v*"] } }
 #   permissions: { contents: write }
 #   jobs:
@@ -34,6 +35,12 @@ jobs:
         with:
           fetch-depth: 0 # the packager builds the changelog from the last tag
           persist-credentials: false
+      # The packager strips every debug block and copies the working tree, so a beta's blocks are renamed out of its reach here.
+      - name: Build a beta as a tester build
+        if: contains(github.ref_name, 'beta')
+        run: |
+          find . -name '*.lua' -not -path './.git/*' -exec sed -i 's/--@debug@/--@tester@/; s/--@end-debug@/--@end-tester@/' {} +
+          for toc in *.toc; do sed -i '1a ## X-Toolkit-Build: tester' "$toc"; done
       - uses: BigWigsMods/packager@01e8631a69c69d7654c788d152630d5fed9e3812 # v2.7.0
         with:
           pandoc: "false" # only WoWInterface uploads need it

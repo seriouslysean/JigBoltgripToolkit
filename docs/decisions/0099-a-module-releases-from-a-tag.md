@@ -16,7 +16,7 @@ No module had been released. Recipe Vacuum goes first, as a beta on CurseForge; 
 - Each module has its own version, `v0.1.0-beta.1` first. "beta" in the tag makes it a beta on GitHub and CurseForge.
 - The same zip goes to a GitHub release and to CurseForge. CurseForge needs `X-Curse-Project-ID` in the TOC and the repository secret `CF_API_TOKEN`.
 - `CHANGELOG.md` follows Keep a Changelog, in plain words for players. A change a player can see adds its line under Unreleased in the same commit; a change they cannot see adds none. The packager publishes it (`manual-changelog`).
-- Betas and releases are the same code, with no working log. An alpha, with the log, goes only to friends, by hand.
+- Amended 2026-11-29, replacing "betas and releases are the same code, with no working log": a beta is a tester build (0101), so it keeps its log; the workflow keeps its debug blocks and stamps its TOC. A release has no log.
 - Problems are reported in the repository's GitHub issues.
 
 ## Reasons
