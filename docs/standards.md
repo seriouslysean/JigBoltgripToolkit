@@ -349,7 +349,7 @@ Every module's options page is built by the library from data: `lib:BuildOptions
 
 ## Tester build
 
-A working build handed to other players, a beta included, so their finds and faults come back without their settings or names. The copy's TOC carries `## X-Toolkit-Build: tester`; nothing in the repository does. The release workflow makes one from a tag with "beta" in it: it stamps the TOC and keeps the debug blocks a release loses (`.github/workflows/module-release.yml`).
+A working build handed to other players, which every beta and release is, so their finds and faults come back without their settings or names. The copy's TOC carries `## X-Toolkit-Build: tester`; nothing in the repository does. The release workflow makes one from every tag: it stamps the TOC and keeps the debug blocks the packager would strip (`.github/workflows/module-release.yml`).
 
 - It changes no setting, logs no d-pad, counts no events and shows no corner label or working rows.
 - Its log keeps the session, device, performance, sharing and handler-error lines of the kit, and the module's own lines named in `module.testerKeep`. At most 4,000 lines.

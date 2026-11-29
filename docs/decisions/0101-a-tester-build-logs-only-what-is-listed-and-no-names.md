@@ -15,7 +15,7 @@ A working build's log is made for the owner's own clients. On the Deck it held 1
 - It logs an allow list, not a deny list: new lines are left out until a module lists them.
 - Names are replaced before a line is written, so none reach the save.
 - Amended 2026-11-29: a character's number lives in its own saved table and the account's table holds only a count, so the account's file holds no character ID. The session line carries class, race, level and profession ranks instead.
-- Amended 2026-11-29: a tester build has no switch for its log, and a beta is a tester build. The module says once that the log is kept and can be sent.
+- Amended 2026-11-29: a tester build has no switch for its log, and every beta and release is a tester build. The module says once that the log is kept and can be sent.
 
 ## Reasons
 
