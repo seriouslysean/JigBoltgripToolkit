@@ -347,6 +347,16 @@ Every module's options page is built by the library from data: `lib:BuildOptions
 - A temporary value has one holder in the game, shared with every addon: another addon's `RemoveTempCVar` clears ours. So a module only ever asks for a setting on (never forces one off, which would fight any addon that wants it on), puts its value back when it sees it reverted while it still needs it, and removes it only once it no longer does. There is no shared holder in the kit.
 - The first time a module changes something the player did not set (a game setting, the sound mix), one line in its voice says what changed; a saved flag keeps it from ever saying it again. Every module follows this; the line need not name an option that turns it off. `lib:SayOnce(module, db, key, line, ...)` is that rule: it says the line unless `db[key]` is set, sets it and returns whether it spoke. Tackletron's sound line is the example: "whirs softly. Splash amplifier enabled! Dampening world audio!"
 
+## Tester build
+
+A working build handed to other players, so their finds and faults come back without their settings or names. The copy's TOC carries `## X-Toolkit-Build: tester`; nothing in the repository does.
+
+- It changes no setting, logs no d-pad, counts no events and shows no corner label or working rows.
+- Its log keeps the session, device, performance, sharing and handler-error lines of the kit, and the module's own lines named in `module.testerKeep`. At most 4,000 lines.
+- The player's characters are written as `me-1`, `me-2`; other players as `peer-1`, for that session only. An error line keeps only our own frames and has the player's own name taken out. Other names inside free error text cannot be known.
+- A module adds a line to `testerKeep` only for a question someone will answer with it.
+- Enforced by: the kit's specs.
+
 ## Versions
 
 The kit follows LibStub's versioning, as Ace3 does: the major is in the name (`JigBoltgripToolkit-1.0`) and promises compatible calls; `MINOR` rises with every change, and LibStub keeps the highest copy any addon embeds. So an older addon can run on a newer kit. From the first released addon on, a call under `-1.0` is never removed and never changes what it takes or returns; new behavior is a new call. A change that cannot keep that becomes `JigBoltgripToolkit-2.0`, which loads beside 1.0. Enforced by: review (before that release, calls changed freely; versions 19 to 29 were never released).

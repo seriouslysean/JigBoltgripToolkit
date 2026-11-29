@@ -202,4 +202,5 @@ One file per decision across the toolkit and its modules, in the MADR shape (adr
 | 0085 | [Each client update is audited by one script](0085-each-client-update-is-audited-by-one-script.md) | all modules | accepted |
 | 0086 | [Nothing names another addon as a source](0086-nothing-names-another-addon-as-a-source.md) | all modules | accepted |
 | 0099 | [A module releases from a tag](0099-a-module-releases-from-a-tag.md) | all modules | accepted |
+| 0101 | [A tester build logs only what is listed, and no names](0101-a-tester-build-logs-only-what-is-listed-and-no-names.md) | all modules | accepted |
 | 0102 | [Recipe Vacuum speaks by level, and its pin line carries the link](0102-recipe-vacuum-speaks-by-level-and-its-pin-line-carries-the-link.md) | Recipe Vacuum | accepted |

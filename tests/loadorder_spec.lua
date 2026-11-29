@@ -137,6 +137,45 @@ describe("load order", function()
 		end)
 	end
 
+	-- Fails if a build handed to other players changes a setting, keeps a name, or writes a line that is not listed for it.
+	it("a tester build changes no setting, keeps no name and logs only what is listed", function()
+		NewClient()
+		local set, frames = {}, {}
+		C_AddOns.GetAddOnMetadata = function(_, field)
+			return field == "X-Toolkit-Build" and "tester" or field == "Title" and "Alpha title" or nil
+		end
+		C_CVar = { GetCVar = function() return "0" end, SetTempCVar = function(name) set[#set + 1] = name end }
+		CreateFrame = function()
+			local frame = { SetScript = function() end, RegisterEvent = function() end, UnregisterAllEvents = function() end }
+			frames[#frames + 1] = frame
+			return frame
+		end
+		GetBuildInfo = function() return "1.60.1", "71139" end
+		UnitName, UnitLevel, UnitGUID = function() return "Corvus" end, function() return 30 end, function() return "Player-1-00000001" end
+		GetPhysicalScreenSize, GetLocale = function() return 1280, 800 end, function() return "enUS" end
+		C_Map = { GetBestMapForUnit = function() end }
+		GetSubZoneText, date = function() return "" end, function() return "12:00:00 " end
+		hooksecurefunc = function() end
+		Load(CURRENT)
+		local tk = LibStub("JigBoltgripToolkit-1.0")
+		local module = tk:RegisterModule("Alpha")
+		module.testerKeep = { ["drop kept"] = true }
+		local saved = {}
+		tk:StartLog(module, saved, {})
+		tk:Trace(module, "drop kept", "item", 5)
+		tk:Trace(module, "pool slice", "rows", 5)
+		tk:LogAll("pad move", "dir", "UP")
+		tk:LogBlamed("lua error message=\"Corvus broke\"", "Interface/AddOns/Alpha/Core.lua:1: x\nInterface/AddOns/Other/Other.lua:9: y")
+		tk:LogBlamed("lua error message=\"elsewhere\"", "Interface/AddOns/Other/Other.lua:9: y")
+		local text = table.concat(saved.devLog, "\n")
+		assert(#set == 0, "no setting is changed")
+		assert(text:find("drop kept", 1, true) and not text:find("pool slice", 1, true) and not text:find("pad move", 1, true),
+			"only listed lines are kept")
+		assert(not text:find("Corvus", 1, true) and text:find("character=me-1", 1, true), "no name is kept")
+		assert(text:find("Alpha/Core.lua", 1, true) and not text:find("Other", 1, true) and not text:find("elsewhere", 1, true),
+			"only our own faults are kept")
+	end)
+
 	-- Fails if a working-build line reads like a player's line: it must be grey and tagged.
 	it("a debug line is grey and tagged [Debug]", function()
 		NewClient()
