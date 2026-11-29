@@ -33,6 +33,7 @@ local function NewClient()
 	CreateFrame = function() return { SetScript = function() end, RegisterEvent = function() end } end
 	EventUtil = { ContinueOnPlayerLogin = function(callback) callback() end, ContinueOnAddOnLoaded = function() end }
 	C_Timer = { After = function() end }
+	GetTime = GetTime or os.clock -- the kit's frame sum tells frames apart by it
 	-- Blizzard's Settings page order (GameplaySettingsGroup.lua), enUS titles.
 	CUSTOM_GAMEPLAY_SETTINGS_ORDER = { ["Combat"] = 10, ["Keybindings"] = 14 }
 	SETTINGS_KEYBINDINGS_LABEL = "Keybindings"
@@ -750,8 +751,9 @@ describe("load order", function()
 	-- Fails if a frame's event count rides on a hook a module's own SetScript("OnEvent") can drop (found in
 	-- Tackletron: WatchEvents before SetScript logged no EVENT lines).
 	it("an event frame counts its events in its own dispatcher", function()
-		local realCreateFrame, realTimer = CreateFrame, C_Timer
+		local realCreateFrame, realTimer, realClock, realTime = CreateFrame, C_Timer, debugprofilestop, GetTime
 		local flush
+		debugprofilestop, GetTime = os.clock, os.clock -- the dispatcher times its handler in a working build
 		C_Timer = { After = function(_, fn) flush = fn end }
 		CreateFrame = function()
 			local frame = { RegisterEvent = function() end }
@@ -762,10 +764,55 @@ describe("load order", function()
 		local frame = toolkit:EventFrame(fresh, { PLAYER_LOGIN = function(arg) got = arg end })
 		CreateFrame = realCreateFrame
 		frame.script(frame, "PLAYER_LOGIN", 5)
-		C_Timer = realTimer
+		C_Timer, debugprofilestop, GetTime = realTimer, realClock, realTime
 		flush()
 		assert(got == 5 and freshSaved.devLog[#freshSaved.devLog]:find("event name=PLAYER_LOGIN count=1", 1, true),
 			"an event frame counts its events in its own dispatcher")
+	end)
+
+	-- Fails if a frame whose work ran over the bar leaves no line naming it, a frame under it leaves one, or a tester
+	-- build times anything. The stand-ins are put back even when an assertion fails.
+	it("a frame whose work ran over the bar is one line naming it, in a working build only", function()
+		local kept = { CreateFrame = CreateFrame, C_Timer = C_Timer, debugprofilestop = debugprofilestop, GetTime = GetTime,
+			RunNextFrame = RunNextFrame }
+		local ok, problem = xpcall(function()
+			local later = {}
+			C_Timer = { After = function() end }
+			RunNextFrame = function(fn) later[#later + 1] = fn end
+			CreateFrame = function()
+				local frame = { RegisterEvent = function() end }
+				frame.SetScript = function(self, _, fn) self.script = fn end
+				return frame
+			end
+			local clock, frameAt = 0, 100 -- past the login seconds
+			debugprofilestop = function() return clock end
+			GetTime = function() return frameAt end
+			toolkit.frameWork.Fresh = { total = 0, parts = {}, lines = 0, since = 0 }
+			local frame = toolkit:EventFrame(fresh, { SLOW = function() clock = clock + 6 end, QUICK = function() clock = clock + 1 end })
+			frame.script(frame, "QUICK")
+			frameAt = 101
+			frame.script(frame, "SLOW")
+			frame.script(frame, "QUICK")
+			for _, fn in ipairs(later) do fn() end
+			frameAt = 102
+			frame.script(frame, "QUICK")
+			local slow = 0
+			for _, line in ipairs(freshSaved.devLog) do
+				if line:find("slow frame", 1, true) then
+					slow = slow + 1
+					assert(line:find("work_ms=7", 1, true) and line:find("ran=SLOW:6.0,QUICK:1.0", 1, true), "the line names what ran: " .. line)
+				end
+			end
+			assert(slow == 1 and #later == 1, "one line for the one frame over the bar, none for the frames under it")
+			local log = toolkit.logs.Fresh
+			log.tester = true
+			frameAt = 103
+			frame.script(frame, "SLOW")
+			log.tester = nil
+			assert(#later == 1, "a tester build times nothing")
+		end, debug.traceback)
+		for _, name in ipairs({ "CreateFrame", "C_Timer", "debugprofilestop", "GetTime", "RunNextFrame" }) do _G[name] = kept[name] end
+		assert(ok, tostring(problem))
 	end)
 
 	-- Fails if a burst of calls in one frame runs the work once each (Deck: 134 row refreshes in one login frame,
