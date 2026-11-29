@@ -19,6 +19,8 @@ A working build's log is made for the owner's own clients. On the Deck it held 1
 
 - Amended 2026-11-29: the kit limits a tester build's watch handlers to the events a module lists (`module.testerWatch`), and labels other players under `name` and `target` in every module's lines, not only the share's. Both were Recipe Vacuum's or the share's own code; every module needs them.
 
+- Amended 2026-11-29, replacing "the module says once that the log is kept and can be sent": a module shows no notice of the log. Nothing leaves the disk and the file names nobody, so a notice protects nothing and is one more thing in the player's way. Each module's `docs/using.md` says where the file is and where to send it. Recipe Vacuum's line in its first-choice panel stays, as that panel's own text.
+
 ## Reasons
 
 - An allow list fails toward less data: a new trace line cannot leak by being forgotten.

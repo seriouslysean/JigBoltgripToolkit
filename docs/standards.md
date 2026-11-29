@@ -356,7 +356,7 @@ A working build handed to other players, which every beta and release is, so the
 - The player's characters are written as `me-1`, `me-2`; other players as `peer-1`, for that session only, in the kit's lines and the module's alike. An error line keeps only our own frames and has the player's own name taken out. Other names inside free error text cannot be known.
 - A character's number is kept in its own saved table (`Character`), and the account's table keeps only how many were given: the account's file, the one a player sends, holds no character ID. A module that marks data by character uses that number, never a GUID.
 - The session line says class, race, level and each profession's rank (`CharacterFacts`), in place of who the character is.
-- It has no switch. Nothing leaves the player's disk until they send the file, so the log is always on and the module says so once, where the player first chooses.
+- It has no switch. Nothing leaves the player's disk until they send the file, so the log is always on. A module shows no notice of it; its `docs/using.md` says where the file is and where to send it.
 - A module adds a line to `testerKeep` only for a question someone will answer with it.
 - Of the watch handlers a module passes to `StartLog`, a tester build runs only the events named in `module.testerWatch`; with no list it runs none. The module passes every handler and keeps no build check of its own.
 - A module writes another player's name only under the key `name` or `target`; the kit labels those in every line (`Trace`). Free text from the game (an error message, a macro) is not listed in `testerKeep`.
