@@ -2,7 +2,7 @@
 
 -- Shared home for Jig Boltgrip's Toolkit modules. Each module embeds this file; LibStub keeps the newest.
 -- One Settings category for the toolkit, one subcategory per installed module.
-local MAJOR, MINOR = "JigBoltgripToolkit-1.0", 102
+local MAJOR, MINOR = "JigBoltgripToolkit-1.0", 103
 local lib = LibStub:NewLibrary(MAJOR, MINOR)
 if not lib then
 	return
@@ -1297,7 +1297,7 @@ end
 function lib:SourceRows(module, options, spec)
 	local choices = self:SourceChoices(spec)
 	-- A saved level the module does not offer (Public, while no data ships) becomes the nearest one below it that it does.
-	if options.sourceLevel ~= nil then
+	if type(options.sourceLevel) == "number" then
 		local nearest = choices[1].value
 		for _, choice in ipairs(choices) do
 			if choice.value <= options.sourceLevel then nearest = choice.value end
