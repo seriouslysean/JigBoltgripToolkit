@@ -14,7 +14,7 @@ Four voiced lines, one switch. The window line ("2 recipes seen!") named no wind
 - Show Chat Alerts turns every voiced line off. Under it, Alert Me About sets how much is said, each level with the ones before it: Sources, Sightings, Everything. A new install starts on Sources; a character from before keeps Sightings.
 - One slider, not a checkbox for each kind of source: a vendor, a trainer, a quest and a drop answer the same question, and what differs is how much is known.
 - The intake line adds "Sources located: N!" for recipes that had only been seen.
-- A window's line names the window. A recipe linked in chat is chat's own, said at most once a minute, at Everything only.
+- A window's line names the window. A recipe linked in chat is counted by where it was heard, at Everything only, and another player's profession is its own window. Those counts wait, with no timer, for the player's next transition (a window closing, a new zone, leaving a group) and are said then, one line for each kind.
 - A line never says "Unknown": a source with no name is said by its place.
 - The pin line ends in the game's own map pin link, so chat keeps each pin and a click sets it again.
 - Map Pin opens the map, as the game's own pin links and `/mappin` do. Open Map With Pin, on at first, turns that off: the press sets the pin and the link opens the map.
@@ -28,6 +28,7 @@ Four voiced lines, one switch. The window line ("2 recipes seen!") named no wind
 
 ## Rejected
 
+- A timer for the chat line (first built as one line a minute): it speaks late, away from what caused it, and events are preferred over timers.
 - Cutting the combat line, and shortening the pin line: both reviews asked for it by information alone; the lines are the device's voice.
 - A line for finds that arrive from a friend: it would speak often in a guild.
 - Only a link in chat, with no map: worse on a gamepad in every way.
