@@ -16,7 +16,7 @@ A slider could not be a child either: `BuildOptions` ignored `under` on a `choic
 
 ## Decision
 
-- A key binding row is `Settings.CreateElementInitializer("KeyBindingFrameBindingTemplate", { bindingIndex, search = true })`, the template and data Blizzard's helper passes. Options search no longer finds our row by its key; Blizzard's Keybindings page still lists the binding.
+- A key binding row is `Settings.CreateElementInitializer("KeyBindingFrameBindingTemplate", { bindingIndex, search = true })`, the template and data Blizzard's helper passes. Options search no longer finds our row by its key; Blizzard's Keybindings page still lists the binding. `docs/options.md` bans `CreateElementInitializer` with a template of ours, which is what the Deck measured; here the helper makes the same call (`Blizzard_Keybindings.lua:534`) and then replaces the search function, so the row differs from the helper's only there.
 - `under` works on a checkbox and on a choice. The kit calls `Indent`, `AddModifyPredicate` and `AddEvaluateStateCVar` with the parent setting's variable, and never `SetParentInitializer`. Those are read in a row's `Init`, which runs inside `securecallfunction` (`Blizzard_SettingsList.lua`, the element factory).
 
 ## Reasons
@@ -37,7 +37,9 @@ A slider could not be a child either: `BuildOptions` ignored `under` on a `choic
 - `tests/loadorder_spec.lua`: a checkbox and a choice under a checkbox indent, grey and hear it change; no row sets a parent initializer; a key binding row is built without the helper; `under` names a checkbox above. Each fails with its rule removed.
 - Mac, pending: with every module on 93, type one letter, then "discord", in Options search. Pass is no blocked action.
 - Deck and Mac, pending: a child checkbox and a child choice grey with their parent; the d-pad skips them, and stops on them again when it is back on.
+- Deck, pending: the d-pad stops on a key binding row, and A there takes a key, as it does on one the helper builds.
 
 ## Reopen if
 
+- The d-pad cannot reach a key binding row on 93.
 - Search still blocks on 93: read the blocked entry's tainted fields; another addon can taint the same search.

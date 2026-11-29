@@ -55,7 +55,7 @@ Every row is built by `lib:BuildOptions` from one of these. Nothing else goes on
 | Dropdown (`Settings.CreateDropdown`, `Settings.SetupCVarDropdown`) | Deck: it cycles, but opening it traps the cursor and breaks navigation for the session |
 | Checkbox with a dropdown (`CreateSettingsCheckboxDropdownInitializer`) | Holds the same dropdown. Not measured by itself |
 | A row hidden by state (`AddShownPredicate`) | Deck: it blocks the page switch |
-| A row added through `Settings.RegisterInitializer`, or built with `Settings.CreateElementInitializer` | Deck: the d-pad cannot reach it and it renders differently |
+| A row added through `Settings.RegisterInitializer`, or built with `Settings.CreateElementInitializer` from a template of ours | Deck: the d-pad cannot reach it and it renders differently (`standards.md`, "Gamepad UI": the kit's source cards). Blizzard's own key binding, button and heading helpers make the same call with Blizzard's templates (`Blizzard_Keybindings.lua:534`, `Blizzard_SettingControls.lua:1042`, `:133`); the kit makes it directly only for the key binding row (decision 0100). A module never calls it |
 | Checkbox with a slider (`CreateSettingsCheckboxSliderInitializer`) | Deck: blocked once, passed once. Not allowed until a clean Deck pass |
 | A canvas page (`Settings.RegisterCanvasLayoutCategory`, `...Subcategory`) | The d-pad cannot enter it (Recipe Vacuum, `reports/Controller friendly addon settings.md`) |
 | Color swatch, expandable section, checkbox with a button | Not measured, and no module needs one |
