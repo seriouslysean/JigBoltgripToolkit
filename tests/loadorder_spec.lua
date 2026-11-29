@@ -192,7 +192,7 @@ describe("load order", function()
 		assert(not probed, "a development command is not there to run")
 		assert(tk.LogLine("x", tk:Place(module)) == "x instance=false", "a module that takes no place says none")
 		module.testerFacts = { place = true }
-		module.state, module.stateCVars = function() return "key", "F" end, { "Sound_SFXVolume" }
+		module.state, module.stateCVars = function() return "key", "F", "lure", nil end, { "Sound_SFXVolume" }
 		tk:StartLog(module, saved, { LOOT_READY = function() end, NAME_PLATE_UNIT_ADDED = function() end })
 		tk:Trace(module, "drop kept", "item", 5, "name", "Thrall")
 		tk:Trace(module, "pool slice", "rows", 5)
@@ -205,7 +205,7 @@ describe("load order", function()
 		assert(#set == 0, "no setting is changed")
 		assert(text:find("build_kind=tester map=1429", 1, true) and tk.LogLine("x", tk:Place(module)) == "x map=1429 instance=false",
 			"a module that takes the place gets the map, and no spot it did not take")
-		local _, states = text:gsub("state key=F sound_sfxvolume=0.4", "")
+		local _, states = text:gsub("state key=F lure=%- sound_sfxvolume=0.4", "")
 		assert(states == 1, "the module's state is one line, written again only when it changes")
 		assert(text:find("drop kept", 1, true) and not text:find("pool slice", 1, true) and not text:find("pad move", 1, true),
 			"only listed lines are kept")
