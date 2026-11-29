@@ -152,6 +152,7 @@ describe("load order", function()
 		end
 		GetBuildInfo = function() return "1.60.1", "71139" end
 		UnitName, UnitLevel, UnitGUID = function() return "Corvus" end, function() return 30 end, function() return "Player-1-00000001" end
+		UnitClass, UnitRace = function() return "Warrior", "WARRIOR", 1 end, function() return "Gnome", "Gnome", 7 end
 		GetPhysicalScreenSize, GetLocale = function() return 1280, 800 end, function() return "enUS" end
 		C_Map = { GetBestMapForUnit = function() end }
 		GetSubZoneText, date = function() return "" end, function() return "12:00:00 " end
@@ -160,7 +161,10 @@ describe("load order", function()
 		local tk = LibStub("JigBoltgripToolkit-1.0")
 		local module = tk:RegisterModule("Alpha")
 		module.testerKeep = { ["drop kept"] = true }
-		local saved = {}
+		GetProfessions = function() return 2, 1 end
+		GetProfessionInfo = function(index) return "x", 1, index * 100, 300, 0, 0, index == 1 and 202 or 185 end
+		local saved, own = {}, {}
+		module.saved, module.characterSaved = saved, own
 		tk:StartLog(module, saved, {})
 		tk:Trace(module, "drop kept", "item", 5)
 		tk:Trace(module, "pool slice", "rows", 5)
@@ -172,6 +176,9 @@ describe("load order", function()
 		assert(text:find("drop kept", 1, true) and not text:find("pool slice", 1, true) and not text:find("pad move", 1, true),
 			"only listed lines are kept")
 		assert(not text:find("Corvus", 1, true) and text:find("character=me-1", 1, true), "no name is kept")
+		assert(not text:find("Player-1", 1, true) and saved.characters == 1 and own.character == 1 and saved.testerCharacters == nil,
+			"the account's table holds no character ID")
+		assert(text:find("class=1 race=7 skills=185:200,202:100", 1, true), "the session says class, race and skills")
 		assert(text:find("Alpha/Core.lua", 1, true) and not text:find("Other", 1, true) and not text:find("elsewhere", 1, true),
 			"only our own faults are kept")
 	end)
@@ -526,6 +533,8 @@ describe("load order", function()
 		C_AddOns.GetAddOnMetadata = C_AddOns.GetAddOnMetadata or function() return "test" end
 		UnitName = UnitName or function() return "Tester" end
 		UnitLevel = UnitLevel or function() return 1 end
+		UnitClass, UnitRace = function() return "Warrior", "WARRIOR", 1 end, function() return "Gnome", "Gnome", 7 end
+		GetProfessions, GetProfessionInfo = function() end, function() end
 		C_Map = C_Map or { GetBestMapForUnit = function() return 1429 end, GetMapInfo = function() return { name = "Elwynn Forest" } end }
 		GetSubZoneText = GetSubZoneText or function() return "" end
 		GetPhysicalScreenSize = GetPhysicalScreenSize or function() return 1280, 800 end
