@@ -365,7 +365,9 @@ describe("load order", function()
 		local choices = tk:SourceChoices({ self = "Tracks only fish you see for yourself.", openings = false })
 		local withOpenings = tk:SourceChoices({ self = "Tracks only recipes you see for yourself.", friends = true,
 			public = "Also tracks recipes people link in chat." })
+		local solo = tk:SourceChoices({ solo = "Tracks only recipes this character sees.", self = "Tracks only recipes you see for yourself." })
 		assert(not handBuilt
+			and #solo == 2 and solo[1].value == 0 and solo[1].description == "Close range. Tracks only recipes this character sees." and solo[2].value == 1
 			and #choices == 1 and choices[1].description == "Tracks only fish you see for yourself."
 			and #withOpenings == 3 and withOpenings[2].description == "Medium range. Also tracks what your party, guild and friends find."
 			and withOpenings[3].description == "Long range. Also tracks recipes people link in chat.",
