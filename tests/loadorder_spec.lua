@@ -137,6 +137,23 @@ describe("load order", function()
 		end)
 	end
 
+	-- Fails if two modules that keep finds could differ in keys, defaults or the rules of sending and taking in.
+	it("the source rows and the share's rules are the kit's", function()
+		NewClient()
+		Load(CURRENT)
+		local tk = LibStub("JigBoltgripToolkit-1.0")
+		local options = { sourceLevel = tk.SOURCE_LEVEL.PUBLIC, shareFinds = false }
+		local level, send = tk:SourceRows({ addon = "Alpha" }, options, { self = "Tracks only things you see.", friends = true, label = "Track Things From" })
+		assert(options.sourceLevel == tk.SOURCE_LEVEL.FRIENDS, "a saved level that is not offered becomes the nearest below it")
+		assert(level.key == "sourceLevel" and level.default == tk.SOURCE_LEVEL.FRIENDS and send.key == "shareFinds" and send.default == true,
+			"the keys and defaults are the kit's")
+		local spec = { options = function() return options end }
+		pcall(tk.NewShare, tk, { addon = "Alpha" }, spec)
+		assert(spec.sending() == false and spec.receiving() == true, "sending follows Share My Finds, taking in follows the level")
+		options.sourceLevel, options.shareFinds = tk.SOURCE_LEVEL.SELF, true
+		assert(spec.sending() == true and spec.receiving() == false, "Self Found takes nothing in and still sends")
+	end)
+
 	-- Fails if a build handed to other players changes a setting, keeps a name, writes a line or runs a handler that is not listed for it.
 	it("a tester build changes no setting, keeps no name, logs only what is listed and runs only listed handlers", function()
 		NewClient()
