@@ -5,7 +5,7 @@ description: Review a toolkit module's change or release candidate against the k
 
 # Module review
 
-Review a Jig Boltgrip's Toolkit module the same way every time. A script collects the facts; you judge them against the kit's docs and report findings with their sources.
+Review a Jig Boltgrip's Toolkit module the same way every time. Building is `module-build`; proving in game is `module-profile`. A script collects the facts; you judge them against the kit's docs and report findings with their sources.
 
 ## Read first
 
