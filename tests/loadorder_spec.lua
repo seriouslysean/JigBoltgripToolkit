@@ -915,7 +915,7 @@ describe("load order", function()
 			local clock, frameAt = 0, 100 -- past the login seconds
 			debugprofilestop = function() return clock end
 			GetTime = function() return frameAt end
-			toolkit.frameWork.Fresh = { total = 0, parts = {}, lines = 0, since = 0 }
+			toolkit.frameWork.Fresh = { total = 0, parts = {}, lines = 0, since = 0, seen = 0 }
 			local frame = toolkit:EventFrame(fresh, { SLOW = function() clock = clock + 6 end, QUICK = function() clock = clock + 1 end })
 			frame.script(frame, "QUICK")
 			frameAt = 101
@@ -939,6 +939,102 @@ describe("load order", function()
 			assert(#later == 1, "a tester build times nothing")
 		end, debug.traceback)
 		for _, name in ipairs({ "CreateFrame", "C_Timer", "debugprofilestop", "GetTime", "RunNextFrame" }) do _G[name] = kept[name] end
+		assert(ok, tostring(problem))
+	end)
+
+	-- Fails if a slow frame line carries the wrong tier at a boundary of the game's profiler buckets (5, 10, 50, 100 ms), or
+	-- one under 5 ms is written, so a performance pass cannot bucket the lines.
+	it("a slow frame line carries its tier at each boundary", function()
+		local kept = { CreateFrame = CreateFrame, C_Timer = C_Timer, debugprofilestop = debugprofilestop, GetTime = GetTime,
+			RunNextFrame = RunNextFrame }
+		local ok, problem = xpcall(function()
+			local later = {}
+			C_Timer = { After = function() end }
+			RunNextFrame = function(fn) later[#later + 1] = fn end
+			CreateFrame = function()
+				local frame = { RegisterEvent = function() end }
+				frame.SetScript = function(self, _, fn) self.script = fn end
+				return frame
+			end
+			local clock, frameAt = 0, 200
+			debugprofilestop = function() return clock end
+			GetTime = function() return frameAt end
+			toolkit.frameWork.Fresh = { total = 0, parts = {}, lines = 0, since = 0, seen = 0 }
+			local cases = { { 4.75 }, { 5, "watch" }, { 9.75, "watch" }, { 10, "slow" }, { 49.75, "slow" }, { 50, "hitch" },
+				{ 99.75, "hitch" }, { 100, "freeze" } }
+			local lines = {}
+			local frame = toolkit:EventFrame(fresh, { WORK = function() clock = clock + lines.ms end })
+			for index, case in ipairs(cases) do
+				lines.ms = case[1]
+				frameAt = 200 + index
+				for _, fn in ipairs(later) do fn() end
+				later = {}
+				local before = #freshSaved.devLog
+				frame.script(frame, "WORK")
+				for _, fn in ipairs(later) do fn() end
+				later = {}
+				local line = freshSaved.devLog[#freshSaved.devLog]
+				if case[2] then
+					assert(#freshSaved.devLog > before and line:find("slow frame", 1, true) and line:find(" tier=" .. case[2] .. " ", 1, true),
+						("%s ms is tier %s: %s"):format(case[1], case[2], tostring(line)))
+				else
+					assert(not tostring(line):find("slow frame", 1, true) or #freshSaved.devLog == before, case[1] .. " ms writes no line")
+				end
+			end
+		end, debug.traceback)
+		for _, name in ipairs({ "CreateFrame", "C_Timer", "debugprofilestop", "GetTime", "RunNextFrame" }) do _G[name] = kept[name] end
+		assert(ok, tostring(problem))
+	end)
+
+	-- Fails if the peak watch writes a line each second the peak stays, never writes one for a rise, or reports a timed_ms
+	-- other than the largest frame the kit's own timing saw (Deck: peak 76 ms with no slow frame line of that size).
+	it("a rise of the game's peak is one line beside what the kit timed, and not again while it stays", function()
+		local kept = { C_Timer = C_Timer, C_AddOnProfiler = C_AddOnProfiler, Enum = Enum, debugprofilestop = debugprofilestop,
+			GetTime = GetTime, RunNextFrame = RunNextFrame, CreateFrame = CreateFrame }
+		local ok, problem = xpcall(function()
+			local tick, peak = nil, 3
+			C_Timer = { After = function() end, NewTicker = function(_, fn) tick = fn end }
+			RunNextFrame = function() end
+			Enum = { AddOnProfilerMetric = { PeakTime = 4 } }
+			C_AddOnProfiler = { IsEnabled = function() return true end, GetAddOnMetric = function() return peak end }
+			local clock, frameAt = 0, 300
+			debugprofilestop = function() return clock end
+			GetTime = function() return frameAt end
+			CreateFrame = function()
+				local frame = { RegisterEvent = function() end }
+				frame.SetScript = function(self, _, fn) self.script = fn end
+				return frame
+			end
+			toolkit.frameWork.Fresh = nil
+			toolkit.peakWatch.Fresh = nil
+			toolkit:StartPeakWatch(fresh)
+			assert(tick, "the watch starts a ticker")
+			local frame = toolkit:EventFrame(fresh, { SMALL = function() clock = clock + 2 end, BIG = function() clock = clock + 3 end })
+			local function PeakLines()
+				local found = {}
+				for _, line in ipairs(freshSaved.devLog) do
+					if line:find("peak rose", 1, true) then found[#found + 1] = line end
+				end
+				return found
+			end
+			tick()
+			assert(#PeakLines() == 0, "no line while the peak has not risen")
+			frame.script(frame, "SMALL")
+			frame.script(frame, "BIG")
+			peak = 76.1
+			tick()
+			local lines = PeakLines()
+			assert(#lines == 1 and lines[1]:find("to_ms=76.1 tier=hitch timed_ms=5.0 timed_part=BIG login=true", 1, true), "one line for the rise: " .. tostring(lines[1]))
+			tick()
+			tick()
+			assert(#PeakLines() == 1, "no line again while the peak stays")
+			peak = 7
+			tick()
+			assert(#PeakLines() == 1, "a peak under 10 ms is not written")
+		end, debug.traceback)
+		for _, name in ipairs({ "C_Timer", "C_AddOnProfiler", "Enum", "debugprofilestop", "GetTime", "RunNextFrame", "CreateFrame" }) do _G[name] = kept[name] end
+		toolkit.peakWatch.Fresh = nil
+		toolkit.frameWork.Fresh = nil
 		assert(ok, tostring(problem))
 	end)
 
