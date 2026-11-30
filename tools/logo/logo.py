@@ -5,15 +5,16 @@
 # ///
 """Make a module's logo from an ink drawing: white lines on blueprint blue, over the toolkit's hand-drawn grid and frame.
 
-    uv run tools/logo/logo.py DRAWING OUT_DIR [--ink] [--region L T R B] [--ruled] [--erase X0 X1 Y]... [--crop CX CY SIDE]
+    uv run tools/logo/logo.py DRAWING OUT_DIR [--ink] [--region L T R B] [--ruled] [--erase X0 X1 Y]... [--tilt DEG] [--crop CX CY SIDE]
 
 DRAWING is a photo of black ink on paper, or with --ink an already clean image (black lines on white). --region keeps
 one part of the photo, in its pixels, where the page holds more than the drawing. --ruled removes a notebook's ruled
 lines: thin, long, level strokes go, so check the result. --erase clears what is left of one, the thin strokes only in
-a band 6 px either side of Y from X0 to X1, in pixels of the cleaned drawing. --crop takes the square to keep, its
-centre and side in those pixels; the default fits the whole drawing. The steps are in docs/logos.md. Writes OUT_DIR/logo.png
+a band 6 px either side of Y from X0 to X1, in pixels of the cleaned drawing. --tilt turns the drawing clockwise, for
+a gadget that reads better at another lean. --crop takes the square to keep, its centre and side in pixels of the
+cleaned and tilted drawing; the default fits the whole drawing. The steps are in docs/logos.md. Writes OUT_DIR/logo.png
 (400 px, the size CurseForge takes), logo-1200.png and logo-ink.png, the cleaned drawing, which --ink reads back, so
-a logo can be rebuilt or re-cropped without the photo. Nothing is drawn, thickened or rotated: every line is the pen's.
+a logo can be rebuilt or re-cropped without the photo. Nothing is drawn or thickened: every line is the pen's.
 
 grid.png and frame.png beside this file are the shared parts, 1200 px masks lifted from one ink drawing. The field is
 Prussian blue, the pigment of a real blueprint; the grid is a tint of the two colours, hidden behind the drawing.
@@ -78,6 +79,14 @@ def erase(paper, bands):
     return paper
 
 
+def tilt(paper, degrees):
+    """The drawing turned clockwise, cut to its new bounds."""
+    turned = Image.fromarray((paper * 255).astype(np.uint8)).rotate(-degrees, resample=Image.BICUBIC, expand=True, fillcolor=255)
+    turned = np.asarray(turned, np.float32) / 255
+    rows, cols = np.nonzero(turned < 0.5)
+    return turned[rows.min() : rows.max() + 1, cols.min() : cols.max() + 1]
+
+
 def square(paper, cx, cy, side):
     """A square of the drawing, padded with paper where it runs past the edge."""
     height, width = paper.shape
@@ -107,6 +116,7 @@ def main():
     parser.add_argument("--region", type=float, nargs=4, metavar=("L", "T", "R", "B"), help="the part of the photo to read")
     parser.add_argument("--ruled", action="store_true", help="remove a notebook's ruled lines from a photo")
     parser.add_argument("--erase", type=float, nargs=3, action="append", default=[], metavar=("X0", "X1", "Y"))
+    parser.add_argument("--tilt", type=float, default=0, metavar="DEG", help="turn the drawing clockwise")
     parser.add_argument("--crop", type=float, nargs=3, metavar=("CX", "CY", "SIDE"))
     args = parser.parse_args()
 
@@ -116,9 +126,10 @@ def main():
     else:
         paper = clean(source, args.ruled, args.region)
     paper = erase(paper.copy(), args.erase)
-    height, width = paper.shape
+    placed = tilt(paper, args.tilt) if args.tilt else paper
+    height, width = placed.shape
     cx, cy, side = args.crop or (width / 2, height / 2, max(width, height) * FIT)
-    logo = compose(square(paper, cx, cy, int(side)))
+    logo = compose(square(placed, cx, cy, int(side)))
 
     args.out.mkdir(parents=True, exist_ok=True)
     logo.save(args.out / "logo-1200.png", optimize=True)

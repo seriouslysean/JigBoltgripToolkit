@@ -7,7 +7,7 @@ A module's logo is its own ink drawing set on the toolkit's blueprint: white lin
 - Two colours: the field is Prussian blue `#003153`, the pigment a real blueprint is made of, and the lines are near-white `#eef4ff`. The lines measure 12.2:1 against the field (WCAG contrast).
 - The grid is a tint between the two, 31% of the way from field to line, and is hidden behind the drawing. It is texture: it fades below 64 px by design.
 - The frame runs edge to edge and is the logo's border.
-- Every line is the pen's. The tool adds nothing, thickens nothing and never rotates the drawing: a tilted gadget stays tilted the way it was drawn.
+- Every line is the pen's. The tool adds nothing and thickens nothing. Tilt is chosen for each drawing: a gadget whose parts have a right way up (a canister that stands upright) keeps the lean it was drawn with, and one that is free to lean (a float) takes the lean that reads best, with `--tilt`.
 - The grid and frame are shared parts, `tools/logo/grid.png` and `tools/logo/frame.png`, lifted once from one ink drawing so every module's logo matches.
 
 ## Steps
@@ -25,13 +25,13 @@ A module's logo is its own ink drawing set on the toolkit's blueprint: white lin
    - `--region L T R B` when the page holds more than the drawing (another sketch, a spiral binding, a hand): the part of the photo to read, in its pixels.
    - `--ruled` on ruled paper. It removes thin, long, level strokes, so check that no stroke of the drawing went with them.
    - `--erase X0 X1 Y`, once for each stub a ruled line left where the drawing crossed it: only the thin strokes within 6 px of `Y`, from `X0` to `X1`, in pixels of the cleaned drawing. A small mark such as a rivet is kept; a sliver the height of a line is dropped.
-5. Choose the square with `--crop CX CY SIDE`, in pixels of the cleaned drawing. The default fits the whole drawing with a little room. A tighter square that lets the drawing run under the frame fills the logo better; keep the part that says what the gadget is inside it.
+5. Turn the drawing with `--tilt DEG`, clockwise, only where a different lean reads better, then choose the square with `--crop CX CY SIDE`, in pixels of the cleaned and tilted drawing. The default fits the whole drawing with a little room. A tighter square that lets the drawing run under the frame fills the logo better; keep the part that says what the gadget is inside it.
 6. Look at the 400 px logo, and at 64 and 36 px. The outline should still read; fine hatching turning to a mid-tone is expected.
 7. Keep the three files in the module's `docs/`: `logo.png`, `logo-1200.png` and `logo-ink.png`. Record the options used in the commit message, so the logo can be rebuilt.
 8. To re-crop or rebuild later, without the photo:
 
    ```sh
-   uv run tools/logo/logo.py docs/logo-ink.png out/ --ink --crop CX CY SIDE
+   uv run tools/logo/logo.py docs/logo-ink.png out/ --ink --tilt DEG --crop CX CY SIDE
    ```
 
 ## Built so far
@@ -39,6 +39,7 @@ A module's logo is its own ink drawing set on the toolkit's blueprint: white lin
 | Module | Options |
 |---|---|
 | Recipe Vacuum | `--ink --crop 525.5 994.5 1156` on its `docs/logo-ink.png` |
+| Tackletron | `--ink --tilt -45 --crop 422 570 1447` on its `docs/logo-ink.png`: the float stands upright, centred, at 80% of the square |
 
 ## A new grid or frame
 
