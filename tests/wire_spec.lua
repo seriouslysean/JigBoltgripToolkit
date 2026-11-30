@@ -1,6 +1,7 @@
 -- Offline specs for the wire: a player on a released kit (tests/released.txt) and a player on the current work file share
 -- under one prefix and protocol, so each must read what the other sends. Both shares run in one Lua state; AceComm, the
--- client's encoding calls and its timers are stand-ins, and a message goes from one peer to the other by the spec.
+-- client's encoding calls and its timers are stand-ins, so the exchange checks headers, kinds and revisions, not bytes.
+-- The bytes are held by the first spec: the wire-format code must read the same as the released kit's.
 -- busted        (JBT_LIBRARY defaults to JigBoltgripToolkit.lua, JBT_WORK to Work.lua, JBT_LIBSTUB to tests/LibStub.lua)
 local LIBRARY = os.getenv("JBT_LIBRARY") or "JigBoltgripToolkit.lua"
 local WORK = os.getenv("JBT_WORK") or "Work.lua"
@@ -25,6 +26,37 @@ local function Released(commit, file)
 	pipe:close()
 	return text ~= "" and text or nil
 end
+
+-- The wire-format code of a kit file: Encode, Decode and ParseHeader, and the block of limits, kinds and ID bounds, with
+-- comments dropped and the library table named `work`.
+local function WireText(text)
+	text = text:gsub("%-%-[^\n]*", ""):gsub("%f[%w_]lib%f[^%w_]", "work")
+	local pieces = { text:match("local MAX_WIRE_NUMBER.-\nlocal SHARE_EVENTS") }
+	for _, name in ipairs({ "Encode", "Decode", "ParseHeader" }) do
+		pieces[#pieces + 1] = text:match("local function " .. name .. "%(.-\nend\n")
+	end
+	assert(#pieces == 4, "the wire-format code was not found")
+	return (table.concat(pieces, "\n"):gsub("%s+", " "))
+end
+
+describe("wire format against the released kit", function()
+	local busted_it = it
+	local function it(name, fn) busted_it(name, real(fn)) end
+
+	for line in io.lines("tests/released.txt") do
+		local commit, minor, releases = line:match("^(%x+) (%d+) (.+)$")
+		if commit then
+			-- Fails if a change to Encode, Decode, the header parse, the message kinds or a size or count limit lands without a
+			-- decision: players on the released kit read the same messages. To change the format, raise the share's protocol
+			-- number (it is in both prefixes) and list the new kit here.
+			it(("the wire-format code reads as the released kit's (%s, MINOR %s)"):format(releases, minor), function()
+				local theirs = assert(Released(commit, "Work.lua") or Released(commit, "JigBoltgripToolkit.lua"),
+					"no kit at " .. commit .. ": the checkout needs the repository's history")
+				assert(WireText(Read(WORK)) == WireText(theirs), "the wire format differs from the released kit's")
+			end)
+		end
+	end
+end)
 
 describe("wire exchange with the released kit", function()
 	local busted_it = it
@@ -131,7 +163,7 @@ describe("wire exchange with the released kit", function()
 		local commit, minor, releases = line:match("^(%x+) (%d+) (.+)$")
 		if commit then
 			for _, case in ipairs({ { server = "released", client = "current" }, { server = "current", client = "released" } }) do
-				it(("a player on the %s kit gives three finds to a player on the %s kit (%s, MINOR %s)"):format(case.server, case.client, releases, minor),
+				it(("headers, kinds and revisions: a player on the %s kit gives three finds to a player on the %s kit (%s, MINOR %s)"):format(case.server, case.client, releases, minor),
 					function()
 						NewClient()
 						local server, client = Peer(case.server, commit, 3), Peer(case.client, commit, 0)

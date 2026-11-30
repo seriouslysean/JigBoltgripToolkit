@@ -5,8 +5,9 @@ For a module that embeds the one-file kit (`JigBoltgripToolkit-1.0`). The kit is
 1. Copy the kit's `JigBoltgripToolkit.lua`, `Work.lua` and the shared files of `tests/` (`stubs.lua`, `conformance.lua`, `module-check.sh`, `check-steps.sh`, `deploy-deck.sh`, `agents-opening.md`, `readme-license.md`, `deprecated.lua`, `globalstrings.lua`) byte for byte into `Libs/JigBoltgripToolkit`. Conformance compares them with the checkout beside the module.
 2. In the TOC, add `Libs\JigBoltgripToolkit\Work.lua` on the line after the kit's `JigBoltgripToolkit.lua`, before the module's own files.
 3. In `Core.lua`, delete the `ns.toolkit = LibStub("JigBoltgripToolkit-1.0")` line. The work file has set `ns.toolkit` by then; keep `local toolkit = ns.toolkit` where the file uses it.
-4. In each spec that loads the kit, load the work file after it, into the namespace the module's files get: `assert(loadfile(repo .. "/Libs/JigBoltgripToolkit/Work.lua"))(addonName, ns)`. The spec makes `ns` before it loads the kit, and the module's files load into the same `ns`. A spec that replaced `ns.toolkit` with a stand-in replaces it after this line.
-5. Run `scripts/check`. A module's own `.luacheckrc` needs nothing new: the kit's files are linted in the kit's repository.
+4. A spec that loads the addon through its TOC gets `Work.lua` from the new TOC line and needs no change. Only a spec that loads the kit file directly needs the work file after it, into the namespace the module's files get: `assert(loadfile(repo .. "/Libs/JigBoltgripToolkit/Work.lua"))(addonName, ns)`. That spec makes `ns` before it loads the module's files, which load into the same `ns`. A spec that replaced `ns.toolkit` with a stand-in replaces it after this line.
+5. Update the module's own `AGENTS.md` layout row for `Libs/JigBoltgripToolkit` and its `docs/development.md` (the embedded-libraries table, and any line that describes the kit as one file).
+6. Run `scripts/check`. A module's own `.luacheckrc` needs nothing new: the kit's files are linted in the kit's repository.
 
 A module that still embeds the one-file kit keeps working beside one that has moved, with two toolkit pages until it updates; release the first module on the new form before a second module's first release.
 

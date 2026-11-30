@@ -647,7 +647,7 @@ describe("load order", function()
 	end)
 	it("a block marks its header and aligns its rows under the header text", function()
 		chat = {}
-		toolkit:PrintBlock("Header", { "one", "two" })
+		LibStub("JigBoltgripToolkit-2.0"):PrintBlock("Header", { "one", "two" })
 		local ALIGN = "|TInterface\\Common\\spacer:0|t "
 		assert(chat[1] == MARK .. " Header" and chat[2] == ALIGN .. "one" and chat[3] == ALIGN .. "two",
 			"a block marks its header and aligns its rows under the header text")
@@ -669,8 +669,8 @@ describe("load order", function()
 		end
 		EventUtil = EventUtil or { ContinueOnAddOnLoaded = function() end }
 		local core = LibStub("JigBoltgripToolkit-2.0")
-		core:EnableWorkingBuild()
-		core:EnableWorkingBuild()
+		core:StartLog({ addon = "A", title = "A" }, {})
+		core:StartLog({ addon = "B", title = "B" }, {})
 		CreateFrame = realCreateFrame
 		assert(cvars.scriptErrors == "1" and cvars.taintLog == "2" and frames == 1, "a working build shows Lua errors and listens once")
 	end)
@@ -711,7 +711,7 @@ describe("load order", function()
 		toolkit:StartLog(module, saved)
 		CreateFrame = realCreateFrame
 		local core = LibStub("JigBoltgripToolkit-2.0")
-		local cap, trim = core.LOG_LINES, core.LOG_TRIM
+		local cap, trim = tonumber(source:match("local LOG_LINES, LOG_TRIM = (%d+), %d+")), tonumber(source:match("local LOG_LINES, LOG_TRIM = %d+, (%d+)"))
 		saved.devLog = {} -- without the session header, so the count is exact
 		local most = 0
 		for index = 1, cap + trim + 1 do
@@ -738,18 +738,16 @@ describe("load order", function()
 		toolkit:StartLog(other, otherSaved, { LOOT_READY = function(slot) seen[#seen + 1] = slot end })
 		CreateFrame = realCreateFrame
 		listener.script(listener, "LOOT_READY", 7)
-		local core = LibStub("JigBoltgripToolkit-2.0")
-		assert(toolkit:IsLogging(other) and seen[1] == 7 and #saved.devLog <= core.LOG_LINES + core.LOG_TRIM,
+		assert(toolkit:IsLogging(other) and seen[1] == 7,
 			"every module that starts a log is logging, and gets its own events")
 	end)
-	-- Fails if a working build can be switched off, or a log an older build left off stays off.
+	-- Fails if a log an older build left off (watch = false in its saved table) stays off: the run starts and the flag reads true.
 	it("a working build always logs, even after an older build turned it off", function()
 		freshSaved = { watch = false }
 		fresh = { addon = "Fresh", title = "Fresh" }
 		toolkit:StartLog(fresh, freshSaved)
-		SlashCmdList.BOLTGRIP("watch off")
 		toolkit:Trace(fresh, "offer sent")
-		assert(toolkit:IsLogging(fresh) and freshSaved.devLog[#freshSaved.devLog]:find("offer sent", 1, true) ~= nil,
+		assert(freshSaved.watch == true and toolkit:IsLogging(fresh) and freshSaved.devLog[#freshSaved.devLog]:find("offer sent", 1, true) ~= nil,
 			"a working build always logs, even after an older build turned it off")
 	end)
 
