@@ -12,7 +12,7 @@ Disenchanting can't be undone, and only equipment set items were refused. Item s
 
 ## Decision
 
-- Two options per character, Allow Epics and Allow Item Sets, both off. An item they don't allow shows grey, and the use key does nothing. An epic in an item set needs both.
+- Two options per character, Disenchant Epics and Disenchant Item Sets, both off. An item they don't allow shows grey, and the use key does nothing. An epic in an item set needs both.
 - Equipment set items and legendaries are never disenchanted, with no option.
 - An item whose data has not loaded is refused, since its item set is unknown.
 - Item sets are read from the game (`C_Item.GetItemInfo`, `setID`), never from the generated tables.
