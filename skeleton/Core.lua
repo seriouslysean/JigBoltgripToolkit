@@ -1,8 +1,7 @@
 -- GPL-3.0 with additional terms under section 7: README.md, "License".
 
 local addonName, ns = ...
--- The libraries, looked up once; every file uses these.
-ns.toolkit = LibStub("JigBoltgripToolkit-1.0")
+-- The toolkit's work file (Libs/JigBoltgripToolkit/Work.lua) has set ns.toolkit by now; the locale is looked up once.
 ns.L = LibStub("AceLocale-3.0"):GetLocale(addonName)
 
 -- The module's record, from file load on: every file names the module to the kit with ns.module. The class
