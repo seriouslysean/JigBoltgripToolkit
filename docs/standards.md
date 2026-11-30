@@ -15,7 +15,7 @@ These rules outrank everything below, and the first three outrank the rest.
 5. Keep it simple. The smallest version that does the job, one place for each thing, data in tables, not branches. Duplicate only for a measured hot path, and ask before doing it. Enforced by: review.
 6. Work from data. Behavior comes from tables and the game's own data, decisions from the docs. Back every claim with data from the game, not a reading of the code. Enforced by: review.
 7. Write as one author. One way to write each thing, enforced by tooling where it can be. Write docs, decision records and comments imperatively in one voice: no third person, no attributions or quotes of who decided (decision 0081). Enforced by: conformance, luacheck, review.
-8. Follow the game's patterns. Patterns follow Blizzard's own code, cited by file in a short comment; game data and our own in-game tests are the other evidence. Nothing names another addon as a source, model or comparison; embedded libraries with their licenses, development tools, game-data sites and compatibility checks at run time may be named (decision 0086). Cite an outside data source where its numbers are used (the data tool, the generated file's header, the docs), never in code comments. Nothing custom without a real need. Enforced by: conformance, review.
+8. Follow the game's patterns. Patterns follow Blizzard's own code, cited by file in a short comment; game data and our own in-game tests are the other evidence. Nothing names another addon as a source, model or comparison; embedded libraries with their licenses, development tools, game-data sites and compatibility checks at run time may be named (decision 0086). Cite an outside data source where its numbers are used (the data tool, the generated file's header, the docs), never in code comments. Nothing custom without a real need. Use Blizzard's form for a job (Part 3, "Blizzard's form") wherever it works on this client. A departure needs a measured reason and the owner's approval before it is built on, and is recorded under "Departs from Blizzard" in the module's `docs/client-notes.md`: what Blizzard does, what the module does, the measurement with its build and device, the approval with its date, and what would let the module return. Another addon doing something is not a reason. Enforced by: conformance, review.
 9. Stay quiet. Speak only when the module has done something the player wants to know, in plain game words and the machine voice (Part 3, "Voice"). Enforced by: conformance, quality bar.
 10. Serve both inputs. Mouse and keyboard and gamepad are both first-class: every feature works and reads clearly either way. Never break the controller. Information or an action the player needs is reachable both ways; only an extra beside the main feature may be mouse and keyboard only, and it never gets in the controller's way. No minimap icons. No release until both are checked in game. Enforced by: review, quality bar.
 11. Self found and friends first. Show what the player and their friends come across; public data (included tables, outside databases) is opt-in, never the default. The source choice defaults to Friends where the module shares, else Self Found. The suite reads as Jig Boltgrip building what he finds useful for himself and others. Built-in exceptions, each shipped on for everyone, with a source choice of Self Found and Friends only, so the player's own and friends' finds augment the shipped data: Sparklescope 6000's chest list (fixed world objects, so one shipped list serves everyone; Sparklescope `docs/design.md`, "Chests"), and Tackletron's zone fishing levels, used only for the zone the player stands in. Enforced by: review.
@@ -52,6 +52,9 @@ Rules for every module's tests, from the community's practice for WoW addons and
 8. Never let a test skip itself; a missing input fails the run.
 9. Prove each new test can fail: break the code, watch it fail, restore it.
 10. Treat offline tests as evidence, not proof; confirm in the client before calling work done.
+11. Never test offline what only the client decides: taint, combat lockdown, gamepad navigation, frame timing, load order and cost on the device. Check those in game, and record the result with its build and device in `docs/client-notes.md`.
+12. A fixture's first lines say where it came from: a real saved file, a recorded payload, or made up to a named shape.
+13. Set no target for coverage or for the number of tests, and build no stand-in for the whole client. A spec that guards no named bug is removed.
 
 Enforced by: review, the check script (rules 2, 7, 8), conformance (stand-ins, once checked against the API docs).
 
@@ -105,6 +108,30 @@ Runtime checks stay for what would break the page or the line; style is never a 
 # Part 3. WoW addon standards
 
 Blizzard's UI Add-On policy, Forever's own interface code and our own in-game tests; each section cites its source.
+
+## Blizzard's form
+
+Where to read Blizzard's way of doing each recurring job, before writing a pattern. Paths are under `Interface/AddOns/` in [Gethe/wow-ui-source](https://github.com/Gethe/wow-ui-source/tree/forever), branch `forever`; `AG/` is `Blizzard_APIDocumentationGenerated/`, the client's own API documentation, which marks what may return nothing (`MayReturnNothing`, `Nilable`) and what is secret. Read at d9c22e3 (1.60.1, build 71139); `tools/client-audit.sh` reports what a new build changes.
+
+| Job | Blizzard's form | Read |
+|---|---|---|
+| Start after the addon and its saved variables load | `EventUtil.ContinueOnAddOnLoaded`, `ContinueAfterAllEvents` | `Blizzard_SharedXML/EventUtil.lua` |
+| Events between our own parts | `CallbackRegistryMixin`, `EventRegistry` | `Blizzard_SharedXMLBase/CallbackRegistry.lua` |
+| A burst of events | A dirty flag and one deferred pass: `RunNextFrame`, which is `C_Timer.After(0)` | `Blizzard_SharedXMLBase/FunctionUtil.lua:126` |
+| Item or spell data not loaded yet | `Item:ContinueOnItemLoad`, `ContinuableContainer`; nil means not loaded, and the callback also runs on failure | `Blizzard_ObjectAPI/Mainline/Item.lua`, `ContinuableContainer.lua`, `AsyncCallbackSystem.lua`; `AG/ItemDocumentation.lua` |
+| Reading a tooltip | `C_TooltipInfo` lines by type and ID, `TooltipDataProcessor`; never the text | `Blizzard_SharedXMLGame/Tooltip/TooltipDataHandler.lua`; `AG/TooltipInfoDocumentation.lua` |
+| A list | A data provider and a ScrollBox, which makes only the rows in view | `Blizzard_SharedXML/Shared/Scroll/ScrollUtil.lua`, `ScrollBoxListView.lua`; `Blizzard_ProfessionsTemplates/Blizzard_Professions.lua` |
+| Reusing frames | `CreateUnsecuredFramePool`, `CreateObjectPool`, with a reset function | `Blizzard_SharedXMLBase/Pools.lua:832` |
+| Options | The Settings API | `Blizzard_Settings_Shared/Blizzard_ImplementationReadme.lua`; "Options" below |
+| A menu | `MenuUtil` (taints under the Gamepad UI when opened from addon code: clean-paths.md) | `Blizzard_Menu/11_0_0_MenuImplementationGuide.lua` |
+| A tooltip of our own | `GameTooltip_SetTitle`, `GameTooltip_AddNormalLine` and the rest | `Blizzard_SharedXML/SharedTooltipTemplates.lua` |
+| Gamepad navigation of our frames | Buttons, and the `SmartNavigation_Mark*` functions out of combat | `Blizzard_GamepadSmartNavigation/Utility.lua`, `SecureHelper.lua`; "Gamepad UI" below |
+| Secret values and restrictions | `issecretvalue`, `C_RestrictedActions` | `AG/FrameScriptDocumentation.lua`, `AG/RestrictedActionsDocumentation.lua` |
+| Export and addon messages | `C_EncodingUtil`; `C_ChatInfo.SendAddonMessage` and its result codes | `AG/EncodingUtilDocumentation.lua`, `AG/ChatConstantsDocumentation.lua`; "Sharing" below |
+| Measuring cost | `C_AddOnProfiler` metrics and `MeasureCall` | `AG/AddOnProfilerDocumentation.lua`; `Blizzard_AddOnList/AddonList.lua`; "Performance" below |
+| An entry in the game's addon menu | `AddonCompartmentFunc` in the TOC | `Blizzard_Minimap/Mainline/AddonCompartment.lua` |
+
+Blizzard's interface does not spread work across frames with a time budget: it defers once and rebuilds, and its lists make only the rows in view. A budgeted loop is a departure (Part 1, rule 8).
 
 
 
