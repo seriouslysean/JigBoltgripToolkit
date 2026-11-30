@@ -1,6 +1,6 @@
 # Jig Boltgrip's Toolkit
 
-The shared library behind Jig Boltgrip's Toolkit, a set of small WoW Forever addons. It is one Lua file that each addon embeds. It is not an addon on its own.
+The shared library behind Jig Boltgrip's Toolkit, a set of small WoW Forever addons. It is two Lua files that each addon embeds: a small core that exists once per game session, and a work file each addon loads into its own namespace. It is not an addon on its own.
 
 ## Modules
 
@@ -28,17 +28,18 @@ Standards shared by every module (code, data, resilience, performance, voice): [
 
 ## Using it in a module
 
-Embed `LibStub` and this file, and load them before the module's own files:
+Embed `LibStub` and the two files, and load them before the module's own files:
 
 ```
 Libs\LibStub\LibStub.lua
 Libs\JigBoltgripToolkit\JigBoltgripToolkit.lua
+Libs\JigBoltgripToolkit\Work.lua
 ```
 
-Set `## Category: Jig Boltgrip's Toolkit` in the TOC. Then, once saved variables have loaded:
+Set `## Category: Jig Boltgrip's Toolkit` in the TOC. `Work.lua` sets `ns.toolkit`, so no file looks the kit up. Then, once saved variables have loaded:
 
 ```lua
-local toolkit = LibStub("JigBoltgripToolkit-1.0")
+local toolkit = ns.toolkit
 -- The class (a RAID_CLASS_COLORS key) colors the module's name in chat.
 local module = toolkit:RegisterModule(addonName) -- the record NewModule made at file load, so a file can name the module before settings
 -- The whole page is data: the kit builds every row, in one order, from Blizzard's controls.
@@ -66,11 +67,11 @@ How a module is translated, and the tool that reads the game's own translated te
 
 ## Versions
 
-Every module carries its own copy, and LibStub keeps the newest one loaded. Any change to the file raises `MINOR`, and every module then takes the identical new file.
+Every module carries its own copy of both files. LibStub keeps the newest core loaded, and each module's work file runs in that module only. Any change to the core raises its `MINOR`, and every module then takes the identical new files. A call of the core is never removed, so a work file keeps working on a newer core ([docs/standards.md](docs/standards.md), "Versions").
 
 ## Checks
 
-`scripts/check` runs every check: Lua 5.1 syntax, ShellCheck and shfmt, file modes (the execute bit is for scripts only), luacheck, the comment rule on the library, the voice and other-addon checks, and the specs (busted). The pre-push hook and CI run it too; turn the hook on once per clone with `git config core.hooksPath .githooks`.
+`scripts/check` runs every check: Lua 5.1 syntax, ShellCheck and shfmt, file modes (the execute bit is for scripts only), luacheck, the comment rule on both files, the voice and other-addon checks, and the specs (busted). The pre-push hook and CI run it too; turn the hook on once per clone with `git config core.hooksPath .githooks`.
 
 Each module runs the kit's shared check from its embedded copy, `Libs/JigBoltgripToolkit/tests/module-check.sh`, through its own `scripts/check`, and its CI calls the shared workflow `.github/workflows/module-ci.yml` at a pinned commit. A new module starts from `skeleton/` (see below).
 

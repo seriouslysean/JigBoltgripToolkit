@@ -144,7 +144,7 @@ Blizzard has no text row under a setting. Everything a row says is in its toolti
 ## Toolkit page
 
 - Built from Blizzard's list rows like every page. A canvas About page with an intro paragraph (MINOR 72) came up empty on the Deck and broke the controller ("Interface action failed because of an AddOn", 2026-11-27), so `Settings.RegisterCanvasLayoutCategory` stays banned, now measured. A paragraph intro has no home on this page until another way is proven.
-- In working builds it holds one row, Working Log (Show). No module rows, no Reload UI row, no watch switch: Reload UI does not belong there, and nothing turns off a working build's log.
+- In working builds it holds two rows, Working Log (Show) and Once-Only Lines (Reset), added by the core when the first full build starts its log. No module rows, no Reload UI row, no watch switch: Reload UI does not belong there, and nothing turns off a working build's log. The core builds this page and every module's subpage; the module's rows come from `Work.lua`.
 
 Every page groups its controls logically and adds notes where needed:
 

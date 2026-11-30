@@ -1,3 +1,15 @@
+# Moving to the two-file kit (core MINOR 113)
+
+For a module that embeds the one-file kit (`JigBoltgripToolkit-1.0`). The kit is now a small core, `JigBoltgripToolkit-2.0`, and `Work.lua`, which the module loads into its own namespace and which sets `ns.toolkit` ([standards.md](standards.md), "Versions"). Every call the module makes on `ns.toolkit` stays as written. Do the steps in order and finish with `scripts/check`; Recipe Vacuum's commit is the worked example.
+
+1. Copy the kit's `JigBoltgripToolkit.lua`, `Work.lua` and the shared files of `tests/` (`stubs.lua`, `conformance.lua`, `module-check.sh`, `check-steps.sh`, `deploy-deck.sh`, `agents-opening.md`, `readme-license.md`, `deprecated.lua`, `globalstrings.lua`) byte for byte into `Libs/JigBoltgripToolkit`. Conformance compares them with the checkout beside the module.
+2. In the TOC, add `Libs\JigBoltgripToolkit\Work.lua` on the line after the kit's `JigBoltgripToolkit.lua`, before the module's own files.
+3. In `Core.lua`, delete the `ns.toolkit = LibStub("JigBoltgripToolkit-1.0")` line. The work file has set `ns.toolkit` by then; keep `local toolkit = ns.toolkit` where the file uses it.
+4. In each spec that loads the kit, load the work file after it, into the namespace the module's files get: `assert(loadfile(repo .. "/Libs/JigBoltgripToolkit/Work.lua"))(addonName, ns)`. The spec makes `ns` before it loads the kit, and the module's files load into the same `ns`. A spec that replaced `ns.toolkit` with a stand-in replaces it after this line.
+5. Run `scripts/check`. A module's own `.luacheckrc` needs nothing new: the kit's files are linted in the kit's repository.
+
+A module that still embeds the one-file kit keeps working beside one that has moved, with two toolkit pages until it updates; release the first module on the new form before a second module's first release.
+
 # Adopting MINOR 57
 
 For a module that embeds an older kit: what changed, the call to use, what to delete. Recipe Vacuum's commit for this MINOR is the worked example (`git show` its "adopt kit MINOR 57" commit). Do the steps in this order; run `scripts/check` after each. Behavior for the player stays the same, and an old call keeps working until you move it (a `-1.0` call never changes what it takes or returns).
@@ -88,4 +100,4 @@ The kit counts events for the working-build log inside its own dispatcher. A hoo
 
 ## Check
 
-`scripts/check` in the module, only `ok` lines. Copy the kit's `JigBoltgripToolkit.lua` and the five files in `tests/` byte for byte into `Libs/JigBoltgripToolkit` first. Update the module's specs that replaced `ns.Say`, `ns.Trace` or a frame's `script`: replace `ns.toolkit` on the spec's namespace with a proxy (`setmetatable({ Say = ... }, { __index = ns.toolkit })`), as Recipe Vacuum's `tests/simulate_spec.lua` does.
+`scripts/check` in the module, only `ok` lines. Copy the kit's two Lua files and the shared files in `tests/` byte for byte into `Libs/JigBoltgripToolkit` first. Update the module's specs that replaced `ns.Say`, `ns.Trace` or a frame's `script`: replace `ns.toolkit` on the spec's namespace with a proxy (`setmetatable({ Say = ... }, { __index = ns.toolkit })`), as Recipe Vacuum's `tests/simulate_spec.lua` does.
