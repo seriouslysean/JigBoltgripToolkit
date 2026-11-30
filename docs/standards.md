@@ -120,7 +120,7 @@ Where to read Blizzard's way of doing each recurring job, before writing a patte
 | A burst of events | A dirty flag and one deferred pass: `RunNextFrame`, which is `C_Timer.After(0)` | `Blizzard_SharedXMLBase/FunctionUtil.lua:126` |
 | Item or spell data not loaded yet | `Item:ContinueOnItemLoad`, `ContinuableContainer`; nil means not loaded, and the callback also runs on failure | `Blizzard_ObjectAPI/Mainline/Item.lua`, `ContinuableContainer.lua`, `AsyncCallbackSystem.lua`; `AG/ItemDocumentation.lua` |
 | Reading a tooltip | `C_TooltipInfo` lines by type and ID, `TooltipDataProcessor`; never the text | `Blizzard_SharedXMLGame/Tooltip/TooltipDataHandler.lua`; `AG/TooltipInfoDocumentation.lua` |
-| A list | A data provider and a ScrollBox, which makes only the rows in view | `Blizzard_SharedXML/Shared/Scroll/ScrollUtil.lua`, `ScrollBoxListView.lua`; `Blizzard_ProfessionsTemplates/Blizzard_Professions.lua` |
+| A list | A data provider and a ScrollBox, which makes only the rows in view. The family departs ("Gamepad UI" below): a pool of relabelled rows left the d-pad stuck on the Deck, and a ScrollBox of our own is unmeasured | `Blizzard_SharedXML/Shared/Scroll/ScrollUtil.lua`, `ScrollBoxListView.lua`; `Blizzard_ProfessionsTemplates/Blizzard_Professions.lua` |
 | Reusing frames | `CreateUnsecuredFramePool`, `CreateObjectPool`, with a reset function | `Blizzard_SharedXMLBase/Pools.lua:832` |
 | Options | The Settings API | `Blizzard_Settings_Shared/Blizzard_ImplementationReadme.lua`; "Options" below |
 | A menu | `MenuUtil` (taints under the Gamepad UI when opened from addon code: clean-paths.md) | `Blizzard_Menu/11_0_0_MenuImplementationGuide.lua` |
@@ -131,7 +131,7 @@ Where to read Blizzard's way of doing each recurring job, before writing a patte
 | Measuring cost | `C_AddOnProfiler` metrics and `MeasureCall` | `AG/AddOnProfilerDocumentation.lua`; `Blizzard_AddOnList/AddonList.lua`; "Performance" below |
 | An entry in the game's addon menu | `AddonCompartmentFunc` in the TOC | `Blizzard_Minimap/Mainline/AddonCompartment.lua` |
 
-Blizzard's interface does not spread work across frames with a time budget: it defers once and rebuilds, and its lists make only the rows in view. A budgeted loop is a departure (Part 1, rule 8).
+Blizzard's interface does not spread work across frames with a time budget: it defers once and rebuilds, and its lists make only the rows in view. The family's per-frame time budget ("Resilience" and "Performance" below) is therefore a departure of its own, kept for the measured cost of work on the Deck, and each module lists where it uses one (Part 1, rule 8).
 
 
 
