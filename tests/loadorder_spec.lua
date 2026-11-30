@@ -1,13 +1,14 @@
--- Offline specs: the real library file loaded more than once through the real LibStub, as happens
--- when two addons embed copies. Client functions are stubs.
--- busted        (JBT_LIBRARY defaults to JigBoltgripToolkit.lua, JBT_LIBSTUB to tests/LibStub.lua)
+-- Offline specs: the core and the work file loaded more than once through the real LibStub, as happens when two addons
+-- embed copies. Client functions are stubs.
+-- busted        (JBT_LIBRARY defaults to JigBoltgripToolkit.lua, JBT_WORK to Work.lua, JBT_LIBSTUB to tests/LibStub.lua)
 -- The specs build one client step by step, so `it` blocks run in file order and later ones read what
 -- earlier ones set up.
 local LIBRARY = os.getenv("JBT_LIBRARY") or "JigBoltgripToolkit.lua"
+local WORK = os.getenv("JBT_WORK") or "Work.lua"
 -- LibStub (public domain) is kept in tests/ so the library's checks need nothing beside it.
 local LIBSTUB = os.getenv("JBT_LIBSTUB") or "tests/LibStub.lua"
 
-local source, CURRENT, toolkit, ran
+local source, workSource, CURRENT, toolkit, ran
 
 -- The client's globals must be the real ones: the library is loaded through the real LibStub and reads
 -- them from there, while busted gives each spec function a private environment that would hide them.
@@ -30,7 +31,9 @@ local function NewClient()
 	RAID_CLASS_COLORS = { MAGE = { r = 0, g = 0, b = 1 } }
 	FRIENDS = "Friends" -- Blizzard's global string, enUS
 	IsLoggedIn = function() return false end
-	CreateFrame = function() return { SetScript = function() end, RegisterEvent = function() end } end
+	CreateFrame = function()
+		return { SetScript = function() end, RegisterEvent = function() end, UnregisterEvent = function() end, UnregisterAllEvents = function() end }
+	end
 	EventUtil = { ContinueOnPlayerLogin = function(callback) callback() end, ContinueOnAddOnLoaded = function() end }
 	C_Timer = { After = function() end }
 	GetTime = GetTime or os.clock -- the kit's frame sum tells frames apart by it
@@ -62,10 +65,17 @@ local function NewClient()
 end
 setfenv(NewClient, G)
 
--- Loads the library as a copy with the given MINOR.
+-- Loads the core as a copy with the given MINOR.
 local function Load(minor)
-	local copy = source:gsub('("JigBoltgripToolkit%-1%.0", )%d+', "%1" .. minor, 1)
+	local copy = source:gsub('("JigBoltgripToolkit%-2%.0", )%d+', "%1" .. minor, 1)
 	assert(loadstring(copy, "JigBoltgripToolkit@" .. minor))()
+end
+
+-- An addon's work file in its own namespace, as the client loads each file of a TOC.
+local function LoadWork(addon, text)
+	local ns = {}
+	assert(loadstring(text or workSource, "Work@" .. addon))(addon, ns)
+	return ns.toolkit, ns
 end
 
 local function Count(list, field, value)
@@ -76,14 +86,15 @@ local function Count(list, field, value)
 	return count
 end
 
--- An addon's startup: register the module and one command that records its argument.
+-- An addon's startup: load its work file, register the module and one command that records its argument.
 local function StartAddon(addon, slash)
-	local tk = LibStub("JigBoltgripToolkit-1.0")
+	local tk = LoadWork(addon)
 	local module = tk:RegisterModule(addon)
 	tk:RegisterCommands(module, slash, {
 		{ action = "go", description = "Go", run = function(arguments) ran = addon .. ":" .. arguments end },
 	})
 	tk:FinishModule(module)
+	return tk
 end
 
 describe("load order", function()
@@ -93,7 +104,8 @@ describe("load order", function()
 
 	setup(function()
 		source = assert(io.open(LIBRARY)):read("*a")
-		CURRENT = tonumber(source:match('"JigBoltgripToolkit%-1%.0", (%d+)'))
+		workSource = assert(io.open(WORK)):read("*a")
+		CURRENT = tonumber(source:match('"JigBoltgripToolkit%-2%.0", (%d+)'))
 	end)
 
 	-- Each row: the MINOR of the copy the first addon embeds, then of the second addon's copy.
@@ -111,7 +123,7 @@ describe("load order", function()
 			StartAddon("Alpha", "alpha")
 			Load(second)
 			StartAddon("Beta", "beta")
-			local _, minor = LibStub("JigBoltgripToolkit-1.0")
+			local _, minor = LibStub("JigBoltgripToolkit-2.0")
 			assert(minor == math.max(first, second), order.name .. ": newest copy is the one in use")
 		end)
 		it(order.name .. ": first addon's own command still runs", function()
@@ -138,48 +150,72 @@ describe("load order", function()
 		end)
 	end
 
-	-- A module in players' hands loads the kit copy it shipped with before a newer module's copy upgrades it in place, over
-	-- the state and frames the older code made. Guards: a kit change that breaks a released module (tests/released.txt).
+	-- Each kit commit that a module release has put in players' hands is loaded beside the current core and work file, in both
+	-- orders (tests/released.txt). Guards: a kit change that breaks a released module. A commit with one file is a whole kit
+	-- under its own name; one with two files is a core and a work file.
+	local function Released(commit, file)
+		local pipe = assert(io.popen("git show " .. commit .. ":" .. file .. " 2>/dev/null"))
+		local text = pipe:read("*a")
+		pipe:close()
+		return text ~= "" and text or nil
+	end
+	local function StartReleased(commit, addon, slash, loadCore)
+		local core = assert(Released(commit, "JigBoltgripToolkit.lua"), "no kit at " .. commit .. ": the checkout needs the repository's history")
+		local work = Released(commit, "Work.lua")
+		if loadCore then assert(loadstring(core, "JigBoltgripToolkit@released"))() end
+		local tk = work and LoadWork(addon, work) or LibStub(core:match('"(JigBoltgripToolkit%-%d%.0)", %d+'))
+		local module = tk:RegisterModule(addon)
+		tk:RegisterCommands(module, slash, {
+			{ action = "go", description = "Go", run = function(arguments) ran = addon .. ":" .. arguments end },
+		})
+		tk:FinishModule(module)
+	end
 	for line in io.lines("tests/released.txt") do
 		local commit, minor, releases = line:match("^(%x+) (%d+) (.+)$")
 		if commit then
-			local name = ("the kit of %s (MINOR %s)"):format(releases, minor)
-			it(name .. " upgrades to the current copy with its module still working", function()
-				local pipe = assert(io.popen("git show " .. commit .. ":JigBoltgripToolkit.lua 2>/dev/null"))
-				local released = pipe:read("*a")
-				pipe:close()
-				assert(released:find('"JigBoltgripToolkit%-1%.0", ' .. minor, 1), "no kit at " .. commit .. ": the checkout needs the repository's history")
-				NewClient()
-				assert(loadstring(released, "JigBoltgripToolkit@released" .. minor))()
-				StartAddon("Alpha", "alpha")
-				local alpha = LibStub("JigBoltgripToolkit-1.0"):RegisterModule("Alpha")
-				assert(loadstring(source, "JigBoltgripToolkit@current"))()
-				StartAddon("Beta", "beta")
-				local tk, now = LibStub("JigBoltgripToolkit-1.0")
-				assert(now == CURRENT, "the current copy is the one in use")
-				ran = nil
-				SlashCmdList.BOLTGRIP_ALPHA("go one")
-				assert(ran == "Alpha:one", "the released module's own command still runs")
-				ran = nil
-				SlashCmdList.BOLTGRIP("alpha go two")
-				assert(ran == "Alpha:two", "/boltgrip still reaches the released module")
-				SlashCmdList.BOLTGRIP("beta go three")
-				assert(ran == "Beta:three", "/boltgrip reaches the newer module")
-				assert(tk:RegisterModule("Alpha") == alpha, "the released module is the same module after the upgrade")
-				tk:Trace(alpha, "upgrade checked", "minor", now)
-				assert(Count(buttons, "canvas", "Jig Boltgrip's Toolkit") == 0, "no second toolkit page")
-			end)
+			for _, first in ipairs({ "released", "current" }) do
+				local name = ("the kit of %s (MINOR %s) and the current kit, %s first"):format(releases, minor, first)
+				it(name .. ": both modules run, each generation has its own page and /boltgrip", function()
+					NewClient()
+					local pages = 0
+					Settings.RegisterAddOnCategory = function() pages = pages + 1 end
+					local function Released_() StartReleased(commit, "Alpha", "alpha", true) end
+					local function Current_() Load(CURRENT) StartAddon("Beta", "beta") end
+					if first == "released" then Released_() Current_() else Current_() Released_() end
+					ran = nil
+					SlashCmdList.BOLTGRIP_ALPHA("go one")
+					assert(ran == "Alpha:one", "the released module's own command runs")
+					ran = nil
+					SlashCmdList.BOLTGRIP_BETA("go two")
+					assert(ran == "Beta:two", "the current module's own command runs")
+					ran = nil
+					SlashCmdList.BOLTGRIP(first == "released" and "beta go three" or "alpha go three")
+					assert(ran == (first == "released" and "Beta:three" or "Alpha:three"), "/boltgrip reaches the generation loaded last")
+					assert(pages == 2 and Count(buttons, "canvas", "Jig Boltgrip's Toolkit") == 0, "one toolkit page for each generation")
+				end)
+			end
 		end
 	end
 
-	-- A released call is never removed or renamed: an older module in play would call into nothing (tests/public-api.txt).
-	it("every declared call is listed, and every listed call is still declared", function()
-		local declared, listed, problems = {}, {}, {}
-		for name in ("\n" .. source):gmatch("\nfunction lib[:.]([%w_]+)%s*%(") do declared[name] = true end
-		for name in ("\n" .. source):gmatch("\nlib%.([%a_][%w_]*) = function") do declared[name] = true end
+	-- A call of the core is never removed or renamed: a work file at an older version would call into nothing
+	-- (tests/public-api.txt). The work file may call only the listed ones.
+	local function Declared(text)
+		local declared = {}
+		for name in ("\n" .. text):gmatch("\nfunction lib[:.]([%w_]+)%s*%(") do declared[name] = true end
+		for name, value in ("\n" .. text):gmatch("\nlib%.([%a_][%w_]*) = ([^\n]*)") do
+			if not value:find("^lib%.") then declared[name] = true end
+		end
+		return declared
+	end
+	local function Listed()
+		local listed = {}
 		for line in io.lines("tests/public-api.txt") do
 			if not line:find("^#") and line ~= "" then listed[line] = true end
 		end
+		return listed
+	end
+	it("every declared call is listed, and every listed call is still declared", function()
+		local declared, listed, problems = Declared(source), Listed(), {}
 		for name in pairs(listed) do
 			if not declared[name] then problems[#problems + 1] = "removed: " .. name end
 		end
@@ -189,24 +225,35 @@ describe("load order", function()
 		table.sort(problems)
 		assert(#problems == 0, table.concat(problems, ", "))
 	end)
+	it("the work file calls only calls of the core that are listed", function()
+		local listed, problems = Listed(), {}
+		for name in (workSource:gsub("%-%-[^\n]*", "")):gmatch("%f[%w_]core[:.]([%a_][%w_]*)") do
+			if not listed[name] then problems[#problems + 1] = name end
+		end
+		table.sort(problems)
+		assert(#problems == 0, "the work file calls what the core does not list: " .. table.concat(problems, ", "))
+	end)
 
 	-- These specs run without AceLocale, where an unlisted string still reads; with it, as in the game, reading one is an error.
-	it("every string the kit says is in its own list", function()
-		local text = assert(io.open(LIBRARY)):read("*a")
-		local listed = {}
-		for entry in text:match("for _, text in ipairs%(%{(.-)%}%) do\n%s*english%[text%] = true"):gmatch('"(.-)"') do listed[entry] = true end
-		local missing = {}
-		for used in text:gmatch('L%["(.-)"%]') do
-			if not listed[used] then missing[#missing + 1] = used end
-		end
-		assert(next(listed) and #missing == 0, "not in the kit's string list: " .. table.concat(missing, "; "))
-	end)
+	-- Each file has its own list.
+	for _, path in ipairs({ LIBRARY, WORK }) do
+		it("every string " .. path .. " says is in its own list", function()
+			local text = assert(io.open(path)):read("*a")
+			local listed = {}
+			for entry in text:match("for _, text in ipairs%(%{(.-)%}%) do\n%s*english%[text%] = true"):gmatch('"(.-)"') do listed[entry] = true end
+			local missing = {}
+			for used in text:gmatch('L%["(.-)"%]') do
+				if not listed[used] then missing[#missing + 1] = used end
+			end
+			assert(next(listed) and #missing == 0, "not in the file's string list: " .. table.concat(missing, "; "))
+		end)
+	end
 
 	-- Fails if two modules that keep finds could differ in keys, defaults or the rules of sending and taking in.
 	it("the source rows and the share's rules are the kit's", function()
 		NewClient()
 		Load(CURRENT)
-		local tk = LibStub("JigBoltgripToolkit-1.0")
+		local tk = LoadWork("Alpha")
 		local options = { sourceLevel = tk.SOURCE_LEVEL.PUBLIC, shareFinds = false }
 		local level, send = tk:SourceRows({ addon = "Alpha" }, options, { self = "Tracks only things you see.", friends = true, label = "Track Things From" })
 		assert(options.sourceLevel == tk.SOURCE_LEVEL.FRIENDS, "a saved level that is not offered becomes the nearest below it")
@@ -227,12 +274,14 @@ describe("load order", function()
 	it("a tester build changes no setting, keeps no name, logs only what is listed and runs only listed handlers", function()
 		NewClient()
 		local set, frames, watched = {}, {}, {}
+		debugstack = function() return "" end
 		C_AddOns.GetAddOnMetadata = function(_, field)
 			return field == "X-Toolkit-Build" and "tester" or field == "Title" and "Alpha title" or nil
 		end
 		C_CVar = { GetCVar = function() return "0.4" end, SetTempCVar = function(name) set[#set + 1] = name end }
 		CreateFrame = function()
-			local frame = { SetScript = function() end, RegisterEvent = function(_, event) watched[event] = true end, UnregisterAllEvents = function() end }
+			local frame = { SetScript = function(self, _, fn) self.script = fn end, UnregisterAllEvents = function() end }
+			frame.RegisterEvent = function(self, event) watched[event] = true; self.events = self.events or {}; self.events[event] = true end
 			frames[#frames + 1] = frame
 			return frame
 		end
@@ -247,7 +296,8 @@ describe("load order", function()
 		GetSubZoneText, date = function() return "" end, function() return "12:00:00 " end
 		hooksecurefunc = function() end
 		Load(CURRENT)
-		local tk = LibStub("JigBoltgripToolkit-1.0")
+		local core = LibStub("JigBoltgripToolkit-2.0")
+		local tk = LoadWork("Alpha")
 		local module = tk:RegisterModule("Alpha")
 		module.testerKeep = { ["drop kept"] = true }
 		module.testerWatch = { LOOT_READY = true }
@@ -265,13 +315,14 @@ describe("load order", function()
 		tk:StartLog(module, saved, { LOOT_READY = function() end, NAME_PLATE_UNIT_ADDED = function() end })
 		tk:Trace(module, "drop kept", "item", 5, "name", "Thrall")
 		tk:Trace(module, "pool slice", "rows", 5)
-		tk:LogAll("pad move", "dir", "UP")
-		tk:LogBlamed("lua error message=\"Corvus broke\"", "Interface/AddOns/Alpha/Core.lua:1: x\nInterface/AddOns/Other/Other.lua:9: y")
-		tk:LogBlamed("lua error message=\"elsewhere\"", "Interface/AddOns/Other/Other.lua:9: y")
-		tk:LogState(module)
-		tk:LogState(module)
-		tk:LogCharacter(module)
-		tk:LogCharacter(module)
+		core:LogAll("pad move", "dir", "UP")
+		core:OnLuaError("Corvus broke", "Interface/AddOns/Alpha/Core.lua:1: x\nInterface/AddOns/Other/Other.lua:9: y")
+		core:OnLuaError("elsewhere", "Interface/AddOns/Other/Other.lua:9: y")
+		-- The world loads twice: the state and the character are each written once, while they do not change.
+		local watch
+		for _, frame in ipairs(frames) do if frame.events and frame.events.PLAYER_LOGOUT then watch = frame end end
+		watch.script(watch, "PLAYER_ENTERING_WORLD")
+		watch.script(watch, "PLAYER_ENTERING_WORLD")
 		local text = table.concat(saved.devLog, "\n")
 		assert(#set == 0, "no setting is changed")
 		assert(text:find("build_kind=tester map=1429", 1, true) and tk.LogLine("x", tk:Place(module)) == "x map=1429 instance=false",
@@ -295,7 +346,7 @@ describe("load order", function()
 	it("a debug line is grey and tagged [Debug]", function()
 		NewClient()
 		Load(CURRENT)
-		LibStub("JigBoltgripToolkit-1.0"):Debug("probe")
+		LoadWork("Alpha"):Debug("probe")
 		local line = chat[#chat]
 		assert(line:find("|cff808080[Debug] probe|r", 1, true) ~= nil, "a debug line is grey and tagged [Debug]")
 	end)
@@ -304,10 +355,11 @@ describe("load order", function()
 	it("a blocked action names gamepad fields an addon tainted", function()
 		NewClient()
 		Load(CURRENT)
+		toolkit = LoadWork("Alpha")
 		local manager = { RemoveSet = function() end, coreSet = {} }
 		GamepadSharedUtility = { InputBindingManager = manager }
 		issecurevariable = function(t, key) if t == manager and key == "RemoveSet" then return false, "Tackletron" end return true end
-		local fields = LibStub("JigBoltgripToolkit-1.0"):ScanTaint()
+		local fields = toolkit:ScanTaint()
 		GamepadSharedUtility, issecurevariable = nil, nil
 		assert(#fields == 1 and fields[1] == "tainted field path=GamepadSharedUtility.InputBindingManager.RemoveSet addon=Tackletron",
 			"a blocked action names gamepad fields an addon tainted")
@@ -317,12 +369,12 @@ describe("load order", function()
 	it("the once-only reset clears every module's once-ever flags", function()
 		NewClient()
 		Load(CURRENT)
-		local tk = LibStub("JigBoltgripToolkit-1.0")
-		local one, two = { addon = "One", title = "One" }, { addon = "Two", title = "Two" }
+		local tk = LoadWork("Alpha")
+		local one, two = tk:RegisterModule("One"), tk:RegisterModule("Two")
 		local dbOne, dbTwo = {}, { tipShown = true }
 		tk:SayOnce(one, dbOne, "told", "noise", "Report!")
 		tk:RememberOnce(two, dbTwo, "tipShown")
-		local cleared = tk:ResetOnce()
+		local cleared = LibStub("JigBoltgripToolkit-2.0"):ResetOnce()
 		assert(cleared == 2 and dbOne.told == nil and dbTwo.tipShown == nil and tk:SayOnce(one, dbOne, "told", "noise", "Report!"),
 			"the once-only reset clears every module's once-ever flags")
 	end)
@@ -331,21 +383,19 @@ describe("load order", function()
 	it("the kit writes logfmt lines", function()
 		NewClient()
 		Load(CURRENT)
-		local tk = LibStub("JigBoltgripToolkit-1.0")
+		local tk = LoadWork("Alpha")
 		local line = tk.LogLine("list shown", "id", 171, "name", "Mana Well", "kept", true, "gone", nil, "ms", 1.44, "tiny_ms", 0.044,
 			"rate", 2.5, "big", 1795795181)
 		assert(line == 'list shown id=171 name="Mana Well" kept=true gone=- ms=1.4 tiny_ms=0.04 rate=2.5 big=1795795181',
 			"the kit writes logfmt lines: " .. line)
 		assert(not pcall(tk.LogLine, "bad", "NotSnake", 1), "a key that is not snake_case is refused")
-		assert(tk.IsLogEvent("trainer read") and not tk.IsLogEvent("trainer read again now") and not tk.IsLogEvent("x=%d"),
-			"an event is one to three lowercase words")
 	end)
 
 	-- Fails if a chat line names an item by plain text when its link is known, or breaks before the item is cached.
 	it("an item in a chat line is its link, else its name, else its ID", function()
 		NewClient()
 		Load(CURRENT)
-		local tk = LibStub("JigBoltgripToolkit-1.0")
+		local tk = LoadWork("Alpha")
 		local cached = { [1] = { "Shiny Bauble", "|cff1eff00|Hitem:6529|h[Shiny Bauble]|h|r" } }
 		C_Item = { GetItemInfo = function(id) local item = cached[id] if item then return item[1], item[2] end end,
 			RequestLoadItemDataByID = function() end, GetItemNameByID = function(id) return id == 2 and "Aquadynamic Fish Attractor" or nil end }
@@ -359,10 +409,10 @@ describe("load order", function()
 	it("registering a module again returns the same module", function()
 		NewClient()
 		Load(CURRENT)
-		StartAddon("Alpha", "alpha")
+		toolkit = StartAddon("Alpha", "alpha")
 		local rows = #buttons
-		toolkit = LibStub("JigBoltgripToolkit-1.0")
-		assert(toolkit:RegisterModule("Alpha") == toolkit.modules[1] and #toolkit.modules == 1 and #buttons == rows,
+		local modules = LibStub("JigBoltgripToolkit-2.0").modules
+		assert(toolkit:RegisterModule("Alpha") == modules[1] and #modules == 1 and #buttons == rows,
 			"registering a module again returns the same module")
 	end)
 
@@ -380,7 +430,7 @@ describe("load order", function()
 	local SPACER = "|TInterface\\Common\\spacer:0|t "
 	local heading, probe
 	it("a troubleshooting heading is gold and not a command row", function()
-		local tk = LibStub("JigBoltgripToolkit-1.0")
+		local tk = toolkit
 		local m = tk:RegisterModule("Gamma")
 		tk:RegisterCommands(m, "gamma", { { action = "go", description = "Go", run = function() end },
 			{ action = "probe", description = "Probe", run = function() end, troubleshooting = true } })
@@ -437,7 +487,7 @@ describe("load order", function()
 			table.insert(buttons, row); made[setting.key] = row
 			return row
 		end
-		tk = LibStub("JigBoltgripToolkit-1.0")
+		tk = toolkit
 		m = tk:RegisterModule("Delta")
 		buttons = {}
 		optionsSaved = {}
@@ -553,12 +603,12 @@ describe("load order", function()
 	local goRow
 	it("a command's note joins its button's tooltip, and one without a note repeats nothing", function()
 		buttons = {}
-		local epsilon = LibStub("JigBoltgripToolkit-1.0"):RegisterModule("Epsilon")
-		LibStub("JigBoltgripToolkit-1.0"):RegisterCommands(epsilon, "epsilon", {
+		local epsilon = toolkit:RegisterModule("Epsilon")
+		toolkit:RegisterCommands(epsilon, "epsilon", {
 			{ action = "go", description = "Go", note = "Goes somewhere.", run = function(text) epsilonText = text end },
 			{ action = "stop", description = "Stop", run = function() end },
 		})
-		LibStub("JigBoltgripToolkit-1.0"):FinishModule(epsilon)
+		toolkit:FinishModule(epsilon)
 		local tips = {}
 		for _, row in ipairs(buttons) do
 			if row.button then tips[row.button] = row.tooltip end
@@ -574,7 +624,7 @@ describe("load order", function()
 	end)
 	it("help rows sit under the header text", function()
 		chat = {}
-		LibStub("JigBoltgripToolkit-1.0"):Dispatch("alpha", "nonsense")
+		toolkit:Dispatch("alpha", "nonsense")
 		assert(chat[2] ~= nil and chat[2]:sub(1, #"|TInterface\\Common\\spacer") == "|TInterface\\Common\\spacer",
 			"help rows sit under the header text")
 	end)
@@ -618,8 +668,9 @@ describe("load order", function()
 			return { RegisterEvent = function() end, SetScript = function() end }
 		end
 		EventUtil = EventUtil or { ContinueOnAddOnLoaded = function() end }
-		toolkit:EnableWorkingBuild()
-		toolkit:EnableWorkingBuild()
+		local core = LibStub("JigBoltgripToolkit-2.0")
+		core:EnableWorkingBuild()
+		core:EnableWorkingBuild()
 		CreateFrame = realCreateFrame
 		assert(cvars.scriptErrors == "1" and cvars.taintLog == "2" and frames == 1, "a working build shows Lua errors and listens once")
 	end)
@@ -633,7 +684,7 @@ describe("load order", function()
 	end)
 
 	-- Working-build log. Fails if lines go to another module's log, lose their order, or the cap drops the newest.
-	local saved, module, listener, freshSaved, fresh, count
+	local saved, module, freshSaved, fresh
 	it("the log keeps the newest lines, in order, per module, never more than its cap", function()
 		date = date or os.date
 		GetBuildInfo = GetBuildInfo or function() return "1.60.1", "71091" end
@@ -659,11 +710,12 @@ describe("load order", function()
 		end
 		toolkit:StartLog(module, saved)
 		CreateFrame = realCreateFrame
-		local cap, trim = toolkit.LOG_LINES, toolkit.LOG_TRIM
+		local core = LibStub("JigBoltgripToolkit-2.0")
+		local cap, trim = core.LOG_LINES, core.LOG_TRIM
 		saved.devLog = {} -- without the session header, so the count is exact
 		local most = 0
 		for index = 1, cap + trim + 1 do
-			toolkit:Log(module, "line " .. index, true)
+			core:Log(module, "line " .. index, true)
 			most = math.max(most, #saved.devLog)
 		end
 		assert(#saved.devLog == cap
@@ -676,10 +728,18 @@ describe("load order", function()
 	it("every module that starts a log is logging, and gets its own events", function()
 		otherSaved, seen = {}, {}
 		local other = { addon = "Other", title = "Other" }
+		local realCreateFrame, listener = CreateFrame, nil
+		CreateFrame = function()
+			local frame = { UnregisterAllEvents = function() end }
+			frame.RegisterEvent = function(self, event) if event == "LOOT_READY" then listener = self end end
+			frame.SetScript = function(self, _, fn) self.script = fn end
+			return frame
+		end
 		toolkit:StartLog(other, otherSaved, { LOOT_READY = function(slot) seen[#seen + 1] = slot end })
-		listener = toolkit.watchFrame
+		CreateFrame = realCreateFrame
 		listener.script(listener, "LOOT_READY", 7)
-		assert(toolkit:IsLogging(other) and seen[1] == 7 and #saved.devLog <= toolkit.LOG_LINES + toolkit.LOG_TRIM,
+		local core = LibStub("JigBoltgripToolkit-2.0")
+		assert(toolkit:IsLogging(other) and seen[1] == 7 and #saved.devLog <= core.LOG_LINES + core.LOG_TRIM,
 			"every module that starts a log is logging, and gets its own events")
 	end)
 	-- Fails if a working build can be switched off, or a log an older build left off stays off.
@@ -700,30 +760,33 @@ describe("load order", function()
 		return false
 	end
 	it("an error goes once, to the module whose own file is in its stack", function()
-		toolkit:OnLuaError("boom one", "Interface/AddOns/Other/Libs/JigBoltgripToolkit/JigBoltgripToolkit.lua:10: in x\n"
+		LibStub("JigBoltgripToolkit-2.0"):OnLuaError("boom one", "Interface/AddOns/Other/Libs/JigBoltgripToolkit/JigBoltgripToolkit.lua:10: in x\n"
 			.. "Interface/AddOns/Fresh/Core.lua:42: in y")
 		assert(Holds(freshSaved, "lua error message=\"boom one\" owner=Fresh") and not Holds(otherSaved, "boom one") and not Holds(saved, "boom one"),
 			"an error goes once, to the module whose own file is in its stack")
 	end)
 	it("an error through kit code only goes to the module whose copy ran it, tagged as the kit's", function()
-		toolkit:OnLuaError("boom two", "Interface/AddOns/Other/Libs/JigBoltgripToolkit/JigBoltgripToolkit.lua:10: in x")
+		LibStub("JigBoltgripToolkit-2.0"):OnLuaError("boom two", "Interface/AddOns/Other/Libs/JigBoltgripToolkit/Work.lua:10: in x")
 		assert(Holds(otherSaved, "message=\"boom two\" owner=kit copy=Other") and not Holds(freshSaved, "boom two"),
 			"an error through kit code only goes to the module whose copy ran it, tagged as the kit's")
 	end)
 	it("a block with no addon file in its stack goes to the module the game blamed", function()
-		toolkit:LogBlamed("blocked event=ADDON_ACTION_FORBIDDEN addon=Fresh call=Thing()", "[C]: in function", "Fresh")
+		debugstack = function() return "" end
+		LibStub("JigBoltgripToolkit-2.0"):OnBlocked("ADDON_ACTION_FORBIDDEN", "Fresh", "Thing()")
 		assert(Holds(freshSaved, "call=Thing() owner=Fresh source=game") and not Holds(otherSaved, "Thing()"),
 			"a block with no addon file in its stack goes to the module the game blamed")
 	end)
 
-	-- Fails if the library holds a packager token, even in a comment: the packager turns "--@debug@" into the
+	-- Fails if either file holds a packager token, even in a comment: the packager turns "--@debug@" into the
 	-- start of a block comment, so everything after it would vanish from release builds.
-	it("the library holds no packager tokens", function()
-		local file = assert(io.open(LIBRARY))
-		local text = file:read("*a")
-		file:close()
-		assert(not text:find("%-%-@[%a%-]+@"), "the library holds no packager tokens")
-	end)
+	for _, path in ipairs({ LIBRARY, WORK }) do
+		it(path .. " holds no packager tokens", function()
+			local file = assert(io.open(path))
+			local text = file:read("*a")
+			file:close()
+			assert(not text:find("%-%-@[%a%-]+@"), path .. " holds no packager tokens")
+		end)
+	end
 
 	-- Fails if a save from a newer build is rewritten: lowering its schema number makes the next upgrade run
 	-- the migration steps again on migrated data (found in Tackletron and Buffulator).
@@ -871,11 +934,10 @@ describe("load order", function()
 				end
 			end
 			assert(slow == 1 and #later == 1, "one line for the one frame over the bar, none for the frames under it")
-			local log = toolkit.logs.Fresh
-			log.tester = true
+			fresh.tester = true
 			frameAt = 103
 			frame.script(frame, "SLOW")
-			log.tester = nil
+			fresh.tester = nil
 			assert(#later == 1, "a tester build times nothing")
 		end, debug.traceback)
 		for _, name in ipairs({ "CreateFrame", "C_Timer", "debugprofilestop", "GetTime", "RunNextFrame" }) do _G[name] = kept[name] end
@@ -899,23 +961,5 @@ describe("load order", function()
 		for _, fn in ipairs(queue) do fn() end
 		C_Timer, debugprofilestop = realTimer, realClock
 		assert(afterBurst == 1 and runs == 2, ("ran %d times for the burst, %d after one more call"):format(afterBurst, runs))
-	end)
-
-	-- Fails if a share made by an older copy keeps running that copy's code after a newer copy loads (a method
-	-- bound at creation instead of looked up at call time).
-	it("a share made by an older copy runs the newer copy's methods", function()
-		NewClient()
-		local realCreateFrame = CreateFrame
-		CreateFrame = function() return { RegisterEvent = function() end, SetScript = function() end, HookScript = function() end } end
-		Load(CURRENT)
-		local older = LibStub("JigBoltgripToolkit-1.0")
-		local nothing = function() end
-		local share = older:NewShare({ addon = "Alpha" }, { protocol = 1, kinds = {}, wire = nothing, validate = nothing,
-			merge = nothing, sending = nothing, receiving = nothing })
-		local before = share.Merge
-		Load(CURRENT + 1)
-		CreateFrame = realCreateFrame
-		assert(LibStub("JigBoltgripToolkit-1.0").shares.Alpha == share and share.Merge ~= before,
-			"a share made by an older copy runs the newer copy's methods")
 	end)
 end)
