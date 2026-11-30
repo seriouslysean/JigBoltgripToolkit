@@ -5,11 +5,13 @@
 # ///
 """Make a module's logo from an ink drawing: white lines on blueprint blue, over the toolkit's hand-drawn grid and frame.
 
-    uv run tools/logo/logo.py DRAWING OUT_DIR [--ink] [--ruled] [--crop CX CY SIDE]
+    uv run tools/logo/logo.py DRAWING OUT_DIR [--ink] [--region L T R B] [--ruled] [--erase X0 X1 Y]... [--crop CX CY SIDE]
 
-DRAWING is a photo of black ink on paper, or with --ink an already clean image (black lines on white). --ruled removes a
-notebook's ruled lines from a photo: thin, long, level strokes go, so check the result. --crop takes the square to keep,
-its centre and side in pixels of the cleaned drawing; the default fits the whole drawing. Writes OUT_DIR/logo.png
+DRAWING is a photo of black ink on paper, or with --ink an already clean image (black lines on white). --region keeps
+one part of the photo, in its pixels, where the page holds more than the drawing. --ruled removes a notebook's ruled
+lines: thin, long, level strokes go, so check the result. --erase clears what is left of one, the thin strokes only in
+a band 6 px either side of Y from X0 to X1, in pixels of the cleaned drawing. --crop takes the square to keep, its
+centre and side in those pixels; the default fits the whole drawing. The steps are in docs/logos.md. Writes OUT_DIR/logo.png
 (400 px, the size CurseForge takes), logo-1200.png and logo-ink.png, the cleaned drawing, which --ink reads back, so
 a logo can be rebuilt or re-cropped without the photo. Nothing is drawn, thickened or rotated: every line is the pen's.
 
@@ -28,7 +30,9 @@ SIZE, SMALL = 1200, 400
 FIELD, LINE = np.array([0, 49, 83.0]), np.array([238, 244, 255.0])  # #003153, #eef4ff
 GRID_TINT = 0.31  # how far the grid sits from the field toward the line colour
 INK_BELOW = 0.42  # a pixel this dark against the paper around it is ink
-MIN_STROKE = 2500  # smaller specks are dust, in pixels
+MIN_STROKE = 2500  # a mark with this much ink is always kept, in pixels
+SPECK, SLIVER = 150, 14  # a smaller mark is kept with this much ink and this much height: a rivet, not a line's stub
+ERASE_REACH = 6  # an --erase band reaches this far above and below its line, in pixels
 FIT = 1.10  # the default crop: the drawing's longer side with this much room
 
 
@@ -37,22 +41,41 @@ def disk(radius):
     return x * x + y * y <= radius * radius
 
 
-def clean(photo, ruled):
+def clean(photo, ruled, region):
     """The drawing's ink as 0..1 paper brightness, cut to its bounds."""
     grey = np.asarray(ImageOps.exif_transpose(photo).convert("L"), np.float32)
     paper = ndi.gaussian_filter(ndi.maximum_filter(grey, size=41), 40)  # evens out the photo's lighting
     ink = grey / np.maximum(paper, 1) < INK_BELOW
+    if region:
+        left, top, right, bottom = (int(edge) for edge in region)
+        inside = np.zeros_like(ink)
+        inside[top:bottom, left:right] = True
+        ink &= inside
     if ruled:
         bold = ndi.binary_opening(ink, structure=disk(4))
         thin = ndi.binary_dilation(ink & ~bold, structure=np.ones((3, 1), bool))
         lines = ndi.binary_opening(thin, structure=np.ones((1, 55), bool))
         ink &= ~ndi.binary_dilation(lines, structure=np.ones((7, 5), bool)) | bold
+    # Dust and what is left of a ruled line go: a small mark is kept only when it is taller than a line's sliver.
     labels, count = ndi.label(ndi.binary_dilation(ink, iterations=10))
     sizes = ndi.sum(ink, labels, range(1, count + 1))
-    ink &= np.isin(labels, 1 + np.nonzero(sizes > MIN_STROKE)[0])
+    tall = [box[0].stop - box[0].start - 20 > SLIVER for box in ndi.find_objects(labels)]
+    keep = [size > MIN_STROKE or (size > SPECK and high) for size, high in zip(sizes, tall)]
+    ink &= np.isin(labels, 1 + np.nonzero(keep)[0])
     rows, cols = np.nonzero(ink)
     soft = 1 - ndi.gaussian_filter(ink.astype(np.float32), 0.8)
     return soft[rows.min() : rows.max() + 1, cols.min() : cols.max() + 1]
+
+
+def erase(paper, bands):
+    """Clear the thin strokes in each band: what a ruled line leaves where the drawing crossed it."""
+    ink = paper < 0.5
+    thin = ink & ~ndi.binary_opening(ink, structure=disk(4))
+    for x0, x1, y in bands:
+        band = np.zeros_like(ink)
+        band[int(y) - ERASE_REACH : int(y) + ERASE_REACH + 1, int(x0) : int(x1)] = True
+        paper[ndi.binary_dilation(thin & band, iterations=1) & band] = 1.0
+    return paper
 
 
 def square(paper, cx, cy, side):
@@ -81,12 +104,18 @@ def main():
     parser.add_argument("drawing", type=pathlib.Path)
     parser.add_argument("out", type=pathlib.Path)
     parser.add_argument("--ink", action="store_true", help="the drawing is already clean: black lines on white")
+    parser.add_argument("--region", type=float, nargs=4, metavar=("L", "T", "R", "B"), help="the part of the photo to read")
     parser.add_argument("--ruled", action="store_true", help="remove a notebook's ruled lines from a photo")
+    parser.add_argument("--erase", type=float, nargs=3, action="append", default=[], metavar=("X0", "X1", "Y"))
     parser.add_argument("--crop", type=float, nargs=3, metavar=("CX", "CY", "SIDE"))
     args = parser.parse_args()
 
     source = Image.open(args.drawing)
-    paper = np.asarray(source.convert("L"), np.float32) / 255 if args.ink else clean(source, args.ruled)
+    if args.ink:
+        paper = np.asarray(source.convert("L"), np.float32) / 255
+    else:
+        paper = clean(source, args.ruled, args.region)
+    paper = erase(paper.copy(), args.erase)
     height, width = paper.shape
     cx, cy, side = args.crop or (width / 2, height / 2, max(width, height) * FIT)
     logo = compose(square(paper, cx, cy, int(side)))
