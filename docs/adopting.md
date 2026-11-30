@@ -74,9 +74,6 @@ One style: a table keyed by event, each value `function(...)` taking the event's
 local frame = CreateFrame("Frame")
 frame:RegisterEvent("LOOT_CLOSED") ...
 frame:SetScript("OnEvent", function(_, event, ...) if event == "LOOT_CLOSED" then ... end end)
---@debug@
-toolkit:WatchEvents(ns.module, frame)
---@end-debug@
 -- after
 toolkit:EventFrame(ns.module, { LOOT_CLOSED = function() ... end })
 ```
@@ -87,7 +84,7 @@ toolkit:EventFrame(ns.module, { LOOT_CLOSED = function() ... end })
 - A frame that is also a window (has a parent, textures, other scripts) is not an event frame: move its events to an `EventFrame` and register them from its `OnShow`/`OnHide`, as Recipe Vacuum's place menu does with `GLOBAL_MOUSE_DOWN`.
 - Per-event timing in a debug block wraps the handlers table before the call (`for event, handler in pairs(handlers) do handlers[event] = function(...) ... end end`).
 
-The kit counts events for the working-build log inside its own dispatcher. `lib:WatchEvents` hooks `OnEvent`, and a later `SetScript("OnEvent")` drops the hook: Tackletron called it before `SetScript` and logged no `EVENT` lines, and Recipe Vacuum's detail-item frame had the same order. Conformance now fails a module file that contains `SetScript("OnEvent"` or `WatchEvents(`, so delete all of them, debug blocks included. The kit's own share frame is counted the same way.
+The kit counts events for the working-build log inside its own dispatcher. A hook on `OnEvent` (the kit's `WatchEvents`, removed in MINOR 111) was dropped by a later `SetScript("OnEvent")`: Tackletron called it before `SetScript` and logged no `EVENT` lines, and Recipe Vacuum's detail-item frame had the same order. Conformance now fails a module file that contains `SetScript("OnEvent"` or `WatchEvents(`, so delete all of them, debug blocks included. The kit's own share frame is counted the same way.
 
 ## Check
 

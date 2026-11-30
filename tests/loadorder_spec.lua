@@ -138,6 +138,58 @@ describe("load order", function()
 		end)
 	end
 
+	-- A module in players' hands loads the kit copy it shipped with before a newer module's copy upgrades it in place, over
+	-- the state and frames the older code made. Guards: a kit change that breaks a released module (tests/released.txt).
+	for line in io.lines("tests/released.txt") do
+		local commit, minor, releases = line:match("^(%x+) (%d+) (.+)$")
+		if commit then
+			local name = ("the kit of %s (MINOR %s)"):format(releases, minor)
+			it(name .. " upgrades to the current copy with its module still working", function()
+				local pipe = assert(io.popen("git show " .. commit .. ":JigBoltgripToolkit.lua 2>/dev/null"))
+				local released = pipe:read("*a")
+				pipe:close()
+				assert(released:find('"JigBoltgripToolkit%-1%.0", ' .. minor, 1), "no kit at " .. commit .. ": the checkout needs the repository's history")
+				NewClient()
+				assert(loadstring(released, "JigBoltgripToolkit@released" .. minor))()
+				StartAddon("Alpha", "alpha")
+				local alpha = LibStub("JigBoltgripToolkit-1.0"):RegisterModule("Alpha")
+				assert(loadstring(source, "JigBoltgripToolkit@current"))()
+				StartAddon("Beta", "beta")
+				local tk, now = LibStub("JigBoltgripToolkit-1.0")
+				assert(now == CURRENT, "the current copy is the one in use")
+				ran = nil
+				SlashCmdList.BOLTGRIP_ALPHA("go one")
+				assert(ran == "Alpha:one", "the released module's own command still runs")
+				ran = nil
+				SlashCmdList.BOLTGRIP("alpha go two")
+				assert(ran == "Alpha:two", "/boltgrip still reaches the released module")
+				SlashCmdList.BOLTGRIP("beta go three")
+				assert(ran == "Beta:three", "/boltgrip reaches the newer module")
+				assert(tk:RegisterModule("Alpha") == alpha, "the released module is the same module after the upgrade")
+				tk:Trace(alpha, "upgrade checked", "minor", now)
+				assert(Count(buttons, "canvas", "Jig Boltgrip's Toolkit") == 0, "no second toolkit page")
+			end)
+		end
+	end
+
+	-- A released call is never removed or renamed: an older module in play would call into nothing (tests/public-api.txt).
+	it("every declared call is listed, and every listed call is still declared", function()
+		local declared, listed, problems = {}, {}, {}
+		for name in ("\n" .. source):gmatch("\nfunction lib[:.]([%w_]+)%s*%(") do declared[name] = true end
+		for name in ("\n" .. source):gmatch("\nlib%.([%a_][%w_]*) = function") do declared[name] = true end
+		for line in io.lines("tests/public-api.txt") do
+			if not line:find("^#") and line ~= "" then listed[line] = true end
+		end
+		for name in pairs(listed) do
+			if not declared[name] then problems[#problems + 1] = "removed: " .. name end
+		end
+		for name in pairs(declared) do
+			if not listed[name] then problems[#problems + 1] = "not listed: " .. name end
+		end
+		table.sort(problems)
+		assert(#problems == 0, table.concat(problems, ", "))
+	end)
+
 	-- These specs run without AceLocale, where an unlisted string still reads; with it, as in the game, reading one is an error.
 	it("every string the kit says is in its own list", function()
 		local text = assert(io.open(LIBRARY)):read("*a")

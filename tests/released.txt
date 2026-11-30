@@ -1,0 +1,4 @@
+# Each kit commit that a module release has put in players' hands: the commit, its MINOR, and the releases. The load-order spec
+# loads each of these copies first and the current file over it (docs/standards.md, "Versions"). Add a line with every release
+# that embeds a kit commit not yet listed; remove one only when no supported release embeds it.
+72c08106be2be8c0043fbcc1f02c6a3f3b8171bb 110 RecipeVacuum v0.1.0-beta.1, v0.1.0-beta.2

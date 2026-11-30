@@ -398,7 +398,12 @@ A working build handed to other players, which every beta and release is, so the
 
 ## Versions
 
-The kit follows LibStub's versioning, as Ace3 does: the major is in the name (`JigBoltgripToolkit-1.0`) and promises compatible calls; `MINOR` rises with every change, and LibStub keeps the highest copy any addon embeds. So an older addon can run on a newer kit. From the first released addon on, a call under `-1.0` is never removed and never changes what it takes or returns; new behavior is a new call. A change that cannot keep that becomes `JigBoltgripToolkit-2.0`, which loads beside 1.0. Enforced by: review (before that release, calls changed freely; versions 19 to 29 were never released).
+The kit follows LibStub's versioning, as Ace3 does: the major is in the name (`JigBoltgripToolkit-1.0`) and promises compatible calls; `MINOR` rises with every change, and LibStub keeps the highest copy any addon embeds. So an older addon can run on a newer kit. From the first released addon on, a call under `-1.0` is never removed and never changes what it takes or returns; new behavior is a new call. A change that cannot keep that becomes `JigBoltgripToolkit-2.0`, which loads beside 1.0: a module on 1.0 keeps running on it and moves to 2.0 when it is next released, so no player is made to update anything. Enforced by: the load-order spec.
+
+- Why one shared copy and not a copy for each module: the modules share one options page, one `/boltgrip` command and one log window, which can only exist once a session; a module never runs on an older kit than it shipped with, since the highest copy is the one kept, so the one risk is a newer kit under an older module, and that is what the two checks below guard. A copy for each module would load the kit once per module and need a second, frozen library for the shared parts.
+- `tests/released.txt` lists each kit commit a module release has put in players' hands. The spec loads that real copy first, registers a module with it, loads the current file over it, and uses the module: an older module on a newer kit, as a player meets it. A relabelled copy of the current file cannot show this.
+- `tests/public-api.txt` lists every call the file declares. The spec fails when a listed call is gone and when a declared call is not listed, so a removal or a rename is a decision, never a slip. `AddModuleRows`, `WatchEvents` and `Trace`'s format-string form left in MINOR 111: no release ever called them (the only released kit is 110, in Recipe Vacuum's two betas, whose files call none of them).
+- New behavior is a new call beside the old one, as Ace3's libraries grow; a new major is the last resort, since the shared page, command and window would then exist in both.
 
 ## Repository
 

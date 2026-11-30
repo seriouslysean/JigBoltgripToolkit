@@ -19,6 +19,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          fetch-depth: 0 # the kit's load-order spec reads the kit commits already released (tests/released.txt)
       - name: Install Lua 5.1, luacheck, busted, xmllint, ShellCheck, shfmt and actionlint
         run: |
           sudo apt-get update
