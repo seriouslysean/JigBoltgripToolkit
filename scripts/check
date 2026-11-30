@@ -15,6 +15,7 @@ shell() { shellcheck "${shells[@]}" && shfmt -d "${shells[@]}"; }
 step "syntax (Lua 5.1)" syntax
 step "shell (ShellCheck, shfmt)" shell
 step "file modes" modes
+step "workflows (actionlint)" actionlint
 step "luacheck" luacheck . -q
 step "comments" "$lua" tests/conformance.lua --comments JigBoltgripToolkit.lua
 step "voice" voice

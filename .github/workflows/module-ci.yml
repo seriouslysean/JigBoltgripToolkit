@@ -19,7 +19,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Install Lua 5.1, luacheck, busted, xmllint, ShellCheck and shfmt
+      - name: Install Lua 5.1, luacheck, busted, xmllint, ShellCheck, shfmt and actionlint
         run: |
           sudo apt-get update
           sudo apt-get install -y lua5.1 liblua5.1-0-dev luarocks libxml2-utils
@@ -28,9 +28,11 @@ jobs:
           # Release binaries by version and checksum; act runs this job on arm64, GitHub on x86_64.
           case "$(uname -m)" in
             x86_64) sc=linux.x86_64 sc_sum=8c3be12b05d5c177a04c29e3c78ce89ac86f1595681cab149b65b97c4e227198
-              sf=linux_amd64 sf_sum=76e77641faa025814b77f153b29796b8e6fa2fca03e0c76a691608b86c7ea7bf ;;
+              sf=linux_amd64 sf_sum=76e77641faa025814b77f153b29796b8e6fa2fca03e0c76a691608b86c7ea7bf
+              al_sum=8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8 ;;
             aarch64) sc=linux.aarch64 sc_sum=12b331c1d2db6b9eb13cfca64306b1b157a86eb69db83023e261eaa7e7c14588
-              sf=linux_arm64 sf_sum=5f2db09dae91fca848f7adbdd014632e921a383863a2ad7e0450ad3aba0c6489 ;;
+              sf=linux_arm64 sf_sum=5f2db09dae91fca848f7adbdd014632e921a383863a2ad7e0450ad3aba0c6489
+              al_sum=325e971b6ba9bfa504672e29be93c24981eeb1c07576d730e9f7c8805afff0c6 ;;
           esac
           cd "$RUNNER_TEMP"
           curl -fsSL -o shellcheck.tar.xz "https://github.com/koalaman/shellcheck/releases/download/v0.11.0/shellcheck-v0.11.0.$sc.tar.xz"
@@ -40,5 +42,9 @@ jobs:
           curl -fsSL -o shfmt "https://github.com/mvdan/sh/releases/download/v3.14.1/shfmt_v3.14.1_$sf"
           echo "$sf_sum  shfmt" | sha256sum -c -
           sudo install shfmt /usr/local/bin/shfmt
+          curl -fsSL -o actionlint.tar.gz "https://github.com/rhysd/actionlint/releases/download/v1.7.12/actionlint_1.7.12_$sf.tar.gz"
+          echo "$al_sum  actionlint.tar.gz" | sha256sum -c -
+          tar -xzf actionlint.tar.gz actionlint
+          sudo install actionlint /usr/local/bin/actionlint
       - name: Check
         run: scripts/check
