@@ -678,7 +678,8 @@ for index, file in ipairs(libraries) do
 	if file == "Libs/JigBoltgripToolkit/JigBoltgripToolkit.lua" then coreAt = index end
 	if file == "Libs/JigBoltgripToolkit/Work.lua" then
 		workAt = index
-		assert(loadfile(addonDir .. "/" .. file))(addonName, ns)
+		local ok, problem = pcall(assert(loadfile(addonDir .. "/" .. file)), addonName, ns)
+		check("the work file loads after the core", ok, tostring(problem))
 	elseif file:find("%.lua$") then
 		dofile(addonDir .. "/" .. file)
 	end
