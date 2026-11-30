@@ -770,6 +770,21 @@ describe("load order", function()
 			"an event frame counts its events in its own dispatcher")
 	end)
 
+	-- Fails if a character with Share My Finds on sends what one with it off found: the switch is the account's, and a
+	-- character's older "off" turns the account's off the first time it logs in.
+	it("Share My Finds is one switch for the account", function()
+		local account = {}
+		local sharer = { addon = "Sharer", saved = account, characterSaved = { shareFinds = true } }
+		assert(toolkit:SharesFinds(sharer) and sharer.characterSaved.shareFinds == nil, "on by default, and the character's answer is taken once")
+		sharer.characterSaved = { shareFinds = false } -- another character, which had it off
+		assert(not toolkit:SharesFinds(sharer) and account.shareFinds == false, "a character that had it off turns the account's off")
+		sharer.characterSaved = { shareFinds = true } -- a third, on by its own older default
+		assert(not toolkit:SharesFinds(sharer), "and no other character's default turns it back on")
+		account.shareFinds = true -- the player turns it on in the options
+		sharer.characterSaved = {}
+		assert(toolkit:SharesFinds(sharer), "the options' answer holds for every character")
+	end)
+
 	-- Fails if a frame whose work ran over the bar leaves no line naming it, a frame under it leaves one, or a tester
 	-- build times anything. The stand-ins are put back even when an assertion fails.
 	it("a frame whose work ran over the bar is one line naming it, in a working build only", function()
