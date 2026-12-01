@@ -27,13 +27,14 @@ From the kit repository (`~/Developer/JigBoltgripToolkit`), the current versions
 
    Expected: the checks with their exit code, the changed files, and changed lines grouped by topic. A failing check is the first finding.
 
-2. Judge each changed line the script groups, then the rest of the diff, on six questions. Cite the rule, decision or `file:line` for each answer:
+2. Judge each changed line the script groups, then the rest of the diff, on seven questions. Cite the rule, decision or `file:line` for each answer:
    - **Correct:** does it do what the change says, in every state (none, one, several, the other faction, no data, in combat, under the Gamepad UI and with mouse and keyboard)?
    - **Secure:** does any Blizzard call, open, click or write start in our code? Match it to a clean-paths row. A DECK row is settled; an SRC or UNVERIFIED row needs its section E Deck test before release; a trap (section D) is a finding.
-   - **Fast:** is per-row or per-redraw work cached, events used over timers, and the work timed in the working build?
+   - **Fast:** is per-row or per-redraw work cached, and events used over timers?
    - **Preferred:** is this Blizzard's form for the job (standards.md, Part 3, "Blizzard's form": read the file it names)? A pattern that departs from it is a finding unless the module's `docs/client-notes.md`, "Departs from Blizzard", records it with a measurement and the owner's approval. A departure that is recorded but not approved is reported as pending, never as settled. What another addon does is not a reason.
    - **Tested for a reason:** does each new or changed spec name the bug or contract it guards, run the module's real files, and assert what a player or the saved file would see (standards.md, "Tests")? A spec that cannot fail, restates the code, or only checks that a stand-in was called is a finding: remove it. Work that only the client can prove (taint, gamepad, timing, cost) is listed as untested in game, not covered by a spec.
-   - **Why:** does each comment give the reason only, and do docs and records read in one imperative voice?
+   - **Why:** does each comment say what the code cannot, and do docs and records read in one imperative voice?
+   - **Needed:** could anything in the change (a comment, a trace, a guard, a helper, a parameter) be removed without loss?
 
 3. For a release, also walk `docs/quality-bar.md` line by line, marking each met, not met, or untested in game, and run the code audit below.
 

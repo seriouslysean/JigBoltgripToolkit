@@ -10,7 +10,7 @@ The checklist every Jig Boltgrip's Toolkit addon meets before a release. Each li
 - [ ] The options page uses only the allowed controls, and its labels, headings, tooltips and notes follow [options.md](options.md).
 - [ ] Its chat lines never use one of the game's own chat colors (whisper, emote, system), and it changes nothing in normal chat or play outside its feature.
 - [ ] Color is never the only signal: where a color carries meaning, a second signal shows too, at least while Blizzard's colorblind mode is on.
-- [ ] Each pattern names the Blizzard file it follows; nothing names another addon as a source.
+- [ ] A value or pattern copied from Blizzard's source names the file it came from, never a line number; nothing names another addon as a source.
 - [ ] Where standing out and matching the game pull apart, it matches the game.
 
 ## Every way to play
@@ -43,7 +43,7 @@ The checklist every Jig Boltgrip's Toolkit addon meets before a release. Each li
 - [ ] The first time it changes something the player did not set, one line says what changed, once ever.
 - [ ] No window opens by itself.
 - [ ] Diagnostics go to a log, not to chat.
-- [ ] Development commands are removed once their question is answered, and a tagged build runs none.
+- [ ] Development commands and traces are removed once their question is answered, and a tagged build runs no development command.
 
 ## Correct and honest
 
@@ -77,21 +77,20 @@ The checklist every Jig Boltgrip's Toolkit addon meets before a release. Each li
 ## Proven
 
 - [ ] `luac`, `luacheck` and the offline tests pass, and a stripped release build still compiles.
-- [ ] Tests run the addon's real code and each names the breakage it would catch.
+- [ ] Tests run the addon's real code, and each one's title says the breakage it would catch.
 - [ ] Everything has been seen working in the game. What has not is reported as untested.
-- [ ] Every feature logs its decisions and times its per-row or per-event work in the working build, so play in a working build answers what went wrong.
 - [ ] Before any Deck copy: `scripts/check` and the layout diff pass, the last frame-time table has no frame of ours over 5 ms, and no new control type goes out without a clean Deck pass. A bug reported twice gets a test at its cause before the next copy (decision 0071).
 - [ ] Before a release, the code audit ran (`module-review`, "Code audit") and each fix picked is its own commit.
 
 ## Kept in order
 
-- [ ] Comments are a line or two. Explanations are in `docs/`.
+- [ ] A comment says only what the code cannot. History and long reasoning are in `docs/`.
 - [ ] Working notes are not in the repository, and nothing in it is private.
 - [ ] It carries the same library file, license, layout and standards as its sibling addons.
 
 ## How it was built
 
-- [ ] The game's own way was researched and cited before designing (nothing in the repo names another addon as a source).
+- [ ] The game's own way was researched before designing (nothing in the repo names another addon as a source).
 - [ ] Design questions were talked through before anything was built.
 - [ ] Small requests got small changes, and what was approved was left alone.
 - [ ] The tester's part of each test was kept short: the addon collects its own data.

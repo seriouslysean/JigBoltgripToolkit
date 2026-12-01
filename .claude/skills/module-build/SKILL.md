@@ -26,7 +26,7 @@ From the kit repository (`~/Developer/JigBoltgripToolkit`), the current versions
 
 4. Build the real implementation in the real code path. An alternative lives on a branch, never behind a runtime toggle or a debug switch. To learn whether an approach works in game, deploy the real one, never a stand-in.
 
-5. Build the smallest version of the proper fix, at its cause. Nothing custom without a real need; solve no case that cannot occur; count a case that other developers' shipped code handles as a real case.
+5. Build the smallest version of the proper fix, at its cause. Nothing custom without a real need; solve no case that cannot occur; count a case that other developers' shipped code handles as a real case. Write a comment only where the code cannot say it (standards.md, "Comments"), and a trace only to answer an open in-game question, removed once it is answered (standards.md, "Working build").
 
 6. Put shared code in the kit only when two or more modules already need it, and only code of the same semantics (standards.md, Part 1, rule 5); until then it stays in the module and the module's docs say so. The kit's core changes only by adding (standards.md, "Versions").
 
@@ -34,12 +34,10 @@ From the kit repository (`~/Developer/JigBoltgripToolkit`), the current versions
 
 8. Tests: a spec only for a named bug, seen to fail with the code broken; nothing offline for what only the client decides (standards.md, "Tests", rules 1, 9 and 11).
 
-9. Comments say why in a line or two; measurements and history go in `docs/`. Log what the change decides with a bounded trace line (standards.md, "Working build").
+9. Before a commit, `scripts/check` exits 0, read by its exit code. Before a push, a tag or a release, the owner's own yes, each time.
 
-10. Before a commit, `scripts/check` exits 0, read by its exit code. Before a push, a tag or a release, the owner's own yes, each time.
-
-11. Hand over: `module-profile` to prove the build in game, `module-review` for the batch.
+10. Hand over: `module-profile` to prove the build in game, `module-review` for the batch.
 
 ## Report
 
-What was built and which Blizzard form it follows (file and line); each departure with its status (approved with date, or pending); what the attacking agent found; the checks with their exit codes; what only the game can settle.
+What was built and which Blizzard form it follows (file); each departure with its status (approved with date, or pending); what the attacking agent found; the checks with their exit codes; what only the game can settle.
