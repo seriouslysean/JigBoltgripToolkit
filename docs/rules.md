@@ -586,7 +586,7 @@ The kit is two files. Enforced by: the load-order, split and wire specs.
   - Cropped to the module's own windows: no character's name, no other player, no other addon. A chat image holds the module's lines only.
   - `docs/using.md` opens with images 1 and 2; the project page's gallery is the same set, uploaded by hand.
 - The execute bit is for scripts: `tests/check-steps.sh` fails a tracked file with the bit and no `#!` line.
-- Docs, the same set in every module:
+- Docs, the same set in every module. Enforced by: conformance.
   - `using.md`: what a player does with it, in the project page's own words.
   - `design.md`: this addon's rules and choices, each with its test or measurement in the same bullet.
   - `data.md`: saved data and the wire only.
