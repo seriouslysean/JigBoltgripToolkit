@@ -54,6 +54,6 @@ One table, most severe first. Never print the whole diff.
 |---|---|---|---|---|---|
 
 - Evidence is a measurement, a source line or a check's output, never an impression. What has not been seen in game is "untested", with the smallest Deck or Mac test that would settle it.
-- A claim that a change carries no risk names the proof run (standards.md, "Code": the same bytecode, an identical release tree); without one, the change is judged as a behavior change.
+- A claim that a change carries no risk names the proof run (standards.md, "Code": the same code with comments stripped, an identical release tree); without one, the change is judged as a behavior change.
 - A finding outside the change is listed apart, as existing, not as part of this change.
 - End with the verdict: ready, ready after the listed fixes, or blocked (by what).
