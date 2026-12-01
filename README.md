@@ -14,7 +14,16 @@ The shared library behind Jig Boltgrip's Toolkit, a set of small WoW Forever add
 
 None is released yet. Each module's README has the same short shape (what it is, the link back here, Install, License) and the same License section, `tests/readme-license.md`, which conformance compares word for word.
 
-Standards shared by every module (code, data, resilience, performance, voice): [docs/standards.md](docs/standards.md). The checklist every module meets before a release: [docs/quality-bar.md](docs/quality-bar.md).
+## Docs
+
+- Rules: [docs/rules.md](docs/rules.md), how every module is written, ending with the checklist before a release.
+- Game: [docs/game.md](docs/game.md), what the client does as measured, and how to act on Blizzard's UI without taint.
+- Jobs:
+  - [docs/setup.md](docs/setup.md): moving a module to a newer kit.
+  - [docs/options.md](docs/options.md): options pages.
+  - [docs/sharing.md](docs/sharing.md): sharing between players of one module.
+  - [docs/assets.md](docs/assets.md): logo, icon, page images and translations.
+- Every choice, one file each: [docs/decisions/](docs/decisions/README.md).
 
 ## What it gives a module
 
@@ -22,8 +31,7 @@ Standards shared by every module (code, data, resilience, performance, voice): [
 - Slash commands: `/boltgrip <module> <command>` and `/<module> <command>`, with a `help` command built from the module's command table.
 - A Commands section and a Links section on each module's page, built from the same table and from the TOC's `X-Website` and `X-Curse-Project-ID` fields.
 - A window with selectable text, for copying text out of the game.
-- Moving a module to a newer kit: what changed, the call to use and what to delete ([docs/adopting.md](docs/adopting.md)).
-- Sharing between players of one module (party, raid, guild and friends): the transport, probes, requests, limits and logging, with the module supplying only its row shape ([docs/sharing.md](docs/sharing.md)).
+- Sharing between players of one module: party, raid, guild and friends.
 - A shared key binding header, `BINDING_HEADER_JIGBOLTGRIPTOOLKIT`.
 
 ## Using it in a module
@@ -59,15 +67,11 @@ toolkit:RegisterCommands(module, { -- the kit adds the "open the options" entry 
 toolkit:FinishModule(module)
 ```
 
-Rows are never added by hand: the conformance check rejects it. Row kinds, fields and the section order are in [docs/standards.md](docs/standards.md), "Options". A command entry is `{ action, description, note, run, troubleshooting }`; entries marked `troubleshooting = true` show in the chat help only.
-
-## Translations
-
-How a module is translated, and the tool that reads the game's own translated terms: [docs/translations.md](docs/translations.md).
+Rows are never added by hand: the conformance check rejects it. Row kinds, fields and the section order are in [docs/rules.md](docs/rules.md), "Options". A command entry is `{ action, description, note, run, troubleshooting }`; entries marked `troubleshooting = true` show in the chat help only.
 
 ## Versions
 
-Every module carries its own copy of both files. LibStub keeps the newest core loaded, and each module's work file runs in that module only. Any change to the core raises its `MINOR`, and every module then takes the identical new files. A call of the core is never removed, so a work file keeps working on a newer core ([docs/standards.md](docs/standards.md), "Versions").
+Every module carries its own copy of both files. LibStub keeps the newest core loaded, and each module's work file runs in that module only. Any change to the core raises its `MINOR`, and every module then takes the identical new files. A call of the core is never removed, so a work file keeps working on a newer core ([docs/rules.md](docs/rules.md), "Versions").
 
 ## Checks
 

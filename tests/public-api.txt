@@ -1,6 +1,6 @@
 # Every call the core file declares on the library (`function lib:Name`, `function lib.Name` or a field set from a plain value), one a
 # line, sorted. The work file calls only these (the load-order spec scans it). A released call is never removed or renamed
-# (docs/standards.md, "Versions"); a new call is added here in the change that adds it.
+# (docs/rules.md, "Versions"); a new call is added here in the change that adds it.
 Debug
 IsGamepadUI
 IsLogging

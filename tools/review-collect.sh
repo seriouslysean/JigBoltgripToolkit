@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Collects what a review reads, so the judging starts from facts: the checks, the changed files, and every changed line
-# that touches Blizzard's UI, timers, voiced lines or protected frames (docs/clean-paths.md, standards.md).
+# that touches Blizzard's UI, timers, voiced lines or protected frames (docs/game.md, rules.md).
 #   tools/review-collect.sh <module-root> [base-ref]   (base defaults to the upstream branch, else HEAD~1)
 set -uo pipefail
 

@@ -1,5 +1,5 @@
 -- The game's own translated names for the terms a module uses, read from Blizzard's tables by key, so a
--- translator writes "Angeln" for Fishing because the game does, not by guessing (docs/translations.md).
+-- translator writes "Angeln" for Fishing because the game does, not by guessing (docs/assets.md).
 --   luajit tools/glossary.lua <build> <locale> <table> <key column> <name column> <key>...
 --   luajit tools/glossary.lua 1.60.1.71139 deDE SpellName ID Name_lang 7620 3273
 --   luajit tools/glossary.lua 1.60.1.71139 deDE GlobalStrings BaseTag TagText_lang FRIENDS COMBAT_LABEL

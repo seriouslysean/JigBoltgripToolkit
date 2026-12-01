@@ -1,7 +1,7 @@
 # The release every toolkit module makes from a tag: the module's checks, then the BigWigs packager, which fills the version from the
 # tag and publishes a GitHub release. It also uploads to CurseForge when the TOC has X-Curse-Project-ID and
 # the caller passes CF_API_TOKEN. A tag with "beta" in it is a beta on both. Every tag is built as a tester build
-# (docs/standards.md): it keeps its debug blocks and its TOC is stamped, so a player's file can come back with its log. A module's .github/workflows/release.yml calls it:
+# (docs/rules.md): it keeps its debug blocks and its TOC is stamped, so a player's file can come back with its log. A module's .github/workflows/release.yml calls it:
 #   on: { push: { tags: ["v*"] } }
 #   permissions: { contents: write }
 #   jobs:

@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 # Every toolkit module's own CPU and memory from its working-build log on the Deck, one row per logged session:
 # the game's C_AddOnProfiler numbers and the AddOns list's memory figures the kit writes at logout
-# (docs/standards.md, "Performance"). Reads the logfmt lines ("cpu avg_ms=…", "memory own_kb=…") and the older
+# (docs/rules.md, "Performance"). Reads the logfmt lines ("cpu avg_ms=…", "memory own_kb=…") and the older
 # prose lines ("CPU game's measure: …") kept from earlier sessions.
 #   tools/perf-deck [host] [sessions per module]
-# Exit 1 when any listed session has a hitch or a freeze, a frame of 50 ms or more (docs/standards.md, "Performance").
+# Exit 1 when any listed session has a hitch or a freeze, a frame of 50 ms or more (docs/rules.md, "Performance").
 # The Deck is named outside the repository: JBT_DECK_HOST (its ssh host) and JBT_DECK_SAVED (the account's SavedVariables
 # folder), from the environment or from the file JBT_DECK_CONFIG names (default ~/.config/jig-boltgrip-toolkit/deck.env).
 set -euo pipefail
@@ -16,7 +16,7 @@ host=${1:-${JBT_DECK_HOST:-}}
 keep=${2:-4}
 saved=${JBT_DECK_SAVED:-}
 [[ -n $host && -n $saved ]] || {
-	echo "Set JBT_DECK_HOST and JBT_DECK_SAVED (docs/standards.md, \"Working build\")." >&2
+	echo "Set JBT_DECK_HOST and JBT_DECK_SAVED (docs/rules.md, \"Working build\")." >&2
 	exit 2
 }
 modules=(RecipeVacuum Tackletron Sparklescope6000 Buffulator Omniadjustor)

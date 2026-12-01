@@ -16,9 +16,9 @@ Audit each client update the same way every time. A script collects what Blizzar
 
 From the kit repository (`~/Developer/JigBoltgripToolkit`), the current versions:
 
-- `docs/client-notes.md`: the client facts, and "Audited source", the last audited commit.
-- `docs/clean-paths.md`: the taint-free patterns and the Blizzard lines they rest on.
-- `docs/standards.md`, "Conformance": what `tests/deprecated.lua` feeds.
+- `docs/game.md`: the client facts, and "Audited source", the last audited commit.
+- `docs/game.md`, "Clean paths": the taint-free patterns and the Blizzard lines they rest on.
+- `docs/rules.md`, "Conformance": what `tests/deprecated.lua` feeds.
 - `docs/decisions/README.md`: never reopen a decision without new evidence.
 - Each module's own `docs/design.md`.
 
@@ -50,7 +50,7 @@ From the kit repository (`~/Developer/JigBoltgripToolkit`), the current versions
 
 5. Fix the kit's own items in the kit. For each module, send one message to that module's session with its rows: the finding, the source line and the fix; never edit a module from the kit.
 
-6. Move "Audited source" in `docs/client-notes.md` to the new commit and build, and commit it with the regenerated lists.
+6. Move "Audited source" in `docs/game.md` to the new commit and build, and commit it with the regenerated lists.
 
 7. Each section 5 row stays as it is until the next Deck or Mac session measures it again on the new build; that session updates the note's build and date.
 

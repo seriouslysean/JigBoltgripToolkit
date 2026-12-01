@@ -13,6 +13,6 @@ ns.module = ns.toolkit:NewModule(addonName, "WARRIOR", "__COMMAND__")
 EventUtil.ContinueOnAddOnLoaded(addonName, function()
 	ns.db = ns.toolkit:LoadSaved(ns.module, addonName .. "DB", { schema = 1, migrations = {}, defaults = {} })
 	ns.InitSettings()
-	-- Working builds only: the module's Troubleshooting.lua defines it inside its debug markers (docs/standards.md, "Working build").
+	-- Working builds only: the module's Troubleshooting.lua defines it inside its debug markers (docs/rules.md, "Working build").
 	if ns.StartWorkingLog then ns.StartWorkingLog() end
 end)

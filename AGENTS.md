@@ -2,7 +2,7 @@
 
 Two Lua files, embedded by every toolkit addon: `JigBoltgripToolkit.lua`, the core that exists once per game session, through LibStub (`JigBoltgripToolkit-2.0`), and `Work.lua`, which each addon loads into its own namespace to get `ns.toolkit`. Client: WoW Forever 1.60.1 (Interface 16001). Blizzard's UI source for this client: [Gethe/wow-ui-source, `forever` branch](https://github.com/Gethe/wow-ui-source/tree/forever).
 
-How every toolkit addon is written, this library included: [docs/standards.md](docs/standards.md). The checklist each addon meets before a release: [docs/quality-bar.md](docs/quality-bar.md). Every choice across the toolkit and its modules, one file each with dates, cited reasons, versions and tests: [docs/decisions/](docs/decisions/README.md); module sessions add theirs there.
+How every toolkit addon is written, this library included, ending with the checklist before a release: [docs/rules.md](docs/rules.md). What the client does, and how to act on Blizzard's UI without taint: [docs/game.md](docs/game.md). Every choice across the toolkit and its modules, one file each with dates, cited reasons, versions and tests: [docs/decisions/](docs/decisions/README.md); module sessions add theirs there.
 
 ## Rules
 

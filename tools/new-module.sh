@@ -14,7 +14,7 @@ target=$5
 	echo "new-module: $target already exists" >&2
 	exit 1
 }
-# Ace3 at the commit every module embeds (docs/standards.md, "Versions").
+# Ace3 at the commit every module embeds (docs/rules.md, "Versions").
 ACE3_COMMIT=075bafb435f950f940e10c620510b3bd66ec9695
 
 cp -R "$kit/skeleton" "$target"

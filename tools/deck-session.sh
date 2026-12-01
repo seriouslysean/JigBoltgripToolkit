@@ -19,7 +19,7 @@ prefix=${2:-}
 host=${JBT_DECK_HOST:-}
 saved=${JBT_DECK_SAVED:-}
 [[ -n $host && -n $saved ]] || {
-	echo "Set JBT_DECK_HOST and JBT_DECK_SAVED (docs/standards.md, \"Working build\")." >&2
+	echo "Set JBT_DECK_HOST and JBT_DECK_SAVED (docs/rules.md, \"Working build\")." >&2
 	exit 2
 }
 [[ $module =~ ^[A-Za-z0-9_]+$ ]] || {

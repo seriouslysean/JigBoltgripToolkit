@@ -324,7 +324,7 @@ local MEASURED = { "%d%d%d%d%-%d%d%-%d%d", "%f[%w]Deck%f[%W]", "%f[%w]DECK%f[%W]
 	"%f[%d]1%.%d+%.%d+%.%d+", "[Ss]een in game", "[Ii]n game", "%f[%w]Mac%f[%W]" }
 local remeasure = {}
 for _, repo in ipairs(repos) do
-	for _, file in ipairs({ "docs/client-notes.md" }) do
+	for _, file in ipairs({ "docs/game.md" }) do
 		local f = io.open(repo .. "/" .. file)
 		if f then
 			local n = 0

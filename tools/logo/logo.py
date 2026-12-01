@@ -12,7 +12,7 @@ one part of the photo, in its pixels, where the page holds more than the drawing
 lines: thin, long, level strokes go, so check the result. --erase clears what is left of one, the thin strokes only in
 a band 6 px either side of Y from X0 to X1, in pixels of the cleaned drawing. --tilt turns the drawing clockwise, for
 a gadget that reads better at another lean. --crop takes the square to keep, its centre and side in pixels of the
-cleaned and tilted drawing; the default fits the whole drawing. The steps are in docs/logos.md. Writes OUT_DIR/logo.png
+cleaned and tilted drawing; the default fits the whole drawing. The steps are in docs/assets.md. Writes OUT_DIR/logo.png
 (400 px, the size CurseForge takes), logo-1200.png, logo-ink.png, the cleaned drawing, which --ink reads back, so
 a logo can be rebuilt or re-cropped without the photo, and Icon.tga, the in-game icon. Nothing is drawn or thickened:
 every line is the pen's.
@@ -23,7 +23,7 @@ blue, the pigment of a real blueprint; the grid is a tint of the two colours and
 
 The logo and the icon are one picture at three sizes: the paper alone, with a faint shadow just inside its edge. A
 bright frame at the edge was dropped: at the 20 px the game draws an icon it is half a pixel wide and lands a pixel
-large or small by screen, where the paper's dark edge does not (docs/logos.md, "In-game icon").
+large or small by screen, where the paper's dark edge does not (docs/assets.md, "In-game icon").
 """
 import argparse
 import pathlib

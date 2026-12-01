@@ -7,7 +7,7 @@
 source tests/check-steps.sh
 
 syntax() { git ls-files -z '*.lua' | xargs -0 "$luac" -p; }
-# Docs and comments, shell comments included, in one voice, citing no other addon (docs/standards.md, Ethos 7 and 8).
+# Docs and comments, shell comments included, in one voice, citing no other addon (docs/rules.md, Ethos 7 and 8).
 voice() { git ls-files -z '*.md' '*.lua' '*.toc' '*.yml' .luacheckrc .pkgmeta 'skeleton/.pkgmeta' '*.sh' 'scripts/*' 'skeleton/scripts/*' '.githooks/*' 'tools/*' | xargs -0 "$lua" tests/conformance.lua --voice; }
 shells=(scripts/check tests/module-check.sh tests/check-steps.sh tests/deploy-deck.sh tools/new-module.sh tools/setup-lua.sh tools/review-collect.sh tools/client-audit.sh tools/perf-deck tools/deck-session.sh skeleton/scripts/check skeleton/scripts/deploy-deck)
 shell() { shellcheck "${shells[@]}" && shfmt -d "${shells[@]}"; }

@@ -2,7 +2,7 @@
 # Audits a WoW Forever client update in one report, so every update is read the same way: what Blizzard's source
 # changed between two forever commits, and where the kit and every module meet it (.claude/skills/client-audit).
 #   tools/client-audit.sh [-o report.md] [--strings] [old-ref [new-ref]]
-# old-ref defaults to the last audited commit (docs/client-notes.md, "Audited source"), new-ref to origin/forever.
+# old-ref defaults to the last audited commit (docs/game.md, "Audited source"), new-ref to origin/forever.
 # WOW_UI_SOURCE names a Gethe/wow-ui-source clone (default: the cache, cloned when missing); TOOLKIT_MODULES lists
 # module roots (default: each folder beside the kit that embeds it). --strings reads Ketho's global strings online.
 set -euo pipefail
@@ -28,11 +28,11 @@ src=${WOW_UI_SOURCE:-${XDG_CACHE_HOME:-$HOME/.cache}/wow-ui-source}
 if [[ ! -d $src/.git ]]; then
 	git clone -q --branch forever --single-branch https://github.com/Gethe/wow-ui-source.git "$src"
 fi
-recorded=$(grep -E '^- Last audited: ' "$kit/docs/client-notes.md" | grep -oE '[0-9a-f]{40}' || true)
+recorded=$(grep -E '^- Last audited: ' "$kit/docs/game.md" | grep -oE '[0-9a-f]{40}' || true)
 from=${refs[0]:-$recorded}
 to=${refs[1]:-origin/forever}
 [[ -n $from ]] || {
-	echo "no old ref given and none recorded in docs/client-notes.md" >&2
+	echo "no old ref given and none recorded in docs/game.md" >&2
 	exit 2
 }
 # A ref the clone lacks is fetched, all history at once when the clone is shallow; a default new ref is always fresh.
