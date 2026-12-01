@@ -19,7 +19,7 @@ From the kit repository (`~/Developer/JigBoltgripToolkit`), the current versions
 
 1. State the question the run answers before deploying anything, and what the log must show for yes and for no. A run without one is not started.
 
-2. Add a bounded trace line only when it answers that question (standards.md, "Working build": a shape once a session, anything more only in the working build). What is deployed is the real code path (`module-build`, step 4); never a stand-in behind a switch.
+2. Add a bounded trace line only when it answers that question, and name the question in the module's `Troubleshooting.lua` (standards.md, "Working build"). What is deployed is the real code path (`module-build`, step 4); never a stand-in behind a switch.
 
 3. Deploy a working build with `scripts/deploy-deck` from a checkout whose folder is the module's own name, since the script names the Deck folder after the working directory. To deploy a branch, check it out detached in the module's main clone.
 

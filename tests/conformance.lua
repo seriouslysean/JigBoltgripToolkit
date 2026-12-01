@@ -1041,6 +1041,35 @@ for _, limit in ipairs(client.standInLimits) do
 	print("SKIP a start-up handler needs a number the stand-ins cannot give: " .. limit)
 end
 
+-- Temporary lines (docs/standards.md, "Working build"): Troubleshooting.lua names each once, `-- question <event>:
+-- <question>`. An entry no Trace writes is answered and goes; a listed Trace outside a debug block must be one a tester
+-- build keeps (read from the module as loaded above), or release code carries a line nobody reads.
+local questions, traced = {}, {}
+for line in ((Read(addonDir .. "/Troubleshooting.lua") or "") .. "\n"):gmatch("(.-)\n") do
+	local event, question = line:match("^%s*%-%- question ([a-z][a-z0-9 ]-): (%S.*)$")
+	if event then questions[#questions + 1], traced[event] = { event = event, question = question }, {} end
+end
+for _, file in ipairs(files) do
+	local inDebug = false
+	for line in ((Read(addonDir .. "/" .. file) or "") .. "\n"):gmatch("(.-)\n") do
+		local marker = line:match("^%s*%-%-@([%a%-]+)@%s*$")
+		if marker then inDebug = marker == "debug" end
+		local event = line:gsub("%-%-.*$", ""):match("[:.]Trace%s*%([^,]+,%s*[\"']([^\"']+)[\"']")
+		if event and traced[event] then table.insert(traced[event], { file = file, debug = inDebug }) end
+	end
+end
+local kept = type(ns.module) == "table" and type(ns.module.testerKeep) == "table" and ns.module.testerKeep or {}
+for _, entry in ipairs(questions) do
+	local loose = {}
+	for _, at in ipairs(traced[entry.event]) do
+		if not (at.debug or kept[entry.event]) then loose[#loose + 1] = at.file end
+	end
+	check(("temporary line %q is still written"):format(entry.event), #traced[entry.event] > 0,
+		"no Trace writes it: its question is answered, so delete its entry")
+	check(("temporary line %q is in a debug block or kept by a tester build"):format(entry.event), #loose == 0,
+		table.concat(loose, ", "))
+end
+
 -- Style rules, as standards.md words them ("Plain text", "Options"): WoW-style plain language, simple
 -- sentences, no colons in settings text, and short notes.
 local SMALL_WORDS = { a = true, an = true, ["and"] = true, as = true, at = true, by = true, ["for"] = true,
