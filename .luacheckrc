@@ -1,12 +1,37 @@
--- Lint on the client's Lua (5.1). Reading WoW's API globals is not reported (113: there are
--- thousands); writing a global is, so the only globals the files set are listed here. Both add to SlashCmdList; the
--- core alone sets the /boltgrip word and the binding header, and the work file sets nothing else.
+-- Lint on the client's Lua (5.1). The library's two files list every game global they read, so a misspelled
+-- game function fails lint (113 on); writing a global is reported everywhere, so the only globals the files set are
+-- listed here. Both add to SlashCmdList; the core alone sets the /boltgrip word and the binding header, and the work
+-- file sets nothing else.
 std = "lua51"
 globals = { "SlashCmdList" }
 max_line_length = false
 ignore = { "113", "21./self", "212" }
 
-files["JigBoltgripToolkit.lua"] = { globals = { "SLASH_BOLTGRIP1", "BINDING_HEADER_JIGBOLTGRIPTOOLKIT" } }
+files["JigBoltgripToolkit.lua"] = {
+	enable = { "113" },
+	globals = { "SLASH_BOLTGRIP1", "BINDING_HEADER_JIGBOLTGRIPTOOLKIT" },
+	read_globals = { "C_AddOns", "C_CVar", "C_Timer", "ChatFrameUtil", "CreateFrame", "CreateSettingsButtonInitializer",
+		"CreateSettingsListSectionHeaderInitializer", "date", "debugstack", "DEFAULT_CHAT_FRAME", "EventUtil", "GetTime",
+		"GRAY_FONT_COLOR", "hooksecurefunc", "InputUtil", "INTERFACE_ACTION_BLOCKED", "issecretvalue", "issecurevariable",
+		"LibStub", "LIGHTGRAY_FONT_COLOR", "RESET", "ScriptErrorsFrame", "ScrollUtil", "Settings",
+		"SMART_NAV_INPUT_DIRECTION", "SmartNavigation", "strtrim", "UIParent", "UISpecialFrames", "UnitName",
+		"UpdateAddOnMemoryUsage" },
+}
+
+files["Work.lua"] = {
+	enable = { "113" },
+	read_globals = { "ADDONS", "Ambiguate", "BNET_CLIENT_WOW", "BNGetNumFriends", "C_AddOnProfiler", "C_AddOns",
+		"C_BattleNet", "C_ChatInfo", "C_EncodingUtil", "C_EventUtils", "C_FriendList", "C_GamePad", "C_GuildInfo", "C_Item",
+		"C_KeyBindings", "C_Map", "C_MapExplorationInfo", "C_Timer", "CreateFrame", "CreateSettingsButtonInitializer",
+		"CreateSettingsListSectionHeaderInitializer", "CUSTOM_GAMEPLAY_SETTINGS_ORDER", "date", "debugprofilestop", "Enum",
+		"ERR_CHAT_PLAYER_NOT_FOUND_S", "EventUtil", "FRIENDS", "GetAddOnMemoryUsage", "GetBuildInfo", "GetInstanceInfo",
+		"GetLocale", "GetNumGuildMembers", "GetPhysicalScreenSize", "GetProfessionInfo", "GetProfessions", "GetRealmID",
+		"GetServerTime", "GetSubZoneText", "GetTime", "IsInGroup", "IsInGuild", "IsInInstance", "IsInRaid", "IsLoggedIn",
+		"issecretvalue", "LE_PARTY_CATEGORY_HOME", "LE_PARTY_CATEGORY_INSTANCE", "LibStub", "MinimalSliderWithSteppersMixin",
+		"NORMAL_FONT_COLOR", "RAID_CLASS_COLORS", "RunNextFrame", "Settings", "SETTINGS_KEYBINDINGS_LABEL", "strsplit",
+		"strtrim", "UIParent", "UnitClass", "UnitFactionGroup", "UnitInParty", "UnitInRaid", "UnitLevel", "UnitName",
+		"UnitRace", "UpdateAddOnMemoryUsage", "wipe", "WOW_PROJECT_ID" },
+}
 
 -- The offline test stands in for the client, so it defines its globals on purpose.
 files["tests"] = { std = "+busted", ignore = { "111", "112", "121", "122", "142", "143", "211" } }
