@@ -4,6 +4,11 @@
 - Status: accepted
 - Scope: Buffulator
 - Kind: thanks
+- Evidence: a product choice, 2026-11-27
+
+## Evidence
+
+A product choice, dated 2026-11-27, overriding the toolkit's default of off for anything that speaks for the player. It rests on no measurement and no Blizzard source.
 
 ## Context
 

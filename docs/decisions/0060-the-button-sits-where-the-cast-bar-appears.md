@@ -4,6 +4,11 @@
 - Status: accepted
 - Scope: Tackletron
 - Kind: panel
+- Evidence: from Blizzard's source
+
+## Evidence
+
+From Blizzard's source: `Blizzard_ManagedFrameSystem/Shared/ManagedFrameSystem.lua` (`AddManagedFrame`, `RemoveManagedFrame`), read at Gethe/wow-ui-source `forever` d9c22e3 (1.60.1, build 71139). The container places a managed frame only while it shows, so a hidden managed bar has no points. `HookScript` on the bar runs after the bar's own `OnShow`, which is when the layout is final.
 
 ## Context
 

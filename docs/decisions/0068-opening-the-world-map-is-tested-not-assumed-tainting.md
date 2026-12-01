@@ -4,6 +4,11 @@
 - Status: accepted; measured on the Mac and the Deck (2026-11-27)
 - Scope: all modules (first use: Recipe Vacuum's Map Pin)
 - Kind: gamepad and taint
+- Evidence: seen in game
+
+## Evidence
+
+Seen in game, 2026-11-27. Devices: a Mac with mouse and keyboard, and a Steam Deck under the Gamepad UI. Build: 1.60.1.71037, the build Recipe Vacuum's `docs/client-notes.md` states for its measurements; the original entry did not record one. Reproduced by Recipe Vacuum working builds, each named in its Result below with its commit: press the working-build row (or the secure Map Pin of that commit) on a recipe with a place, then use the map, a radial and the bags, and read the working log for `blocked` lines and tainted fields. Outcome in one line each: the map opened from addon code is clean on the Mac and taints the gamepad bindings on the Deck; moving it to another zone from addon code taints; a `/run` macro from a secure button taints; `/mappin` from a secure button stays clean (38 and 75 gamepad moves, no block). The Results below hold the logs.
 
 ## Context
 
