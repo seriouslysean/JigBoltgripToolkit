@@ -77,6 +77,7 @@ Enforced by: review, the check script (rules 2, 7, 8), conformance (stand-ins, o
 | Lua | 5.1, as the client runs; `luacheck` with reads of WoW globals allowed and writes reported. Embedded libraries are left out with `exclude_files`, and `tests/` gets busted's globals through a `files[...]` entry ([luacheck config](https://luacheck.readthedocs.io/en/stable/config.html)) |
 
 Suggested files: `Core.lua` (saved data, schema, migrations), `Voice.lua`, `Settings.lua`, `Troubleshooting.lua`, feature files, `Data/` for shipped data, `tools/` for generators, `tests/`, `docs/`.
+
 A new surface is built as Blizzard builds one: a mixin per part (`Mixin`, `CreateFromMixins`; `Blizzard_SharedXMLBase/Mixin.lua`), its methods on the mixin table and its state on the frame (`self`), one part per file, file-level locals kept for constants. `Blizzard_Professions/Blizzard_ProfessionsCrafting.lua` is 1,575 lines with 9 file-level locals and 49 methods on 5 mixins. A file near Lua's 200 locals in a main chunk or 60 upvalues in a function shows this form was not followed; the remedy is the mixin structure, not regrouping locals. Restructuring an existing file to it is a designed change with an in-game pass on both inputs, not a drive-by.
 
 ## Checks
