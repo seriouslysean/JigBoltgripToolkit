@@ -1,7 +1,7 @@
 # 0058. Tips are Tackletron's own frames, said once
 
 - Date: 2026-11-23
-- Status: accepted
+- Status: superseded by 0074 (Tackletron removed its tips)
 - Scope: Tackletron
 - Kind: panel
 
