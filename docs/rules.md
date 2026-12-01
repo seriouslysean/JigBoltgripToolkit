@@ -1,10 +1,9 @@
-# Toolkit standards
+# Rules
 
-How every Jig Boltgrip's Toolkit addon is written: the ethos, then Lua practice, then WoW addon standards.
+How every Jig Boltgrip's Toolkit addon is written: the ethos, Lua practice, WoW addon standards, then the checklist before a release.
 
 - Each rule names what enforces it: the kit at runtime, the shared conformance test, or review.
 - A module's `AGENTS.md` adds only what is specific to that module and links here.
-- The checklist before a release: [quality-bar.md](quality-bar.md).
 - Worked examples: [Recipe Vacuum](https://github.com/seriouslysean/RecipeVacuum) and Tackletron.
 
 # Part 1. Ethos
@@ -142,7 +141,7 @@ Enforced by: review, the check script (rules 2, 7, 8), conformance (stand-ins, o
 
 - `scripts/check` runs every check. The pre-push hook (`.githooks/pre-push`, copied byte for byte from splitleafhq/.github) and CI run it.
 - Turn the hook on once per clone with `git config core.hooksPath .githooks`; never skip it.
-- A clone symlinked into the game's `AddOns` folder sets `git config core.fileMode false`; a new script gets its bit with `git update-index --chmod=+x` ([client-notes.md](client-notes.md), "Repository and CI").
+- A clone symlinked into the game's `AddOns` folder sets `git config core.fileMode false`; a new script gets its bit with `git update-index --chmod=+x` ([game.md](game.md), "Repository and CI").
 - A module's `scripts/check` runs the kit's shared steps, `Libs/JigBoltgripToolkit/tests/module-check.sh`:
   - Lua 5.1 syntax, ShellCheck and shfmt, `xmllint` on the module's own XML, file modes, luacheck, conformance;
   - the release build with debug blocks removed, and the specs on the source and on that build.
@@ -199,7 +198,7 @@ Read Blizzard's way of doing a job before writing a pattern.
 | A list | A data provider and a ScrollBox. Ours is a native scroll frame ("Gamepad UI") | `Blizzard_SharedXML/Shared/Scroll/ScrollUtil.lua`, `ScrollBoxListView.lua` |
 | Reusing frames | `CreateUnsecuredFramePool`, `CreateObjectPool`, with a reset function | `Blizzard_SharedXMLBase/Pools.lua` |
 | Options | The Settings API ("Options") | `Blizzard_Settings_Shared/Blizzard_ImplementationReadme.lua` |
-| A menu | `MenuUtil`; taints under the Gamepad UI when opened from addon code (clean-paths.md) | `Blizzard_Menu/11_0_0_MenuImplementationGuide.lua` |
+| A menu | `MenuUtil`; taints under the Gamepad UI when opened from addon code (game.md, "Clean paths") | `Blizzard_Menu/11_0_0_MenuImplementationGuide.lua` |
 | A tooltip of our own | `GameTooltip_SetTitle`, `GameTooltip_AddNormalLine` | `Blizzard_SharedXML/SharedTooltipTemplates.lua` |
 | Gamepad navigation of our frames | Buttons, `SmartNavigation_Mark*`, `SmartNavigation_SetCustomCursorAnchorPointForFrame`, out of combat ("Gamepad UI") | `Blizzard_GamepadSmartNavigation/Utility.lua`, `SecureHelper.lua` |
 | Secret values and restrictions | `issecretvalue`, `C_RestrictedActions` | `AG/FrameScriptDocumentation.lua`, `AG/RestrictedActionsDocumentation.lua` |
@@ -278,7 +277,7 @@ Saved data loads through `lib:LoadSaved(module, globalName, { schema, migrations
 
 ## Gamepad UI
 
-Under the Gamepad UI (Steam Deck) anything addon code adds into Blizzard's Settings list or menus is tainted, and gamepad navigation refuses it. One way for every input, never a gamepad-only branch. Shared findings: [client-notes.md](client-notes.md).
+Under the Gamepad UI (Steam Deck) anything addon code adds into Blizzard's Settings list or menus is tainted, and gamepad navigation refuses it. One way for every input, never a gamepad-only branch. Shared findings: [game.md](game.md).
 
 - Never use `HelpTip:Show`: it writes onto pooled Blizzard frames, and Blizzard's action bar update then reads them tainted and is blocked in combat (Tackletron, 2026-11-27). Enforced by: conformance.
 - Never write into Blizzard's lists, menus or panels. Enforced by: conformance.
@@ -293,7 +292,7 @@ Under the Gamepad UI (Steam Deck) anything addon code adds into Blizzard's Setti
 - No `ShowUIPanel`, `HideUIPanel`, `OpenWorldMap` or `ToggleWorldMap` from addon code. Enforced by: conformance.
   - Hand Blizzard data: a secure button whose macro names a game slash command (`/mappin <map> <x> <y>`), or whose `click` action presses a Blizzard button.
   - Never `/run`, `/script` or `/dump` in a macro: script text runs tainted even from a secure button.
-  - Read [clean-paths.md](clean-paths.md) before opening, clicking or changing anything of Blizzard's.
+  - Read [game.md](game.md), "Clean paths" before opening, clicking or changing anything of Blizzard's.
   - Evidence, decision 0068 (Steam Deck, 2026-11-27): the map opened or moved from addon code tainted the gamepad bindings until a reload; `/mappin` from a secure button stayed clean through combat.
 - Our own controls are real `Button`s, so the gamepad cursor can focus and click them. Enforced by: review.
 - A control that needs a protected frame has one behavior (decision 0083). Enforced by: review.
@@ -361,7 +360,7 @@ Everything a player reads outside the voiced line: labels, tooltips, notes, opti
 
 - Look every player string up through AceLocale-3.0, the key being the English text, in the module's `Locales/enUS.lua`. The kit registers its own as "JigBoltgripToolkit".
 - Embed `Libs/AceLocale-3.0` before the kit; without it the kit's English stands.
-- Releases ship English. Add a language as [translations.md](translations.md) describes. Working-build lines stay English.
+- Releases ship English. Add a language as [assets.md](assets.md) describes. Working-build lines stay English.
 - Enforced by: conformance (player text written in place outside working-build blocks fails; a language file's keys and format arguments match English).
 
 ### Delivery
@@ -403,7 +402,7 @@ Every module session follows these (decision 0071).
 - Asked why or what something means, give the effect seen in game and one example.
 - Test steps: one module at a time, one named action per step, buttons and menu actions only. Never "press every …"; no Reload UI or settings change unless it is the test.
 - Write the rule the first time a correction costs a round.
-- Review every committed batch, release and Deck copy with the `module-review` skill, against this file, [clean-paths.md](clean-paths.md) and [quality-bar.md](quality-bar.md); `tools/review-collect.sh` collects the facts.
+- Review every committed batch, release and Deck copy with the `module-review` skill, against this file and [game.md](game.md), "Clean paths"; `tools/review-collect.sh` collects the facts.
 - Build with the `module-build` skill.
 - Debug, profile or measure in game with the `module-profile` skill: one question per run, `tools/deck-session.sh` to read the log back.
 - Audit every client update and every move of Gethe's `forever` branch with the `client-audit` skill and `tools/client-audit.sh` (decision 0085).
@@ -575,9 +574,9 @@ The kit is two files. Enforced by: the load-order, split and wire specs.
 - TOC fields. Enforced by: conformance.
   - `Title`, `Notes`, `Author`, `Version: @project-version@`, `X-License: GPL-3.0`.
   - `Category: Jig Boltgrip's Toolkit`, so the AddOns list groups the modules.
-  - `IconTexture`: a Blizzard icon (`Interface\Icons\...`) or the module's own, `Interface\AddOns\<Module>\Art\Icon`, shipped as `.tga`, `.blp` or `.png` ([logos.md](logos.md), "In-game icon").
+  - `IconTexture`: a Blizzard icon (`Interface\Icons\...`) or the module's own, `Interface\AddOns\<Module>\Art\Icon`, shipped as `.tga`, `.blp` or `.png` ([assets.md](assets.md), "In-game icon").
   - The icon reads at 20 and 16 px (`AddonList.lua`, `AddonCompartment.lua`), judged in game.
-- Logo: built by `tools/logo/logo.py`. Keep `logo.png`, `logo-1200.png` and `logo-ink.png` in `docs/`; ship `Art/Icon.tga` ([logos.md](logos.md)).
+- Logo: built by `tools/logo/logo.py`. Keep `logo.png`, `logo-1200.png` and `logo-ink.png` in `docs/`; ship `Art/Icon.tga` ([assets.md](assets.md)).
 - Page images. Enforced by: review.
   - At most six, in `docs/media/`, named in page order (`1-...png`).
   - 1 and 2: the main view with a mouse, then on a gamepad, same framing. 3: the choice a new player makes first.
@@ -602,4 +601,108 @@ The kit is two files. Enforced by: the load-order, split and wire specs.
   - Every tool under `tools/` has a line in `dev.md`. Enforced by: conformance.
   - `.pkgmeta` ignores only paths that exist, and excludes all that is not the addon: `AGENTS.md`, `CLAUDE.md`, `docs`, `scripts`, `tests`, `tools`, `Libs/JigBoltgripToolkit/tests`.
 - Never commit working notes: keep them out through `.git/info/exclude`, and list the tracked files before a first push. Decisions go in the kit's `docs/decisions`.
-- The kit's two files are embedded unchanged. Any change to the core raises its `MINOR`, and every module takes the identical files ([adopting.md](adopting.md)).
+- The kit's two files are embedded unchanged. Any change to the core raises its `MINOR`, and every module takes the identical files ([setup.md](setup.md) is the move to the two-file form).
+
+# Part 4. Quality bar
+
+Check every line before a release.
+
+## Fits the game
+
+- [ ] Every frame, control, icon, font, color and label is Blizzard's own, or is listed as custom with its reason.
+- [ ] Nothing native is replaced or restyled.
+- [ ] Wording and capitalization follow Blizzard's; labels use the game's own strings where one exists.
+- [ ] The options page follows [options.md](options.md): allowed controls only, and its rules for labels, headings, tooltips and notes.
+- [ ] Chat lines use none of the game's own chat colors (whisper, emote, system) and change nothing in normal chat.
+- [ ] Color is never the only signal, at least while Blizzard's colorblind mode is on.
+- [ ] A value copied from Blizzard's source names its file, never a line number; nothing names another addon as a source.
+- [ ] Where standing out and matching the game pull apart, it matches the game.
+
+## Every way to play
+
+- [ ] Every feature works with mouse and keyboard and with a gamepad; nothing is reachable only one way.
+- [ ] Both were checked in game: mouse and keyboard on a desktop, a gamepad on the Steam Deck.
+- [ ] The options page passed options.md, "Validating a page".
+- [ ] A panel of ours in or beside a Blizzard gamepad window does what the window's own frames do, seen on a gamepad:
+  - [ ] The cursor starts on a sensible button, and again when it enters our frames.
+  - [ ] A row is one stop.
+  - [ ] Leaving a list and returning lands on the row left.
+  - [ ] The right stick scrolls the list in focus and hands back to Blizzard's when the cursor leaves it.
+  - [ ] The focus glow matches the window's, and the stick icon shows on the bar being scrolled.
+  - [ ] A selects and the d-pad only moves.
+  - [ ] B and the hint bar act on our frames as on the window's own; any difference is recorded.
+  - [ ] When the focused button disappears, the cursor lands on one still there.
+  - [ ] Nothing is set or cleared in combat.
+- Blizzard's code for that panel: `Blizzard_GamepadSmartNavigation/SmartNavigation.lua` and `Utility.lua`, `Blizzard_GamepadSharedUtility/FrameControlsManager.lua`, `Blizzard_SharedXMLBase/FocusEffects.lua`.
+- A measured account: Recipe Vacuum's `docs/design.md`, "Entering the panel", "Focus glow".
+
+## Does one job
+
+- [ ] A player can say its one purpose in a sentence.
+- [ ] Every option, dependency, command and thing on screen can say what needs it.
+- [ ] No setting exists for a taste few will change.
+- [ ] Nothing makes a Blizzard window busier than it has to be.
+- [ ] It stores only what a feature reads.
+
+## Quiet
+
+- [ ] It speaks only when it did something the player wants to know: one line, which can be turned off.
+- [ ] The first time it changes something the player did not set, one line says what, once ever.
+- [ ] No window opens by itself.
+- [ ] Diagnostics go to a log, not to chat.
+- [ ] Development commands and traces go once their question is answered; a tagged build runs none.
+
+## Correct and honest
+
+- [ ] Everything is identified by ID; nothing depends on English text.
+- [ ] What is not known shows as unknown, under the game's own word. Nothing is guessed.
+- [ ] Facts are read only from loaded data. Nothing is saved from data that may be incomplete.
+- [ ] Shipped data, saved data and caches each have one home. Shipped data is generated, never hand-edited.
+- [ ] Edge cases are checked: several of a thing, the not-yet state, the long name, the other faction, no data.
+
+## Resilient
+
+- [ ] Missing, late or bad data, and a game update, make it slower, never broken.
+- [ ] Every loop is bounded; nothing is asked twice of something that will not answer.
+- [ ] It decides before acting, and never hides what the game shows the player.
+- [ ] Hooks run after Blizzard's code, nothing is stored on Blizzard's frames, and its few globals are listed.
+
+## Fast
+
+- [ ] Speed is measured in the game, not judged from the code; the working build logs its own timings.
+- [ ] No frame of ours over its bar, repeated work or one-off (Part 3, "Performance"), in a Deck session that used every feature.
+- [ ] `tools/perf-deck` passes. Login (its first 10 s) is measured and reported apart (decision 0003).
+- [ ] Every cache has a named reason it refreshes. Per-row and per-redraw work is cached or done only for what is on screen.
+- [ ] Ordinary play costs next to nothing.
+
+## Voiced lines
+
+- [ ] Every chat line is in one file and printed by the library: one action, exact facts, no explaining what the addon will do.
+- [ ] The lines are modeled on real in-game text and copy none of it.
+- [ ] A voiced line has the kit's form (Part 3, "Voice").
+- [ ] Settings and tooltips are in Blizzard's wording, not in the voice.
+
+## Proven
+
+- [ ] `luac`, `luacheck` and the offline tests pass, and a stripped release build still compiles.
+- [ ] Tests run the addon's real code, and each title says what it asserts.
+- [ ] Everything has been seen working in the game. What has not is reported as untested.
+- [ ] Before any Deck copy: `scripts/check` and the layout diff pass, and the last frame-time table has no frame of ours over its bar.
+- [ ] No new control type goes out without a clean Deck pass.
+- [ ] A bug reported twice gets a test at its cause before the next copy (decision 0071).
+- [ ] Before a release the code audit ran (`module-review`, "Code audit"), each fix picked its own commit.
+
+## Kept in order
+
+- [ ] A comment says only what the code cannot. History and long reasoning are in `docs/`.
+- [ ] No working notes and nothing private are in the repository.
+- [ ] It carries the same library file, license, layout and standards as its sibling addons.
+
+## How it was built
+
+- [ ] The game's own way was researched before designing.
+- [ ] Design questions were talked through before anything was built.
+- [ ] Small requests got small changes; what was approved was left alone.
+- [ ] The tester's part of each test was short: the addon collects its own data.
+- [ ] A current, ordered list of what was needed from the tester was kept.
+- [ ] Nothing was committed, pushed or released without approval.

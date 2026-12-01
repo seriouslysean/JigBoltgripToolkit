@@ -1,6 +1,6 @@
 # Moving to the two-file kit (core MINOR 113)
 
-For a module that embeds the one-file kit (`JigBoltgripToolkit-1.0`). The kit is a core, `JigBoltgripToolkit-2.0`, and `Work.lua`, which sets `ns.toolkit` ([standards.md](standards.md), "Versions"). Calls on `ns.toolkit` stay as written.
+For a module that embeds the one-file kit (`JigBoltgripToolkit-1.0`). The kit is a core, `JigBoltgripToolkit-2.0`, and `Work.lua`, which sets `ns.toolkit` ([rules.md](rules.md), "Versions"). Calls on `ns.toolkit` stay as written.
 
 1. Copy `JigBoltgripToolkit.lua`, `Work.lua` and the shared files of `tests/` byte for byte into `Libs/JigBoltgripToolkit`.
    - Shared: `stubs.lua`, `conformance.lua`, `module-check.sh`, `check-steps.sh`, `deploy-deck.sh`, `agents-opening.md`, `readme-license.md`, `deprecated.lua`, `globalstrings.lua`.

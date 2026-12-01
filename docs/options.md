@@ -2,8 +2,8 @@
 
 Blizzard's own Settings pages, cut down to what the Gamepad UI can reach.
 
-- The ethos outranks this page ([standards.md](standards.md), Part 1).
-- How the kit builds a page: standards.md, "Options". Why a control is banned: "Gamepad UI".
+- The ethos outranks this page ([rules.md](rules.md), Part 1).
+- How the kit builds a page: rules.md, "Options". Why a control is banned: "Gamepad UI".
 
 ## Options sources
 
@@ -58,7 +58,7 @@ A banned control returns only after a clean Deck pass; update this list in the s
 3. Name the thing ("Chat Bubbles"); add a verb only when that is unclear ("Show Move Pad"). Never a sentence or question. Rename nothing to add a verb.
 4. No colon, no end punctuation. Blizzard: 0 of 330 have a colon.
 5. Say what is on, not what is off: "Sticky Targeting" is `deselectOnClick` flipped (`Frame/Controls.lua:45-46`).
-6. Use the game's words and Blizzard's global strings (standards.md, "Plain text"). A box is "checked", never "ticked".
+6. Use the game's words and Blizzard's global strings (rules.md, "Plain text"). A box is "checked", never "ticked".
 7. A label reads alone, as search shows it. A child repeats its parent's noun: "Chat Bubbles", "Party Chat Bubbles" (`Frame/Interface.lua:100-108`).
 8. Use a label once on a page, never the same as its heading. Blizzard: 0 of 36 headers.
 9. A `choice` label reads with each stop as its answer: "Self Cast" with "Auto" (`Frame/Combat.lua:109-116`).
@@ -125,7 +125,7 @@ The kit adds a row's `note` as the tooltip's last line, as Blizzard adds its own
 4. Offer a press-to-act action two ways: a key binding row under Keybindings, and a Commands row "<Action> Macro" (Make).
    - It makes a one-line `/click` macro for bars and radials. Unproven on the Deck until one runs from a gamepad bar slot without taint.
 5. Buttons come last (`Frame/Social.lua:274-283`).
-6. No row for a taste few will change ([quality-bar.md](quality-bar.md), "Does one job").
+6. No row for a taste few will change ([rules.md](rules.md), Part 4, "Does one job").
 7. A repeating chat line gets one checkbox, "Show Chat Alerts" (Blizzard's form: `DISPLAY_SPELL_ALERTS`), on by default, in its feature's section. A once-ever line needs none.
 8. A Blizzard heading may hold the module's own feature where the player would look: Tackletron's weapon swap under "Combat".
 
@@ -145,7 +145,7 @@ The kit adds a row's `note` as the tooltip's last line, as Blizzard adds its own
 ## Gamepad
 
 - One page for every input. No gamepad-only branch.
-- Module code never calls the Settings API (standards.md, "Conformance").
+- Module code never calls the Settings API (rules.md, "Conformance").
 - Never change a page's rows while it is open.
 - Name an unproven shape as untested in the release notes until its Deck pass is recorded.
 - Leave a key binding row as Blizzard builds it. On the Deck (2026-11-28) it takes any pad button as the key, B included; no pad press cancels or unbinds.
@@ -208,6 +208,6 @@ Left to review: the "-s" verb form, stops from least to most, shared stop shapes
 
 - A `choice` writes its default into saved data only once changed, so modules repeat it where they read it (Sparklescope 6000 `Finds.lua:11`, Buffulator `Settings.lua:9-13`).
 - Every module page ends in the kit's button rows and two hold key binding rows: both unproven (Allowed controls).
-- standards.md, "Options", gives a choice's tooltip one line "Label: description" per option, Blizzard's format (`Settings/Blizzard_Settings.lua:458`). The code puts the label on its own line: settings text takes no colons.
+- rules.md, "Options", gives a choice's tooltip one line "Label: description" per option, Blizzard's format (`Settings/Blizzard_Settings.lua:458`). The code puts the label on its own line: settings text takes no colons.
 - The kit's Commands and Working Build headings hold tooltip text. Whether the d-pad can show one is not measured.
 - Conformance cannot tell working-build rows: a release section headed by text that is no locale key escapes the text rules.

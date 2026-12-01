@@ -1,3 +1,7 @@
+# Assets
+
+A module's logo, in-game icon, page images and translations: the steps. The rules are in [rules.md](rules.md), "Repository" and "Translations".
+
 # Logos
 
 A module's logo is its own ink drawing set on the toolkit's blueprint: white lines on a sheet of Prussian blue paper with a hand-drawn grid, clear around the sheet's hand-cut edge. It is for the project page (CurseForge, GitHub), and the in-game icon is the same picture, smaller ("In-game icon" below). It has to be decent, not perfect, and it does not have to pass for a game icon.
@@ -36,7 +40,7 @@ A module's logo is its own ink drawing set on the toolkit's blueprint: white lin
 
 ## In-game icon
 
-A module may use its own icon in the AddOns list and the addon menu (standards.md, "Repository"). The tool writes it with the logo, as `Icon.tga`; ship it as `Art/Icon.tga`.
+A module may use its own icon in the AddOns list and the addon menu (rules.md, "Repository"). The tool writes it with the logo, as `Icon.tga`; ship it as `Art/Icon.tga`.
 
 - The icon is the logo, scaled once, evenly, to 128 x 128: the same sheet, edge and shadow, an uncompressed 32-bit TGA. The two always match, because one picture makes both.
 - No frame: decision [0105](decisions/0105-the-logo-and-the-icon-are-one-frameless-sheet.md).
@@ -53,3 +57,53 @@ A module may use its own icon in the AddOns list and the addon menu (standards.m
 ## A new grid or punch
 
 Draw eight to ten grid lines each way, running past the square. The grid is a 1200 px mask, white where the ink is. The punch is a 1200 px mask of the sheet: white inside, black outside, its edge cut by hand a little inside the square so the clear surround is about 3% a side. Replacing either changes every logo and icon built afterwards; rebuild each module's from its `logo-ink.png`.
+
+# Page images
+
+1. Take each screenshot in game: the main view with a mouse, the same view on a gamepad, then one per thing the module does.
+2. Crop each to the module's own windows.
+3. Save them in `docs/media/`, named in page order (`1-...png`).
+4. Open `docs/using.md` with images 1 and 2.
+5. Upload the same set to the project page's gallery by hand.
+
+# Translations
+
+Releases ship English. Add a language as a file, written against the game's own translated terms; ship it once it has been read in game.
+
+## Translation files
+
+- Every string a player reads is a key in the module's `Locales/enUS.lua`, the key being the English text: `L["Share My Finds"] = true`.
+- A language is `Locales/<locale>.lua`, one line per key:
+
+  ```lua
+  local addonName = ...
+  local L = LibStub("AceLocale-3.0"):NewLocale(addonName, "deDE")
+  if not L then return end
+  L["Share My Finds"] = "Meine Funde teilen"
+  ```
+
+- A key left out shows in English.
+- Keep a new file out of the TOC until it has been read in game.
+- The kit's own strings are registered as `JigBoltgripToolkit` and translated the same way, in the kit.
+- Client languages: deDE, esES, esMX, frFR, itIT, koKR, ptBR, ruRU, zhCN, zhTW.
+
+## Translation rules
+
+1. Translate whole sentences. Never slot a word into another sentence: word order, case and gender change around the slot.
+2. Keep every format argument. Reorder `%s` and `%d` with positions: `"Aufnahme von %2$s fertig! %1$d Rezept!"`.
+3. Use the game's own word for a game term, read by ID, never guessed:
+
+   ```sh
+   luajit tools/glossary.lua <build> <locale> <table> <key column> <name column> <key>...
+   luajit tools/glossary.lua 1.60.1.71139 deDE SpellName ID Name_lang 7620 3273
+   luajit tools/glossary.lua 1.60.1.71139 deDE GlobalStrings BaseTag TagText_lang FRIENDS COMBAT_LABEL
+   ```
+
+   - Tables: `GlobalStrings`, `SpellName`, `ItemSparse` (`Display_lang`), `ItemSubClass` (`DisplayName_lang`), `SpellItemEnchantment` (`Name_lang`).
+4. Capitalize labels as the game does in that language, not in English Title Case.
+5. Keep the voice's beats short and mechanical. Read the game's gnomish devices in that language for the tone (Homing Robot OOX-17/TN's quest text, the Mobile Alert System).
+6. Leave working-build lines (logs, development commands) in English.
+
+## Translation checks
+
+`tests/conformance.lua` reads every file in `Locales/`, in the TOC or not. It fails a key the English file lacks and a line that drops or adds a format argument.

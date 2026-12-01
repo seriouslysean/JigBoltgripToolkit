@@ -7,7 +7,7 @@
 
 ## Context
 
-Every module embeds a copy of the kit, and LibStub runs the first-loaded copy of the highest MINOR, so the game blames whichever module carried that copy for any taint the kit causes ([client-notes.md](../client-notes.md), taint blame). The working build wrote each blocked action and Lua error into every module's log, so one error appeared five times, under a module that may not have caused it.
+Every module embeds a copy of the kit, and LibStub runs the first-loaded copy of the highest MINOR, so the game blames whichever module carried that copy for any taint the kit causes ([client-notes.md](../game.md), taint blame). The working build wrote each blocked action and Lua error into every module's log, so one error appeared five times, under a module that may not have caused it.
 
 ## Decision
 
