@@ -204,3 +204,4 @@ One file per decision across the toolkit and its modules, in the MADR shape (adr
 | 0101 | [A tester build logs only what is listed, and no names](0101-a-tester-build-logs-only-what-is-listed-and-no-names.md) | all modules | accepted |
 | 0102 | [Recipe Vacuum speaks by level, and its pin line carries the link](0102-recipe-vacuum-speaks-by-level-and-its-pin-line-carries-the-link.md) | Recipe Vacuum | accepted |
 | 0103 | [Share My Finds is one switch for the account](0103-share-my-finds-is-one-switch-for-the-account.md) | all modules | accepted |
+| 0104 | [A module may use its own icon in game](0104-a-module-may-use-its-own-icon-in-game.md) | all modules | accepted, checks in game pending |
