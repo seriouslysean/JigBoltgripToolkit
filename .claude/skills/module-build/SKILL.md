@@ -18,7 +18,7 @@ From the kit repository (`~/Developer/JigBoltgripToolkit`), the current versions
 
 ## Steps
 
-1. Find Blizzard's form for the job, and list what its equivalent does for the player (standards.md, "Look before designing"). Read the row in standards.md, Part 3, "Blizzard's form", then the file it names in the UI source (`~/.cache/wow-ui-source`, branch `forever`) and the client's API documentation tables, and use that form. What another addon does is not a reason.
+1. Find Blizzard's form for the job, and list what its equivalent does for the player (standards.md, "Look before designing"). Read the row in standards.md, Part 3, "Blizzard's form", then the file it names in the UI source (`~/.cache/wow-ui-source`, branch `forever`) and the client's API documentation tables, and use that form. Take sizes and positions from the module's measured layout record of the live frame, not from reading Blizzard's XML (standards.md, Part 1, rule 6). What another addon does is not a reason.
 
 2. A departure from Blizzard's form needs a measured reason and the owner's approval before anything is built on it. Record it in the module's `docs/client-notes.md`, "Departs from Blizzard": what Blizzard does, what the module does, the measurement with build and device, the approval with its date, and what would let the module return. A departure not yet approved is reported as pending, never as settled.
 
