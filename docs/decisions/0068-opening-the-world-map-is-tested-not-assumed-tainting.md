@@ -8,7 +8,7 @@
 
 ## Evidence
 
-Seen in game, 2026-11-27. Devices: a Mac with mouse and keyboard, and a Steam Deck under the Gamepad UI. Build: 1.60.1.71037, the build Recipe Vacuum's `docs/client-notes.md` states for its measurements; the original entry did not record one. Reproduced by Recipe Vacuum working builds, each named in its Result below with its commit: press the working-build row (or the secure Map Pin of that commit) on a recipe with a place, then use the map, a radial and the bags, and read the working log for `blocked` lines and tainted fields. Outcome in one line each: the map opened from addon code is clean on the Mac and taints the gamepad bindings on the Deck; moving it to another zone from addon code taints; a `/run` macro from a secure button taints; `/mappin` from a secure button stays clean (38 and 75 gamepad moves, no block). The Results below hold the logs.
+Seen in game, 2026-11-27. Devices: a Mac with mouse and keyboard, and a Steam Deck under the Gamepad UI. Build: 1.60.1.71037, the build Recipe Vacuum's `docs/client-notes.md` (d26ee1c) states for its measurements; the original entry did not record one. Reproduced by Recipe Vacuum working builds, each named in its Result below with its commit: press the working-build row (or the secure Map Pin of that commit) on a recipe with a place, then use the map, a radial and the bags, and read the working log for `blocked` lines and tainted fields. Outcome in one line each: the map opened from addon code is clean on the Mac and taints the gamepad bindings on the Deck; moving it to another zone from addon code taints; a `/run` macro from a secure button taints; `/mappin` from a secure button stays clean (38 and 75 gamepad moves, no block). The Results below hold the logs.
 
 ## Context
 
@@ -21,7 +21,7 @@ Recipe Vacuum's Map Pin opened the world map until RecipeVacuum `2d11dee` (2026-
 ## Reasons
 
 - Map Pin used to open the map on its own (until RecipeVacuum 2d11dee), so the taint claim was tested, not assumed (2026-11-27).
-- The ban rests on a bundled change, not an isolated measurement (RecipeVacuum `docs/client-notes.md`, "Gamepad").
+- The ban rests on a bundled change, not an isolated measurement (RecipeVacuum `docs/design.md`, "Gamepad").
 
 ## Rejected
 

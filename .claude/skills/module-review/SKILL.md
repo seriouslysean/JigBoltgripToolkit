@@ -12,7 +12,7 @@ Review a Jig Boltgrip's Toolkit module the same way every time. Building is `mod
 From the kit repository (`~/Developer/JigBoltgripToolkit`), the current versions:
 
 - `docs/rules.md`: the rules, each with its evidence and how it is enforced.
-- `docs/game.md`, "Clean paths": what makes Blizzard's UI act without taint, measured (DECK), read in source (SRC) or unverified, and the traps.
+- `docs/game.md`, "Clean paths: make Blizzard's UI act without taint": what makes Blizzard's UI act without taint, measured (DECK), read in source (SRC) or unverified, and the traps.
 - `docs/rules.md`, Part 4: the release checklist.
 - `docs/decisions/README.md`: every choice made; never reopen one without new evidence.
 - The module's own `AGENTS.md` and `docs/design.md`.

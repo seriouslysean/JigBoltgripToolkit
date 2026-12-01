@@ -12,7 +12,7 @@ Build in a Jig Boltgrip's Toolkit module the same way every time. Proving a buil
 From the kit repository (`~/Developer/JigBoltgripToolkit`), the current versions:
 
 - `docs/rules.md`: Part 1 (ethos), Part 2 (Lua, "Tests"), and Part 3 ("Blizzard's form", "Gamepad UI", "Versions").
-- `docs/game.md`, "Clean paths": what makes Blizzard's UI act without taint.
+- `docs/game.md`, "Clean paths: make Blizzard's UI act without taint": what makes Blizzard's UI act without taint.
 - `docs/decisions/README.md`: every choice made; never reopen one without new evidence.
 - The module's own `AGENTS.md` and `docs/design.md`.
 

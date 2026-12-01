@@ -17,7 +17,7 @@ Audit each client update the same way every time. A script collects what Blizzar
 From the kit repository (`~/Developer/JigBoltgripToolkit`), the current versions:
 
 - `docs/game.md`: the client facts, and "Audited source", the last audited commit.
-- `docs/game.md`, "Clean paths": the taint-free patterns and the Blizzard lines they rest on.
+- `docs/game.md`, "Clean paths: make Blizzard's UI act without taint": the taint-free patterns and the Blizzard lines they rest on.
 - `docs/rules.md`, "Conformance": what `tests/deprecated.lua` feeds.
 - `docs/decisions/README.md`: never reopen a decision without new evidence.
 - Each module's own `docs/design.md`.

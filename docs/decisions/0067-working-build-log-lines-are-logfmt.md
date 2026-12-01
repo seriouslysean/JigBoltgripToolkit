@@ -11,7 +11,7 @@ The working-build log is how play becomes data, and both people and tools read i
 
 ## Decision
 
-Every log line is logfmt: a short lowercase event name, then `key=value` facts. Keys are lowercase snake_case; a value with a space, a quote or `=` is quoted (`lib.LogValue`); IDs are keys; times are `ms=`/`frames=`. No sentences and no per-row lines: one summary line per build or pass. A development tool logs only when its button is pressed. Rule and examples: `docs/standards.md`, "Working build".
+Every log line is logfmt: a short lowercase event name, then `key=value` facts. Keys are lowercase snake_case; a value with a space, a quote or `=` is quoted (`lib.LogValue`); IDs are keys; times are `ms=`/`frames=`. No sentences and no per-row lines: one summary line per build or pass. A development tool logs only when its button is pressed. Rule and examples: `docs/rules.md`, "Working build".
 
 ## Amended 2026-11-27: the kit builds the line (MINOR 83)
 

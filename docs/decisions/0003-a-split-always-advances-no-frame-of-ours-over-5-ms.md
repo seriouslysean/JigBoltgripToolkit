@@ -1,7 +1,7 @@
 # 0003. A split always advances; no frame of ours over 5 ms
 
 - Date: 2026-11-26
-- Status: accepted, the 5 ms bar for first opens superseded by the tiers (`docs/standards.md`, "Performance")
+- Status: accepted, the 5 ms bar for first opens superseded by the tiers (`docs/rules.md`, "Performance")
 - Scope: all modules
 - Kind: performance
 
@@ -17,7 +17,7 @@ The bar covers normal play, first opens included. Login is not held to it: its f
 
 ## Reasons
 
-- A time cap starves slower hardware: the work never finishes there (`docs/standards.md`, "Performance").
+- A time cap starves slower hardware: the work never finishes there (`docs/rules.md`, "Performance").
 
 ## Rejected
 

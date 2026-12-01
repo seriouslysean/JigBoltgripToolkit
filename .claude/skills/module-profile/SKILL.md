@@ -12,7 +12,7 @@ Debug and prove a Jig Boltgrip's Toolkit module in game the same way every time.
 From the kit repository (`~/Developer/JigBoltgripToolkit`), the current versions:
 
 - `docs/rules.md`: "Performance" (what the game judges by, the tiers), "Working build helpers", "Working build", "Tester build".
-- `docs/game.md`, "Clean paths": what makes Blizzard's UI act without taint.
+- `docs/game.md`, "Clean paths: make Blizzard's UI act without taint": what makes Blizzard's UI act without taint.
 - The module's own `docs/design.md` and the kit's `game.md`: what has been seen, so a run does not repeat one.
 
 ## Steps

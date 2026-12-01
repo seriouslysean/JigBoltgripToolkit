@@ -11,7 +11,7 @@ A zone's fishing level is hidden from the client. The community's levels are on 
 
 ## Decision
 
-Zone levels ship built in and are on for everyone, using only the level of the zone the player stands in. This is the built-in exception to the toolkit's self found first rule (`standards.md` rule 11), beside Sparklescope's chests (0022). The page has no Fishing Sources rows. The level is hidden logic.
+Zone levels ship built in and are on for everyone, using only the level of the zone the player stands in. This is the built-in exception to the toolkit's self found first rule (`rules.md`, Part 1, rule 11), beside Sparklescope's chests (0022). The page has no Fishing Sources rows. The level is hidden logic.
 
 The player's own casts correct the shipped level and fill zones with no data. A refused cast puts the zone's level above that skill, a landed cast puts it at or below, and escapes and catches narrow it to one of the six Classic tiers.
 

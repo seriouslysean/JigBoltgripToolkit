@@ -15,7 +15,7 @@ The marks are our own frames, positioned over the buttons and drawn just above t
 
 ## Reasons
 
-- The toolkit's Gamepad UI rule puts nothing of ours on Blizzard's frames (`docs/standards.md`, "Gamepad UI").
+- The toolkit's Gamepad UI rule puts nothing of ours on Blizzard's frames (`docs/rules.md`, "Gamepad UI").
 
 ## Rejected
 

@@ -12,9 +12,9 @@ A read of every correction from 2026-11-25 to 11-27 found 197 friction items in 
 ## Decision
 
 Adopted as worded after three separate reviews reached consensus (all four proposals adopted, three with changes):
-- P1, quality-bar.md "Proven": the gate before any Deck copy.
-- P2, standards.md "Side panels": measure live, diff by script, stop on the second same-kind correction.
-- P3 and P4, standards.md "Working in a session": read data first, restate, explain in game terms, the test-step protocol, and write the rule on the first costly correction.
+- P1, rules.md "Proven": the gate before any Deck copy.
+- P2, rules.md "Side panels": measure live, diff by script, stop on the second same-kind correction.
+- P3 and P4, rules.md "Working in a session": read data first, restate, explain in game terms, the test-step protocol, and write the rule on the first costly correction.
 
 ## Reasons
 

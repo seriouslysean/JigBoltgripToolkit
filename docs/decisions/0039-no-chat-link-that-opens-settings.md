@@ -28,7 +28,7 @@ No addon chat link opens Settings; the line names the setting in plain text.
 
 ## Tests
 
-- None in game: read in source (`ItemRefHandlersShared.lua:279`, `ItemRefHandlers.lua:247`). The panel taint it would cause was seen on the Deck (toolkit docs/client-notes.md).
+- None in game: read in source (`ItemRefHandlersShared.lua:279`, `ItemRefHandlers.lua:247`). The panel taint it would cause was seen on the Deck (toolkit `docs/game.md`, "Gamepad").
 
 ## Reopen if
 

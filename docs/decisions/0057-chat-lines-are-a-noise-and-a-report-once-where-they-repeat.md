@@ -15,7 +15,7 @@ Every line is the library's `Say` with a noise that has no end mark, then a repo
 
 ## Reasons
 
-- The toolkit's `docs/standards.md`, "Voice", sets the shape.
+- The toolkit's `docs/rules.md`, "Voice", sets the shape.
 
 ## Rejected
 

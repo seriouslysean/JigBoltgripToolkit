@@ -15,7 +15,7 @@ Shipped data shows only at the Public level. A module may ship data on for every
 
 ## Reasons
 
-- Fixed world data is not what other players found; Tackletron's levels are used only for the zone the player stands in (`docs/standards.md`, rule 11).
+- Fixed world data is not what other players found; Tackletron's levels are used only for the zone the player stands in (`docs/rules.md`, Part 1, rule 11).
 
 ## Rejected
 

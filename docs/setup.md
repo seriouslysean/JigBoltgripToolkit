@@ -10,7 +10,7 @@ For a module that embeds the one-file kit (`JigBoltgripToolkit-1.0`). The kit is
    - Each load of the addon makes its own `ns.toolkit`. Place a stand-in on the load under test's, or on `LibStub("JigBoltgripToolkit-2.0")` for a core function (`tests/public-api.txt`).
    - Break the code each such spec guards; see it fail.
    - A spec that loads the kit file directly loads the work file after it: `assert(loadfile(repo .. "/Libs/JigBoltgripToolkit/Work.lua"))(addonName, ns)`. Make `ns` first; replace `ns.toolkit` after.
-5. Update the `Libs/JigBoltgripToolkit` row in the module's `AGENTS.md`, and its `docs/development.md` where it calls the kit one file.
+5. Update the `Libs/JigBoltgripToolkit` row in the module's `AGENTS.md`, and its `docs/dev.md` where it calls the kit one file.
 6. Run `scripts/check`.
 
 - A module still on the one-file kit works beside a moved one, with two toolkit pages.

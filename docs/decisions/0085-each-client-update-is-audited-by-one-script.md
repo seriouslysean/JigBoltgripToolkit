@@ -19,7 +19,7 @@ Audit every client update, and every move of Gethe/wow-ui-source's `forever` bra
 4. our exposure across the kit and every module outside `Libs/`: calls into changed or removed API, each `hooksecurefunc` target with whether its Blizzard file changed, and each `file:line` citation of a changed Blizzard file, mapped to its line at the new commit;
 5. the client-notes lines that name a build or a measurement, to check again in game.
 
-The script only collects; the `client-audit` skill (`.claude/skills/client-audit/SKILL.md`) judges the report. The last audited commit is one line in `docs/client-notes.md`, "Audited source", and the script starts from it when no old ref is given.
+The script only collects; the `client-audit` skill (`.claude/skills/client-audit/SKILL.md`) judges the report. The last audited commit is one line in `docs/game.md`, "Audited source", and the script starts from it when no old ref is given.
 
 ## Reasons
 

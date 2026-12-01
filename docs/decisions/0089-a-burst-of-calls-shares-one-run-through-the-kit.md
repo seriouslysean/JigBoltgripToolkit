@@ -30,7 +30,7 @@ Each place that met this wrote the same thing by hand, a flag and a timer, in fo
 
 ## Reasons
 
-- One way to write it (standards.md, Ethos 7), and the timing comes with it, so each module's log shows the run count of every coalesced refresh without a debug block.
+- One way to write it (rules.md, Ethos 7), and the timing comes with it, so each module's log shows the run count of every coalesced refresh without a debug block.
 - The next frame is `C_Timer.After(0, …)`, which is all Blizzard's `RunNextFrame` does (`Blizzard_SharedXMLBase/FunctionUtil.lua:126`), so one call serves both forms.
 - The flag clears before `fn` runs, so an error in `fn` cannot leave the function dead for the session.
 - A pattern cannot tell the hand-written form from other code. The form "if flag then return end" before a timer matches two of the five copies above. The wider form, a flag set to true within two lines of a timer call, matches eleven places in the modules, and at least four of them are not this: Recipe Vacuum's step loops (`Panel.lua`, `pool.running`, three places) and Sparklescope 6000's one-shot wait (`Troubleshooting.lua`, `zoomPending`).
