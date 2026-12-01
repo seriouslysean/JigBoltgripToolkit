@@ -579,8 +579,15 @@ check("events are listened for through lib:EventFrame, never SetScript(\"OnEvent
 -- constant that is a contract (a message prefix, an export format); its saved variables are read in the one
 -- file that keeps them on the namespace.
 local tocText = Read(tocPath)
-local savedNames = {}
-for name in (tocText:match("## SavedVariables[%w]*:%s*([^\r\n]+)") or ""):gmatch("[%w_]+") do savedNames[#savedNames + 1] = name end
+-- Every saved variable the TOC names, on its SavedVariables and its SavedVariablesPerCharacter line alike.
+local function SavedNames(toc)
+	local names = {}
+	for list in (toc or ""):gmatch("## SavedVariables[%w]*:%s*([^\r\n]+)") do
+		for name in list:gmatch("[%w_]+") do names[#names + 1] = name end
+	end
+	return names
+end
+local savedNames = SavedNames(tocText)
 local nameProblems, savedReaders = {}, {}
 for _, file in ipairs(files) do
 	if file:find("%.lua$") and not file:find("^Locales/") then
@@ -979,7 +986,7 @@ check("the embedded tests folder holds only the toolkit's shared files", #strays
 
 -- 3. Load the addon on the kit's stand-ins and read what it hands the kit.
 local client = dofile(kitDir .. "/tests/stubs.lua")
-for name in (Read(tocPath):match("## SavedVariables[%w]*:%s*([^\r\n]+)") or ""):gmatch("[%w_]+") do
+for _, name in ipairs(savedNames) do
 	client.unset[name] = true
 end
 -- Globals the libraries and the addon set themselves stay nil until they do (a library checks for an
