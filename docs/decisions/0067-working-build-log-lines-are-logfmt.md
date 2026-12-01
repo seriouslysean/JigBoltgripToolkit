@@ -7,7 +7,7 @@
 
 ## Context
 
-The working-build log is how play becomes data, and both people and tools read it. Its lines had grown into prose: "UNLEARNED profession 171: 38 known recipes marked met at Self Found, 38 new; 15 newly known without a trainer source", sixteen "UI row … skill-up none: above skill 215 > 206" lines per list, and development-tool lines ("LAYOUT not recorded: Open a profession, then run it again.") written on their own.
+The working-build log is how play becomes data, and both people and tools read it. Its lines had grown into prose: "UNLEARNED profession 171: 38 known recipes marked met at Self Found, 38 new; 15 newly known without a trainer source", sixteen per-row "UI row …" lines per list, and development-tool lines ("LAYOUT not recorded: Open a profession, then run it again.") written on their own.
 
 ## Decision
 
@@ -30,7 +30,7 @@ Modules first hand-formatted their lines (Recipe Vacuum `c2f7863`, Tackletron, B
 ## Versions
 
 - Kit MINOR 82: the kit's own lines (session, device, zone, events, cvar, pad, blocked, tainted fields, Lua errors, sharing, timings, CPU, memory).
-- Recipe Vacuum: every trace line, the per-row skill-up lines replaced by one `skillups` summary.
+- Recipe Vacuum: every trace line, the per-row lines replaced by one summary line per pass.
 - Other modules convert their own lines (2026-11-27).
 
 ## Tests

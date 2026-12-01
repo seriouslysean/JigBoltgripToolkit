@@ -1,6 +1,6 @@
 # Decisions
 
-One file per decision across the toolkit and its modules, in the MADR shape (adr.github.io): date, status, scope, kind, context, decision, cited reasons, rejected options, versions, tests and what would reopen it. Numbered by date; module sessions add their own here (docs only, no `MINOR` change).
+One file per decision across the toolkit and its modules, in the MADR shape (adr.github.io): date, status, scope, kind, context, decision, cited reasons, rejected options, versions, tests and what would reopen it. Numbered by date; module sessions add their own here (docs only, no `MINOR` change). A new record rests on one of three kinds of evidence, said in its context: seen in game (client build, device, how it was reproduced), from Blizzard's source or documentation (the file or URL, and the decision), or a product choice (dated).
 
 ## Options pages
 
