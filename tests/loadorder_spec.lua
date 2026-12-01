@@ -355,7 +355,8 @@ describe("load order", function()
 		module.testerWatch = { LOOT_READY = true }
 		GetProfessions = function() return 2, 1 end
 		GetProfessionInfo = function(index) return "x", 1, index * 100, 300, 0, 0, index == 1 and 202 or 185 end
-		local saved, own = {}, {}
+		-- A working build ran here before: its log names the character.
+		local saved, own = { devLog = { "12:00:00 session character=Corvus" }, devLogRun = 1 }, {}
 		module.saved, module.characterSaved = saved, own
 		local probed = false
 		tk:RegisterCommands(module, { { action = "probe", description = "Probe", troubleshooting = true, run = function() probed = true end } })
@@ -364,7 +365,8 @@ describe("load order", function()
 		assert(tk.LogLine("x", tk:Place(module)) == "x instance=false", "a module that takes no place says none")
 		module.testerFacts = { place = true }
 		module.state, module.stateCVars = function() return "key", "F", "lure", nil end, { "Sound_SFXVolume" }
-		tk:StartLog(module, saved, { LOOT_READY = function() end, NAME_PLATE_UNIT_ADDED = function() end })
+		local failing = false
+		tk:StartLog(module, saved, { LOOT_READY = function() if failing then error("Corvus failed") end end, NAME_PLATE_UNIT_ADDED = function() end })
 		tk:Trace(module, "drop kept", "item", 5, "name", "Thrall")
 		tk:Trace(module, "pool slice", "rows", 5)
 		core:LogAll("pad move", "dir", "UP")
@@ -392,6 +394,13 @@ describe("load order", function()
 		assert(text:find("class=1 race=7", 1, true) and characters == 1, "the session says class and race, and one line the level and skills")
 		assert(text:find("Alpha/Core.lua", 1, true) and not text:find("Other", 1, true) and not text:find("elsewhere", 1, true),
 			"only our own faults are kept")
+		failing = true
+		watch.script(watch, "LOOT_READY")
+		text = table.concat(saved.devLog, "\n")
+		assert(text:find("handler error event=LOOT_READY", 1, true) and not text:find("Corvus", 1, true), "a handler's error keeps no name")
+		-- The next login is the same tester build: its own log stays.
+		tk:StartLog(module, saved, {})
+		assert(table.concat(saved.devLog, "\n"):find("drop kept", 1, true), "a tester build keeps the log it wrote")
 	end)
 
 	-- Fails if a working-build line reads like a player's line: it must be grey and tagged.
