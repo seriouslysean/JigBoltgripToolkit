@@ -349,7 +349,7 @@ Every module's options page is built by the library from data: `lib:BuildOptions
 - Log lines are logfmt, the community's simple, clear debugging format ([Brandur, logfmt](https://brandur.org/logfmt), Better Stack's logfmt guide, Grafana's Loki logging best practices): a short lowercase event name, then `key=value` facts, written by the kit as above (`lib.LogLine`, `lib.LogValue`):
   - IDs are keys (`id=171`, `npc=5392`); times are `ms=`, `frames=` or `_s` keys;
   - no sentences, and no per-row lines: one summary line per build or pass;
-  - a development tool logs only when its button is pressed.
+  - a development tool logs only when its button is pressed; one exception: a layout record may be taken by itself once per session for each view a module names, in the working build only, since a record nobody had to ask for is what lets an edge be compared after the fact.
 
   ```
   profession open id=171 name=Alchemy list=waiting
