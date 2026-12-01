@@ -34,14 +34,13 @@ The frame is about half a screen pixel wide at that size and bright, and the box
 - A dark edge is the only one that sits level at 20 px on every screen; the measurements above are four tries at tuning a bright one.
 - One picture for the page and the game means a module's mark is the same wherever it is seen, and one command rebuilds all of it.
 - The shared punch gives every module the same edge, as the shared grid gives the same paper.
-- A filled shape separates from its ground: a closed region with a plain inside is read as the object, and lines of the ground crossing the hatching compete with it, most of all at 20 px where only the outline survives. These are the standard findings on figure and ground and on icon simplicity, taken as reasoning here and not checked against the papers for this record; the choice was made by eye from the two built side by side.
+- The fill was chosen by eye, from the two built side by side.
 
 ## Rejected
 
 - Tuning the frame's margin: three margins gave one pixel large, one small, one large.
 - Thickening the frame: its sides still differed by half a pixel, and it was no longer the pen's line.
 - A plain ruled band in place of the frame: not the hand-drawn mark.
-- The grid through the drawing at full strength, at half and at a quarter; the grid hidden only where an outline closed inside the cropped square, which left some parts of a gadget gridded and others not; copied grid lines to fill a gap: each was built and looked at.
 - Keeping a framed logo for the page and a frameless icon for the game: the two would not match.
 
 ## Known gaps

@@ -33,6 +33,21 @@ These rules outrank everything below, and the first three outrank the rest.
 - Never imitate the game's own message formats ("says:", "whispers:", bracketed names). Fit in beside them.
 - Color is never the only signal. Where a color carries meaning, show a second signal, at least while the `colorblindMode` CVar is on, as Blizzard does: a letter on a debuff (`Blizzard_FrameXMLUtil/AuraUtil.lua`, `AuraUtil.SetAuraSymbol`), symbols on money (`Blizzard_SharedXML/FormattingUtil.lua`, `GetMoneyString`). Enforced by: review, quality bar.
 
+## Writing
+
+Every file a person reads: docs, rules, changelogs, pages, commit messages.
+
+1. Write only what was asked. Propose an addition; never add it.
+2. One fact a bullet, imperative, 25 words at most.
+3. Compare in a table.
+4. Keep exact names: API, path, game term, a number with its build and device.
+5. State a fact once; link to it elsewhere.
+6. History and rejected tries go only in decision records.
+7. Cut what no reader acts on.
+8. A rule obeys itself.
+
+Never cut: a measurement, taint evidence, a known gap with who reaches it, "not seen in game", a privacy disclosure, legal text.
+
 # Part 2. Lua
 
 Lua 5.1, as the client runs. Where WoW practice and general Lua practice differ, Blizzard's own code wins (tabs, `PascalCase` functions, `UPPER_CASE` constants); otherwise the [LuaRocks style guide](https://github.com/luarocks/lua-style-guide) (one reference among several it cites, with its reasons given).
@@ -428,12 +443,41 @@ The kit is two files, and the split between them is what makes it safe to change
 
 - `README.md`, `AGENTS.md` (the kit's opening, then rules, file layout, a table of the docs), a one-line `CLAUDE.md`, `LICENSE` (GPL-3.0), `.pkgmeta`, `.luacheckrc`, `.busted`, `.gitignore`, `.editorconfig`, `scripts/check`, `scripts/deploy-deck`, `.githooks/pre-push` and `.github/workflows/ci.yml` at the root; every other document in lowercase `docs/`. Enforced by: conformance.
 - A release needs `CHANGELOG.md` (the players' changelog), `manual-changelog` in `.pkgmeta`, `.github/workflows/release.yml` calling the kit's `module-release.yml`, and `X-Curse-Project-ID` in the TOC. The skeleton carries the first three; the ID comes with the module's CurseForge project. Enforced by: the release workflow's first step, which fails the tag when one is missing.
-- Write `CHANGELOG.md` for players: a line only for what a player sees or feels. Each bullet opens with an imperative verb, holds one idea and ends without a period; use no semicolons. Compress and simplify without dumbing down: the fewest words that still name the exact thing. The game's own words and specifics stay (System Messages, the right stick, Map Pin, a roll, a trainer); a vaguer everyday word never replaces an exact one, and the addon's own terms stay as its options and chat lines use them (sources, finds). Things that share one verb and one place join in a bullet ("Match the profession window's edges, buttons and backgrounds"); unrelated things do not. Head a release `## vX.Y.Z (YYYY-MM-DD)`, then `### Added`, `### Changed`, `### Fixed`, leaving out an empty group. A fix names what the player saw, not its cause.
-- `README.md` is short and has one shape: the title; one line saying what the addon is: its brief description, a single sentence that is the same word for word in the TOC's `Notes` and as the project page's summary; the line "Part of Jig Boltgrip's Toolkit", linking the kit as the main repository; `## Install`; and last, the kit's License section (`tests/readme-license.md`), word for word. How to use the addon goes in `docs/using.md`. Enforced by: conformance (the Install heading, the License section and the toolkit link); the wording of the one line, by review.
+- `CHANGELOG.md` is for players:
+  - A line only for what a player sees or feels.
+  - Verb first, one idea, no period, no semicolons.
+  - The fewest words that still name the exact thing.
+  - The game's words and the addon's own terms stay (System Messages, the right stick, sources).
+  - Join lines that share one verb and one place; nothing else.
+  - A fix names what the player saw, not its cause.
+  - Head a release `## vX.Y.Z (YYYY-MM-DD)`, then `### Added`, `### Changed`, `### Fixed`; leave out an empty group.
+- `README.md` has one shape, in this order:
+  1. The title.
+  2. The brief description: one sentence, word for word the TOC's `Notes` and the project page's summary.
+  3. "Part of Jig Boltgrip's Toolkit", linking the kit as the main repository.
+  4. `## Install`.
+  5. The kit's License section (`tests/readme-license.md`), word for word.
+  - How to use the addon goes in `docs/using.md`.
+  - Enforced by: conformance (Install, License, the toolkit link); the one sentence, by review.
 - Every hand-written Lua file the addon ships opens with one line, `-- GPL-3.0 with additional terms under section 7: README.md, "License".`, and the kit's two files with the same line naming the toolkit's README: section 7 of the license wants its added terms in each source file or a notice there saying where they are. A generated data table carries its generator's line instead. Enforced by: conformance.
-- The TOC sets `IconTexture` to one of Blizzard's own icons (`Interface\Icons\...`) or to the module's own icon, `Interface\AddOns\<Module>\Art\Icon` (no extension), made from its logo: the game's AddOns list and addon menu show it, and a module's own mark there is the common form. The texture ships with the addon (`.pkgmeta` does not leave its folder out) and exists as a `.tga`, `.blp` or `.png`; it is the module's own drawing, cropped and scaled, never generated or redrawn (the logo rule below); it has to read at the 20 and 16 pixels the game draws it at (`AddonList.lua`, `AddonCompartment.lua`), judged in game. The TOC also sets `X-License: GPL-3.0`. `Category` is the family's own name where the wiki recommends Blizzard's standard category names: a named exception, so the AddOns list groups the modules together. Enforced by: conformance.
-- A logo, where a module has one, is its own ink drawing on the toolkit's blueprint: `tools/logo/logo.py` in the kit sets the drawing in white on a sheet of Prussian blue paper with the shared hand-drawn grid, cut to the shared punch (`tools/logo/grid.png`, `punch.png`), the drawing's whole shape filled with the sheet's blue so the grid stops at its outline, with no line added or thickened. Keep three of its outputs in `docs/`: `logo.png` (400 px, for the project page), `logo-1200.png` and `logo-ink.png`, the cleaned drawing the tool rebuilds from; the fourth, `Icon.tga`, is the module's in-game icon (above), the same picture at 128 px. Steps: [logos.md](logos.md).
-- Page images, where a module has them, are one set of at most six, kept in `docs/media/` and named in page order (`1-...png` to `6-...png`). The first two are the initial images: the module's main view once with a mouse and once on a gamepad, in the same framing, so the pair shows both ways to play; they lead wherever the module is shown. Where a module asks a new player to choose something before it starts, that choice is the third image: it is the first thing a player meets. Up to three gallery images follow, one for each thing the module does for the player, each showing the result, with the devices alternating. An options page is never in the set. Each image is cropped to the module's own windows and shows no character's name, no other player and no other addon's text or windows; a chat image holds the module's own lines only. `docs/using.md` opens with the two initial images, and the project page's gallery is the same set, uploaded by hand. Enforced by: review.
+- TOC fields:
+  - `IconTexture`: one of Blizzard's icons (`Interface\Icons\...`) or the module's own, `Interface\AddOns\<Module>\Art\Icon` (no extension).
+  - The module's own icon ships (`.pkgmeta` keeps its folder) as `.tga`, `.blp` or `.png`, built from its logo: [logos.md](logos.md), "In-game icon".
+  - It reads at 20 and 16 px (`AddonList.lua`, `AddonCompartment.lua`), judged in game.
+  - `X-License: GPL-3.0`.
+  - `Category` is the family's own name, a named exception to the wiki's standard names, so the AddOns list groups the modules.
+  - Enforced by: conformance.
+- Logo: built by `tools/logo/logo.py`. Keep `logo.png`, `logo-1200.png` and `logo-ink.png` in `docs/`; ship `Icon.tga` as `Art/Icon.tga`. Steps and rules: [logos.md](logos.md).
+- Page images, where a module has them:
+  - At most six, in `docs/media/`, named in page order (`1-...png`).
+  - 1 and 2: the main view with a mouse, then on a gamepad, same framing.
+  - 3: the choice a new player makes first, where there is one.
+  - Then up to three, one per thing the module does, showing the result.
+  - Never an options page.
+  - Cropped to the module's own windows: no character's name, no other player, no other addon.
+  - A chat image holds the module's own lines only.
+  - `docs/using.md` opens with images 1 and 2; the project page's gallery is the same set, uploaded by hand.
+  - Enforced by: review.
 - The execute bit is for scripts. A clone symlinked into the game's `AddOns` folder has its modes changed from outside, so it sets `core.fileMode false`, and only such a clone does; the checks' shared `tests/check-steps.sh` fails a tracked file with the bit and no `#!` line.
 - Typical docs: `using.md` (what a player does with it), `data.md`, `client-notes.md` (what the client does, as measured), `voice.md`, `development.md`.
 - Working notes are never committed. Keep them out through `.git/info/exclude`, and list the tracked files before a first push. Decisions go in the kit's `docs/decisions`.
