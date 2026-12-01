@@ -65,6 +65,7 @@ Read from source, `forever` branch, 2026-11-30.
 
 - The game rebuilds an item tooltip on `TOOLTIP_DATA_UPDATE` and drops lines added after the first build (Mac, 71139, 2026-12-01).
 - Add lines in `TooltipDataProcessor.AddTooltipPostCall`: it runs on every build.
+- Added `GameTooltip` lines stay when the owner has `UpdateTooltip`: `GameTooltip_OnUpdate` then never runs `RefreshData` (Tackletron; source, `Blizzard_GameTooltip/Mainline/GameTooltip.lua`).
 
 ## Instances
 
@@ -88,6 +89,7 @@ Read from source, `forever` branch, 2026-11-30.
 - `START_LOOT_ROLL` and another player's `CHAT_MSG_LOOT` never name the source.
 - `C_Map.GetBestMapForUnit("player")` can give a continent: 1 of 83 saved positions, map 1415.
 - Subzones have IDs: `C_MapExplorationInfo.GetExploredAreaIDsAtPosition`, named by `C_Map.GetAreaInfo` (71091, 2026-11-25).
+- `C_MapExplorationInfo.GetExploredAreaIDsAtPosition` is often nil at a shore or dock: it knows explored areas only (Tackletron, 2026-11-25).
 - Whispers do not reach a Battle.net friend's character on another realm.
 
 ## Professions and trainers
@@ -101,6 +103,95 @@ Read from source, `forever` branch, 2026-11-30.
 - The trainer window rebuilds its list on each `TRAINER_UPDATE`, which `SetTrainerServiceTypeFilter` fires; a filter held across frames flickers (Deck, 2026-11-27).
 - `IsTradeskillTrainer()` is false for some NPCs that teach recipes (Odd Child, Westfall).
 - A service's spell ID is the `id` of `C_TooltipInfo.GetTrainerService(index)`.
+
+## From Tackletron's notes
+
+Read from Tackletron's notes at c897b75.
+
+- "Seen": in game on 71037 or a later 1.60.1 build, not measured again on 71139; device not recorded unless named.
+- "Source": Blizzard's UI source at d9c22e3, build 71139.
+- "Not seen": open.
+
+### Interact and soft targets
+
+- The Interact Key is unbound by default, and Enable Interact Key is off by default (seen).
+- Keyboard and mouse soft interact is `SoftTargetInteract` with `Enum.SoftTargetEnableFlags.Kbm` (source).
+- Nearby players count as soft interact targets (seen).
+- With nothing soft-targeted, `INTERACTTARGET` acts on the current target (source).
+- On a controller Blizzard sets a temporary `SoftTargetInteract` of 1 on every target and combat change (source, `Blizzard_GamepadTargeting/TargetLogic.lua`, `UpdateSoftTargetInteract`).
+- It sets 0 only in combat with an attackable target (same source); this covers the Deck's Enable Interact Key being off (2026-11-27).
+- Keyboard and mouse reach: `SoftTargetInteractRange` 10, `SoftTargetInteractArc` 0, directly ahead (Ketho/BlizzardInterfaceResources, `forever`).
+- On a controller Blizzard sets temporary 20 and 1 (source, `Blizzard_Gamepad/Core.lua`, `SetupCVarsForInputMode`).
+
+### Secure buttons and combat
+
+- Order the templates `ActionButtonTemplate, SecureActionButtonTemplate`, as `ActionButton.lua` does (seen).
+- The other order lets `Flyout_OnClick` (`Blizzard_Flyout/Flyout.xml`) replace the secure click, and the button does nothing (seen).
+- A button registered for `AnyUp` only needs `useOnKeyDown` false, or `SecureActionButton_OnClick` waits for a down click (seen).
+- Cast on Key Down is on by default (seen).
+- A secure button with `useOnKeyDown` false acts on the release, a pad press included (source, `SecureTemplates.lua`, `SecureActionButton_OnClick`).
+- A protected frame cannot anchor to a texture ("Cannot anchor protected frames to regions"); anchor it to the frame (seen).
+- Key bindings arrive as `LeftButton`, so a right-click is never a key press (source).
+- `/equipslot` and `/use` in a secure macro equip on a key press (seen).
+- `PLAYER_REGEN_DISABLED` fires before lockdown: `InCombatLockdown()` is still false inside it (source).
+- In that handler `C_Item.EquipItemByName("item:<id>", slot)` from addon code equipped weapons; later in combat it does not (seen, 2026-11-25).
+- A secure button whose macro was set before combat swaps weapons in combat (seen).
+- `SetOverrideBinding` with no action clears one key (source, `Blizzard_RestrictedAddOnEnvironment/RestrictedFrames.lua`, `HANDLE:ClearBinding`).
+- An override click binding on a pad button delivers the release as well as the press: 25 taps gave 25 casts (Deck, 2026-12-01, Tackletron 7eeeb7d).
+- A button whose key is rebound while it is down stays drawn pressed (Deck capture 141759, 2026-12-01).
+- Blizzard resets such a button with `SetButtonState("NORMAL")` itself (source, `Blizzard_GamepadActionBars/ActionBar.lua`, `CollapseActionButtons`).
+- Not seen: where a release goes when its binding changes while the button is down.
+- A mouse click on an action button acts on release; only keys follow Cast on Key Down (source, `SecureTemplates.lua`, `isSecureMousePress`).
+- An addon cannot pass `isSecureAction` (same source).
+- `PlayerCastingBarFrame` is a bottom managed frame with anchor points only while shown (source, `ManagedFrameSystem.lua`).
+- What is anchored to the cast bar is not drawn while it is hidden, and jumps when it hides (seen).
+
+### Temporary CVars
+
+- `C_CVar.SetTempCVar` values are never saved; `C_CVar.RemoveTempCVar` brings back the saved value (source, `Blizzard_Gamepad/Core.lua`).
+- A reload keeps temporary values; `PLAYER_LOGOUT` fires on a reload too.
+- `SetTempCVar` raises `CVAR_UPDATE`: three sets logged `count=6` nearly every time, two frames listening (Deck and Mac, 71139, 2026-11-27 and 28).
+- `RemoveTempCVar` raised none in 18 of 18 clean removals, 15 Deck and 3 Mac (same logs).
+- Two removals in combat logged one event each, consistent with Blizzard's own `SoftTargetInteract` write; two others overlapped a set within 2 s (same logs).
+- The temporary value is one, shared by every addon: another addon's set raises `CVAR_UPDATE`; its removal raises nothing.
+- Changing sound volumes in combat lockdown blocks nothing (Mac, 2026-11-27, 14:58:51: the music came back, `taint.log` held no block).
+
+### Skills, items and messages
+
+- `GetProfessions` returns a different order on Forever (source, `Camelot/Blizzard_ProfessionsFrame.lua`); read a skill with `C_SkillInfo.GetSkillLineInfoByID(skillLine)`.
+- Its `modifier` is the live bonus the Skills frame prints as "(+N)": Fishing rose from 55 to 63 on eating Bristle Whisker Catfish (seen).
+- `UI_INFO_MESSAGE` and `UI_ERROR_MESSAGE` types are indexes; `GetGameMessageInfo(type)` gives the string ID (source, `UIErrorsFrame.lua`, `VoiceUtils.lua`).
+- Not seen: `GetGameMessageInfo`'s answer for `ERR_FISH_ESCAPED` (type 418, working log, 2026-11-25).
+- `UI_ERROR_MESSAGE` type 57 is every failed cast: "Skill not high enough", "Can't do that while moving" and more (working log, 2026-11-25).
+- `C_PaperDollInfo.GetTemporaryEnchantmentInfo(slot)` gives `remainingTimeMs`; nothing gives the total length.
+- `C_Item.GetFirstTriggeredSpellForItem(itemID, 1)` gives the use spell, not the buff: 4593 gives 1249508 (seen).
+- No API maps an item or spell to its effects (source, `Blizzard_APIDocumentationGenerated`).
+- No event or API reports a bobber's splash, or whether water is in range (same source).
+
+### Taint
+
+- `HelpTip:Show` writes the tip's `info` on a pooled Blizzard frame (source, `Blizzard_SharedXML/HelpTip.lua`, `Show`, `HelpTipTemplateMixin:Init`).
+- The override bar's buttons walk every active tip on each slot change, and the next sets a protected attribute (source, `OverrideActionBar.lua`, `ActionButton.lua`).
+- That is the likely cause of "ADDON_ACTION_BLOCKED Tackletron, OverrideActionBarButton3:SetAttribute()" (2026-11-25); read in source, a Mac `taint.log` would confirm it.
+- `hooksecurefunc` on `GamepadSharedUtility.InputBindingManager`'s `AddBindingSet`, `RemoveSet` and `ClearBindings` was followed by blocks on `SetPreferredGamepadInteractTarget` (Deck `taint.log`, 2026-11-27).
+- The blocks came through `RemoveSet` when B closed the bags and `AddBindingSet` when a radial opened (same log).
+- Unconfirmed: that the hooks caused them, until the same steps run clean.
+- `UpdateInteractIcons` fires `Gamepad.PreferredGamepadInteractTargetChanged` after that protected call (source, `MainActionBarFrame.lua`).
+
+### Gamepad buttons and bars
+
+- Interact (slot 5) acts on release for a tap and at 0.5 s for a hold (source, `MainActionBarFrame.lua`, `SetupNonBindableInteractFunction`; `InputButtonUtility.lua`).
+- Inspect (slot 6) acts on release and opens the target's menu; with no target it does nothing (source, `SetupNonBindableInspect`).
+- While a targeting modifier is held, Inspect's icon becomes the next raid marker (source).
+- Both shoulders page the action bars; a shoulder picks a party member (source, `GamepadPersistentInputLegend.lua`).
+- The radial's choice acts on the direction's release and ignores a release it never saw pressed (source, `GamepadRadial.lua`, `OnButton`).
+- `GamepadMode.IsTargetingModifierDown()` is false while both shoulders are held, when `IsHUDBindingModifierDown()` is true (source, `HoldBindings.lua`, `SetTargetModifier`).
+- Asking changes nothing; the same file's registration calls announce the changes (source).
+- The pad bars' buttons force `useOnKeyDown` true (source, `ActionBarButton.lua`, `GamepadActionBarStandardButtonMixin:OnLoad`).
+- The pad bars draw D-pad buttons square (40) and face buttons round (38), art set from code (source, `ActionBarStyles.lua`; `ActionBarButton.lua`).
+- The action button template's art depends on files the client picks (source, `Blizzard_ActionBar.toc`, `ActionButtonOverrides.lua`).
+- Blizzard's class action button shows its pad prompt whenever it shows (source, `ClassActionFlyout.lua`, `OnShow`).
+- The bars show their prompts only with Edit Mode's button prompts on, off in the preset (source, `MainActionBarFrame.lua`, `SetShowButtonPrompts`).
 
 ## Audited source
 
