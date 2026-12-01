@@ -1,6 +1,6 @@
 # Client notes
 
-What WoW Forever's client does that any toolkit module can run into, as measured or read in Blizzard's own code. A fact only one module depends on stays in that module's `docs/client-notes.md`. Blizzard's UI source for this client: [Gethe/wow-ui-source, `forever` branch](https://github.com/Gethe/wow-ui-source/tree/forever). Rules that follow from these are in [standards.md](standards.md), "Gamepad UI".
+What WoW Forever's client does, as measured or read in Blizzard's own code. Every module's game facts go here; what a module decided goes in its `docs/design.md`. Blizzard's UI source for this client: [Gethe/wow-ui-source, `forever` branch](https://github.com/Gethe/wow-ui-source/tree/forever). Rules that follow from these are in [standards.md](standards.md), "Gamepad UI".
 
 ## Gamepad
 
@@ -20,6 +20,15 @@ What WoW Forever's client does that any toolkit module can run into, as measured
 - In the Gamepad UI, a normal key binding on a pad button loses to the gamepad bars' own binding context (`GamepadModeInGameCore`); only an override binding outranks it. A module that wants a pad button sets an override click on its own secure frame, out of combat (Tackletron, 2026-11-26).
 - `GAME_PAD_ACTIVE_CHANGED (isActive)` fires on switching between gamepad and keyboard and mouse; working-build logs record it as `input device=…` lines.
 - On the Steam Deck the controller layout's key picker has no Print Screen; bind a numpad key (Num Pad \* is untouched by Num Lock) to a back button with Double Press, and WoW's Screen Shot to that key. Each WoW screenshot is logged (`SCREENSHOT_SUCCEEDED`) with the file's own time stamp.
+- An addon-made `ScrollBox` is refused at selection: `EnsureIsSecure` under `SelectButton` prints "Interface action failed because of an AddOn"; its rows are found (Deck, 71139, 2026-11-30).
+- A plain `ScrollFrame` scrolled by engine calls navigates clean: over a hundred moves (Deck, 71139, 2026-11-30).
+- The nearest-button search measures a button from its rect's centre unless it has a custom cursor anchor (`SmartNavigation_SetCustomCursorAnchorPointForFrame`): small controls beat a 270 px row (Deck, 71139, 2026-11-30).
+- `HandleScroll` centres the button the search lands on, so each re-entry can move a list half a view (Deck, 71139, 2026-11-30).
+- The wrapped `SelectTopLeftButton()` and `SetTargetButtonForFrame(activeInfo.frame, button)` move the cursor from addon code out of combat, clean (Deck, 2026-11-29, build not recorded).
+- `SetScrollFrameForFrame` on a Blizzard window's record points the right stick at an addon's scroll frame, clean (Deck, 71139, 2026-11-30).
+- The cursor stays drawn where a button was when that button hides (Deck, 2026-11-29).
+- `MenuUtil.CreateContextMenu` and `Menu.ModifyMenu` entries from addon code taint; opening the world map from addon code taints, `/mappin` from a secure button does not (decision 0068, Deck, 2026-11-27).
+- The map takes the left panel slot and pushes the profession window to the center (Deck).
 
 ## Settings pages
 
@@ -43,6 +52,55 @@ What WoW Forever's client does that any toolkit module can run into, as measured
 - Run a module's CI with act before its first push, not only the kit's.
 
 - `GetProfessions()` gives nothing while an addon's files load: a session line written at `ADDON_LOADED` read no profession ranks for a level 30 character with professions (Deck, 2026-11-29, 8 of 8 session lines). The kit writes them on `PLAYER_ENTERING_WORLD` instead (`LogCharacter`). Unverified until the next Deck log: that they read there.
+
+## Addon list and menu
+
+Read from source, `forever` branch, 2026-11-30.
+
+- The AddOns list draws `IconTexture`, else `IconAtlas`, whole at 20 px before the title (`AddonList.lua`); with neither, `INV_Misc_QuestionMark`.
+- The addon menu lists each enabled addon whose TOC has `AddonCompartmentFunc`, its icon at 16 px (`AddonCompartment.lua`).
+- The menu calls the named global after `forceinsecure()`: the function always runs tainted.
+
+## Tooltips
+
+- The game rebuilds an item tooltip on `TOOLTIP_DATA_UPDATE` and drops lines added after the first build (Mac, 71139, 2026-12-01).
+- Add lines in `TooltipDataProcessor.AddTooltipPostCall`: it runs on every build.
+
+## Instances
+
+- Inside a party instance the target, the last cast's target and a corpse's tooltip name are hidden (Stockade, Deck, 2026-11-29; corpse 6 of 6, Deadmines, 71139, 2026-12-01).
+- Inside, `C_Map.GetBestMapForUnit("player")` is nil (Stockade, Deck, 2026-11-29; Shadowfang Keep, Mac, 2026-11-28).
+- Inside, `GetSubZoneText()` is the dungeon's name; `GetInstanceInfo()` gives type, ID and name.
+- `GetRealZoneText(id)` can differ from the zone text: "Deadmines" against "The Deadmines" (71139).
+- A loot slot's source GUID stays readable inside, with the creature's ID; so does the looter GUID of the player's own loot line.
+- `ENCOUNTER_END`'s unit list came back empty both times; its encounter name was readable (Deadmines, solo, 71139, 2026-12-01).
+- `ENCOUNTER_LOOT_RECEIVED` fires for every looter: its fifth argument is the looter's name, as `BossBannerToast.lua` reads it.
+- `ENCOUNTER_LOOT_RECEIVED` came with encounter 0 for an ordinary creature's rare item (Stockade, Deck, 2026-11-29).
+- The dungeon journal does not load: `C_EncounterJournal` and `EJ_GetNumTiers` are nil (71091, 2026-11-25).
+
+## Names, loot and places
+
+- A creature's name by ID: `C_TooltipInfo.GetHyperlink("unit:Creature-0-0-0-0-<id>-0000000000")`, first line's `leftText`; guard it, the link is made up.
+- That lookup is hidden inside a dungeon; outside, not measured.
+- No client call names a game object by ID; only the target of the player's opening cast does.
+- `GetLootSourceInfo(slot)` gives the source GUID; field 6 of a Creature or GameObject GUID is its ID; fishing's source is the bobber.
+- `LOOT_OPENED` alone misses auto loot; read `LOOT_READY` too (Mac, 2026-11-27: 23 against 6).
+- `START_LOOT_ROLL` and another player's `CHAT_MSG_LOOT` never name the source.
+- `C_Map.GetBestMapForUnit("player")` can give a continent: 1 of 83 saved positions, map 1415.
+- Subzones have IDs: `C_MapExplorationInfo.GetExploredAreaIDsAtPosition`, named by `C_Map.GetAreaInfo` (71091, 2026-11-25).
+- Whispers do not reach a Battle.net friend's character on another realm.
+
+## Professions and trainers
+
+- `C_TradeSkillUI.GetFilteredRecipeIDs()` omits unlearned recipes even with Show Unlearned on; `GetAllRecipeIDs()` has them.
+- `C_TradeSkillUI.GetRecipeSourceText` returns nothing.
+- `relativeDifficulty` and `canSkillUp` are real for unlearned recipes (Alchemy 206, Deck, 2026-11-27).
+- `C_Item.GetItemSpell` on a recipe item gives "Learning" (402265); the tooltip's `ItemSpellTriggerLearn` line holds the recipe's `spellID`.
+- A specialization requirement line carries no ID; an unmet requirement is `ffff2020`, not `RED_FONT_COLOR` (71037).
+- `SKILL_LINES_CHANGED` fires three times at each login.
+- The trainer window rebuilds its list on each `TRAINER_UPDATE`, which `SetTrainerServiceTypeFilter` fires; a filter held across frames flickers (Deck, 2026-11-27).
+- `IsTradeskillTrainer()` is false for some NPCs that teach recipes (Odd Child, Westfall).
+- A service's spell ID is the `id` of `C_TooltipInfo.GetTrainerService(index)`.
 
 ## Audited source
 

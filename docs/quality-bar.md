@@ -18,7 +18,7 @@ The checklist every Jig Boltgrip's Toolkit addon meets before a release. Each li
 - [ ] Every feature works with mouse and keyboard, and with a gamepad, both as first-class ways to play: nothing is reachable only one way, and neither feels like an afterthought.
 - [ ] Both were checked in game before the release: mouse and keyboard on a desktop, and a gamepad (the Steam Deck).
 - [ ] The options page passed options.md, "Validating a page": the d-pad stops on every row, every tooltip shows, and the working log of that pass has no blocked action.
-- [ ] A panel of ours in or beside a Blizzard gamepad window does what the window's own frames do, seen on a gamepad. Blizzard's code: `Blizzard_GamepadSmartNavigation/SmartNavigation.lua` and `Utility.lua`, `Blizzard_GamepadSharedUtility/FrameControlsManager.lua`, `Blizzard_SharedXMLBase/FocusEffects.lua`; a measured account: Recipe Vacuum's `docs/client-notes.md`, "Entering the panel", "Right stick", "Focus glow".
+- [ ] A panel of ours in or beside a Blizzard gamepad window does what the window's own frames do, seen on a gamepad. Blizzard's code: `Blizzard_GamepadSmartNavigation/SmartNavigation.lua` and `Utility.lua`, `Blizzard_GamepadSharedUtility/FrameControlsManager.lua`, `Blizzard_SharedXMLBase/FocusEffects.lua`; a measured account: Recipe Vacuum's `docs/design.md`, "Entering the panel", "Focus glow".
   - [ ] The cursor starts on a sensible button, and again when it enters our frames.
   - [ ] A row is one stop.
   - [ ] Leaving a list and returning lands on the row left.

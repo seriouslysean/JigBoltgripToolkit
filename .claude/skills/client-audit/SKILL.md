@@ -20,7 +20,7 @@ From the kit repository (`~/Developer/JigBoltgripToolkit`), the current versions
 - `docs/clean-paths.md`: the taint-free patterns and the Blizzard lines they rest on.
 - `docs/standards.md`, "Conformance": what `tests/deprecated.lua` feeds.
 - `docs/decisions/README.md`: never reopen a decision without new evidence.
-- Each module's own `docs/client-notes.md`.
+- Each module's own `docs/design.md`.
 
 ## Steps
 

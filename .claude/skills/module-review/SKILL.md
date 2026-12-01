@@ -15,7 +15,7 @@ From the kit repository (`~/Developer/JigBoltgripToolkit`), the current versions
 - `docs/clean-paths.md`: what makes Blizzard's UI act without taint, measured (DECK), read in source (SRC) or unverified, and the traps.
 - `docs/quality-bar.md`: the release checklist.
 - `docs/decisions/README.md`: every choice made; never reopen one without new evidence.
-- The module's own `AGENTS.md` and `docs/client-notes.md`.
+- The module's own `AGENTS.md` and `docs/design.md`.
 
 ## Steps
 
@@ -31,7 +31,7 @@ From the kit repository (`~/Developer/JigBoltgripToolkit`), the current versions
    - **Correct:** does it do what the change says, in every state (none, one, several, the other faction, no data, in combat, under the Gamepad UI and with mouse and keyboard)?
    - **Secure:** does any Blizzard call, open, click or write start in our code? Match it to a clean-paths row. A DECK row is settled; an SRC or UNVERIFIED row needs its section E Deck test before release; a trap (section D) is a finding.
    - **Fast:** is per-row or per-redraw work cached, and events used over timers?
-   - **Preferred:** is this Blizzard's form for the job (standards.md, Part 3, "Blizzard's form": read the file it names)? A pattern that departs from it is a finding unless the module's `docs/client-notes.md`, "Departs from Blizzard", records it with a measurement and the owner's approval. A departure that is recorded but not approved is reported as pending, never as settled. What another addon does is not a reason.
+   - **Preferred:** is this Blizzard's form for the job (standards.md, Part 3, "Blizzard's form": read the file it names)? A pattern that departs from it is a finding unless the module's `docs/design.md`, "Departs from Blizzard", records it with a measurement and the owner's approval. A departure that is recorded but not approved is reported as pending, never as settled. What another addon does is not a reason.
    - **Tested for a reason:** does each new or changed spec name the bug or contract it guards, run the module's real files, and assert what a player or the saved file would see (standards.md, "Tests")? A spec that cannot fail, restates the code, or only checks that a stand-in was called is a finding: remove it. Work that only the client can prove (taint, gamepad, timing, cost) is listed as untested in game, not covered by a spec.
    - **Why:** does each comment say what the code cannot, and do docs and records read in one imperative voice?
    - **Needed:** could anything in the change (a comment, a trace, a guard, a helper, a parameter) be removed without loss, by the rules for helpers and guards (standards.md, Part 1, rules 5 and 14)?

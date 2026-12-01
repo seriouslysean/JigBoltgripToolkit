@@ -14,13 +14,13 @@ From the kit repository (`~/Developer/JigBoltgripToolkit`), the current versions
 - `docs/standards.md`: Part 1 (ethos), Part 2 (Lua, "Tests"), and Part 3 ("Blizzard's form", "Gamepad UI", "Versions").
 - `docs/clean-paths.md`: what makes Blizzard's UI act without taint.
 - `docs/decisions/README.md`: every choice made; never reopen one without new evidence.
-- The module's own `AGENTS.md` and `docs/client-notes.md`.
+- The module's own `AGENTS.md` and `docs/design.md`.
 
 ## Steps
 
 1. Find Blizzard's form for the job, and list what its equivalent does for the player (standards.md, "Look before designing"). Read the row in standards.md, Part 3, "Blizzard's form", then the file it names in the UI source (`~/.cache/wow-ui-source`, branch `forever`) and the client's API documentation tables, and use that form. Take sizes and positions from the module's measured layout record of the live frame, not from reading Blizzard's XML (standards.md, Part 1, rule 6). What another addon does is not a reason.
 
-2. A departure from Blizzard's form needs a measured reason and the owner's approval before anything is built on it. Record it in the module's `docs/client-notes.md`, "Departs from Blizzard": what Blizzard does, what the module does, the measurement with build and device, the approval with its date, and what would let the module return. A departure not yet approved is reported as pending, never as settled.
+2. A departure from Blizzard's form needs a measured reason and the owner's approval before anything is built on it. Record it in the module's `docs/design.md`, "Departs from Blizzard": what Blizzard does, what the module does, the measurement with build and device, the approval with its date, and what would let the module return. A departure not yet approved is reported as pending, never as settled.
 
 3. Before building a design that other work will rest on (a data shape, a wire change, the saved-data layout, anything shared), have a separate agent attack it, with the code and not your conclusion. Report what survived and what changed.
 

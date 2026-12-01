@@ -13,7 +13,7 @@ From the kit repository (`~/Developer/JigBoltgripToolkit`), the current versions
 
 - `docs/standards.md`: "Performance" (what the game judges by, the tiers), "Working build helpers", "Working build", "Tester build".
 - `docs/clean-paths.md`: what makes Blizzard's UI act without taint.
-- The module's own `docs/client-notes.md`: what has been seen, so a run does not repeat one.
+- The module's own `docs/design.md` and the kit's `game.md`: what has been seen, so a run does not repeat one.
 
 ## Steps
 
@@ -45,14 +45,14 @@ From the kit repository (`~/Developer/JigBoltgripToolkit`), the current versions
 
 9. Check the known causes first; each has its evidence:
    - A frame created inside a shown hierarchy: 6 to 19 ms a frame, against about 0.16 ms under a hidden holder (standards.md, "Performance").
-   - Work done while a Blizzard window is opening (the module's `docs/client-notes.md`, "Window of frames").
+   - Work done while a Blizzard window is opening (the module's `docs/design.md`, "Window of frames").
    - A rebuild per event instead of one coalesced pass (`lib:Coalesce`, standards.md, "Working build helpers").
    - A cached list of Blizzard's buttons not refreshed after the list changes (`SmartNavigation`'s button groups).
    - Methods written by addon code called by Blizzard's secure navigation (`EnsureIsSecure`; standards.md, "Gamepad UI").
 
 10. Release checks only the game can settle, each recorded with its build: mouse and keyboard and gamepad both; combat; a dungeon; two players for sharing; a real saved file carried through an upgrade.
 
-11. Record what was seen in the module's `docs/client-notes.md` as a seen-in-game record: client build, device and input, the steps to reproduce, what happened with the stack or the numbers, the date, and how to retest. A guess is labelled a guess.
+11. Record what was seen, a game fact in the kit's `game.md` and a module's result in its `docs/design.md`, as a seen-in-game record: client build, device and input, the steps to reproduce, what happened with the stack or the numbers, the date, and how to retest. A guess is labelled a guess.
 
 ## Report
 
