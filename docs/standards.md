@@ -21,6 +21,7 @@ These rules outrank everything below, and the first three outrank the rest.
 11. Self found and friends first. Show what the player and their friends come across; public data (included tables, outside databases) is opt-in, never the default. The source choice defaults to Friends where the module shares, else Self Found. The suite reads as Jig Boltgrip building what he finds useful for himself and others. Built-in exceptions, each shipped on for everyone, with the player's own and friends' finds added to the shipped data and no Public level: Sparklescope 6000's chest list (fixed world objects, so one shipped list serves everyone; Sparklescope `docs/design.md`, "Chests"), and Tackletron's zone fishing levels, used only for the zone the player stands in. Enforced by: review.
 12. Test only known bugs. Each test names the bug it guards; none for coverage, completeness or habit. Enforced by: review.
 13. Docs hold the why. Reasons, decisions and history live in the docs; code comments give the reason only (Part 2, "Comments"). Enforced by: conformance.
+14. Guard only what is real. Build no guard for a failure nobody has seen anywhere; record it as a known risk with what would make it real. A case that other developers' shipped code shows is real counts as seen, and correctness, taint and conformance to these standards are never deferred for want of our own sighting. Enforced by: review.
 
 ## Look before designing
 
