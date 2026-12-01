@@ -4,4 +4,4 @@
 # listed; remove one only when no supported release embeds it.
 72c08106be2be8c0043fbcc1f02c6a3f3b8171bb 110 RecipeVacuum v0.1.0-beta.1, v0.1.0-beta.2
 76cd1eec11e02c067688e1acefb4bb48dca67339 113 RecipeVacuum v0.1.0-beta.3
-5dd592a07d6e421a052f462ee8afefb0d2e0bfc7 117 RecipeVacuum v0.1.0-beta.4
+94d6f5aee34606be71dcd8d9f8c935588f2459af 117 RecipeVacuum v0.1.0-beta.4
