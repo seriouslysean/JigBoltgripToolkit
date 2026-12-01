@@ -4,3 +4,6 @@
 !.env.example
 .claude/settings.local.json
 reports/
+
+# Python caches the logo tool leaves when it is imported
+__pycache__/
