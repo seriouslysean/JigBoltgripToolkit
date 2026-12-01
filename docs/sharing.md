@@ -1,37 +1,52 @@
 # Sharing
 
-How a toolkit module shares what its player finds with other players of the same module, and takes theirs in. The library holds the transport; a module supplies only its row shape. Recipe Vacuum's transport was lifted into the kit, done right with no shortcuts and no release candidate, because the modules are in daily use. API: `lib:NewShare` and `lib.wire` on the module's toolkit, in `Work.lua` (the last block of the file, so it can move to a file of its own with one cut and one TOC line), since `MINOR` 48. Each share has its own frame and AceComm object; two modules' shares never share state.
+A module shares its player's finds with other players of the same module, and takes theirs in. The library holds the transport; a module supplies its row shape.
 
-Scope (`cairn:h1qwg`): party, raid, guild and friends. Public channels are a future phase. What the player finds (found) and what others sent (shared) stay apart. Received data is never executed, every row is validated against game data, and addon messages are invisible in chat.
+- API: `lib:NewShare` and `lib.wire` on the module's toolkit, the last block of `Work.lua`, since `MINOR` 48.
+- Each share has its own frame and AceComm object.
+- Scope (`cairn:h1qwg`): party, raid, guild and friends. Public channels are out of scope.
+- Finds (found) and what others sent (shared) stay apart.
+- Received data is never executed; every row is validated against game data.
 
-## Sources
+## Sharing sources
 
-| Source | What it shows | What we took |
-|---|---|---|
-| [C_ChatInfo.SendAddonMessage](https://warcraft.wiki.gg/wiki/API_C_ChatInfo.SendAddonMessage) | At most 255 characters a message, at most 16 in a prefix; each prefix starts with 10 sends and regains 1 a second, and an empty allowance fails with `AddonMessageThrottle`; the per-prefix limit does not apply to whispers outside instanced content; the receiver must register the prefix; chat types PARTY, RAID (sent as PARTY outside a raid), INSTANCE_CHAT, GUILD, OFFICER, WHISPER, CHANNEL (retail) | One prefix pair per module; replies split by AceComm; whispers for data |
-| Forever's own API documents (`Blizzard_APIDocumentationGenerated/ChatInfoDocumentation.lua`, `ChatConstantsDocumentation.lua`, client 1.60.1.71091) | `InChatMessagingLockdown` ("API security restrictions regarding chat messaging are in effect"), `SendAddonMessageResult` including `AddonMessageThrottle` and `ChannelThrottle`, `RegisterAddonMessagePrefixResult` including `MaxPrefixes` | Nothing is sent while the lockdown is on; the share retries when it ends |
-| AceComm-3.0 and ChatThrottleLib (embedded in each module's `Libs/`) | AceComm splits a message into 255-byte chunks (the limit is tested in its source comment), rebuilds it per prefix, channel and sender, and sends through ChatThrottleLib with a priority; ChatThrottleLib round-robins connections and shares bandwidth between BULK, NORMAL and ALERT | All sends are BULK through AceComm; the kit never calls `SendAddonMessage` itself |
-| `C_EncodingUtil` (the client's own API) | CBOR, deflate and base64 are built into the client. Blizzard's UI runs the same chain on its own saved text: CBOR, deflate, base64 in `Blizzard_CooldownViewer/CooldownViewerSettingsDataStoreSerialization.lua:265-283`, and CBOR with base64 in `Blizzard_SharedXMLBase/CvarUtil.lua:48,53` | No serializing or compressing library is embedded; every step may fail, and a failure drops the message |
+- [C_ChatInfo.SendAddonMessage](https://warcraft.wiki.gg/wiki/API_C_ChatInfo.SendAddonMessage): 255 characters a message, 16 a prefix; a prefix starts with 10 sends and regains 1 a second.
+- Forever's API documents, client 1.60.1.71091 (`Blizzard_APIDocumentationGenerated/ChatInfoDocumentation.lua`, `ChatConstantsDocumentation.lua`): `InChatMessagingLockdown`, `SendAddonMessageResult`, `RegisterAddonMessagePrefixResult`.
+- AceComm-3.0 and ChatThrottleLib, embedded in each module's `Libs/`.
+- `C_EncodingUtil`: CBOR, deflate, base64, as Blizzard chains them (`Blizzard_CooldownViewer/CooldownViewerSettingsDataStoreSerialization.lua:265-283`).
+- Not established: how many prefixes a client may register (`MaxPrefixes`), and whether Forever allows `CHANNEL` addon messages. Both wait on public channels.
 
-Not established: how many prefixes a client may register (`MaxPrefixes` exists; no limit is documented in the sources above), and whether Forever allows `CHANNEL` addon messages. Neither matters until public channels are in scope.
+## Wire and pacing
 
-## Decisions
-
-- One prefix pair per module, `<AddOn><protocol>` and `<AddOn><protocol>D`, such as `RecipeVacuum2` and `RecipeVacuum2D`. Modules are independent addons that can be installed alone, so one suite-wide prefix would tie their versions together. The prefix must fit 16 characters with the `D`; `NewShare` stops with an error when it does not. An addon whose name leaves no room passes `spec.prefix`, a shorter name used in place of the addon's (Sparklescope6000 is 16 characters on its own).
-- The protocol number is the module's wire version. Old and new copies with different numbers use different prefixes and never hear each other. Adding a row kind or a field does not need a bump: a row of a kind a version does not read is skipped, and the rest of the batch is kept.
-- One collection per module: an ID, a revision counter and, for each peer, the revision received so far. It is saved in the module's table as `db.exchange = { id, revision, received }`, the same layout in every module.
-- Throttling is AceComm and ChatThrottleLib's, at BULK priority. The kit adds only its own pacing: one request in flight at a time, a 30 second timeout with two retries, replies built in batches of at most 64 rows and halved until the encoded text is under 4000 bytes, a reply cached per starting revision until a new find, one reply in flight per sender (a request that arrives before the last reply has left is dropped), at most 64 replies taken for one request (a peer with more is asked again at its next probe), one answer per channel after 3 seconds of quiet, and no whisper to a name the game said is not playing until that name has been offline. The 3 seconds are our own choice, not measured with more than one client.
-- Limits before work: an encoded reply over 6000 bytes is not decoded, a decompressed one over 65536 bytes is not read, a header must name a collection ID of at most 32 characters and numbers below 2^32, and a reply never holds more rows than the revisions it covers (a row is one revision).
-- A player who does not send their finds sends no collection ID: every probe of theirs carries `0-0` and revision 0. The ID is saved once per account, so it would tell a guild or group which characters belong to one player. A player who does send shows that link to friends, guild and group; each sharing module's `docs/using.md` says so.
+- One prefix pair per module: `<AddOn><protocol>` and `<AddOn><protocol>D` (`RecipeVacuum2`, `RecipeVacuum2D`).
+  - It must fit 16 characters with the `D`, or `NewShare` errors. A longer addon name passes a shorter `spec.prefix`.
+- The protocol number is the wire version. Copies with different numbers never hear each other.
+  - A new row kind or field needs no bump: an unread kind is skipped and the rest of the batch kept.
+- One collection per module, saved as `db.exchange = { id, revision, received }`: `received` is the revision taken so far from each peer.
+- Message kinds: `H` (hello), `A` (answer), `O` (offer), `G` (get), `D` (data), each followed by a collection ID and a number.
+- Every send is BULK through AceComm; the kit never calls `SendAddonMessage`.
+- Nothing is sent during chat lockdown; the share retries when it ends.
+- A failed `C_EncodingUtil` step drops the message.
+- Pacing:
+  - one request in flight; a 30 second timeout, two retries;
+  - a reply holds at most 64 rows, halved until the encoded text is under 4000 bytes, cached per starting revision until a new find;
+  - one reply in flight per sender: a request arriving before it has left is dropped;
+  - at most 64 replies taken for one request; a peer with more is asked again at its next probe;
+  - one answer per channel after 3 seconds of quiet (our choice, not measured with more than one client);
+  - no whisper to a name the game said is not playing until that name has been offline.
+- Limits before work:
+  - an encoded reply over 6000 bytes is not decoded; a decompressed one over 65536 bytes is not read;
+  - a header names a collection ID of at most 32 characters and numbers below 2^32;
+  - a reply never holds more rows than the revisions it covers.
+- A player who does not send finds sends no collection ID: each probe carries `0-0` and revision 0.
+- Privacy: the ID is saved once per account, so it tells friends, guild and group which characters are one player's. Each sharing module's `docs/using.md` says so.
 
 ## What the library does
 
-1. Probes, on joining a guild, group or instance, on reconnecting, when a friend comes online and when a sharing setting changes with receiving on. A probe carries the collection ID and the revision (`0-0` and 0 when the player does not send).
+1. Probes with the collection ID and revision: on joining a guild, group or instance, on reconnecting, when a friend comes online, when a sharing setting changes with receiving on.
 2. A peer that is behind whispers a request for everything after its cursor.
-3. The owner replies with one batch; the receiver validates it, merges it, saves its cursor and asks again until it reaches the tip.
-4. Only a friend, guild member or group member is listened to. A reply is accepted only from the peer asked, for the range asked.
-
-The message kinds are `H` (hello), `A` (answer), `O` (offer), `G` (get) and `D` (data), each followed by a collection ID and a number. They are the wire format.
+3. The owner replies with one batch. The receiver validates, merges, saves its cursor and asks again until the tip.
+4. Hears only a friend, guild member or group member. Accepts a reply only from the peer asked, for the range asked.
 
 ## What a module supplies
 
@@ -48,56 +63,82 @@ ns.share = toolkit:NewShare(ns.module, {
 })
 ```
 
-Calls, all on the share:
+Calls on the share:
 
-| Call | When |
-|---|---|
-| `Load(db, each)` | Once saved data is loaded. `each(add)` calls `add(entry, context)` for every entry of the found layer; an entry with no revision gets the next one, and a counter behind its entries is renumbered under a new collection ID so peers resync. |
-| `Mark(entry, context)` | A found entry is new or changed. It gets the next revision and peers are offered it, once per frame. |
-| `Forget(entry)` | A found entry was removed. No later reply holds it; peers that already took it keep it. |
-| `Update()` | A sharing setting changed: connects or disconnects, drops pending requests when receiving stops, offers at once when sending starts, and says hello while receiving is on, since a peer answers a hello with what it holds. |
-| `Since(after, limit)` | Rows after a revision, for an export. |
-| `Merge(rows)` | The batch checks and the module's merge; the receive path calls it, and a module's own specs can. |
-| `SelfTest(report, merge, summary)` | A working build's one-account check (below). |
+- `Load(db, each)`: once saved data is loaded. `each(add)` calls `add(entry, context)` for every found entry.
+  - An entry with no revision gets the next. A counter behind its entries is renumbered under a new collection ID, so peers resync.
+- `Mark(entry, context)`: a found entry is new or changed. It gets the next revision; peers are offered it, once per frame.
+- `Forget(entry)`: a found entry was removed. No later reply holds it; peers that took it keep it.
+- `Update()`: a sharing setting changed. Connects or disconnects, drops pending requests when receiving stops, offers when sending starts, says hello while receiving is on.
+- `Since(after, limit)`: rows after a revision, for an export.
+- `Merge(rows)`: the batch checks, then the module's merge. The receive path calls it; a module's specs can.
+- `SelfTest(report, merge, summary)`: "Working build".
 
-`lib.wire` holds the checks every module builds its `validate` from, so rows are checked one way everywhere: `ID`, `Number`, `Coordinate`, `Flag`, `Time` (not ahead of a skewed clock), `Name(value, maxLength)` (no control characters or pipes) and `Optional(check, value)`.
+Build `validate` from `lib.wire`: `ID`, `Number`, `Coordinate`, `Flag`, `Time` (not ahead of a skewed clock), `Name(value, maxLength)` (no control characters or pipes), `Optional(check, value)`.
 
-The kit checks the batch itself: it must be a list, no longer than 64 rows, with no gaps and only tables. A batch that is not is refused whole and the cursor moves past it, since asking again would fail the same way. Inside a good batch each row is its own case: an unknown kind is skipped, an invalid row is dropped and counted, and the rest merge. The cursor moves past a skipped or dropped row too, so a build that learns to read a new kind or shape of row empties `exchange.received` in a schema step of its own: every peer is asked again from the start, and rows already held merge to nothing.
+Batch rules:
+
+- A batch is a list of tables, at most 64 rows, no gaps. Any other is refused whole, and the cursor moves past it.
+- In a good batch an unknown kind is skipped, an invalid row is dropped and counted, and the rest merge. The cursor moves past those too.
+- Cursor reset: a build that learns a new kind or shape of row empties `exchange.received` in its own schema step. Rows already held merge to nothing.
 
 ## What stays in the module
 
-- The row shape: what `wire` sends and `validate` accepts, written against the module's own data and the game's (map IDs, item and recipe lookups, spells).
-- The two layers. The kit never reads or writes either. `Mark` and `Load` take found entries only; `merge` is the only way received data enters, and it writes the shared layer only. A module never moves shared data into found or into its export, so a shared row can never be mistaken for something the player saw.
-- How shared data is shown, and the settings that decide `sending` and `receiving`. Sending and receiving are separate choices (Recipe Vacuum: Share My Finds and the source level); the connection is up while either is on.
-- How rows merge. Recipe Vacuum merges per field with the time each was learned, so any order of the same reports gives the same result and a repeat changes nothing.
-
-A module that shares embeds AceComm-3.0 and ChatThrottleLib (the kit takes them from LibStub when it first connects) and lists them in its TOC before the kit.
+- The row shape: what `wire` sends and `validate` accepts.
+- The two layers; the kit reads and writes neither. `Mark` and `Load` take found entries only; `merge` alone writes the shared layer.
+- Never move shared data into found or into the export.
+- The settings behind `sending` and `receiving`: separate choices, the connection up while either is on.
+- How rows merge. Recipe Vacuum merges per field by the time each was learned, so order never matters.
+- AceComm-3.0 and ChatThrottleLib: embed them and list them in the TOC before the kit.
 
 ## Logging
 
-Every step goes to the module's log through `lib:Trace`, as events starting `share `, which a tester build keeps; both directions of every step are logged, so the two players' files line up on the responder's `collection` and the revision range. Each message sent (and each not sent, with why) and each one the client failed to send (`send failed`: kind, channel, target; AceComm passes on only ChatThrottleLib's `didSend`, so not the client's `SendAddonMessageResult`), each probe heard with the cursor already held for that peer (`heard ... have`), each request asked, answered (`request ... collection, to`) and refused with one of its causes (not trusted, wrong channel, unreadable header, not the reply asked for, receiving off, reply in flight, and for a request `sending_off`, `malformed`, `other_collection`, `nothing_newer`), each reply's last chunk sent (`reply sent`), each peer queued or dropped, each batch received with its collection, size and range, each row rejected with its reason (the module's `validate` reason), the merge result, timeouts, retries and giving up, counter renumbering, the switches on `connected` (again on each settings change), one `lockdown` line with the messages dropped unread when chat lockdown lifts, and one `session` line of counts at logout. The shared frame's events are written to every sharing module's log by the kit. Nothing is built unless the log is on.
+Every step goes to the module's log through `lib:Trace`, as events starting `share `, which a tester build keeps. Both directions are logged; two players' files line up on the responder's `collection` and the revision range. Nothing is built unless the log is on.
+
+- Each message sent, and each not sent with why.
+- `send failed`: kind, channel, target. AceComm passes on only ChatThrottleLib's `didSend`, not the client's `SendAddonMessageResult`.
+- `heard ... have`: each probe heard, with the cursor held for that peer.
+- `request ... collection, to`: each request asked and answered.
+- Each refusal with its cause: not trusted, wrong channel, unreadable header, not the reply asked for, receiving off, reply in flight.
+- A refused request's causes: `sending_off`, `malformed`, `other_collection`, `nothing_newer`.
+- `reply sent`: each reply's last chunk.
+- Each peer queued or dropped.
+- Each batch received, with its collection, size and range; each row rejected with the module's `validate` reason; the merge result.
+- Timeouts, retries and giving up; counter renumbering.
+- `connected`: the switches, again on each settings change.
+- `lockdown`: one line with the messages dropped unread when chat lockdown lifts.
+- `session`: one line of counts at logout.
+- The kit writes the shared frame's events to every sharing module's log.
 
 ## Working build
 
-`share:SelfTest(report, merge, summary)` builds every reply with the real code, checks it against the limits and the receiver's header rules, decodes it, hands the rows to `merge(rows)` (the module merges into a scratch copy of its data and returns `changed, skipped`), and whispers each reply to the same character over the `<prefix>T` test prefix to prove it arrives unchanged. It does not cover choosing who to share with or the probe exchange between two players, which need two clients. A module calls it from its own debug-only command.
-
-## Consumers
-
-| Module | Rows | Status |
-|---|---|---|
-| Recipe Vacuum | trainer, vendor, quest, drop | On the kit; protocol 2 unchanged |
-| Sparklescope (`cairn:4bpdf`) | herbs, ore, bobbers, chests learned from loot | Designed for: several kinds in `k`, validation against game data by the module |
-| Tackletron zones | later | Same shape |
+- `share:SelfTest(report, merge, summary)` builds every reply with the real code, checks it against the limits and the header rules, and decodes it.
+- It hands the rows to `merge(rows)`: merge into a scratch copy of the module's data and return `changed, skipped`.
+- It whispers each reply to the same character over the `<prefix>T` test prefix, to prove it arrives unchanged.
+- Not covered, needing two clients: choosing who to share with, and the probe exchange.
+- Call it from the module's debug-only command.
 
 ## Known gaps
 
-| Gap | Who can reach it today | What would make it worth fixing |
-|---|---|---|
-| AceComm buffers a multipart message before the kit checks the sender or its size; the 64 KiB expanded limit is checked after decompression | Any player who can send addon messages to a module's prefix | A measured memory or frame cost, or a report |
-| A module's rows are limited to what CBOR carries (numbers, strings, booleans, lists, tables) | Module authors | A module that needs more |
-| Log lines for ignored messages are written for every message that reaches the prefix, trusted or not | Working builds only | A log filling with strangers' traffic |
-| Any group member is trusted, random dungeon groups included, and a row's source cannot be checked against game data, so a modified client can add made-up sources to the shared layer. One request takes at most 64 replies of 64 rows; a module caps what one entry keeps (Recipe Vacuum: shared sources per recipe). A peer can still fill many entries over many probes | A player in the same group or guild running a modified client; never seen | A report of invented sources |
-| Every client that hears a guild or group probe answers it 3 seconds later, so one login in a guild with N copies makes N answers | A guild or raid with many copies installed; not measured with more than one client | A burst seen in a guild-size test; the fix is a random delay with the answer dropped when another answer at or past our revision arrives first |
-| A probe that carries `0-0` with a revision above 0 is queued like any collection, so every client would keep one cursor for it. No copy of the kit sends one | A friend, guild or group member on a modified client, who can send the same rows under an ID of their own; never seen | A report, or a `0-0` entry in a save's `exchange.received` |
-| `db.exchange.received` keeps one number per collection ID heard and is never pruned | Friends, guild and group members, over years or by sending new IDs | A save with thousands of IDs; the fix keeps the newest |
-| A share's frame and AceComm object belong to the work file that made it, so a module on an older work file keeps that file's share code while the core is newer | A module not yet updated; the wire is the one thing two generations must read alike, which `tests/wire_spec.lua` checks against each released kit | A change to a message or a header: raise the protocol number, which is in both prefixes |
+Each gap, who can reach it today, and what would make it worth fixing.
+
+- AceComm buffers a multipart message before the kit checks its sender or size; the 64 KiB expanded limit is checked after decompression.
+  - Reach: any player who can send addon messages to a module's prefix. Fix on: a measured memory or frame cost, or a report.
+- Rows are limited to what CBOR carries (numbers, strings, booleans, lists, tables).
+  - Reach: module authors. Fix on: a module that needs more.
+- An ignored-message log line is written for every message that reaches the prefix, trusted or not.
+  - Reach: working builds only. Fix on: a log filling with strangers' traffic.
+- Any group member is trusted, random dungeon groups included, and no row's source can be checked against game data: a modified client can add made-up sources.
+  - One request takes at most 64 replies of 64 rows, and a module caps what one entry keeps; a peer can still fill many entries over many probes.
+  - Reach: a group or guild member on a modified client; never seen. Fix on: a report of invented sources.
+- Every client that hears a guild or group probe answers 3 seconds later: one login among N copies makes N answers.
+  - Reach: a guild or raid with many copies; not measured with more than one client. Fix on: a burst seen in a guild-size test.
+  - The fix: a random delay, the answer dropped when another at or past our revision arrives first.
+- A probe carrying `0-0` with a revision above 0 is queued like any collection, so every client would keep a cursor for it. No copy of the kit sends one.
+  - Reach: a friend, guild or group member on a modified client, sending the same rows under their own ID; never seen.
+  - Fix on: a report, or a `0-0` entry in a save's `exchange.received`.
+- `db.exchange.received` keeps one number per collection ID heard and is never pruned.
+  - Reach: friends, guild and group members, over years or by sending new IDs. Fix on: a save with thousands of IDs; the fix keeps the newest.
+- A share's frame and AceComm object belong to the work file that made it: a module on an older work file keeps that file's share code under a newer core.
+  - Reach: a module not yet updated. `tests/wire_spec.lua` checks the wire against each released kit.
+  - Fix on: a change to a message or header; raise the protocol number, which is in both prefixes.
