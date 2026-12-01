@@ -1,6 +1,6 @@
 # Logos
 
-A module's logo is its own ink drawing set on the toolkit's blueprint: white lines on Prussian blue, over a hand-drawn grid, inside a hand-drawn frame. It is for the project page (CurseForge, GitHub); in game the icon stays one of Blizzard's (standards.md, "Repository"). It has to be decent, not perfect, and it does not have to pass for a game icon.
+A module's logo is its own ink drawing set on the toolkit's blueprint: white lines on Prussian blue, over a hand-drawn grid, inside a hand-drawn frame. It is for the project page (CurseForge, GitHub), and the in-game icon is made from it ("In-game icon" below). It has to be decent, not perfect, and it does not have to pass for a game icon.
 
 ## What is fixed
 
@@ -33,6 +33,15 @@ A module's logo is its own ink drawing set on the toolkit's blueprint: white lin
    ```sh
    uv run tools/logo/logo.py docs/logo-ink.png out/ --ink --tilt DEG --crop CX CY SIDE
    ```
+
+## In-game icon
+
+A module may use its own icon in the AddOns list and the addon menu (standards.md, "Repository"). Make it from the same ink as the logo and ship one 64x64 texture as `Art/Icon.tga`.
+
+- The game draws it at 20 pixels in the AddOns list and 16 in the addon menu. A straight downscale of the full logo blurs there: the fine grid and the hand-drawn frame turn to mud. Crop to the device instead.
+- Judge candidates at true size before choosing: a contact sheet of each at 16, 20, 32 and 64 pixels.
+- A plain border in the ink's white may be drawn at the icon's size: it is a shape, not the drawing, so the rule against adding lines does not reach it.
+- The exact crop and border recipe is not yet chosen; it is added here when it is.
 
 ## Built so far
 
