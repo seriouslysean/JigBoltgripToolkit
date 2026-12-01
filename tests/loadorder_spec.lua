@@ -94,7 +94,7 @@ local function StartAddon(addon, slash)
 		{ action = "go", description = "Go", run = function(arguments) ran = addon .. ":" .. arguments end },
 	})
 	tk:FinishModule(module)
-	return tk
+	return tk, module
 end
 
 describe("load order", function()
@@ -169,10 +169,62 @@ describe("load order", function()
 			{ action = "go", description = "Go", run = function(arguments) ran = addon .. ":" .. arguments end },
 		})
 		tk:FinishModule(module)
+		return tk, module
+	end
+	-- A module's options page is built by its own work file: a section with a heading of its own shows whether it still is.
+	local function BuildsOwnRows(tk, module, heading)
+		buttons = {}
+		tk:BuildOptions(module, {}, { { heading = heading, place = "features", rows = {} } })
+		return Count(buttons, "header", heading) == 1
+	end
+	local function Frozen()
+		local names = {}
+		for line in io.lines("tests/public-api.txt") do
+			if not line:find("^#") and line ~= "" then names[#names + 1] = line end
+		end
+		return names
 	end
 	for line in io.lines("tests/released.txt") do
 		local commit, minor, releases = line:match("^(%x+) (%d+) (.+)$")
-		if commit then
+		-- The generation is the one the copy registers with LibStub. A copy that cannot be read fails inside its specs.
+		local text = Released(commit or "", "JigBoltgripToolkit.lua")
+		local sameGeneration = text and text:match('"(JigBoltgripToolkit%-%d%.0)", %d+') == "JigBoltgripToolkit-2.0"
+		if commit and sameGeneration then
+			-- One core is kept by LibStub (the higher MINOR, the first loaded when equal), so the two modules share its page,
+			-- its /boltgrip and its registry, and each keeps the work file it shipped with.
+			for _, first in ipairs({ "released", "current" }) do
+				local name = ("the kit of %s (MINOR %s) and the current kit, %s first"):format(releases, minor, first)
+				it(name .. ": both modules run on the one core, with one page and one /boltgrip", function()
+					NewClient()
+					local pages = 0
+					Settings.RegisterAddOnCategory = function() pages = pages + 1 end
+					local alpha, alphaModule, beta, betaModule
+					local function Released_() alpha, alphaModule = StartReleased(commit, "Alpha", "alpha", true) end
+					local function Current_() Load(CURRENT) beta, betaModule = StartAddon("Beta", "beta") end
+					if first == "released" then Released_() Current_() else Current_() Released_() end
+					local core, coreMinor = LibStub("JigBoltgripToolkit-2.0")
+					assert(coreMinor == math.max(tonumber(minor), CURRENT), "the newer copy is the core in use")
+					for _, call in ipairs(Frozen()) do
+						assert(core[call] ~= nil, "the core in use lacks the frozen call " .. call)
+					end
+					assert(#core.modules == 2 and Count(core.modules, "addon", "Alpha") == 1 and Count(core.modules, "addon", "Beta") == 1,
+						"each module is registered once on the one core")
+					assert(pages == 1 and Count(buttons, "canvas", "Jig Boltgrip's Toolkit") == 0, "one toolkit page")
+					ran = nil
+					SlashCmdList.BOLTGRIP_ALPHA("go one")
+					assert(ran == "Alpha:one", "the released module's own command runs")
+					SlashCmdList.BOLTGRIP_BETA("go two")
+					assert(ran == "Beta:two", "the current module's own command runs")
+					SlashCmdList.BOLTGRIP("alpha go three")
+					assert(ran == "Alpha:three", "/boltgrip reaches the released module")
+					SlashCmdList.BOLTGRIP("beta go four")
+					assert(ran == "Beta:four", "/boltgrip reaches the current module")
+					assert(alpha ~= beta, "each module has its own work file")
+					assert(BuildsOwnRows(alpha, alphaModule, "Alpha rows") and BuildsOwnRows(beta, betaModule, "Beta rows"),
+						"each module's work file still builds its options")
+				end)
+			end
+		elseif commit then
 			for _, first in ipairs({ "released", "current" }) do
 				local name = ("the kit of %s (MINOR %s) and the current kit, %s first"):format(releases, minor, first)
 				it(name .. ": both modules run, each generation has its own page and /boltgrip", function()
