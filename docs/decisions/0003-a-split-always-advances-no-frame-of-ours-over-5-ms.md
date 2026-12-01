@@ -1,7 +1,7 @@
 # 0003. A split always advances; no frame of ours over 5 ms
 
 - Date: 2026-11-26
-- Status: accepted
+- Status: accepted, the 5 ms bar for first opens superseded by the tiers (`docs/standards.md`, "Performance")
 - Scope: all modules
 - Kind: performance
 

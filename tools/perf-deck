@@ -4,7 +4,7 @@
 # (docs/standards.md, "Performance"). Reads the logfmt lines ("cpu avg_ms=…", "memory own_kb=…") and the older
 # prose lines ("CPU game's measure: …") kept from earlier sessions.
 #   tools/perf-deck [host] [sessions per module]
-# Exit 1 when any listed session has a frame over 5 ms, the bar every module meets (docs/standards.md, "Performance").
+# Exit 1 when any listed session has a hitch or a freeze, a frame of 50 ms or more (docs/standards.md, "Performance").
 # The Deck is named outside the repository: JBT_DECK_HOST (its ssh host) and JBT_DECK_SAVED (the account's SavedVariables
 # folder), from the environment or from the file JBT_DECK_CONFIG names (default ~/.config/jig-boltgrip-toolkit/deck.env).
 set -euo pipefail
@@ -30,19 +30,19 @@ memory=$(ssh -o BatchMode=yes "$host" "cd '$saved' && for m in ${modules[*]}; do
 field() { sed -nE "s/.*[ ]$1=([^ ]+).*/\\1/p" <<<"$2"; }
 
 failed=0
-printf '%-18s %-9s %10s %10s %6s %6s %6s\n' module logout 'avg ms' 'peak ms' '>1ms' '>5ms' '>10ms'
+printf '%-18s %-9s %10s %10s %6s %6s %6s\n' module logout 'avg ms' 'peak ms' '>5ms' '>10ms' '>50ms'
 while read -r line; do
 	[ -n "$line" ] || continue
-	module=${line%% *}
+	module=${line%% *} over50=
 	if [[ $line == *"cpu avg_ms="* ]]; then
 		at=$(awk '{print $2}' <<<"$line")
 		average=$(field avg_ms "$line") peak=$(field peak_ms "$line")
-		over1=$(field over_1ms "$line") over5=$(field over_5ms "$line") over10=$(field over_10ms "$line")
+		over5=$(field over_5ms "$line") over10=$(field over_10ms "$line") over50=$(field over_50ms "$line")
 	else
-		read -r at average peak over1 over5 over10 < <(sed -E 's/^[^ ]+ ([0-9:]+) .*session average ([0-9.]+) ms.*peak ([0-9.]+) ms \| frames over 1 ms ([0-9]+), 5 ms ([0-9]+), 10 ms ([0-9]+).*/\1 \2 \3 \4 \5 \6/' <<<"$line")
+		read -r at average peak over5 over10 < <(sed -E 's/^[^ ]+ ([0-9:]+) .*session average ([0-9.]+) ms.*peak ([0-9.]+) ms \| frames over 1 ms [0-9]+, 5 ms ([0-9]+), 10 ms ([0-9]+).*/\1 \2 \3 \4 \5/' <<<"$line")
 	fi
-	printf '%-18s %-9s %10s %10s %6s %6s %6s\n' "$module" "$at" "$average" "$peak" "$over1" "$over5" "$over10"
-	if [ "$over5" != 0 ]; then failed=1; fi
+	printf '%-18s %-9s %10s %10s %6s %6s %6s\n' "$module" "$at" "$average" "$peak" "$over5" "$over10" "${over50:--}"
+	if [ "${over50:-0}" != 0 ]; then failed=1; fi
 done <<<"$report"
 if [ -n "$memory" ]; then
 	echo

@@ -63,7 +63,7 @@ The checklist every Jig Boltgrip's Toolkit addon meets before a release. Each li
 ## Fast
 
 - [ ] Speed is measured in the game, not judged from the code. The working build logs its own timings.
-- [ ] No frame of ours over 5 ms in normal play, first opens included: `tools/perf-deck` passes on a Deck session that used every feature. Login (its first 10 s) is measured and reported apart, not held to the 5 ms (decision 0003).
+- [ ] No frame of ours over its bar, repeated work or one-off (standards.md, "Performance"), in a Deck session that used every feature, and `tools/perf-deck` passes. Login (its first 10 s) is measured and reported apart (decision 0003).
 - [ ] Every cache has a named reason it refreshes. Work per row and per redraw is cached or done only for what is on screen.
 - [ ] Ordinary play costs next to nothing.
 
@@ -79,7 +79,7 @@ The checklist every Jig Boltgrip's Toolkit addon meets before a release. Each li
 - [ ] `luac`, `luacheck` and the offline tests pass, and a stripped release build still compiles.
 - [ ] Tests run the addon's real code, and each one's title says the breakage it would catch.
 - [ ] Everything has been seen working in the game. What has not is reported as untested.
-- [ ] Before any Deck copy: `scripts/check` and the layout diff pass, the last frame-time table has no frame of ours over 5 ms, and no new control type goes out without a clean Deck pass. A bug reported twice gets a test at its cause before the next copy (decision 0071).
+- [ ] Before any Deck copy: `scripts/check` and the layout diff pass, the last frame-time table has no frame of ours over its bar, and no new control type goes out without a clean Deck pass. A bug reported twice gets a test at its cause before the next copy (decision 0071).
 - [ ] Before a release, the code audit ran (`module-review`, "Code audit") and each fix picked is its own commit.
 
 ## Kept in order
