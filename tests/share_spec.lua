@@ -16,8 +16,9 @@ describe("sharing", function()
 	local busted_it = it
 	local function it(name, fn) busted_it(name, real(fn)) end
 
-	-- What a test reads back: messages sent, values the encoder holds, rows the module merged, the setting.
-	local sent, store, merged, sending
+	-- What a test reads back: messages sent, values the encoder holds, rows the module merged, the setting, the
+	-- tester build's saved log.
+	local sent, store, merged, sending, saved
 	local probe, data, share, db
 
 	-- A fresh client with one share connected, Mallory in the party, and `found` entries of our own to send.
@@ -28,8 +29,10 @@ describe("sharing", function()
 		SlashCmdList = {}
 		IsLoggedIn = function() return true end
 		CreateFrame = function()
-			return { SetScript = function() end, RegisterEvent = function() end, UnregisterEvent = function() end, UnregisterAllEvents = function() end }
+			return { SetScript = function(frame, name, script) frame[name] = script end, RegisterEvent = function() end,
+				UnregisterEvent = function() end, UnregisterAllEvents = function() end }
 		end
+		date = os.date
 		EventUtil = { ContinueOnPlayerLogin = function() end, ContinueOnAddOnLoaded = function() end }
 		C_Timer = { After = function() end, NewTimer = function() return { Cancel = function() end } end }
 		function wipe(t) for key in pairs(t) do t[key] = nil end return t end
@@ -57,16 +60,21 @@ describe("sharing", function()
 			-- The send's callback is kept, not called: a message stays in the send queue until a test delivers it.
 			target.SendCommMessage = function(_, prefix, text, channel, name, _, callback, argument)
 				sent[#sent + 1] = { prefix = prefix, text = text, channel = channel, target = name,
-					delivered = callback and function() callback(argument, #text, #text) end }
+					delivered = callback and function() callback(argument, #text, #text) end,
+					-- AceComm's fourth argument is ChatThrottleLib's didSend.
+					failed = function() callback(argument, #text, #text, false) end }
 			end
 		end
 		assert(loadstring(assert(io.open(LIBRARY)):read("*a"), "JigBoltgripToolkit"))()
 		local ns = {}
 		assert(loadstring(assert(io.open(WORK)):read("*a"), "Work"))("Alpha", ns)
 		local toolkit = ns.toolkit
-		share = toolkit:NewShare({ addon = "Alpha" }, { protocol = 1, kinds = { thing = true },
+		local module = { addon = "Alpha", tester = true }
+		saved = {}
+		LibStub("JigBoltgripToolkit-2.0"):StartLog(module, saved)
+		share = toolkit:NewShare(module, { protocol = 1, kinds = { thing = true },
 			wire = function(entry) return { k = "thing", n = entry.n } end,
-			validate = function() return true end,
+			validate = function(row) return row.n ~= 0 end,
 			merge = function(rows) for _, row in ipairs(rows) do merged[#merged + 1] = row end return #rows > 0 end,
 			sending = function() return sending end, receiving = function() return true end })
 		db = {}
@@ -83,6 +91,17 @@ describe("sharing", function()
 		store[#store + 1] = value
 		data(nil, ("D %s %d %d T%d"):format(id, after, through, #store), "WHISPER", "Mallory")
 	end
+	-- The saved log's lines for one share event, each as its key=value text.
+	local function Logged(event)
+		local found = {}
+		for _, line in ipairs(saved.devLog) do
+			local facts = line:match("^%S+ share " .. event .. " (.*)$")
+			if facts then found[#found + 1] = " " .. facts end
+		end
+		return found
+	end
+	local function Field(facts, key) return facts and facts:match(" " .. key .. "=(%S+)") end
+
 	local function Rows(count)
 		local rows = {}
 		for index = 1, count do rows[index] = { k = "thing", n = index } end
@@ -152,6 +171,51 @@ describe("sharing", function()
 		local before = #sent
 		probe(nil, offer, "PARTY", "Tester")
 		assert(share.replyTimers.PARTY == nil and #sent == before, "its own probe was answered")
+	end)
+
+	-- Fails if every refused request logs one lumped reason: the player's log cannot say whether sharing was off or
+	-- the peer was already up to date.
+	it("a refused request logs which of the four causes refused it", function()
+		for _, case in ipairs({
+			{ "sending_off", function(id) sending = false return ("G %s 0"):format(id) end },
+			{ "malformed", function(id) return ("G %s 0 extra"):format(id) end },
+			{ "other_collection", function() return "G 1700000000-9 0" end },
+			{ "nothing_newer", function(id) return ("G %s 3"):format(id) end },
+		}) do
+			Connect(3)
+			data(nil, case[2](db.exchange.id), "WHISPER", "Mallory")
+			local lines = Logged("request ignored")
+			assert(Field(lines[#lines], "reason") == case[1], case[1] .. " logged " .. tostring(Field(lines[#lines], "reason")))
+		end
+	end)
+
+	-- Fails if a send the client refused leaves no line: the sender's log showed the reply as sent and the
+	-- receiver's showed no answer.
+	it("a failed send writes one line for the message and no reply sent", function()
+		Connect(3)
+		data(nil, ("G %s 0"):format(db.exchange.id), "WHISPER", "Mallory")
+		sent[#sent].failed()
+		sent[#sent].failed()
+		local lines = Logged("send failed")
+		assert(#lines == 1 and Field(lines[1], "kind") == "D" and Field(lines[1], "channel") == "WHISPER",
+			#lines .. " send failed lines for one message")
+		assert(#Logged("reply sent") == 0, "a failed reply was logged as sent")
+	end)
+
+	-- Fails if the logout line's counts drift from what the exchange did, which the two players' files are read by.
+	it("the session line counts what the exchange did", function()
+		Connect(3)
+		probe(nil, "O 1700000000-4 3", "PARTY", "Mallory")
+		local rows = Rows(3)
+		rows[2].n = 0
+		Reply("1700000000-4", 0, 3, rows)
+		data(nil, ("G %s 0"):format(db.exchange.id), "WHISPER", "Mallory")
+		share.frame:OnEvent("PLAYER_LOGOUT")
+		local line = Logged("session")[1]
+		for key, value in pairs({ offers_heard = "1", batches_received = "1", rows_received = "3", rows_rejected = "1",
+			batches_changed = "1", requests_answered = "1", peers = "1" }) do
+			assert(Field(line, key) == value, key .. " is " .. tostring(Field(line, key)) .. ", not " .. value)
+		end
 	end)
 
 	-- Fails if a find the module forgot is still sent: a quest crate learned as a chest stayed in every reply

@@ -319,7 +319,7 @@ The kit holds the working-build helpers, so every module gets the same ones and 
 
 ## Sharing
 
-A module that shares with other players uses the kit's share, not its own transport: [sharing.md](sharing.md) holds the design, the API and what a module supplies. The module's own part is the row shape, the validation against game data, the merge and the two layers (found and shared), which stay apart. Enforced by: review.
+A module that shares with other players uses the kit's share, not its own transport: [sharing.md](sharing.md) holds the design, the API and what a module supplies. Both directions of every share step are logged, under events starting `share ` that a tester build keeps (sharing.md, "Logging"). The module's own part is the row shape, the validation against game data, the merge and the two layers (found and shared), which stay apart. Enforced by: review.
 
 ## Options
 
