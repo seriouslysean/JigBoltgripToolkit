@@ -8,7 +8,7 @@
 
 -- The module record's fields this file reads: addon, title, short, workingSection, tester, once, state and stateCVars. It
 -- writes category and layout (RegisterModule). A field it reads is part of the contract between the two files.
-local MAJOR, MINOR = "JigBoltgripToolkit-2.0", 114
+local MAJOR, MINOR = "JigBoltgripToolkit-2.0", 115
 local lib = LibStub:NewLibrary(MAJOR, MINOR)
 if not lib then
 	return
@@ -204,6 +204,11 @@ end
 -- The module an error or block belongs to, from its stack: the game blames whichever module's kit copy ran. Returns the
 -- module (first frame in a module's own file; else the module whose kit copy ran it; else the game's pick) and a tag
 -- (docs/client-notes.md, taint blame).
+-- A line's key=value pairs on their own, to append to it: LogLine's form with its event cut off.
+local function Tag(...)
+	return " " .. lib.LogLine("x", ...):sub(3)
+end
+
 local function BlameFromStack(stack, gameAddon)
 	local kitVia
 	for folder, rest in tostring(stack or ""):gmatch("AddOns[/\\]([^/\\]+)[/\\]([^\n:\"]*)") do
@@ -211,13 +216,13 @@ local function BlameFromStack(stack, gameAddon)
 			if rest:find("^Libs[/\\]JigBoltgripToolkit") then
 				kitVia = kitVia or folder
 			else
-				return folder, " " .. lib.LogLine("x", "owner", folder):sub(3)
+				return folder, Tag("owner", folder)
 			end
 		end
 	end
-	if kitVia then return kitVia, " " .. lib.LogLine("x", "owner", "kit", "copy", kitVia):sub(3) end
-	if gameAddon and lib.logs[gameAddon] then return gameAddon, " " .. lib.LogLine("x", "owner", gameAddon, "source", "game"):sub(3) end
-	return lib.logOrder[1], " " .. lib.LogLine("x", "owner", "unknown", "blamed", gameAddon):sub(3)
+	if kitVia then return kitVia, Tag("owner", "kit", "copy", kitVia) end
+	if gameAddon and lib.logs[gameAddon] then return gameAddon, Tag("owner", gameAddon, "source", "game") end
+	return lib.logOrder[1], Tag("owner", "unknown", "blamed", gameAddon)
 end
 
 local function LogBlamed(line, stack, gameAddon, extra)

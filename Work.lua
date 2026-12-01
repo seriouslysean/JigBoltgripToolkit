@@ -1319,7 +1319,7 @@ function work:NewShare(module, spec)
 	local share = setmetatable({
 		module = module, spec = spec, prefix = prefix, dataPrefix = prefix .. "D", testPrefix = prefix .. "T",
 		revisions = {}, friends = {}, waiting = {}, replied = {}, cachedReplies = {}, whispered = {}, unreachable = {},
-		replyTimers = {}, bnetPresence = {}, changedFriends = {}, inWorld = IsLoggedIn() == true, peersSeen = {},
+		replyTimers = {}, replying = {}, bnetPresence = {}, changedFriends = {}, inWorld = IsLoggedIn() == true, peersSeen = {},
 		counts = { hellos_sent = 0, hellos_heard = 0, offers_sent = 0, offers_heard = 0, requests_answered = 0,
 			batches_received = 0, batches_changed = 0, rows_received = 0, rows_rejected = 0, gave_up = 0, dropped = 0 },
 	}, { __index = Share })
@@ -1509,7 +1509,6 @@ function Share:SendData(text, target, isReply)
 		Trace(self, "not sent", "target", target, "reason", "unreachable")
 		return
 	end
-	self.replying = self.replying or {}
 	local started = GetTime()
 	if isReply then self.replying[target] = started end
 	local watch, failed = self:SendWatch(text, "WHISPER", target), false
@@ -1761,7 +1760,7 @@ function Share:HandleData(message, channel, sender)
 		end
 		-- One reply in flight per sender: each costs an encode and up to SEND_LIMIT bytes of the send queue, so a peer that
 		-- asks faster than replies leave is not answered. A reply that never reports back stops counting after REQUEST_TIMEOUT.
-		local inFlight = self.replying and self.replying[sender]
+		local inFlight = self.replying[sender]
 		if inFlight and GetTime() - inFlight < REQUEST_TIMEOUT then
 			Trace(self, "request ignored", "name", sender, "after", after, "reason", "reply_in_flight")
 			return
@@ -2017,7 +2016,7 @@ function Share:Connect(value)
 		wipe(self.bnetPresence)
 		wipe(self.changedFriends)
 		wipe(self.cachedReplies)
-		if self.replying then wipe(self.replying) end
+		wipe(self.replying)
 		self.home, self.instance, self.guild, self.deferred, self.rosterRequested, self.changedDirty = nil, nil, nil, nil, nil, nil
 	end
 end
