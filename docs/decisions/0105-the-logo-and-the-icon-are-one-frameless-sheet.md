@@ -25,7 +25,7 @@ The frame is about half a screen pixel wide at that size and bright, and the box
 
 - The logo has no frame. It is a sheet of blueprint paper: the drawing and the grid on Prussian blue, cut to a shared hand-cut shape (`tools/logo/punch.png`), clear around it, with a faint shadow just inside the sheet's edge.
 - The logo and the icon are one picture at three sizes, written together by `tools/logo/logo.py`: `logo-1200.png`, `logo.png` (400 px) and `Icon.tga` (128 x 128). They always match.
-- The grid runs under the whole drawing at one strength, and its upright lines sit at even spacing: the pen's own strokes, moved, none added.
+- The grid stops at the drawing's outline: the drawing's whole shape, every part of it, is filled with the sheet's blue. The grid's upright lines sit at even spacing: the pen's own strokes, moved, none added.
 - A drawing sits with room at the sheet's edge.
 - Conformance reads a module's own `.tga`: 128 x 128, uncompressed, 32-bit, clear at its corners.
 
@@ -34,19 +34,21 @@ The frame is about half a screen pixel wide at that size and bright, and the box
 - A dark edge is the only one that sits level at 20 px on every screen; the measurements above are four tries at tuning a bright one.
 - One picture for the page and the game means a module's mark is the same wherever it is seen, and one command rebuilds all of it.
 - The shared punch gives every module the same edge, as the shared grid gives the same paper.
+- A filled shape separates from its ground: a closed region with a plain inside is read as the object, and lines of the ground crossing the hatching compete with it, most of all at 20 px where only the outline survives. These are the standard findings on figure and ground and on icon simplicity, taken as reasoning here and not checked against the papers for this record; the choice was made by eye from the two built side by side.
 
 ## Rejected
 
 - Tuning the frame's margin: three margins gave one pixel large, one small, one large.
 - Thickening the frame: its sides still differed by half a pixel, and it was no longer the pen's line.
 - A plain ruled band in place of the frame: not the hand-drawn mark.
-- Fading the grid inside the drawing, hiding it there, or adding copied grid lines to fill a gap: each was built and looked at; the grid at one strength with its own lines moved to even spacing was chosen.
+- The grid through the drawing at full strength, at half and at a quarter; the grid hidden only where an outline closed inside the cropped square, which left some parts of a gadget gridded and others not; copied grid lines to fill a gap: each was built and looked at.
 - Keeping a framed logo for the page and a frameless icon for the game: the two would not match.
 
 ## Known gaps
 
 - Seen in the AddOns list on a Mac; not yet on the Steam Deck, nor in the addon menu on either.
 - A `.png` or `.blp` icon of a module's own is not read by conformance.
+- The fill needs a closed outline: a drawing open by more than 6 px lets the grid into its shape, and nothing checks for that but the eye.
 - 0104 says the texture is 64 x 64 and that its size is not read: this decision replaces both.
 
 ## Reopen
