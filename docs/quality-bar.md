@@ -18,6 +18,16 @@ The checklist every Jig Boltgrip's Toolkit addon meets before a release. Each li
 - [ ] Every feature works with mouse and keyboard, and with a gamepad, both as first-class ways to play: nothing is reachable only one way, and neither feels like an afterthought.
 - [ ] Both were checked in game before the release: mouse and keyboard on a desktop, and a gamepad (the Steam Deck).
 - [ ] The options page passed options.md, "Validating a page": the d-pad stops on every row, every tooltip shows, and the working log of that pass has no blocked action.
+- [ ] A panel of ours in or beside a Blizzard gamepad window does what the window's own frames do, seen on a gamepad. Blizzard's code: `Blizzard_GamepadSmartNavigation/SmartNavigation.lua` and `Utility.lua`, `Blizzard_GamepadSharedUtility/FrameControlsManager.lua`, `Blizzard_SharedXMLBase/FocusEffects.lua`; a measured account: Recipe Vacuum's `docs/client-notes.md`, "Entering the panel", "Right stick", "Focus glow".
+  - [ ] The cursor starts on a sensible button, and again when it enters our frames.
+  - [ ] A row is one stop.
+  - [ ] Leaving a list and returning lands on the row left.
+  - [ ] The right stick scrolls the list in focus and hands back to Blizzard's when the cursor leaves it.
+  - [ ] The focus glow matches the window's, and the stick icon shows on the bar being scrolled.
+  - [ ] A selects and the d-pad only moves.
+  - [ ] B and the hint bar act on our frames as on the window's own; any difference is recorded.
+  - [ ] When the focused button disappears, the cursor lands on one that is still there.
+  - [ ] Nothing is set or cleared in combat.
 
 ## Does one job
 
@@ -71,6 +81,7 @@ The checklist every Jig Boltgrip's Toolkit addon meets before a release. Each li
 - [ ] Everything has been seen working in the game. What has not is reported as untested.
 - [ ] Every feature logs its decisions and times its per-row or per-event work in the working build, so play in a working build answers what went wrong.
 - [ ] Before any Deck copy: `scripts/check` and the layout diff pass, the last frame-time table has no frame of ours over 5 ms, and no new control type goes out without a clean Deck pass. A bug reported twice gets a test at its cause before the next copy (decision 0071).
+- [ ] Before a release, the code audit ran (`module-review`, "Code audit") and each fix picked is its own commit.
 
 ## Kept in order
 
