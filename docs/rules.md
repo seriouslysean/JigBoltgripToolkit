@@ -130,6 +130,7 @@ Enforced by: review, the check script (rules 2, 7, 8), conformance (stand-ins, o
 - `luacheck`: reads of WoW globals allowed, writes reported; embedded libraries left out with `exclude_files`; `tests/` gets busted's globals (`std = "+busted"`).
 - Files: `Core.lua` (saved data, schema, migrations), `Voice.lua`, `Settings.lua`, `Troubleshooting.lua`, feature files, `Data/`, `tools/`, `tests/`, `docs/`.
 - Build a new surface as Blizzard does: a mixin per part (`Mixin`, `CreateFromMixins`), methods on the mixin, state on the frame (`self`), one part per file.
+  - `Blizzard_Professions/Blizzard_ProfessionsCrafting.lua`: 1,575 lines, 9 file-level locals, 49 methods on 5 mixins.
   - A file near Lua's 200 locals in a main chunk or 60 upvalues in a function needs the mixin structure, not regrouped locals.
   - Restructuring an existing file to it is a designed change with an in-game pass on both inputs.
 - A change for readability or tidiness changes no saved key, wire field, public kit function, player-facing text or callback another file holds. Prove its risk. Enforced by: review.
@@ -561,6 +562,7 @@ The kit is two files. Enforced by: the load-order, split and wire specs.
 
 - Root files: `README.md`, `AGENTS.md`, a one-line `CLAUDE.md`, `LICENSE` (GPL-3.0), `.pkgmeta`, `.luacheckrc`, `.busted`, `.gitignore`, `.editorconfig`, `scripts/check`, `scripts/deploy-deck`, `.githooks/pre-push`, `.github/workflows/ci.yml`. Every other document in lowercase `docs/`. Enforced by: conformance.
 - `AGENTS.md`: the kit's opening, then rules, file layout, a table of the docs.
+- An embedded Ace3 library comes with `Libs/Ace3-LICENSE.txt`. The embedded tests folder holds only the kit's shared files. Enforced by: conformance.
 - A release needs `CHANGELOG.md`, `manual-changelog` in `.pkgmeta`, `.github/workflows/release.yml` calling the kit's `module-release.yml`, and `X-Curse-Project-ID` in the TOC. Enforced by: the release workflow's first step.
 - `CHANGELOG.md` is for players:
   - A line only for what a player sees or feels: verb first, one idea, no period, no semicolons, the fewest words that name the exact thing.
