@@ -11,7 +11,7 @@ files["JigBoltgripToolkit.lua"] = {
 	enable = { "113" },
 	globals = { "SLASH_BOLTGRIP1", "BINDING_HEADER_JIGBOLTGRIPTOOLKIT" },
 	read_globals = { "C_AddOns", "C_CVar", "C_Timer", "ChatFrameUtil", "CreateFrame", "CreateSettingsButtonInitializer",
-		"CreateSettingsListSectionHeaderInitializer", "date", "debugstack", "DEFAULT_CHAT_FRAME", "EventUtil", "GetTime",
+		"CreateSettingsListSectionHeaderInitializer", "date", "debugstack", "CHAT_FRAMES", "DEFAULT_CHAT_FRAME", "EventUtil", "GetTime",
 		"GRAY_FONT_COLOR", "hooksecurefunc", "InputUtil", "INTERFACE_ACTION_BLOCKED", "issecretvalue", "issecurevariable",
 		"LibStub", "LIGHTGRAY_FONT_COLOR", "RESET", "ScriptErrorsFrame", "ScrollUtil", "Settings",
 		"SMART_NAV_INPUT_DIRECTION", "SmartNavigation", "strtrim", "UIParent", "UISpecialFrames", "UnitName",

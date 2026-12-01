@@ -269,7 +269,7 @@ The library prints every chat line, and an addon keeps no chat formatting of its
 - A failure is a voiced line followed by the error's text on a plain line, so the text stays exact.
 - A plain notice is grey and dry: it reads like the game's own system and settings text (`ERR_NOT_IN_COMBAT`, "Bindings saved."), short, in game terms, with no device voice; use a Blizzard global string when one says it (decision 0091).
 
-Known limits: text copied out of chat may lose the gear (not tested), and "Boltgrip's" carries the family either way; lines printed this way get no Blizzard timestamp; they cannot be redirected to another chat frame.
+Known limits: text copied out of chat may lose the gear (not tested), and "Boltgrip's" carries the family either way; lines printed this way get no Blizzard timestamp. They are not a chat type of their own, so the game's chat settings have no entry for them: a line goes to every chat window that shows System messages, and to the default window when none does (MINOR 117), so moving or unticking System on a tab moves them with it; not yet seen in game.
 
 Help lists commands in Blizzard's own shape (`CHAT_HELP_TEXT_LINE*`): "/command <arguments> - What it does", one short line each, help itself not listed. Rows sit under the header's text, after a blank the gear's size (Blizzard's `Interface\\Common\\spacer`), as a tooltip's lines sit under its heading. Commands are in the device's color; the description stays in the line color. Help must be clear above all: each description says exactly what happens, in plain words, and says what each argument does; no shorthand a new player would have to guess at. An entry's `usage` field holds its arguments ("on|off", "[all|clear]").
 

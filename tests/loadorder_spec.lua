@@ -323,6 +323,29 @@ describe("load order", function()
 	end)
 
 	-- Fails if a build handed to other players changes a setting, keeps a name, writes a line or runs a handler that is not listed for it.
+	-- Fails if a line ignores the player's chat settings: it goes to each window that shows System messages, and to the
+	-- default window only when none does, so it is never lost.
+	it("a chat line goes to the windows that show System messages, else to the default one", function()
+		NewClient()
+		Load(CURRENT)
+		local core = LibStub("JigBoltgripToolkit-2.0")
+		local got = { general = 0, loot = 0, combat = 0, default = 0 }
+		local function Window(key, system)
+			return { AddMessage = function() got[key] = got[key] + 1 end, ContainsMessageGroup = function(_, group) return system and group == "SYSTEM" end }
+		end
+		local defaultWindow = DEFAULT_CHAT_FRAME
+		DEFAULT_CHAT_FRAME = { AddMessage = function() got.default = got.default + 1 end }
+		CHAT_FRAMES = { "TestChatGeneral", "TestChatLoot", "TestChatCombat" }
+		TestChatGeneral, TestChatLoot, TestChatCombat = Window("general", true), Window("loot", true), Window("combat", false)
+		core:Print("one")
+		local placed = ("%d %d %d %d"):format(got.general, got.loot, got.combat, got.default)
+		TestChatGeneral, TestChatLoot = Window("general", false), Window("loot", false)
+		core:Print("two")
+		local fallback = ("%d %d %d %d"):format(got.general, got.loot, got.combat, got.default)
+		CHAT_FRAMES, TestChatGeneral, TestChatLoot, TestChatCombat, DEFAULT_CHAT_FRAME = nil, nil, nil, nil, defaultWindow
+		assert(placed == "1 1 0 0", "general, loot, combat, default got " .. placed)
+		assert(fallback == "1 1 0 1", "with System on no window: " .. fallback)
+	end)
 	it("a tester build changes no setting, keeps no name, logs only what is listed and runs only listed handlers", function()
 		NewClient()
 		local set, frames, watched = {}, {}, {}
