@@ -6,6 +6,6 @@ globals = { "__ADDON__DB", "SlashCmdList", "SLASH_BOLTGRIP1", "BINDING_HEADER_JI
 max_line_length = false
 ignore = { "21./self", "212" }
 read_globals = {
-	"C_AddOns", "EventUtil", "GENERAL", "LibStub", "Settings",
+	"EventUtil", "GENERAL", "LibStub",
 }
 files["tests"] = { std = "+busted" }
