@@ -19,7 +19,7 @@ every line is the pen's.
 
 grid.png and punch.png beside this file are the shared parts, 1200 px masks. The grid was lifted from one ink drawing;
 the punch is the sheet's shape, cut by hand: the paper is kept inside it and clear outside. The field is Prussian
-blue, the pigment of a real blueprint; the grid is a tint of the two colours and runs under the whole drawing, as a sheet's own grid does, fainter inside it.
+blue, the pigment of a real blueprint; the grid is a tint of the two colours and runs under the whole drawing, as a sheet's own grid does.
 
 The logo and the icon are one picture at three sizes: the paper alone, with a faint shadow just inside its edge. A
 bright frame at the edge was dropped: at the 20 px the game draws an icon it is half a pixel wide and lands a pixel
@@ -37,8 +37,6 @@ HERE = pathlib.Path(__file__).parent
 SIZE, SMALL = 1200, 400
 FIELD, LINE = np.array([0, 49, 83.0]), np.array([238, 244, 255.0])  # #003153, #eef4ff
 GRID_TINT = 0.31  # how far the grid sits from the field toward the line colour
-GRID_INSIDE = 0.25  # the grid's strength inside the drawing's outline, so its hatching stays the loudest thing there
-PEN_GAP = 6  # an outline's break this small, in pixels of the drawing, is still closed
 INK_BELOW = 0.42  # a pixel this dark against the paper around it is ink
 MIN_STROKE = 2500  # a mark with this much ink is always kept, in pixels
 SPECK, SLIVER = 150, 14  # a smaller mark is kept with this much ink and this much height: a rivet, not a line's stub
@@ -108,20 +106,10 @@ def square(paper, cx, cy, side):
     return 1 - np.asarray(cut.resize((SIZE, SIZE), Image.LANCZOS), np.float32) / 255
 
 
-def silhouette(paper):
-    """The drawing's whole shape, as paper: black wherever the surrounding blank paper cannot reach, bag and all."""
-    ink = paper < 0.5
-    blank, _ = ndi.label(~np.pad(ndi.binary_dilation(ink, iterations=PEN_GAP), 1, constant_values=False))
-    inside = ~(blank == blank[0, 0])[1:-1, 1:-1]
-    inside = ndi.binary_fill_holes(ndi.binary_erosion(inside, iterations=PEN_GAP) | ink)
-    return 1 - inside.astype(np.float32)
-
-
-def compose(lines, body):
+def compose(lines):
     grid = np.asarray(Image.open(HERE / "grid.png"), np.float32) / 255
-    body = ndi.gaussian_filter(np.clip(body, 0, 1), 2.0)
     tint = FIELD + (LINE - FIELD) * GRID_TINT
-    image = FIELD + (tint - FIELD) * (grid * (1 - body * (1 - GRID_INSIDE)))[..., None]
+    image = FIELD + (tint - FIELD) * grid[..., None]
     image += (LINE - image) * np.clip(lines, 0, 1)[..., None]
     return sheet(image)
 
@@ -174,7 +162,7 @@ def main():
     placed = tilt(paper, args.tilt) if args.tilt else paper
     height, width = placed.shape
     cx, cy, side = args.crop or (width / 2, height / 2, max(width, height) * FIT)
-    logo = compose(square(placed, cx, cy, int(side)), square(silhouette(placed), cx, cy, int(side)))
+    logo = compose(square(placed, cx, cy, int(side)))
 
     args.out.mkdir(parents=True, exist_ok=True)
     Image.fromarray(logo, "RGBA").save(args.out / "logo-1200.png", optimize=True)
