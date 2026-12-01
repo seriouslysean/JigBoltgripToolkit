@@ -25,9 +25,9 @@ A module's logo is its own ink drawing set on the toolkit's blueprint: white lin
    - `--region L T R B` when the page holds more than the drawing (another sketch, a spiral binding, a hand): the part of the photo to read, in its pixels.
    - `--ruled` on ruled paper. It removes thin, long, level strokes, so check that no stroke of the drawing went with them.
    - `--erase X0 X1 Y`, once for each stub a ruled line left where the drawing crossed it: only the thin strokes within 6 px of `Y`, from `X0` to `X1`, in pixels of the cleaned drawing. A small mark such as a rivet is kept; a sliver the height of a line is dropped.
-5. Turn the drawing with `--tilt DEG`, clockwise, only where a different lean reads better, then choose the square with `--crop CX CY SIDE`, in pixels of the cleaned and tilted drawing. The default fits the whole drawing with a little room. A tighter square that lets the drawing run off the sheet fills the logo better; keep the part that says what the gadget is inside it.
+5. Turn the drawing with `--tilt DEG`, clockwise, only where a different lean reads better, then choose the square with `--crop CX CY SIDE`, in pixels of the cleaned and tilted drawing. The default fits the whole drawing with a little room. A tighter square that lets the drawing run off the sheet fills the logo better; keep the part that says what the gadget is inside it, and leave it room at the sheet's edge: a corner that nearly touches the edge reads as cut (Recipe Vacuum's device was moved left for this).
 6. Look at the 400 px logo, and at 64 and 36 px. The outline should still read; fine hatching turning to a mid-tone is expected.
-7. Keep the three files in the module's `docs/`: `logo.png`, `logo-1200.png` and `logo-ink.png`. Record the options used in the commit message, so the logo can be rebuilt.
+7. Keep three files in the module's `docs/`: `logo.png`, `logo-1200.png` and `logo-ink.png`, and ship the fourth, `Icon.tga`, as `Art/Icon.tga`. Record the options used in the commit message and under "Built so far", so the logo can be rebuilt.
 8. To re-crop or rebuild later, without the photo:
 
    ```sh
@@ -43,6 +43,7 @@ A module may use its own icon in the AddOns list and the addon menu (standards.m
 - The clear surround is the icon's margin, about 3% a side. The custom icons of other addons leave 3 to 5% (measured from their files on the same client), and none is opaque edge to edge.
 - The shadow reaches 30 px of the 1200 in from the sheet's edge and is 22% dark at the edge, falling off to nothing (`SHADOW_REACH`, `SHADOW_DEPTH` in `logo.py`). It is faint by design and close to invisible at 20 px.
 - Judge it in the game, beside the game's own icons, in the AddOns list and the addon menu; the client reads a changed picture only after a full restart.
+- Enforced by: conformance reads a module's own `.tga`: 128 x 128, uncompressed, 32-bit, clear at its four corners. How it reads at 20 px is for the eye.
 
 ## Built so far
 
