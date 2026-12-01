@@ -19,7 +19,7 @@ every line is the pen's.
 
 grid.png and punch.png beside this file are the shared parts, 1200 px masks. The grid was lifted from one ink drawing;
 the punch is the sheet's shape, cut by hand: the paper is kept inside it and clear outside. The field is Prussian
-blue, the pigment of a real blueprint; the grid is a tint of the two colours, hidden behind the drawing.
+blue, the pigment of a real blueprint; the grid is a tint of the two colours and runs under the whole drawing, as a sheet's own grid does.
 
 The logo and the icon are one picture at three sizes: the paper alone, with a faint shadow just inside its edge. A
 bright frame at the edge was dropped: at the 20 px the game draws an icon it is half a pixel wide and lands a pixel
@@ -108,10 +108,8 @@ def square(paper, cx, cy, side):
 
 def compose(lines):
     grid = np.asarray(Image.open(HERE / "grid.png"), np.float32) / 255
-    body = ndi.binary_fill_holes(ndi.binary_closing(lines > 0.4, iterations=6))
-    body = ndi.gaussian_filter(ndi.binary_dilation(body, iterations=5).astype(np.float32), 1.5)
     tint = FIELD + (LINE - FIELD) * GRID_TINT
-    image = FIELD + (tint - FIELD) * (grid * (1 - body))[..., None]
+    image = FIELD + (tint - FIELD) * grid[..., None]
     image += (LINE - image) * np.clip(lines, 0, 1)[..., None]
     return sheet(image)
 

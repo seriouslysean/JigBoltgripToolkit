@@ -5,7 +5,7 @@ A module's logo is its own ink drawing set on the toolkit's blueprint: white lin
 ## What is fixed
 
 - Two colours: the field is Prussian blue `#003153`, the pigment a real blueprint is made of, and the lines are near-white `#eef4ff`. The lines measure 12.2:1 against the field (WCAG contrast).
-- The grid is a tint between the two, 31% of the way from field to line, and is hidden behind the drawing. It is texture: it fades below 64 px by design.
+- The grid is a tint between the two, 31% of the way from field to line, and runs under the whole drawing: the lines are ink on the sheet, so the grid shows through an outline. It is texture: it fades below 64 px by design.
 - The sheet has no frame. Its edge is the punch's, hand-cut, with a faint shadow just inside it so it reads as paper; around it the picture is clear.
 - Every line is the pen's. The tool draws nothing and thickens nothing; the one thing it adds is the faint shadow inside the sheet's edge. Tilt is chosen for each drawing: a gadget whose parts have a right way up (a canister that stands upright) keeps the lean it was drawn with, and one that is free to lean (a float) takes the lean that reads best, with `--tilt`.
 - The grid and the punch are shared parts, `tools/logo/grid.png` and `tools/logo/punch.png`, so every module's logo matches: the grid lifted once from one ink drawing, the punch the sheet's shape, cut by hand (white is kept, black is cleared).
@@ -48,7 +48,7 @@ A module may use its own icon in the AddOns list and the addon menu (standards.m
 
 | Module | Options |
 |---|---|
-| Recipe Vacuum | `--ink --crop 525.5 994.5 1156` on its `docs/logo-ink.png` |
+| Recipe Vacuum | `--ink --crop 560.5 994.5 1156` on its `docs/logo-ink.png`: the device sits left of centre, so its far corner has room at the sheet's right edge |
 | Tackletron | `--ink --tilt -45 --crop 422 570 1447` on its `docs/logo-ink.png`: the float stands upright, centred, at 80% of the square |
 
 ## A new grid or punch
