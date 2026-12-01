@@ -62,7 +62,7 @@ Calls, all on the share:
 
 `lib.wire` holds the checks every module builds its `validate` from, so rows are checked one way everywhere: `ID`, `Number`, `Coordinate`, `Flag`, `Time` (not ahead of a skewed clock), `Name(value, maxLength)` (no control characters or pipes) and `Optional(check, value)`.
 
-The kit checks the batch itself: it must be a list, no longer than 64 rows, with no gaps and only tables. A batch that is not is refused whole and the cursor moves past it, since asking again would fail the same way. Inside a good batch each row is its own case: an unknown kind is skipped, an invalid row is dropped and counted, and the rest merge.
+The kit checks the batch itself: it must be a list, no longer than 64 rows, with no gaps and only tables. A batch that is not is refused whole and the cursor moves past it, since asking again would fail the same way. Inside a good batch each row is its own case: an unknown kind is skipped, an invalid row is dropped and counted, and the rest merge. The cursor moves past a skipped or dropped row too, so a build that learns to read a new kind or shape of row empties `exchange.received` in a schema step of its own: every peer is asked again from the start, and rows already held merge to nothing.
 
 ## What stays in the module
 
