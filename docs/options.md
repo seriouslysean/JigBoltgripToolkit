@@ -19,12 +19,12 @@ Blizzard's own Settings pages, cut down to what the Gamepad UI can reach.
 
 ## Allowed controls
 
-Build every row with `lib:BuildOptions` from one of these. Nothing else goes on a page.
+Build every row with `lib:BuildOptions` from one of these, and nothing else.
 
 - `heading`: names a group of rows. Deck: passed (18 checkboxes under 3 headers).
 - `checkbox`: on or off. Deck: passed (3 plain, 18 under headers).
-- `checkbox` with `under`: matters only while its parent checkbox is on. Deck: passed as a parent initializer (a parent, 4 children); unproven as built since MINOR 93.
-- `choice`: one of 2 to 5 named values. Deck: passed with 2 and 3 stops; 4 and 5 unproven.
+- `checkbox` with `under`: matters only while its parent checkbox is on. Deck: passed as a parent initializer (a parent, 4 children). Unproven as built since MINOR 93.
+- `choice`: one of 2 to 5 named values. Deck: passed with 2 and 3 stops, unproven with 4 and 5.
 - `choice` with `under`: unproven. Blizzard's slider child greys under a dropdown (`Frame/Colorblind.lua:22-34`), never under a checkbox.
 - `keybinding`: a key for an action in `Bindings.xml`. Unproven.
 - Kit buttons (Commands, Links, Working Build): an action with no saved value. Unproven: a page with button rows blocked once, passed once.
@@ -46,23 +46,23 @@ Each Deck result is one run on 2026-11-26 or 27, kept as a summary with no log. 
   - Only the kit calls `Settings.CreateElementInitializer`, and only for the key binding row (decision 0100).
 - Checkbox with a slider (`CreateSettingsCheckboxSliderInitializer`). Deck: blocked once, passed once.
 - A canvas page (`Settings.RegisterCanvasLayoutCategory`, `...Subcategory`): the d-pad cannot enter it ("Toolkit page").
-- Color swatch, expandable section, checkbox with a button: not measured; no module needs one.
+- Color swatch, expandable section, checkbox with a button: not measured. No module needs one.
 - Opening a page from module code (`Settings.OpenToCategory`). Use `lib:OpenOptions`.
 
-A banned control returns only after a clean Deck pass; update this list in the same change.
+A banned control returns only after a clean Deck pass. Update this list in the same change.
 
 ## Labels
 
 1. Title Case, small words in lower case: "Open Loot Window at Mouse". Blizzard: 317 of 330.
-2. Five words at most. Blizzard: 306 of 330 have four or fewer; median three.
-3. Name the thing ("Chat Bubbles"); add a verb only when that is unclear ("Show Move Pad"). Never a sentence or question. Rename nothing to add a verb.
+2. Five words at most. Blizzard: 306 of 330 have four or fewer, median three.
+3. Name the thing ("Chat Bubbles"). Add a verb only when that is unclear ("Show Move Pad"). Never a sentence or question. Rename nothing to add a verb.
 4. No colon, no end punctuation. Blizzard: 0 of 330 have a colon.
 5. Say what is on, not what is off: "Sticky Targeting" is `deselectOnClick` flipped (`Frame/Controls.lua:45-46`).
 6. Use the game's words and Blizzard's global strings (rules.md, "Plain text"). A box is "checked", never "ticked".
 7. A label reads alone, as search shows it. A child repeats its parent's noun: "Chat Bubbles", "Party Chat Bubbles" (`Frame/Interface.lua:100-108`).
 8. Use a label once on a page, never the same as its heading. Blizzard: 0 of 36 headers.
 9. A `choice` label reads with each stop as its answer: "Self Cast" with "Auto" (`Frame/Combat.lua:109-116`).
-10. A stop name is four words at most, in Title Case. Blizzard: 179 of 189 have four or fewer; 140 have one or two.
+10. A stop name is four words at most, in Title Case. Blizzard: 179 of 189 have four or fewer, and 140 one or two.
 11. A key binding's name is a verb phrase in Title Case ("Target Nearest Enemy").
 
 ## Headings
@@ -78,7 +78,7 @@ Blizzard shows the label, the tooltip text, then one line per described option (
 
 1. Every `checkbox` has a tooltip (Blizzard: 138 of 148). A `choice` has a tooltip, or a description on every stop (`Frame/Social.lua:163-183`).
 2. One sentence (Blizzard: 253 of 293). A second sentence is the row's `note`.
-3. Sixteen words and 120 characters at most. Blizzard: nine in ten fit each; median 60 characters.
+3. Sixteen words and 120 characters at most. Blizzard: nine in ten fit each, median 60 characters.
 4. A whole sentence ending with a period. Blizzard: 199 of 293. Kit pick.
 5. A `checkbox` tooltip says what happens while on, verb first in the "-s" form ("Shows bubbles of text..."). Kit pick: Blizzard has "Shows" 108 times, "Show" 97.
 6. A `choice` tooltip starts with "Choose", Blizzard's most common dropdown opening (22). Kit pick.
@@ -148,9 +148,9 @@ The kit adds a row's `note` as the tooltip's last line, as Blizzard adds its own
 - Module code never calls the Settings API (rules.md, "Conformance").
 - Never change a page's rows while it is open.
 - Name an unproven shape as untested in the release notes until its Deck pass is recorded.
-- Leave a key binding row as Blizzard builds it. On the Deck (2026-11-28) it takes any pad button as the key, B included; no pad press cancels or unbinds.
-  - Every pad button is a key to the listener (`Settings/Blizzard_Keybindings.lua:7-9`); only Escape stops it (`:89-92`); a right click unbinds (`:434-443`).
-  - Use the module's macro row there; undo a stray bind with the trackpad.
+- Leave a key binding row as Blizzard builds it. On the Deck (2026-11-28) it takes any pad button as the key, B included. No pad press cancels or unbinds.
+  - Every pad button is a key to the listener (`Settings/Blizzard_Keybindings.lua:7-9`). Only Escape stops it (`:89-92`). A right click unbinds (`:434-443`).
+  - Use the module's macro row there. Undo a stray bind with the trackpad.
 
 ## Validating a page
 
@@ -167,7 +167,7 @@ Mouse and keyboard:
 - [ ] The page opens from the AddOns list and the slash command.
 - [ ] Each tooltip shows on hover: label, sentence, stop lines, note.
 - [ ] Each checkbox and choice takes effect at once.
-- [ ] A parent turned off greys each child; on brings them back.
+- [ ] A parent off greys each child, and on brings them back.
 - [ ] Defaults sets every row back, and the module follows.
 - [ ] Settings search finds each row by its label.
 - [ ] No stop name or label is cut off.
@@ -176,7 +176,7 @@ Gamepad (Steam Deck, Gamepad UI, other addons off, after a reload):
 
 - [ ] Open the page, switch to another page and back.
 - [ ] D-pad down stops on every row in order, to the last Links button, skipping only greyed children.
-- [ ] A toggles each checkbox; left and right step each choice; each button runs.
+- [ ] A toggles each checkbox, left and right step each choice, and each button runs.
 - [ ] Each tooltip shows while the d-pad is on its row.
 - [ ] A key binding row can be reached and set.
 - [ ] Afterwards a Blizzard page still navigates.
@@ -189,16 +189,16 @@ Working log (after the Deck pass):
 
 ## Checks
 
-`tests/conformance.lua` checks these on every module's options page, naming the rule and each row that breaks it.
+`tests/conformance.lua` checks these numbered rules from above on every module's options page, naming the rule and each row that breaks it.
 
 - Labels 2, 4 (end punctuation), 6 ("tick", "ticked", "untick"), 8, 10.
 - Headings 1, for a heading written by us.
 - Tooltips 1, 3 (120 characters), 4, 6, 7, 9 (the word "default", in a note too), 10.
 - A tooltip does not start with its own label.
-- Notes 3 (one sentence), 5.
-- Dependent settings 2.
-- Defaults 1.
-- Allowed controls: a `choice` has 2 to 5 stops; the row kind `button` fails.
+- Notes 3 (one sentence) and 5 (none on a `keybinding` row).
+- Dependent settings 2: a child follows its parent.
+- Defaults 1: every `checkbox` and `choice` has one.
+- Allowed controls: a `choice` has 2 to 5 stops. The row kind `button` fails.
 - Banned controls, as calls in a module's files: `AddShownPredicate`, `Settings.RegisterInitializer`, `Settings.RegisterCanvasLayoutCategory`, `Settings.RegisterCanvasLayoutSubcategory`, `CreateSettingsCheckboxSliderInitializer`, `CreateSettingsCheckboxDropdownInitializer`, `CreateSettingsExpandableSectionInitializer`, `CreateSettingsButtonInitializer`, `CreateKeybindingEntryInitializer`, `SetParentInitializer`.
 - The text rules skip a section whose heading is not in the locale file: a working-build test page inside `--@debug@`.
 

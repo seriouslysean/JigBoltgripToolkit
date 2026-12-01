@@ -8,8 +8,8 @@ For a module that embeds the one-file kit (`JigBoltgripToolkit-1.0`). The kit is
 3. In `Core.lua`, delete `ns.toolkit = LibStub("JigBoltgripToolkit-1.0")`. Keep `local toolkit = ns.toolkit`.
 4. Fix the specs:
    - Each load of the addon makes its own `ns.toolkit`. Place a stand-in on the load under test's, or on `LibStub("JigBoltgripToolkit-2.0")` for a core function (`tests/public-api.txt`).
-   - Break the code each such spec guards; see it fail.
-   - A spec that loads the kit file directly loads the work file after it: `assert(loadfile(repo .. "/Libs/JigBoltgripToolkit/Work.lua"))(addonName, ns)`. Make `ns` first; replace `ns.toolkit` after.
+   - Break the code each such spec guards. See it fail.
+   - A spec that loads the kit file directly loads the work file after it: `assert(loadfile(repo .. "/Libs/JigBoltgripToolkit/Work.lua"))(addonName, ns)`. Make `ns` first. Replace `ns.toolkit` after.
 5. Update the `Libs/JigBoltgripToolkit` row in the module's `AGENTS.md`, and its `docs/dev.md` where it calls the kit one file.
 6. Run `scripts/check`.
 
@@ -18,7 +18,7 @@ For a module that embeds the one-file kit (`JigBoltgripToolkit-1.0`). The kit is
 
 # Adopting MINOR 57
 
-For a module that embeds an older kit. Do the steps in order; run `scripts/check` after each. An old `-1.0` call keeps working until moved.
+For a module that embeds an older kit. Do the steps in order, running `scripts/check` after each. An old `-1.0` call keeps working until moved.
 
 1. Module record, `Say`, `Trace`. At the top of `Core.lua`, once:
 
@@ -55,9 +55,9 @@ For a module that embeds an older kit. Do the steps in order; run `scripts/check
    	})
    ```
 
-   - `migrations[step](db, characterDb)` runs for each step above the saved number, in order; the number is saved after each.
+   - `migrations[step](db, characterDb)` runs for each step above the saved number, in order. The number is saved after each.
    - `character = "GlobalName"` and `characterDefaults` load a per-character table, passed as the second argument.
-   - Steps that touch only that table go in `characterMigrations[step](characterDb)`; each character runs them from its own number.
+   - Steps that touch only that table go in `characterMigrations[step](characterDb)`. Each character runs them from its own number.
    - A save from a newer build is left alone: the module runs on an empty copy and the player gets one line (the kit's, or `newer = "..."`).
    - Name the saved variable `addonName .. "DB"`: conformance bans the addon's name in strings.
 8. Event frames: a table keyed by event, each value `function(...)` taking the event's own arguments.
