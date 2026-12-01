@@ -38,10 +38,9 @@ A module's logo is its own ink drawing set on the toolkit's blueprint: white lin
 
 A module may use its own icon in the AddOns list and the addon menu (standards.md, "Repository"). Make it from the same ink as the logo and ship one 64x64 texture as `Art/Icon.tga`.
 
-- The game draws it at 20 pixels in the AddOns list and 16 in the addon menu. A straight downscale of the full logo blurs there: the fine grid and the hand-drawn frame turn to mud. Crop to the device instead.
-- Judge candidates at true size before choosing: a contact sheet of each at 16, 20, 32 and 64 pixels.
-- A plain border in the ink's white may be drawn at the icon's size: it is a shape, not the drawing, so the rule against adding lines does not reach it.
-- The exact crop and border recipe is not yet chosen; it is added here when it is.
+- The game draws it at 20 pixels in the AddOns list and 16 in the addon menu, where the fine grid and line work soften. Judge candidates at true size before choosing: a contact sheet of each at 16, 20, 32 and 64 pixels.
+- The icon is the whole logo with a band of the ink's white added around it, so the frame holds at small sizes. The canvas grows and the logo sits inside untouched: nothing of the drawing or its frame is covered or cropped.
+- The recipe: on the 1200 pixel logo add 24 pixels of `#eef4ff` on every side, then scale to 64x64 by box averaging and save an uncompressed 32-bit TGA.
 
 ## Built so far
 
