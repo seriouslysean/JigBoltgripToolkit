@@ -18,17 +18,17 @@ From the kit repository (`~/Developer/JigBoltgripToolkit`), the current versions
 
 ## Steps
 
-1. Find Blizzard's form for the job. Read the row in standards.md, Part 3, "Blizzard's form", then the file it names in the UI source (`~/.cache/wow-ui-source`, branch `forever`) and the client's API documentation tables, and use that form. What another addon does is not a reason.
+1. Find Blizzard's form for the job, and list what its equivalent does for the player (standards.md, "Look before designing"). Read the row in standards.md, Part 3, "Blizzard's form", then the file it names in the UI source (`~/.cache/wow-ui-source`, branch `forever`) and the client's API documentation tables, and use that form. What another addon does is not a reason.
 
 2. A departure from Blizzard's form needs a measured reason and the owner's approval before anything is built on it. Record it in the module's `docs/client-notes.md`, "Departs from Blizzard": what Blizzard does, what the module does, the measurement with build and device, the approval with its date, and what would let the module return. A departure not yet approved is reported as pending, never as settled.
 
 3. Before building a design that other work will rest on (a data shape, a wire change, the saved-data layout, anything shared), have a separate agent attack it, with the code and not your conclusion. Report what survived and what changed.
 
-4. Build the real implementation in the real code path. An alternative lives on a branch, never behind a runtime toggle or a debug switch.
+4. Build the real implementation in the real code path. An alternative lives on a branch, never behind a runtime toggle or a debug switch. To learn whether an approach works in game, deploy the real one, never a stand-in.
 
 5. Build the smallest version of the proper fix, at its cause. Nothing custom without a real need; solve no case that cannot occur; count a case that other developers' shipped code handles as a real case.
 
-6. Put shared code in the kit only when a second module needs it (the kit's two-user bar); until then it stays in the module and the module's docs say so. The kit's core changes only by adding (standards.md, "Versions").
+6. Put shared code in the kit only when two or more modules already need it, and only code of the same semantics (standards.md, Part 1, rule 5); until then it stays in the module and the module's docs say so. The kit's core changes only by adding (standards.md, "Versions").
 
 7. Player-facing words are the owner's. Offer options with a recommendation; do not decide them (`docs/voice.md` in the module).
 

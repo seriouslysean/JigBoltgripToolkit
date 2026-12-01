@@ -35,7 +35,15 @@ From the kit repository (`~/Developer/JigBoltgripToolkit`), the current versions
    - **Tested for a reason:** does each new or changed spec name the bug or contract it guards, run the module's real files, and assert what a player or the saved file would see (standards.md, "Tests")? A spec that cannot fail, restates the code, or only checks that a stand-in was called is a finding: remove it. Work that only the client can prove (taint, gamepad, timing, cost) is listed as untested in game, not covered by a spec.
    - **Why:** does each comment give the reason only, and do docs and records read in one imperative voice?
 
-3. For a release, also walk `docs/quality-bar.md` line by line, marking each met, not met, or untested in game.
+3. For a release, also walk `docs/quality-bar.md` line by line, marking each met, not met, or untested in game, and run the code audit below.
+
+## Code audit (before a release)
+
+One agent audits, not one per principle: duplication, needless machinery and misplaced responsibility are usually the same code. Research into other projects is not this audit and does not replace it.
+
+1. The agent reads every module file in full and writes a pick list. Each finding: files and lines, the fix in a line or two, size, risk (none, spec-covered, needs a gamepad check, needs a mouse check), module or kit, and whether Blizzard ships the helper. A "do not do" list names look-alikes that stay separate (standards.md, Part 1, rule 5).
+2. A second agent attacks the list: each finding is wrong until checked, and a "no reader" claim is verified over tests, tools, docs, the kit and the sibling modules, computed keys included.
+3. The owner picks. Each fix is its own commit, with the checks run.
 
 ## Report
 
