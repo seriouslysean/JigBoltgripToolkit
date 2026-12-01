@@ -77,7 +77,7 @@ The checklist every Jig Boltgrip's Toolkit addon meets before a release. Each li
 ## Proven
 
 - [ ] `luac`, `luacheck` and the offline tests pass, and a stripped release build still compiles.
-- [ ] Tests run the addon's real code, and each one's title says the breakage it would catch.
+- [ ] Tests run the addon's real code, and each one's title says what it asserts.
 - [ ] Everything has been seen working in the game. What has not is reported as untested.
 - [ ] Before any Deck copy: `scripts/check` and the layout diff pass, the last frame-time table has no frame of ours over its bar, and no new control type goes out without a clean Deck pass. A bug reported twice gets a test at its cause before the next copy (decision 0071).
 - [ ] Before a release, the code audit ran (`module-review`, "Code audit") and each fix picked is its own commit.
