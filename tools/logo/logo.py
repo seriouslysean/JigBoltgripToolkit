@@ -13,14 +13,21 @@ lines: thin, long, level strokes go, so check the result. --erase clears what is
 a band 6 px either side of Y from X0 to X1, in pixels of the cleaned drawing. --tilt turns the drawing clockwise, for
 a gadget that reads better at another lean. --crop takes the square to keep, its centre and side in pixels of the
 cleaned and tilted drawing; the default fits the whole drawing. The steps are in docs/logos.md. Writes OUT_DIR/logo.png
-(400 px, the size CurseForge takes), logo-1200.png and logo-ink.png, the cleaned drawing, which --ink reads back, so
-a logo can be rebuilt or re-cropped without the photo. Nothing is drawn or thickened: every line is the pen's.
+(400 px, the size CurseForge takes), logo-1200.png, logo-ink.png, the cleaned drawing, which --ink reads back, so
+a logo can be rebuilt or re-cropped without the photo, and Icon.tga, the in-game icon. Nothing is drawn or thickened:
+every line is the pen's.
 
-grid.png and frame.png beside this file are the shared parts, 1200 px masks lifted from one ink drawing. The field is
+grid.png, frame.png and punch.png beside this file are the shared parts, 1200 px masks. The grid and frame were lifted
+from one ink drawing; the punch is the paper inside the frame, cut by hand along the frame's inner edge. The field is
 Prussian blue, the pigment of a real blueprint; the grid is a tint of the two colours, hidden behind the drawing.
+
+The icon is the logo with its frame punched out: the paper alone, clear where the frame was, with a faint shadow just
+inside the paper's edge. A bright frame at an icon's edge is half a pixel wide at the 20 px the game draws it, and
+lands a pixel large or small by screen; the paper's dark edge does not (docs/logos.md, "In-game icon").
 """
 import argparse
 import pathlib
+import struct
 
 import numpy as np
 from PIL import Image, ImageOps
@@ -35,6 +42,8 @@ MIN_STROKE = 2500  # a mark with this much ink is always kept, in pixels
 SPECK, SLIVER = 150, 14  # a smaller mark is kept with this much ink and this much height: a rivet, not a line's stub
 ERASE_REACH = 6  # an --erase band reaches this far above and below its line, in pixels
 FIT = 1.10  # the default crop: the drawing's longer side with this much room
+ICON = 128  # the icon's side, in pixels
+SHADOW_REACH, SHADOW_DEPTH = 30, 0.22  # the paper's edge shadow: how far in it reaches, of 1200 px, and how dark at the edge
 
 
 def disk(radius):
@@ -108,6 +117,31 @@ def compose(lines):
     return Image.fromarray(image.astype(np.uint8))
 
 
+def icon(logo):
+    """The logo's paper alone as ICON px RGBA rows: clear where the frame was, a faint shadow inside the edge."""
+    punch = Image.open(HERE / "punch.png").convert("L")
+    paper = np.asarray(punch, np.float32) / 255
+    inside = ndi.distance_transform_edt(paper > 0.5)
+    shade = 1 - SHADOW_DEPTH * np.clip(1 - inside / SHADOW_REACH, 0, 1) ** 2
+    colour = np.asarray(logo, np.float32) * shade[..., None] * paper[..., None]
+    # Box averaging of colour weighted by cover, so the clear frame tints nothing at the paper's edge.
+    step = SIZE / ICON
+    edges = [int(round(index * step)) for index in range(ICON + 1)]
+    rows = np.add.reduceat(np.add.reduceat(colour, edges[:-1], axis=0), edges[:-1], axis=1)
+    cover = np.add.reduceat(np.add.reduceat(paper, edges[:-1], axis=0), edges[:-1], axis=1)
+    cells = np.outer(np.diff(edges), np.diff(edges))
+    rgb = np.where(cover[..., None] > 0, rows / np.maximum(cover, 1e-6)[..., None], 0)
+    alpha = np.clip(cover / cells * 255, 0, 255)
+    return np.dstack([rgb, alpha]).astype(np.uint8)
+
+
+def save_tga(rgba, path):
+    """An uncompressed 32-bit TGA, rows from the bottom up, as the game's own tools write one."""
+    height, width = rgba.shape[:2]
+    header = bytes([0, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0]) + struct.pack("<HH", width, height) + bytes([32, 8])
+    path.write_bytes(header + rgba[::-1, :, [2, 1, 0, 3]].tobytes() + bytes(8) + b"TRUEVISION-XFILE.\x00")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("drawing", type=pathlib.Path)
@@ -135,6 +169,7 @@ def main():
     logo.save(args.out / "logo-1200.png", optimize=True)
     logo.resize((SMALL, SMALL), Image.LANCZOS).save(args.out / "logo.png", optimize=True)
     Image.fromarray((paper * 255).astype(np.uint8)).save(args.out / "logo-ink.png", optimize=True)
+    save_tga(icon(logo), args.out / "Icon.tga")
     print(f"drawing {width}x{height}, crop centre {cx:.0f},{cy:.0f} side {int(side)}")
 
 

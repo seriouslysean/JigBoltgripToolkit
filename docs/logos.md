@@ -8,7 +8,7 @@ A module's logo is its own ink drawing set on the toolkit's blueprint: white lin
 - The grid is a tint between the two, 31% of the way from field to line, and is hidden behind the drawing. It is texture: it fades below 64 px by design.
 - The frame runs edge to edge and is the logo's border.
 - Every line is the pen's. The tool adds nothing and thickens nothing. Tilt is chosen for each drawing: a gadget whose parts have a right way up (a canister that stands upright) keeps the lean it was drawn with, and one that is free to lean (a float) takes the lean that reads best, with `--tilt`.
-- The grid and frame are shared parts, `tools/logo/grid.png` and `tools/logo/frame.png`, lifted once from one ink drawing so every module's logo matches.
+- The grid and frame are shared parts, `tools/logo/grid.png` and `tools/logo/frame.png`, lifted once from one ink drawing so every module's logo matches. `tools/logo/punch.png` is the third: the paper inside the frame, which makes the icon ("In-game icon").
 
 ## Steps
 
@@ -20,7 +20,7 @@ A module's logo is its own ink drawing set on the toolkit's blueprint: white lin
    uv run tools/logo/logo.py photo.jpg out/
    ```
 
-   It writes `out/logo.png` (400 px, the size CurseForge takes), `out/logo-1200.png` and `out/logo-ink.png`, the cleaned drawing.
+   It writes `out/logo.png` (400 px, the size CurseForge takes), `out/logo-1200.png`, `out/logo-ink.png`, the cleaned drawing, and `out/Icon.tga`, the in-game icon.
 4. Clean up only as far as the photo needs, and look at `logo-ink.png` after each change:
    - `--region L T R B` when the page holds more than the drawing (another sketch, a spiral binding, a hand): the part of the photo to read, in its pixels.
    - `--ruled` on ruled paper. It removes thin, long, level strokes, so check that no stroke of the drawing went with them.
@@ -36,10 +36,14 @@ A module's logo is its own ink drawing set on the toolkit's blueprint: white lin
 
 ## In-game icon
 
-A module may use its own icon in the AddOns list and the addon menu (standards.md, "Repository"). Make it from the same ink as the logo and ship one 64x64 texture as `Art/Icon.tga`.
+A module may use its own icon in the AddOns list and the addon menu (standards.md, "Repository"). The tool writes it with the logo, as `Icon.tga`; ship it as `Art/Icon.tga`.
 
-- The game draws it at 20 pixels in the AddOns list and 16 in the addon menu, where the fine grid and line work soften. Judge candidates at true size before choosing: a contact sheet of each at 16, 20, 32 and 64 pixels.
-- The icon is the whole logo as drawn, with nothing added: scale the 1200 pixel logo to 64x64 by box averaging and save an uncompressed 32-bit TGA. The logo's own frame is border enough at the sizes the game draws.
+- The icon is the logo with its frame punched out: the blueprint paper and the drawing alone, clear where the frame was, with a faint shadow just inside the paper's edge so it reads as a sheet. Nothing else is added, and it is scaled once, evenly, to 128 x 128, an uncompressed 32-bit TGA.
+- `tools/logo/punch.png` is the shared punch, a 1200 px mask of the paper inside the frame, cut by hand along the frame's inner edge: white is kept, black is cleared. It goes with `grid.png` and `frame.png`, so every module's icon has the same edge.
+- Why the frame goes: the game draws the TOC's `IconTexture` whole, in a 20 x 20 box inline in the title, trimming nothing (`Blizzard_AddOnList/AddonList.lua`, `CreateSimpleTextureMarkup(iconTexture, 20, 20)`), so where the picture's edge falls is all that places it. At that size the frame is about half a screen pixel wide. Measured (build 71139, 2026-12-01, a Mac and a Steam Deck): edge to edge it read one pixel larger than the game's own icons beside it; inset by 5% one pixel smaller; by 3% one larger again; and its left and right sides differed by half a pixel, because the box does not sit on the pixel grid. A dark edge hides that shift, as the game's own icons' dark borders do; a bright hairline cannot.
+- The cleared frame is the icon's margin, about 3% a side. The custom icons of other addons leave 3 to 5% (measured from their files on the same client), and none is opaque edge to edge.
+- The shadow reaches 30 px of the 1200 in from the paper's edge and is 22% dark at the edge, falling off to nothing (`SHADOW_REACH`, `SHADOW_DEPTH` in `logo.py`). It is faint by design and close to invisible at 20 px.
+- Judge it in the game, beside the game's own icons, in the AddOns list and the addon menu; the client reads a changed picture only after a full restart.
 
 ## Built so far
 
