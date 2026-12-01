@@ -3,7 +3,7 @@
 # requires-python = ">=3.10"
 # dependencies = ["pillow", "numpy", "scipy"]
 # ///
-"""Make a module's logo from an ink drawing: white lines on blueprint blue, over the toolkit's hand-drawn grid and frame.
+"""Make a module's logo from an ink drawing: white lines on a sheet of blueprint paper with the toolkit's hand-drawn grid.
 
     uv run tools/logo/logo.py DRAWING OUT_DIR [--ink] [--region L T R B] [--ruled] [--erase X0 X1 Y]... [--tilt DEG] [--crop CX CY SIDE]
 
@@ -17,13 +17,13 @@ cleaned and tilted drawing; the default fits the whole drawing. The steps are in
 a logo can be rebuilt or re-cropped without the photo, and Icon.tga, the in-game icon. Nothing is drawn or thickened:
 every line is the pen's.
 
-grid.png, frame.png and punch.png beside this file are the shared parts, 1200 px masks. The grid and frame were lifted
-from one ink drawing; the punch is the paper inside the frame, cut by hand along the frame's inner edge. The field is
-Prussian blue, the pigment of a real blueprint; the grid is a tint of the two colours, hidden behind the drawing.
+grid.png and punch.png beside this file are the shared parts, 1200 px masks. The grid was lifted from one ink drawing;
+the punch is the sheet's shape, cut by hand: the paper is kept inside it and clear outside. The field is Prussian
+blue, the pigment of a real blueprint; the grid is a tint of the two colours, hidden behind the drawing.
 
-The icon is the logo with its frame punched out: the paper alone, clear where the frame was, with a faint shadow just
-inside the paper's edge. A bright frame at an icon's edge is half a pixel wide at the 20 px the game draws it, and
-lands a pixel large or small by screen; the paper's dark edge does not (docs/logos.md, "In-game icon").
+The logo and the icon are one picture at three sizes: the paper alone, with a faint shadow just inside its edge. A
+bright frame at the edge was dropped: at the 20 px the game draws an icon it is half a pixel wide and lands a pixel
+large or small by screen, where the paper's dark edge does not (docs/logos.md, "In-game icon").
 """
 import argparse
 import pathlib
@@ -108,31 +108,32 @@ def square(paper, cx, cy, side):
 
 def compose(lines):
     grid = np.asarray(Image.open(HERE / "grid.png"), np.float32) / 255
-    frame = np.asarray(Image.open(HERE / "frame.png"), np.float32) / 255
     body = ndi.binary_fill_holes(ndi.binary_closing(lines > 0.4, iterations=6))
     body = ndi.gaussian_filter(ndi.binary_dilation(body, iterations=5).astype(np.float32), 1.5)
     tint = FIELD + (LINE - FIELD) * GRID_TINT
     image = FIELD + (tint - FIELD) * (grid * (1 - body))[..., None]
-    image += (LINE - image) * np.clip(np.maximum(lines, frame), 0, 1)[..., None]
-    return Image.fromarray(image.astype(np.uint8))
+    image += (LINE - image) * np.clip(lines, 0, 1)[..., None]
+    return sheet(image)
 
 
-def icon(logo):
-    """The logo's paper alone as ICON px RGBA rows: clear where the frame was, a faint shadow inside the edge."""
-    punch = Image.open(HERE / "punch.png").convert("L")
-    paper = np.asarray(punch, np.float32) / 255
+def sheet(image):
+    """The picture as a sheet of paper: SIZE px RGBA, clear outside the punch, a faint shadow inside its edge."""
+    paper = np.asarray(Image.open(HERE / "punch.png").convert("L"), np.float32) / 255
     inside = ndi.distance_transform_edt(paper > 0.5)
     shade = 1 - SHADOW_DEPTH * np.clip(1 - inside / SHADOW_REACH, 0, 1) ** 2
-    colour = np.asarray(logo, np.float32) * shade[..., None] * paper[..., None]
-    # Box averaging of colour weighted by cover, so the clear frame tints nothing at the paper's edge.
-    step = SIZE / ICON
-    edges = [int(round(index * step)) for index in range(ICON + 1)]
+    return np.dstack([image * shade[..., None], paper * 255]).astype(np.uint8)
+
+
+def scaled(rgba, side):
+    """Box averaging of colour weighted by cover, so the clear surround tints nothing at the paper's edge."""
+    cover = rgba[..., 3].astype(np.float32) / 255
+    colour = rgba[..., :3].astype(np.float32) * cover[..., None]
+    edges = [int(round(index * SIZE / side)) for index in range(side + 1)]
     rows = np.add.reduceat(np.add.reduceat(colour, edges[:-1], axis=0), edges[:-1], axis=1)
-    cover = np.add.reduceat(np.add.reduceat(paper, edges[:-1], axis=0), edges[:-1], axis=1)
+    kept = np.add.reduceat(np.add.reduceat(cover, edges[:-1], axis=0), edges[:-1], axis=1)
     cells = np.outer(np.diff(edges), np.diff(edges))
-    rgb = np.where(cover[..., None] > 0, rows / np.maximum(cover, 1e-6)[..., None], 0)
-    alpha = np.clip(cover / cells * 255, 0, 255)
-    return np.dstack([rgb, alpha]).astype(np.uint8)
+    rgb = np.where(kept[..., None] > 0, rows / np.maximum(kept, 1e-6)[..., None], 0)
+    return np.dstack([rgb, np.clip(kept / cells * 255, 0, 255)]).astype(np.uint8)
 
 
 def save_tga(rgba, path):
@@ -166,10 +167,10 @@ def main():
     logo = compose(square(placed, cx, cy, int(side)))
 
     args.out.mkdir(parents=True, exist_ok=True)
-    logo.save(args.out / "logo-1200.png", optimize=True)
-    logo.resize((SMALL, SMALL), Image.LANCZOS).save(args.out / "logo.png", optimize=True)
+    Image.fromarray(logo, "RGBA").save(args.out / "logo-1200.png", optimize=True)
+    Image.fromarray(scaled(logo, SMALL), "RGBA").save(args.out / "logo.png", optimize=True)
     Image.fromarray((paper * 255).astype(np.uint8)).save(args.out / "logo-ink.png", optimize=True)
-    save_tga(icon(logo), args.out / "Icon.tga")
+    save_tga(scaled(logo, ICON), args.out / "Icon.tga")
     print(f"drawing {width}x{height}, crop centre {cx:.0f},{cy:.0f} side {int(side)}")
 
 
