@@ -602,6 +602,9 @@ The kit is two files. Enforced by: the load-order, split and wire specs.
   - `voice.md`: the chat voice.
   - `dev.md`: setup, checks, tools, release.
 - What the game does goes in the kit's `game.md`; what an addon decided goes in its `design.md`. A module has no `client-notes.md`. Enforced by: conformance.
+- A doc says how things are now. It lists no pending work: no to-do, no "remove once", no "until". Pending work goes on its issue. Enforced by: review.
+  - `dev.md` has "Development commands". It says `/<module> help` lists them, then the log's commands. It does not list them one by one.
+  - A module has no "Temporary code" section.
 - Aim for these sizes: design 2,500 words, data 2,500, dev 1,000, voice 700. Go over when the other choice is a line a newcomer cannot read. Enforced by: review.
 - Before a cut, list every unknown, known gap and taint finding; keep each or record its cut. Never cut a taint finding. Enforced by: review.
 - `using.md`. Enforced by: review.
