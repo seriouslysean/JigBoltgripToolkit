@@ -79,6 +79,8 @@ Build `validate` from `lib.wire`: `ID`, `Number`, `Coordinate`, `Flag`, `Time` (
 Batch rules:
 
 - A batch is a list of tables, at most 64 rows, no gaps. Any other is refused whole, and the cursor moves past it.
+- A reply that does not decode is asked for again, as a timed-out one is, and the cursor stays. The log names the step that failed.
+- `MINOR` 119 empties every saved cursor once (`exchange.reread`).
 - In a good batch an unknown kind is skipped, an invalid row is dropped and counted, and the rest merge. The cursor moves past those too.
 - Cursor reset: a build that learns a new kind or shape of row empties `exchange.received` in its own schema step. Rows already held merge to nothing.
 

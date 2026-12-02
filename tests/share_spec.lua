@@ -108,16 +108,66 @@ describe("sharing", function()
 		return rows
 	end
 
-	-- Fails if a reply that decodes to a number or a boolean raises in the listener: the request then never finishes,
-	-- no other peer is asked for three timeouts, and the same peer does it again on its next offer.
-	it("a reply that is a number or a boolean is skipped, and the request finishes", function()
-		for _, value in ipairs({ 5, true }) do
-			Connect()
-			probe(nil, "O 1700000000-1 10", "PARTY", "Mallory")
-			Reply("1700000000-1", 0, 10, value)
-			assert(db.exchange.received["1700000000-1"] == 10 and share.active == nil,
-				"a reply that decodes to " .. tostring(value) .. " moves past it and frees the request")
+	-- The requests for one collection from one revision that were sent.
+	local function Asks(id, after)
+		local count = 0
+		for _, message in ipairs(sent) do
+			if message.prefix == share.dataPrefix and message.text == ("G %s %d"):format(id, after) then count = count + 1 end
 		end
+		return count
+	end
+
+	-- Fails if the log cannot say why a reply was unreadable, or if one raises in the listener or moves the cursor: a
+	-- friend's two-chunk reply was unreadable and its revisions were never asked for again.
+	it("an unreadable reply logs the step that failed, keeps the cursor and is asked for again", function()
+		local cases = {
+			{ "too_big", payload = ("A"):rep(6001) },
+			{ "base64", setup = function() C_EncodingUtil.DecodeBase64 = function() return nil end end },
+			{ "inflate", setup = function() C_EncodingUtil.DecompressString = function() error("corrupt stream") end end },
+			{ "cbor", payload = "X" },
+			{ "not_table", value = 5 },
+			{ "not_table", value = true },
+		}
+		for _, case in ipairs(cases) do
+			Connect()
+			if case.setup then case.setup() end
+			probe(nil, "O 1700000000-1 10", "PARTY", "Mallory")
+			if case.value ~= nil then
+				Reply("1700000000-1", 0, 10, case.value)
+			else
+				data(nil, "D 1700000000-1 0 10 " .. (case.payload or "X"), "WHISPER", "Mallory")
+			end
+			local line = Logged("received")[1]
+			assert(Field(line, "result") == "unreadable" and Field(line, "step") == case[1],
+				case[1] .. " was logged as result=" .. tostring(Field(line, "result")) .. " step=" .. tostring(Field(line, "step")))
+			assert(db.exchange.received["1700000000-1"] == nil, case[1] .. " moved the cursor")
+			assert(Asks("1700000000-1", 0) == 2, case[1] .. " was not asked for again")
+		end
+	end)
+
+	-- Fails if an unreadable reply is asked for without end, or if giving up moves the cursor so the next probe skips it.
+	it("an unreadable reply is given up after its tries, and the next probe asks from the same place", function()
+		Connect()
+		probe(nil, "O 1700000000-1 10", "PARTY", "Mallory")
+		for _ = 1, 3 do Reply("1700000000-1", 0, 10, 5) end
+		assert(Asks("1700000000-1", 0) == 3 and share.active == nil and #Logged("gave up") == 1,
+			"three unreadable replies made " .. Asks("1700000000-1", 0) .. " asks and " .. #Logged("gave up") .. " gave up lines")
+		assert(db.exchange.received["1700000000-1"] == nil, "giving up moved the cursor")
+		probe(nil, "O 1700000000-1 10", "PARTY", "Mallory")
+		assert(Asks("1700000000-1", 0) == 4, "the next probe did not ask from revision 0")
+		Reply("1700000000-1", 0, 10, Rows(3))
+		assert(db.exchange.received["1700000000-1"] == 10 and #merged == 3, "the reply asked for again was not merged")
+	end)
+
+	-- Fails if cursors that skipped a never-read reply are kept, or if every load empties them and asks every peer again.
+	it("a save's peer cursors are emptied once, and not again", function()
+		Connect()
+		local old = { exchange = { id = "1700000000-9", revision = 0, received = { ["1700000000-1"] = 54 } } }
+		share:Load(old, function() end)
+		assert(next(old.exchange.received) == nil, "a cursor saved before the reset was kept")
+		old.exchange.received["1700000000-1"] = 54
+		share:Load(old, function() end)
+		assert(old.exchange.received["1700000000-1"] == 54, "a cursor was emptied on a second load")
 	end)
 
 	-- Fails if one sender can queue a reply per request: each is a full encode and up to 4000 bytes waiting in the
@@ -147,6 +197,7 @@ describe("sharing", function()
 		probe(nil, "O 1700000000-2 4294967295", "PARTY", "Mallory")
 		Reply("1700000000-2", 0, 1, Rows(64))
 		assert(#merged == 0 and share.active == nil, "64 rows for one revision merged " .. #merged .. " rows")
+		assert(db.exchange.received["1700000000-2"] == 1, "a refused batch was not moved past")
 	end)
 
 	-- Fails if the peer's own claim of how much it has is what ends a request.
