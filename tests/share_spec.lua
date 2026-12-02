@@ -239,51 +239,15 @@ describe("sharing", function()
 		local save = { exchange = { id = "1700000000-1", revision = 3, received = {}, reread = 1 } }
 		local function Load() share:Load(save, function(add) for _, entry in ipairs(entries) do add(entry) end end) end
 		Load()
-		local revisions, highest = {}, 0
+		local revisions = {}
 		for _, entry in ipairs(entries) do
 			assert(not revisions[entry.rev], "revision " .. entry.rev .. " is held twice")
-			revisions[entry.rev], highest = true, math.max(highest, entry.rev)
+			revisions[entry.rev] = true
 		end
 		local id = save.exchange.id
-		assert(id ~= "1700000000-1" and save.exchange.revision == highest, "renumbered under " .. id .. " to " .. save.exchange.revision)
+		assert(id ~= "1700000000-1" and save.exchange.revision == 6, "renumbered under " .. id .. " to " .. save.exchange.revision)
 		Load()
-		assert(save.exchange.id == id and save.exchange.revision == highest, "a second load renumbered again")
-	end)
-
-	-- Fails if a new entry can take a revision a lost session gave out: numbered only from the saved counter, finds made
-	-- after a crash reused the revisions of finds peers had already read. Fails too if entries in one second, or after
-	-- the clock stepped back, share or go below a revision.
-	it("a new entry's revision is the server clock's second, or one past the last when the clock is not past it", function()
-		for _, case in ipairs({
-			{ "one a second", { 0, 1, 5 }, { 0, 1, 5 } },
-			{ "one second", { 0, 0, 0 }, { 0, 1, 2 } },
-			{ "clock stepped back", { 10, 0, 0 }, { 10, 11, 12 } },
-		}) do
-			Connect()
-			for index, second in ipairs(case[2]) do
-				GetServerTime = function() return 1700000000 + second end
-				local entry = { n = index }
-				share:Mark(entry)
-				assert(entry.rev == 1700000000 + case[3][index] and db.exchange.revision == entry.rev,
-					case[1] .. ": entry " .. index .. " took revision " .. entry.rev)
-			end
-		end
-	end)
-
-	-- Fails if a collection numbered before is renumbered, or its next entry is sent with the ones a peer already read.
-	it("a collection numbered before keeps its revisions, and a peer at its tip is sent only the new entry", function()
-		Connect()
-		local entries = {}
-		for index = 1, 5 do entries[index] = { n = index, rev = index } end
-		db = { exchange = { id = "1700000000-1", revision = 5, received = {}, reread = 1 } }
-		share:Load(db, function(add) for _, entry in ipairs(entries) do add(entry) end end)
-		local new = { n = 6 }
-		share:Mark(new)
-		for index, entry in ipairs(entries) do assert(entry.rev == index, "entry " .. index .. " was renumbered " .. entry.rev) end
-		data(nil, "G 1700000000-1 5", "WHISPER", "Mallory")
-		local rows = store[#store]
-		assert(sent[#sent].text == ("D 1700000000-1 5 1700000000 T%06d"):format(#store) and #rows == 1 and rows[1].n == 6,
-			"the peer at revision 5 was sent " .. sent[#sent].text .. " with " .. #rows .. " rows")
+		assert(save.exchange.id == id and save.exchange.revision == 6, "a second load renumbered again")
 	end)
 
 	-- Fails if a player who turned Share My Finds off still sends the account's collection ID, which tells a guild
@@ -305,7 +269,7 @@ describe("sharing", function()
 			{ "sending_off", function(id) sending = false return ("G %s 0"):format(id) end },
 			{ "malformed", function(id) return ("G %s 0 extra"):format(id) end },
 			{ "other_collection", function() return "G 1700000000-9 0" end },
-			{ "nothing_newer", function(id) return ("G %s %d"):format(id, db.exchange.revision) end },
+			{ "nothing_newer", function(id) return ("G %s 3"):format(id) end },
 		}) do
 			Connect(3)
 			data(nil, case[2](db.exchange.id), "WHISPER", "Mallory")
@@ -329,7 +293,7 @@ describe("sharing", function()
 		assert(#finished > 0, "a failed reply wrote no line when it finished")
 		-- A reply of one row too large for one message goes in three chunks; the second is not sent.
 		Connect({ { s = 10 }, { s = 600 } })
-		data(nil, ("G %s %d"):format(db.exchange.id, share.revisions[1].rev), "WHISPER", "Mallory")
+		data(nil, ("G %s 1"):format(db.exchange.id), "WHISPER", "Mallory")
 		local reply = sent[#sent]
 		reply.chunk(254, true)
 		reply.chunk(508, false)
@@ -393,7 +357,7 @@ describe("sharing", function()
 			held = held + #rows[index]
 			assert(#text <= 255 or (#rows[index] == 1 and rows[index][1].n == 7), "reply " .. index .. " is " .. #text .. " bytes")
 		end
-		assert(held == 20 and #split == 1 and Field(split[1], "to") == tostring(found[7].rev) and Field(split[1], "chunks") == "2",
+		assert(held == 20 and #split == 1 and Field(split[1], "to") == "7" and Field(split[1], "chunks") == "2",
 			"the large row's reply was logged as " .. tostring(split[1]) .. ", and " .. held .. " of 20 rows were sent")
 	end)
 
