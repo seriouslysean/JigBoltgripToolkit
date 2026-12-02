@@ -577,9 +577,9 @@ The kit is two files. Enforced by: the load-order, split and wire specs.
   - Keep the game's words and the addon's terms. Join only lines that share one verb and one place.
   - A fix names what the player saw, not its cause.
   - Head a release `## vX.Y.Z (YYYY-MM-DD)`, then `### Added`, `### Changed`, `### Fixed`; leave out an empty group.
-- `README.md` has one shape, from `tests/readme-template.md`; change only the placeholders (`<Module>`, `<Folder>`, `<module-slug>`, `<Brief description>`). Enforced by: conformance (Install, License, the toolkit link); the one sentence, by review.
+- `README.md` has one shape, from `tests/readme-template.md`; change only the placeholders (`<Module>`, `<Folder>`, `<module-slug>`, `<Brief description>`). Enforced by: conformance (Install, License, the toolkit link); the brief description, by review.
   - In order: the title, the brief description, "Part of Jig Boltgrip's Toolkit" linking the kit, `## Install`, the kit's License section (`tests/readme-license.md`) word for word.
-  - The brief description is one sentence, word for word the TOC's `Notes` and the project page's summary.
+  - The brief description is a question about the chore, then one sentence naming the module and what the character gains. It is word for word the TOC's `Notes` and the project page's summary.
 - Every hand-written Lua file opens with `-- GPL-3.0 with additional terms under section 7: README.md, "License".`; a generated data table carries its generator's line. Enforced by: conformance.
 - TOC fields. Enforced by: conformance.
   - `Title`, `Notes`, `Author`, `Version: @project-version@`, `X-License: GPL-3.0`.
@@ -593,6 +593,7 @@ The kit is two files. Enforced by: the load-order, split and wire specs.
   - Then up to three, one per thing the module does, showing the result. Never an options page.
   - Cropped to the module's own windows: no character's name, no other player, no other addon. A chat image holds the module's lines only.
   - `docs/using.md` opens with images 1 and 2; the project page's gallery is the same set, uploaded by hand.
+  - Under Jig's quote, `docs/using.md` and the project page's description repeat the brief description's answer sentence, word for word: the project page shows its summary only in listings.
 - The execute bit is for scripts: `tests/check-steps.sh` fails a tracked file with the bit and no `#!` line.
 - Docs, the same set in every module. Enforced by: conformance.
   - `using.md`: what a player does with it, in the project page's own words.
