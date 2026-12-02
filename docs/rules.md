@@ -593,7 +593,7 @@ The kit is two files. Enforced by: the load-order, split and wire specs.
   - Then up to three, one per thing the module does, showing the result. Never an options page.
   - Cropped to the module's own windows: no character's name, no other player, no other addon. A chat image holds the module's lines only.
   - `docs/using.md` opens with images 1 and 2; the project page's gallery is the same set, uploaded by hand.
-  - Under Jig's quote, `docs/using.md` and the project page's description repeat the brief description's answer sentence, word for word: the project page shows its summary only in listings.
+  - Under Jig's quote, `docs/using.md` and the project page's description repeat the brief description, word for word: the project page shows its summary only in listings.
 - The execute bit is for scripts: `tests/check-steps.sh` fails a tracked file with the bit and no `#!` line.
 - Docs, the same set in every module. Enforced by: conformance.
   - `using.md`: what a player does with it, in the project page's own words.
