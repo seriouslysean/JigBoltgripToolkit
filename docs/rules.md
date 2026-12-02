@@ -63,7 +63,7 @@ These rules outrank everything below, and the first three outrank the rest.
 Every file a person reads: docs, rules, changelogs, pages, commit messages.
 
 1. Write only what was asked. Propose an addition; never add it.
-2. Write simple whole sentences: one idea each, short everyday words. Two short sentences beat one dense line.
+2. Write simple whole sentences, terse: one idea each, short everyday words. Imperative where it is an instruction.
 3. Lists first. A table only when it makes a difference. Basic markdown.
 4. Keep exact names: API, path, game term, a number with its build and device.
 5. State a fact once; link to it elsewhere.
