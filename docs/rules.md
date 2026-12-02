@@ -38,7 +38,7 @@ These rules outrank everything below, and the first three outrank the rest.
     - No minimap icons. No release until both are checked in game.
 11. Self found and friends first. Enforced by: review.
     - Public data (included tables, outside databases) is opt-in. The source choice defaults to Friends where the module shares, else Self Found.
-    - Exceptions, shipped on for everyone with no Public level: Sparklescope 6000's chest list (its `docs/design.md`, "Chests") and Tackletron's zone fishing levels, for the zone the player stands in.
+    - Exceptions, shipped on for everyone with no Public level: Sparklescope 6000's chest list (its `docs/design.md`, "How each kind is recognized") and Tackletron's zone fishing levels, for the zone the player stands in.
 12. Test only known bugs (Part 2, "Tests"). Enforced by: review.
 13. Docs hold the why. Reasons, decisions and history live in the docs; a comment gives the reason only (Part 2, "Comments"). Enforced by: conformance (history words), review.
 14. Guard only what is real. Enforced by: review.
@@ -652,7 +652,7 @@ Check every line before a release.
 - [ ] The first time it changes something the player did not set, one line says what, once ever.
 - [ ] No window opens by itself.
 - [ ] Diagnostics go to a log, not to chat.
-- [ ] Development commands and traces go once their question is answered; a tagged build runs none.
+- [ ] Development commands and traces go once their question is answered. A tagged build keeps the rest as a tester build ("Tester build").
 
 ## Correct and honest
 

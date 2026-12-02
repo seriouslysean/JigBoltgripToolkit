@@ -15,7 +15,7 @@ No in-game signal tells a chest before it is opened.
 
 ## Reasons
 
-- The cursor, tooltips, vignettes, the Opening spell's range, the loot and world-loot checks, objects coming into range and the object's model all came back empty; a second sweep read the same for a chest, a chair, a mailbox and a quest crate (Sparklescope6000 `docs/design.md`, "Chests").
+- The cursor, tooltips, vignettes, the Opening spell's range, the loot and world-loot checks, objects coming into range and the object's model all came back empty; a second sweep read the same for a chest, a chair, a mailbox and a quest crate (Sparklescope6000 `docs/design.md`, "How each kind is recognized").
 
 ## Rejected
 
