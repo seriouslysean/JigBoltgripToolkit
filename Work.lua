@@ -1278,6 +1278,13 @@ local function NewCollectionID()
 	return ("%d-%d"):format(GetServerTime(), math.random(COLLECTION_ID_RANGE))
 end
 
+-- The counter is saved only at logout or reload, so a crash or a restored backup can leave it behind revisions peers
+-- already read; the clock's second is never given again. One past the last keeps a burst, or a clock that stepped back, in order.
+local function NextRevision(exchange)
+	exchange.revision = math.max(exchange.revision + 1, GetServerTime())
+	return exchange.revision
+end
+
 local function Encode(rows)
 	local bytes = C_EncodingUtil.SerializeCBOR(rows)
 	local compressed = bytes and C_EncodingUtil.CompressString(bytes, Enum.CompressionMethod.Deflate)
@@ -1383,7 +1390,7 @@ end
 
 -- Loads the saved exchange (db.exchange: collection ID, revision counter, the revision received from each peer)
 -- and the session's revision log. each(add) calls add(entry, context) for every entry of the module's own
--- found layer; an entry with no revision gets the next one.
+-- found layer; an entry with no revision gets a new one.
 function Share:Load(db, each)
 	if not db.exchange then
 		db.exchange = { id = NewCollectionID(), revision = 0, received = {} }
@@ -1417,17 +1424,15 @@ function Share:Load(db, each)
 			"reason", shared > 0 and "shared_revisions" or "behind_revisions", "renumbered", shared)
 	end
 	for _, row in ipairs(unrevised) do
-		exchange.revision = exchange.revision + 1
-		row.entry.rev, row.rev = exchange.revision, exchange.revision
+		row.rev = NextRevision(exchange)
+		row.entry.rev = row.rev
 		table.insert(self.revisions, row)
 	end
 	Trace(self, "loaded", "collection", exchange.id, "revision", exchange.revision, "entries", #self.revisions, "newly_numbered", #unrevised)
 end
 
 function Share:Mark(entry, context)
-	local exchange = self.exchange
-	exchange.revision = exchange.revision + 1
-	entry.rev = exchange.revision
+	entry.rev = NextRevision(self.exchange)
 	table.insert(self.revisions, { rev = entry.rev, entry = entry, context = context })
 	self:ScheduleOffer()
 end

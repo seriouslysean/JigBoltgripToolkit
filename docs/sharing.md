@@ -23,6 +23,9 @@ A module shares its player's finds with other players of the module, and takes t
 - The protocol number is the wire version. Copies with different numbers never hear each other.
   - A new row kind or field needs no bump: an unread kind is skipped and the rest of the batch kept.
 - One collection per module, saved as `db.exchange = { id, revision, received }`: `received` is the revision taken so far from each peer.
+  - A new entry's revision is the server clock's second (`GetServerTime`), or one past the last when the clock is not past it.
+  - A revision is never given twice. A crash before saving, or a save restored from a backup, leaves no peer past the next entry.
+  - Revisions leave gaps, which every kit reads. A collection numbered before keeps its numbers; its next entry jumps to the clock.
 - Message kinds: `H` (hello), `A` (answer), `O` (offer), `G` (get), `D` (data), each followed by a collection ID and a number.
   - Group delivery adds `W`, `F`, `Q` and `B` ("Group delivery"). Every released kit refuses each on a path it already has.
 - Every send is BULK through AceComm. The kit never calls `SendAddonMessage`.
@@ -33,6 +36,7 @@ A module shares its player's finds with other players of the module, and takes t
   - A reply holds the most rows whose message fits, at most 64, cached per starting revision until a new find.
   - A row too large for one message goes alone, split. The log says so.
   - Hello, answer, offer and request are one message: at most 34 bytes.
+  - A reply's header takes up to 46 bytes: an ID of up to 21 characters and two revisions of 10 digits.
 - Pacing:
   - one request in flight, a 30 second timeout, two retries;
   - one reply in flight per sender: a request arriving before it has left is dropped;
@@ -42,7 +46,7 @@ A module shares its player's finds with other players of the module, and takes t
   - no whisper to a name the game said is not playing until that name has been offline.
 - Limits before work:
   - an encoded reply over 6000 bytes is not decoded, nor a decompressed one over 65536 bytes read;
-  - a header names a collection ID of at most 32 characters and numbers below 2^32;
+  - a header names a collection ID of at most 32 characters and numbers below 2^32, which clock seconds stay below until 2106;
   - a reply never holds more rows than the revisions it covers.
 - A player who does not send finds sends no collection ID: each probe carries `0-0` and revision 0.
 - Privacy: the ID is saved once per account, so it tells friends, guild and group which characters are one player's. Each sharing module's `docs/using.md` says so.
@@ -112,9 +116,9 @@ ns.share = toolkit:NewShare(ns.module, {
 Calls on the share:
 
 - `Load(db, each)`: once saved data is loaded. `each(add)` calls `add(entry, context)` for every found entry.
-  - An entry with no revision gets the next. A counter behind its entries is renumbered under a new collection ID, so peers resync.
+  - An entry with no revision gets a new one. A counter behind its entries is renumbered under a new collection ID, so peers resync.
   - A row is one revision. Two entries holding one revision, as two saves merged by hand do, are renumbered the same way, once. Every receiver refuses a reply with more rows than revisions, and moves past it.
-- `Mark(entry, context)`: a found entry is new or changed. It gets the next revision. Peers are offered it, once per frame.
+- `Mark(entry, context)`: a found entry is new or changed. It gets a new revision. Peers are offered it, once per frame.
 - `Forget(entry)`: a found entry was removed. No later reply holds it. Peers that took it keep it.
 - `Update()`: a sharing setting changed. Connects or disconnects, drops pending requests when receiving stops, offers when sending starts, says hello while receiving is on.
 - `Since(after, limit)`: rows after a revision, for an export.
@@ -203,6 +207,10 @@ Each gap, who can reach it today, and what would make it worth fixing.
   - A guild of hundreds: every follower whispers `F` for each `W`, and a request that arrives just after its range's send has gone gets a send of its own.
 - Whisper delivery asks any friend, guild or group member who offers a collection ID, so a modified client can offer another player's ID and answer with empty batches. Group delivery takes data only from the first player heard offering it.
   - Reach: a member on a modified client. Never seen. Fix on: a report of rows that stopped arriving from one player.
+- Entries marked faster than one a second run the counter ahead of the clock. A save lost after such a burst, and loaded again before the clock passes it, gives those revisions again.
+  - Reach: a crash or a restored backup within as many seconds as the burst ran ahead, with a peer that read the burst. Fix on: a report of finds that stopped arriving after a crash.
+- Two machines that each hold a copy of one save share one collection ID and give the same revisions to different entries. A peer that read one copy skips the other's entries.
+  - Reach: a player who copies the saved variables to a second machine and plays on both. Fix on: a report of finds missing between one player's machines.
 - A share's frame and AceComm object belong to the work file that made it: a module on an older work file keeps that file's share code under a newer core.
   - Reach: a module not yet updated. `tests/wire_spec.lua` checks the wire against each released kit.
   - Fix on: a change to a message or header. Raise the protocol number, which is in both prefixes.

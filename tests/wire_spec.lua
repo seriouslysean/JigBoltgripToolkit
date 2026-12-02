@@ -134,7 +134,8 @@ describe("wire exchange with the released kit", function()
 	setfenv(NewClient, G)
 
 	-- One player: a toolkit that is the released kit's or the current one's, and a share on it holding `found` entries.
-	local function Peer(which, commit, found)
+	-- With `save`, the entries were numbered before, 1 to `found`, as an existing collection's are.
+	local function Peer(which, commit, found, save)
 		local tk
 		if which == "current" then
 			assert(loadstring(Read(LIBRARY), "JigBoltgripToolkit"))()
@@ -159,9 +160,9 @@ describe("wire exchange with the released kit", function()
 			validate = function() return true end,
 			merge = function(rows) for _, row in ipairs(rows) do peer.merged[#peer.merged + 1] = row end return #rows > 0 end,
 			sending = function() return true end, receiving = function() return true end })
-		peer.db = {}
+		peer.db = save or {}
 		local entries = {}
-		for index = 1, found do entries[index] = { n = index } end
+		for index = 1, found do entries[index] = { n = index, rev = save and index or nil } end
 		peer.share:Load(peer.db, function(add) for _, entry in ipairs(entries) do add(entry) end end)
 		peer.share:Connect(true)
 		return peer
@@ -184,7 +185,8 @@ describe("wire exchange with the released kit", function()
 		assert(request and request:match("^G %d+%-%d+ 0$"), "the client asks with a request the other kit reads: " .. tostring(request))
 		Handler(server, server.share.dataPrefix)(nil, request, "WHISPER", "Mallory")
 		local reply = LastSent(server, server.share.dataPrefix)
-		assert(reply and reply:match("^D %d+%-%d+ 0 3 T%d+$"), "the server replies in the form the client reads: " .. tostring(reply))
+		assert(reply and tonumber(reply:match("^D %d+%-%d+ 0 (%d+) T%d+$")) == server.db.exchange.revision,
+			"the server replies in the form the client reads: " .. tostring(reply))
 		Handler(client, client.share.dataPrefix)(nil, reply, "WHISPER", "Mallory")
 	end
 
@@ -224,7 +226,7 @@ describe("wire exchange with the released kit", function()
 				end
 			end
 			assert(replies > 128, "the sync took " .. replies .. " replies, too few to pass the receiver's cap twice")
-			assert(#client.merged == 300 and client.db.exchange.received[server.db.exchange.id] == 300,
+			assert(#client.merged == 300 and client.db.exchange.received[server.db.exchange.id] == server.db.exchange.revision,
 				"the receiver stopped at revision " .. tostring(client.db.exchange.received[server.db.exchange.id]) .. " after " .. replies .. " replies")
 		end)
 	end
@@ -255,6 +257,41 @@ describe("wire exchange with the released kit", function()
 		end)
 	end
 
+	local function Copy(value)
+		if type(value) ~= "table" then return value end
+		local copy = {}
+		for key, field in pairs(value) do copy[key] = Copy(field) end
+		return copy
+	end
+
+	for _, receiver in ipairs(receivers) do
+		-- Fails if a revision is given twice: a save lost in a crash, or restored from a backup, numbered the next finds from
+		-- its saved counter again, and a receiver that had read the lost finds never asked for the new ones.
+		it(("finds made after the sender's save rolled back reach a receiver on the %s that read the lost ones"):format(receiver.label), function()
+			NewClient()
+			local server, client = Peer("current", nil, 5), Peer(receiver.kit, receiver.commit, 0)
+			local save, entries = Copy(server.db), {}
+			for _, row in ipairs(server.share.revisions) do entries[#entries + 1] = Copy(row.entry) end
+			for n = 6, 15 do server.share:Mark({ n = n }) end
+			Handler(client, client.share.prefix)(nil, server.share:Offer("O"), "PARTY", "Mallory")
+			Deliver(server, client)
+			assert(#client.merged == 15, "the first sync merged " .. #client.merged .. " rows")
+			-- The game closed before saving; the sender loads the save a minute later and finds ten others.
+			wipe(sent)
+			GetServerTime = function() return 1700000060 end
+			local restarted = Peer("current", nil, 0)
+			restarted.db = save
+			restarted.share:Load(save, function(add) for _, entry in ipairs(entries) do add(entry) end end)
+			for n = 16, 25 do restarted.share:Mark({ n = n }) end
+			Handler(client, client.share.prefix)(nil, restarted.share:Offer("O"), "PARTY", "Mallory")
+			Deliver(restarted, client)
+			local taken = {}
+			for _, row in ipairs(client.merged) do taken[row.n] = true end
+			for n = 16, 25 do assert(taken[n], "find " .. n .. " never reached the receiver") end
+			assert(client.db.exchange.received[save.exchange.id] == save.exchange.revision, "the receiver stopped short of the tip")
+		end)
+	end
+
 	for line in io.lines("tests/released.txt") do
 		local commit, minor, releases = line:match("^(%x+) (%d+) (.+)$")
 		if commit then
@@ -267,7 +304,7 @@ describe("wire exchange with the released kit", function()
 							"both kits name the share's prefixes alike")
 						Transfer(server, client)
 						assert(#client.merged == 3 and client.merged[1].n == 1 and client.merged[3].n == 3, "the client merged " .. #client.merged .. " rows")
-						assert(client.db.exchange.received[server.db.exchange.id] == 3, "the client kept how far it has read")
+						assert(client.db.exchange.received[server.db.exchange.id] == server.db.exchange.revision, "the client kept how far it has read")
 					end)
 			end
 		end
@@ -295,7 +332,7 @@ describe("wire exchange with the released kit", function()
 		end
 	end
 
-	-- Players by name, each `{ name, kit, commit, found }`, in one home party; the first switched to group when `group`
+	-- Players by name, each `{ name, kit, commit, found, save }`, in one home party; the first switched to group when `group`
 	-- is set. Every player joins the party's channel, which sends its hello.
 	local function Party(group, ...)
 		local peers, names = {}, {}
@@ -305,7 +342,7 @@ describe("wire exchange with the released kit", function()
 		UnitInParty = function(name) return names[name] == true end
 		C_AddOns = { GetAddOnMetadata = function() end }
 		for index, player in ipairs({ ... }) do
-			local peer = Peer(player[2], player[3], player[4])
+			local peer = Peer(player[2], player[3], player[4], player[5])
 			peer.name, names[player[1]] = player[1], true
 			if index == 1 and group then peer.share:SetWay("group") end
 			peers[index] = peer
@@ -371,7 +408,7 @@ describe("wire exchange with the released kit", function()
 			Route({ ann, bob, cid })
 			for _, peer in ipairs({ bob, cid }) do
 				local have = peer.db.exchange.received[ann.db.exchange.id]
-				assert(have == 30, peer.name .. " stopped at " .. tostring(have))
+				assert(have == ann.db.exchange.revision, peer.name .. " stopped at " .. tostring(have))
 			end
 			assert((#Kinds(ann, "B") > 0) == case[2] and (#Kinds(bob, "Q") > 0) == case[2],
 				#Kinds(ann, "B") .. " group sends and " .. #Kinds(bob, "Q") .. " group requests")
@@ -409,7 +446,7 @@ describe("wire exchange with the released kit", function()
 		local request, batch
 		Settle({ ann, bob, cid }, function(message, to)
 			-- One of Cid's group requests never reaches Ann; Bob's request brings the batch, and Ann's count for Cid starts again.
-			if not request and to == ann and message.from == cid.share.comm and message.text:match("^Q %S+ 20$") then
+			if not request and to == ann and message.from == cid.share.comm and message.text:match("^Q %S+ " .. ann.share.revisions[20].rev .. "$") then
 				request = true
 				return true
 			end
@@ -422,12 +459,13 @@ describe("wire exchange with the released kit", function()
 		assert(request and batch, "the losses did not happen")
 		for _, peer in ipairs({ bob, cid }) do
 			local have = peer.db.exchange.received[ann.db.exchange.id]
-			assert(have == 300, peer.name .. " stopped at " .. tostring(have) .. ", the batch from " .. batch .. " lost")
+			assert(have == ann.db.exchange.revision, peer.name .. " stopped at " .. tostring(have) .. ", the batch from " .. batch .. " lost")
 		end
 	end)
 
-	-- Fails if a sender left on whisper sends anything a released kit would not: the same exchange on both kits makes
-	-- the same messages, byte for byte, starts as many timers and saves the same exchange fields.
+	-- Fails if a sender left on whisper sends anything a released kit would not: the same exchange from the same save on
+	-- both kits makes the same messages, byte for byte, starts as many timers and saves the same exchange fields. The save
+	-- is numbered already: a new entry's revision differs by design, as the clock gives it.
 	it(("whisper delivery sends, times and saves what the released kit (%s) does"):format(newest.label), function()
 		local runs = {}
 		for _, which in ipairs({ "released", "current" }) do
@@ -435,7 +473,8 @@ describe("wire exchange with the released kit", function()
 			rowBytes = 100
 			math.randomseed(1)
 			local commit = which == "released" and newest.commit or nil
-			local peers = Party(false, { "Ann", which, commit, 30 }, { "Bob", which, commit, 0 })
+			local save = { exchange = { id = "1700000000-1", revision = 30, received = {}, reread = 1 } }
+			local peers = Party(false, { "Ann", which, commit, 30, save }, { "Bob", which, commit, 0 })
 			Route(peers)
 			local run = {}
 			for index, message in ipairs(sent) do
