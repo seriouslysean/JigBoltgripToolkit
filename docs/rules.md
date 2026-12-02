@@ -354,10 +354,10 @@ Chat lines show a gnomish machine at work: its noise, then its report. The model
    - Noises: Recipe Vacuum "whirs and rattles", Sparklescope 6000 "flickers", Tackletron "whirs and clicks", Omniadjustor "clicks and whirs".
    - Sources: a Classic 1.12.1 database dump and build 1.60.1.71091's item and spell names. A word there is not proof a Forever player meets it.
 7. Never borrow one of the game's chat colors (whisper, emote, system announcement).
-8. Each device has its own shape. All share the theme and the structure. Enforced by: review.
-   - A device has one noise for its routine lines. The noise is its own.
+8. Each device has its own shape on the shared theme and structure. Enforced by: review.
+   - A device uses one noise of its own on its routine lines.
    - An alert or a fault keeps its own noise ("clicks rapidly", "sputters").
-   - A report says what is done ("siphoned", "calibrated"). A monitoring line may say what goes on.
+   - A report says what is done ("siphoned", "calibrated"), and a monitoring line may say what goes on.
 
 ### Plain text
 
@@ -399,6 +399,7 @@ Known limits:
 
 - Text copied out of chat may lose the gear (not tested). Lines get no Blizzard timestamp.
 - A line goes to every chat window that shows System messages, and to the default window when none does (MINOR 117). Not yet seen in game.
+  - A line carries the family's color and no System type id, so a change to the System color leaves it teal (`ChatFrameUtil.lua:312-315` passes the id).
 
 ## Side panels
 
