@@ -62,7 +62,7 @@ A second way to send, beside whisper, to compare the two in play. Three peers ea
   - Switch it with `share:SetWay(way)` from the module's debug-only command. No player option.
   - A tagged build always sends by whisper, whatever the save says, and still follows as a receiver.
 - Messages, all one message each:
-  - `W <id> 1 <way>`: the sender's way, on each group or guild channel. Sent on joining a channel, with each answer to a hello there, after a reconnect, and on every switch, back to whisper included.
+  - `W <id> 1 <way>`: the sender's way, on each group or guild channel. Sent on joining a channel, with each answer to a hello there, after a reconnect, and on every switch, back to whisper included. A switch made in chat lockdown is announced when it lifts.
   - `F <id> 1 <way> <channel>`: a peer's whispered answer, naming the way and version it follows on that channel. A peer follows `group` only at version 1 with receiving on.
   - `Q <id> <after>`: a follower's request for a group send, whispered to the sender. Only a range's first try.
   - `B <id> <after> <through> <rows>`: the reply to `Q` on the channel, the same bytes as `D` after the letter.
@@ -73,11 +73,15 @@ A second way to send, beside whisper, to compare the two in play. Three peers ea
   - One reply in flight per requester, as for whisper. A send frees only the requesters it served, never a newer send's.
   - Each requester's chain offer is whispered once the send has gone.
 - A receiver takes `B` only from the player who offered that collection, on a channel it follows that player on, at its own revision for the collection.
+  - The first player heard offering a collection ID keeps it for the session, while still a friend, guild or group member. Another player's offer or announce of that ID does not move it. Disconnecting clears it.
+  - An empty batch still moves the revision: a reply holds no row for a revision whose entry changed again or was forgotten.
   - At its open request's revision it is the reply to that request, read as `D` is.
   - Otherwise it is passive: the rows merge and the collection's revision moves. A request open with another player stays as it was. A wait for this sender that is now caught up is dropped.
   - At another revision it is logged and left. The receiver's timers ask by `G`, so a lost message sets off no burst of whispers.
+  - With no request or wait open to that sender, a timer asks by `G` after 30 seconds. So does an unreadable passive batch.
   - Same checks as `D`: rows against revisions, unreadable replies, lockdown.
 - A follower that reaches 64 batches in one request whispers a hello to the sender, which answers with a fresh offer. The sender's chain offer counts requests, which miss batches taken from others' requests.
+  - A sender answers no whispered hello within 3 seconds of the last answer, so the follower also asks by `G` after 30 seconds.
 - What was agreed on a channel ends when this player leaves it, joins a new group, or stops sharing and receiving. After a reconnect the sender announces again.
 - Released kits never announce, so their receivers and senders keep to whisper.
 
@@ -197,6 +201,8 @@ Each gap, who can reach it today, and what would make it worth fixing.
   - The group and guild channels' message allowance. Retail and Classic document 10 messages and 1 more a second per prefix; Forever states none.
   - Silent loss on a group channel: a send the client reports sent that no member receives. The repair is the receiver's timeout and a `G`.
   - A guild of hundreds: every follower whispers `F` for each `W`, and a request that arrives just after its range's send has gone gets a send of its own.
+- Whisper delivery asks any friend, guild or group member who offers a collection ID, so a modified client can offer another player's ID and answer with empty batches. Group delivery takes data only from the first player heard offering it.
+  - Reach: a member on a modified client. Never seen. Fix on: a report of rows that stopped arriving from one player.
 - A share's frame and AceComm object belong to the work file that made it: a module on an older work file keeps that file's share code under a newer core.
   - Reach: a module not yet updated. `tests/wire_spec.lua` checks the wire against each released kit.
   - Fix on: a change to a message or header. Raise the protocol number, which is in both prefixes.
