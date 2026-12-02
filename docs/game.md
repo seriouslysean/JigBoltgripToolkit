@@ -27,6 +27,7 @@ What WoW Forever's client does, measured or read in Blizzard's code. Game facts 
 - Under the Gamepad UI Forever shows one UI window at a time.
 - `InputUtil.lua` switches interface style (Mkb or Gamepad) on `INPUT_DEVICE_INTERFACE_TRANSITION` with no reload. The kit asks `IsGamepadUI()` at each use.
   - Not yet seen on the Deck: whether `InputUtil.IsGamepadUIEnabled()` itself changes on a live switch.
+  - The event carries `newMode, oldMode` (source, `Blizzard_APIDocumentationGenerated/InputDocumentation.lua:343-349`).
 - Taint blame follows the file a function came from. LibStub keeps the first-loaded copy of the highest `MINOR`: the game names the alphabetically first addon carrying the core for any taint the core causes.
   - Seen on the Deck, 2026-11-27: `taint.log` showed Tackletron's options built from `AutoOmniadjustor/Libs/JigBoltgripToolkit`.
   - The work file runs from each module's folder and is named for its module. Not yet seen on the Deck: the split's taint attribution.
@@ -50,6 +51,10 @@ What WoW Forever's client does, measured or read in Blizzard's code. Game facts 
 - The cursor stays drawn where a button was when that button hides (Deck, 2026-11-29).
 - `MenuUtil.CreateContextMenu` and `Menu.ModifyMenu` entries from addon code taint. Opening the world map from addon code taints, `/mappin` from a secure button does not (decision 0068, Deck, 2026-11-27).
 - The map takes the left panel slot and pushes the profession window to the center (Deck).
+- The bags under the Gamepad UI bind Y, A, X, B and Back in their footer, and the shoulders in a binding group of their own (source, `Blizzard_UIPanels_Game/Mainline/ContainerFrame.lua:3430-3555`, `SetupGamepad`; key names in `Blizzard_SharedXML/Shared/GamepadConstants.lua:7-37`).
+  - Smart navigation binds the d-pad, A to click, B to close and the right stick to scroll (source, `SmartNavigation.lua:230-244`).
+  - The frame controls manager binds both triggers to move between windows (source, `Blizzard_GamepadSharedUtility/FrameControlsManager.lua:181-185`).
+  - None of the three binds a stick press.
 
 ## Gamepad buttons and bars
 
@@ -139,6 +144,10 @@ Tackletron.
   - Blizzard's own rows write directly (`SecureHelper.lua:145-150`). The frame lacks only its tooltip mark until drawn again out of combat.
   - Reach: opening or scrolling any addon's options page mid-fight. A fix would mean no settings rows at all.
 
+## Templates
+
+- `AutoCastOverlayTemplate` needs no action button. `Corners` always shows. `Shine` shows and rotates only after `ShowAutoCastEnabled(true)`, while the frame is shown (source, `Blizzard_UIPanelTemplates/Mainline/AutoCastTemplates.xml:3-41`; `AutoCastTemplates.lua:3-26`).
+
 ## Text and language
 
 - `string.lower` folds only A to Z. `CaseAccentInsensitiveParse(text)` is the client's fold for every language, and `strcmputf8i` compares the same way.
@@ -168,6 +177,15 @@ Read from source, `forever` branch, 2026-11-30.
 - The game rebuilds an item tooltip on `TOOLTIP_DATA_UPDATE` and drops lines added after the first build (Mac, 71139, 2026-12-01).
 - Add lines in `TooltipDataProcessor.AddTooltipPostCall`: it runs on every build.
 - Added `GameTooltip` lines stay when the owner has `UpdateTooltip`: `GameTooltip_OnUpdate` then never runs `RefreshData` (Tackletron; source, `Blizzard_GameTooltip/Mainline/GameTooltip.lua`).
+
+## Bags
+
+- A bag item button triggers `ContainerFrameItemButton.EnterButton` and `ContainerFrameItemButton.ExitButton` on `EventRegistry` from its `OnEnter` and `OnLeave`, with the button (source, `Blizzard_UIPanels_Game/Mainline/ContainerFrame.lua:1718,1732`).
+- Do not read `GameTooltip:SetBagItem` as a hover. The button's `UpdateTooltip` is its `OnUpdate`, which sets the tooltip again every `TOOLTIP_UPDATE_TIME` (0.2 s) while it owns the tooltip, and on each bag update (source, `ContainerFrame.lua:1655,1735-1750,1234,2006-2009`; `Blizzard_GameTooltip/Mainline/GameTooltip.lua:450-460`; `Blizzard_SharedXML/SharedConstants.lua:145`).
+- `ContainerFrame.CloseBag` fires from every container frame's `OnHide`, the combined bags included: it fires on any hide, not only the player's close (source, `ContainerFrame.lua:785-786,2739-2740,2875-2876`; `ContainerFrame.xml:274`).
+- `ContainerFrame1` to `ContainerFrame7` and `ContainerFrameCombinedBags` are made at load from XML, each with its own copy of its mixin's functions (source, `ContainerFrame.xml:298-313`).
+  - The derived container mixins, the backpack's and the combined bags' among them, copy `ContainerFrameMixin` with `CreateFromMixins` (source, `ContainerFrame.lua:846,2692,2730,2790,2822`).
+  - Hook each frame's `UpdateItems`: a hook on `ContainerFrameMixin` reaches none of them.
 
 ## Instances
 
@@ -221,6 +239,11 @@ Tackletron.
 - `C_Item.GetFirstTriggeredSpellForItem(itemID, 1)` gives the use spell, not the buff: 4593 gives 1249508 (seen).
 - No API maps an item or spell to its effects (source, `Blizzard_APIDocumentationGenerated`).
 - No event or API reports a bobber's splash, or whether water is in range (same source).
+
+## Item data
+
+- Blizzard waits for item data with `GET_ITEM_INFO_RECEIVED` in its item buttons, the merchant window and the trade window (source, `Blizzard_ItemButton/Shared/ItemButtonTemplate.lua:36,170-176`; `Blizzard_UIPanels_Game/Mainline/MerchantFrame.lua:113,238-245`; `Blizzard_UIPanels_Game/Mainline/TradeFrame.lua:14,46`).
+- `Item:ContinueOnItemLoad` calls back on failure too, with `(itemID, success)`: check `success` (source, `Blizzard_ObjectAPI/Mainline/Item.lua:330-333`; `Blizzard_ObjectAPI/Mainline/AsyncCallbackSystem.lua:31-38,76`).
 
 ## Audited source
 
@@ -313,6 +336,8 @@ Click rules (SRC `SecureTemplates.lua:759-826`):
 - The action fires on the down event when `useOnKeyDown`, else on up: `useOnKeyDown = not isSecureMousePress and (attribute useOnKeyDown, else CVar ActionButtonUseKeyDown, or pressAndHoldAction)` (line 792-811).
 - Register `"AnyUp","AnyDown"` and set the `useOnKeyDown` attribute explicitly (D11). The Deck log showed `down=true`: the pad press arrived as a down event.
 - `typerelease` and `pressAndHoldAction` are the release-side variants (line 691-757).
+- After any action, `item` included, a spell waiting for an item target takes `target-bag` with `target-slot` (a bag slot), `target-slot` alone (an equipped slot) or `target-item` (SRC line 768-784).
+- `PreClick` and `PostClick` get `down` (SRC `Blizzard_ActionBar/Shared/MultiCastActionBarFrame.xml:46`). On a button registered for both phases `SecureActionButton_OnClick` acts on one (`clickAction`, line 811). UNVERIFIED that both hooks run on each phase: read `down` before acting in them.
 
 ### Hyperlink handlers (all `LinkUtil.RegisterLinkHandler`, Blizzard code, run when a link is clicked in a Blizzard chat frame)
 
