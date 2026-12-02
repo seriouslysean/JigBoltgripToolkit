@@ -573,6 +573,34 @@ describe("sharing", function()
 		end
 	end)
 
+	-- Fails if another member can take over a collection: its announce, an offer of the same ID and an empty group batch
+	-- moved the position past the owner's rows, which were then never asked for.
+	it("another member's announce and offer of a collection do not let its group data move that collection", function()
+		Follower(10)
+		members.Bob = true
+		probe(nil, ("W %s 1 group"):format(MALLORY_ID), "PARTY", "Bob")
+		probe(nil, ("O %s 20"):format(MALLORY_ID), "PARTY", "Bob")
+		GroupReply(0, 20, {}, "PARTY", "Bob")
+		local ignored = Logged("data ignored")
+		assert(db.exchange.received[MALLORY_ID] == nil and Field(ignored[#ignored], "reason") == "not_offering_sender",
+			"Bob's batch moved Mallory's collection to " .. tostring(db.exchange.received[MALLORY_ID]))
+		GroupReply(0, 10, Rows(3))
+		assert(db.exchange.received[MALLORY_ID] == 10 and #merged == 3, "Mallory's own batch was not taken")
+	end)
+
+	-- Fails if a switch made while sends are blocked is never announced: followers kept asking for group sends.
+	it("a switch back to whisper in chat lockdown is announced once lockdown lifts", function()
+		GroupSender(30, { "Mallory" })
+		C_ChatInfo.InChatMessagingLockdown = function() return true end
+		share:SetWay("whisper")
+		C_ChatInfo.InChatMessagingLockdown = function() return false end
+		share:OnEvent("GROUP_ROSTER_UPDATE")
+		share:Refresh()
+		local announce = Sends("^W ")
+		assert(#announce == 2 and announce[2].text == ("W %s 1 whisper"):format(db.exchange.id) and announce[2].channel == "PARTY",
+			"after lockdown the party heard " .. tostring(announce[#announce].text))
+	end)
+
 	-- Fails if chat lockdown lets group data in or a group send out.
 	it("in chat lockdown group data is dropped unread and a group request is not answered", function()
 		Follower(10)
@@ -585,19 +613,28 @@ describe("sharing", function()
 		assert(#Sends("^[BD] ") == 0, "lockdown sent a reply")
 	end)
 
-	-- Fails if a follower stalls at its cap: the sender's chain offer counts requests, not the batches a follower takes.
-	it("a follower that reaches its cap of batches asks for a fresh offer and goes on", function()
-		Follower(4294967295)
-		local replies = 0
-		while share.active and replies < 200 do
-			GroupReply(share.active.after, share.active.after + 64, Rows(64))
-			replies = replies + 1
+	-- Fails if a follower stalls at its cap: the sender's chain offer counts requests, not the batches a follower takes,
+	-- and a sender that heard the follower's answer within 3 seconds answers no hello. The sender's side, with a lost
+	-- batch: tests/wire_spec.lua.
+	it("a follower that reaches its cap of batches asks for a fresh offer, and asks again by whisper when none comes", function()
+		for _, answered in ipairs({ true, false }) do
+			Follower(4294967295)
+			local replies = 0
+			while share.active and replies < 200 do
+				GroupReply(share.active.after, share.active.after + 64, Rows(64))
+				replies = replies + 1
+			end
+			local hello = sent[#sent]
+			assert(replies == 64 and hello.prefix == share.prefix and hello.text:match("^H ") and hello.channel == "WHISPER"
+				and hello.target == "Mallory", "after " .. replies .. " batches the follower sent " .. hello.text)
+			if answered then
+				probe(nil, ("A %s 4294967295"):format(MALLORY_ID), "WHISPER", "Mallory")
+				assert(sent[#sent].text == ("Q %s %d"):format(MALLORY_ID, 64 * 64), "the fresh offer was not asked after")
+			else
+				share.catchUp.Mallory.fn()
+				assert(sent[#sent].text == ("G %s %d"):format(MALLORY_ID, 64 * 64), "with no answer the follower asked " .. sent[#sent].text)
+			end
 		end
-		local hello = sent[#sent]
-		assert(replies == 64 and hello.prefix == share.prefix and hello.text:match("^H ") and hello.channel == "WHISPER"
-			and hello.target == "Mallory", "after " .. replies .. " batches the follower sent " .. hello.text)
-		probe(nil, ("A %s 4294967295"):format(MALLORY_ID), "WHISPER", "Mallory")
-		assert(sent[#sent].text == ("Q %s %d"):format(MALLORY_ID, 64 * 64), "the fresh offer was not asked after")
 	end)
 
 	-- Fails if a sender switched back to whisper still sends to the group, or peers keep following it.

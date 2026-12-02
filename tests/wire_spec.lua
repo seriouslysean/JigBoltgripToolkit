@@ -79,7 +79,7 @@ describe("wire exchange with the released kit", function()
 	local busted_it = it
 	local function it(name, fn) busted_it(name, real(fn)) end
 
-	local sent, store, rowBytes
+	local sent, store, rowBytes, timers
 
 	-- A fresh client: every share has its own AceComm object, and what it sends is kept for the spec to deliver.
 	-- With rowBytes, each row lengthens the encoded text by that many bytes: made up to the shape of a real reply.
@@ -93,7 +93,13 @@ describe("wire exchange with the released kit", function()
 			return { SetScript = function() end, RegisterEvent = function() end, UnregisterEvent = function() end, UnregisterAllEvents = function() end }
 		end
 		EventUtil = { ContinueOnPlayerLogin = function() end, ContinueOnAddOnLoaded = function() end }
-		C_Timer = { After = function() end, NewTimer = function() return { Cancel = function() end } end }
+		-- Timers are kept, never run on their own: a spec runs them (RunTimers).
+		timers = {}
+		C_Timer = { After = function() end, NewTimer = function(_, fn)
+			local timer = { fn = fn, Cancel = function(timer) timer.cancelled = true end }
+			timers[#timers + 1] = timer
+			return timer
+		end }
 		function wipe(t) for key in pairs(t) do t[key] = nil end return t end
 		issecretvalue = function() return false end
 		debugprofilestop, GetTime, GetServerTime = function() return 0 end, function() return 1000 end, function() return 1700000000 end
@@ -268,19 +274,20 @@ describe("wire exchange with the released kit", function()
 	end
 
 	-- A party of named players: every message goes to its whisper target, or to everyone on the channel, its sender
-	-- included, as the game echoes a group's addon messages. Send callbacks first, as in Deliver.
-	local function Route(peers)
-		local index = 0
-		while index < #sent and index < 20000 do
-			index = index + 1
-			local message = sent[index]
+	-- included, as the game echoes a group's addon messages. Send callbacks first, as in Deliver. `lost(message, to)`
+	-- names a message a player never receives. Starts after the messages already routed.
+	local routed = 0
+	local function Route(peers, lost)
+		while routed < #sent and routed < 40000 do
+			routed = routed + 1
+			local message = sent[routed]
 			if message.callback then message.callback(message.argument, #message.text, #message.text, true) end
 			local from
 			for _, peer in ipairs(peers) do
 				if peer.share.comm == message.from then from = peer end
 			end
 			for _, to in ipairs(peers) do
-				if message.channel ~= "WHISPER" or to.name == message.target then
+				if (message.channel ~= "WHISPER" or to.name == message.target) and not (lost and lost(message, to)) then
 					local handler = Handler(to, message.prefix)
 					if handler then handler(nil, message.text, message.channel, from.name) end
 				end
@@ -292,6 +299,7 @@ describe("wire exchange with the released kit", function()
 	-- is set. Every player joins the party's channel, which sends its hello.
 	local function Party(group, ...)
 		local peers, names = {}, {}
+		routed = 0
 		LE_PARTY_CATEGORY_HOME, LE_PARTY_CATEGORY_INSTANCE = 1, 2
 		IsInGroup = function(category) return category == LE_PARTY_CATEGORY_HOME end
 		UnitInParty = function(name) return names[name] == true end
@@ -370,9 +378,57 @@ describe("wire exchange with the released kit", function()
 		end)
 	end
 
+	-- Routes, then runs every timer still waiting, as time passing would, until nothing more is sent.
+	local function Settle(peers, lost)
+		for _ = 1, 50 do
+			Route(peers, lost)
+			-- Only timers already waiting: one started by another's run waits for the next pass.
+			local ran = false
+			for index = 1, #timers do
+				local timer = timers[index]
+				if not (timer.cancelled or timer.ran) then
+					timer.ran, ran = true, true
+					timer.fn()
+				end
+			end
+			if not ran and routed == #sent then return end
+		end
+	end
+
+	-- Fails if a follower stalls behind its sender: one took 64 group batches, some sent for another follower's requests,
+	-- so the sender's count of its requests had not reached 64; its hello for a fresh offer went unanswered, and one lost
+	-- group batch left it at 128 of 300 with nothing to ask again.
+	it("a follower whose request was lost, then a group batch, still reaches the sender's tip", function()
+		NewClient()
+		rowBytes = 100
+		local ann, bob, cid = unpack(Party(true, { "Ann", "current", nil, 300 }, { "Bob", "current", nil, 0 },
+			{ "Cid", "current", nil, 0 }))
+		-- Ann has just heard Cid's answer on the party, so she answers no hello from Cid within the next 3 seconds; the
+		-- stand-in clock never moves.
+		Handler(ann, ann.share.prefix)(nil, cid.share:Offer("A"), "PARTY", "Cid")
+		local request, batch
+		Settle({ ann, bob, cid }, function(message, to)
+			-- One of Cid's group requests never reaches Ann; Bob's request brings the batch, and Ann's count for Cid starts again.
+			if not request and to == ann and message.from == cid.share.comm and message.text:match("^Q %S+ 20$") then
+				request = true
+				return true
+			end
+			-- The first group batch Cid would take with no request open.
+			if not batch and to == cid and message.text:sub(1, 1) == "B" and not cid.share.active then
+				batch = message.text:match("^B %S+ (%d+)")
+				return true
+			end
+		end)
+		assert(request and batch, "the losses did not happen")
+		for _, peer in ipairs({ bob, cid }) do
+			local have = peer.db.exchange.received[ann.db.exchange.id]
+			assert(have == 300, peer.name .. " stopped at " .. tostring(have) .. ", the batch from " .. batch .. " lost")
+		end
+	end)
+
 	-- Fails if a sender left on whisper sends anything a released kit would not: the same exchange on both kits makes
-	-- the same messages, byte for byte.
-	it(("whisper delivery sends what the released kit (%s) sends, byte for byte"):format(newest.label), function()
+	-- the same messages, byte for byte, starts as many timers and saves the same exchange fields.
+	it(("whisper delivery sends, times and saves what the released kit (%s) does"):format(newest.label), function()
 		local runs = {}
 		for _, which in ipairs({ "released", "current" }) do
 			NewClient()
@@ -385,6 +441,12 @@ describe("wire exchange with the released kit", function()
 			for index, message in ipairs(sent) do
 				run[index] = table.concat({ message.prefix, message.channel, tostring(message.target), message.text }, " ")
 			end
+			local fields = {}
+			for _, peer in ipairs(peers) do
+				for key in pairs(peer.db.exchange) do fields[#fields + 1] = peer.name .. "." .. key end
+			end
+			table.sort(fields)
+			run[#run + 1] = "timers " .. #timers .. ", saved " .. table.concat(fields, " ")
 			assert(peers[2].db.exchange.received[peers[1].db.exchange.id] == 30, which .. ": the sync did not finish")
 			runs[which] = run
 		end
