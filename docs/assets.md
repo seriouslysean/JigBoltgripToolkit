@@ -52,7 +52,7 @@ A module may use its own icon in the AddOns list and the addon menu (rules.md, "
 | Module | Options |
 |---|---|
 | Recipe Vacuum | `--ink --crop 560.5 994.5 1156` on its `docs/logo-ink.png`: the device sits left of centre, so its far corner has room at the sheet's right edge |
-| Tackletron | `--ink --tilt -45 --crop 422 570 1050` on its `docs/logo-ink.png`: the float stands upright and runs off the sheet at the top and bottom |
+| Tackletron | `--ink --tilt -45 --crop 375 520 1447` on its `docs/logo-ink.png`: the float stands upright, centred and a little low, at 80% of the square |
 
 ## A new grid or punch
 
