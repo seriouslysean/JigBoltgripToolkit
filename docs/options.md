@@ -40,7 +40,7 @@ Build every row with `lib:BuildOptions` from one of these, and nothing else.
 Each Deck result is one run on 2026-11-26 or 27, kept as a summary with no log. Another addon's taint was found in one of that day's sessions.
 
 - Dropdown (`Settings.CreateDropdown`, `Settings.SetupCVarDropdown`). Deck: it cycles, but opening it traps the cursor and breaks navigation for the session.
-- Checkbox with a dropdown (`CreateSettingsCheckboxDropdownInitializer`): the same dropdown. Not measured by itself.
+- Checkbox with a dropdown (`CreateSettingsCheckboxDropdownInitializer`): the same dropdown. Never tested alone on the Deck.
 - A row hidden by state (`AddShownPredicate`). Deck: it blocks the page switch.
 - A custom row: added through `Settings.RegisterInitializer`, or built with `Settings.CreateElementInitializer` from our own template. Deck: the d-pad cannot reach it and it renders differently.
   - Only the kit calls `Settings.CreateElementInitializer`, and only for the key binding row (decision 0100).
@@ -209,5 +209,5 @@ Left to review: the "-s" verb form, stops from least to most, shared stop shapes
 - A `choice` writes its default into saved data only once changed, so modules repeat it where they read it (Sparklescope 6000 `Finds.lua:11`, Buffulator `Settings.lua:9-13`).
 - Every module page ends in the kit's button rows and two hold key binding rows: both unproven (Allowed controls).
 - rules.md, "Options", gives a choice's tooltip one line "Label: description" per option, Blizzard's format (`Settings/Blizzard_Settings.lua:458`). The code puts the label on its own line: settings text takes no colons.
-- The kit's Commands and Working Build headings hold tooltip text. Whether the d-pad can show one is not measured.
+- The kit's Commands and Working Build headings hold tooltip text. Not tested: move the d-pad onto one and see whether its tooltip shows.
 - Conformance cannot tell working-build rows: a release section headed by text that is no locale key escapes the text rules.

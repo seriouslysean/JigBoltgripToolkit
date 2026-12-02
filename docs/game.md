@@ -101,7 +101,7 @@ Tackletron.
 - An override click binding on a pad button delivers the release as well as the press: 25 taps gave 25 casts (Deck, 2026-12-01, Tackletron 7eeeb7d).
 - A button whose key is rebound while it is down stays drawn pressed (Deck capture 141759, 2026-12-01).
 - Blizzard resets such a button with `SetButtonState("NORMAL")` itself (source, `Blizzard_GamepadActionBars/ActionBar.lua`, `CollapseActionButtons`).
-- Not seen: where a release goes when its binding changes while the button is down.
+- Not seen: hold a pad button and change its binding. See where its release goes.
 - `PlayerCastingBarFrame` is a bottom managed frame with anchor points only while shown (source, `ManagedFrameSystem.lua`).
 - What is anchored to the cast bar is not drawn while it is hidden, and jumps when it hides (seen).
 
@@ -184,7 +184,7 @@ Read from source, `forever` branch, 2026-11-30.
 ## Names, loot and places
 
 - A creature's name by ID: `C_TooltipInfo.GetHyperlink("unit:Creature-0-0-0-0-<id>-0000000000")`, first line's `leftText`. Guard it: the link is made up.
-- That lookup is hidden inside a dungeon. Outside, not measured.
+- That lookup is hidden inside a dungeon. Not seen: run it outside one and see whether it names the creature.
 - No client call names a game object by ID. Only the target of the player's opening cast does.
 - `GetLootSourceInfo(slot)` gives the source GUID. Field 6 of a Creature or GameObject GUID is its ID. Fishing's source is the bobber.
 - `LOOT_OPENED` alone misses auto loot. Read `LOOT_READY` too (Mac, 2026-11-27: 23 against 6).
@@ -206,7 +206,7 @@ Read from source, `forever` branch, 2026-11-30.
 - `IsTradeskillTrainer()` is false for some NPCs that teach recipes (Odd Child, Westfall).
 - A service's spell ID is the `id` of `C_TooltipInfo.GetTrainerService(index)`.
 - `GetProfessions()` gives nothing while an addon's files load: a session line written at `ADDON_LOADED` read no ranks for a level 30 character with professions (Deck, 2026-11-29, 8 of 8 session lines).
-  - The kit writes them on `PLAYER_ENTERING_WORLD` instead (`LogCharacter`). Unverified until the next Deck log: that they read there.
+  - The kit writes them on `PLAYER_ENTERING_WORLD` instead (`LogCharacter`). Not seen: read the next Deck log. Its session lines hold the ranks.
 - `GetProfessions` returns a different order on Forever (Tackletron; source, `Camelot/Blizzard_ProfessionsFrame.lua`). Read a skill with `C_SkillInfo.GetSkillLineInfoByID(skillLine)`.
 - Its `modifier` is the live bonus the Skills frame prints as "(+N)": Fishing rose from 55 to 63 on eating Bristle Whisker Catfish (Tackletron, seen).
 
@@ -215,7 +215,7 @@ Read from source, `forever` branch, 2026-11-30.
 Tackletron.
 
 - `UI_INFO_MESSAGE` and `UI_ERROR_MESSAGE` types are indexes. `GetGameMessageInfo(type)` gives the string ID (source, `UIErrorsFrame.lua`, `VoiceUtils.lua`).
-- Not seen: `GetGameMessageInfo`'s answer for `ERR_FISH_ESCAPED` (type 418, working log, 2026-11-25).
+- Not seen: check `GetGameMessageInfo(418)` gives `ERR_FISH_ESCAPED` (type 418, working log, 2026-11-25).
 - `UI_ERROR_MESSAGE` type 57 is every failed cast: "Skill not high enough", "Can't do that while moving" and more (working log, 2026-11-25).
 - `C_PaperDollInfo.GetTemporaryEnchantmentInfo(slot)` gives `remainingTimeMs`. Nothing gives the total length.
 - `C_Item.GetFirstTriggeredSpellForItem(itemID, 1)` gives the use spell, not the buff: 4593 gives 1249508 (seen).
