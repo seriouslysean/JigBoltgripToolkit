@@ -62,13 +62,13 @@ These rules outrank everything below, and the first three outrank the rest.
 
 Every file a person reads: docs, rules, changelogs, pages, commit messages.
 
-1. Write only what was asked. Propose an addition; never add it.
-2. Write simple whole sentences, terse: one idea each, short everyday words. Imperative where it is an instruction.
-3. Lists first. A table only when it makes a difference. Basic markdown.
-4. Keep exact names: API, path, game term, a number with its build and device.
-5. State a fact once; link to it elsewhere.
-6. History and rejected tries go only in decision records.
-7. Cut what no reader acts on.
+1. Cut what no reader needs. Compact where it makes sense.
+2. Write only what was asked. Propose an addition; never add it.
+3. Write simple whole sentences, terse: one idea each, short everyday words. Imperative where it is an instruction.
+4. Lists first. A table only when it makes a difference. Basic markdown.
+5. Keep exact names: API, path, game term, a number with its build and device.
+6. State a fact once; link to it elsewhere.
+7. History and rejected tries go only in decision records.
 8. A rule obeys itself.
 
 Format:
