@@ -151,6 +151,11 @@ The kit adds a row's `note` as the tooltip's last line, as Blizzard adds its own
 - Leave a key binding row as Blizzard builds it. On the Deck (2026-11-28) it takes any pad button as the key, B included. No pad press cancels or unbinds.
   - Every pad button is a key to the listener (`Settings/Blizzard_Keybindings.lua:7-9`). Only Escape stops it (`:89-92`). A right click unbinds (`:434-443`).
   - Use the module's macro row there. Undo a stray bind with the trackpad.
+- A key binding belongs to the device its key is on (decision 0106).
+  - A row has two slots. Either slot takes a keyboard key, a mouse button or a pad button (`Blizzard_Settings_Shared/Blizzard_Keybindings.lua:3-8`, `:76`).
+  - Bindings save for the account unless Character Specific Keybindings is on (`Blizzard_SettingsDefinitions_Frame/Keybindings.lua:295-303`). A key set on one device is there on the other.
+  - Read the key for the device in use: ask `IsBindingForGamePad(key)` of each key (`Blizzard_ActionBar/Shared/ActionButton.lua:507`).
+  - A key for the other device never takes this device's default.
 
 ## Validating a page
 
@@ -179,6 +184,7 @@ Gamepad (Steam Deck, Gamepad UI, other addons off, after a reload):
 - [ ] A toggles each checkbox, left and right step each choice, and each button runs.
 - [ ] Each tooltip shows while the d-pad is on its row.
 - [ ] A key binding row can be reached and set.
+- [ ] With only a keyboard key bound, the controller's default still acts. With only a pad button bound, the keyboard's default still acts.
 - [ ] Afterwards a Blizzard page still navigates.
 
 Working log (after the Deck pass):
