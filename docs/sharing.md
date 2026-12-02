@@ -24,6 +24,7 @@ A module shares its player's finds with other players of the module, and takes t
   - A new row kind or field needs no bump: an unread kind is skipped and the rest of the batch kept.
 - One collection per module, saved as `db.exchange = { id, revision, received }`: `received` is the revision taken so far from each peer.
 - Message kinds: `H` (hello), `A` (answer), `O` (offer), `G` (get), `D` (data), each followed by a collection ID and a number.
+  - Group delivery adds `W`, `F`, `Q` and `B` ("Group delivery"). Every released kit refuses each on a path it already has.
 - Every send is BULK through AceComm. The kit never calls `SendAddonMessage`.
 - Nothing is sent during chat lockdown. The share retries when it ends.
 - A failed `C_EncodingUtil` step drops the message.
@@ -53,6 +54,42 @@ A module shares its player's finds with other players of the module, and takes t
 3. The owner replies with one batch. The receiver validates, merges, saves its cursor and asks again until the tip.
 4. Hears only a friend, guild member or group member. Accepts a reply only from the peer asked, for the range asked.
 
+## Group delivery
+
+A second way to send, beside whisper, to compare the two in play. Three peers each asked 266 times for the same revisions, so the same rows were whispered three times.
+
+- The sender picks the way for its account: `db.exchange.delivery`, `"group"` or absent for whisper.
+  - Switch it with `share:SetWay(way)` from the module's debug-only command. No player option.
+  - A tagged build always sends by whisper, whatever the save says, and still follows as a receiver.
+- Messages, all one message each:
+  - `W <id> 1 <way>`: the sender's way, on each group or guild channel. Sent on joining a channel, with each answer to a hello there, after a reconnect, and on every switch, back to whisper included.
+  - `F <id> 1 <way> <channel>`: a peer's whispered answer, naming the way and version it follows on that channel. A peer follows `group` only at version 1 with receiving on.
+  - `Q <id> <after>`: a follower's request for a group send, whispered to the sender. Only a range's first try.
+  - `B <id> <after> <through> <rows>`: the reply to `Q` on the channel, the same bytes as `D` after the letter.
+- A plain `G` is always answered by whisper: every retry, timeout and unreadable reply asks by `G`.
+- The sender answers `Q` on a channel only for a peer that answered `F ... group` there and still shares it. Otherwise it whispers `D`.
+  - Party or raid first, then the instance group, then the guild: the smallest audience.
+- Requests for the same channel, collection and range made while the send waits in the send queue join it. No time window.
+  - One reply in flight per requester, as for whisper. A send frees only the requesters it served, never a newer send's.
+  - Each requester's chain offer is whispered once the send has gone.
+- A receiver takes `B` only from the player who offered that collection, on a channel it follows that player on, at its own revision for the collection.
+  - At its open request's revision it is the reply to that request, read as `D` is.
+  - Otherwise it is passive: the rows merge and the collection's revision moves. A request open with another player stays as it was. A wait for this sender that is now caught up is dropped.
+  - At another revision it is logged and left. The receiver's timers ask by `G`, so a lost message sets off no burst of whispers.
+  - Same checks as `D`: rows against revisions, unreadable replies, lockdown.
+- A follower that reaches 64 batches in one request whispers a hello to the sender, which answers with a fresh offer. The sender's chain offer counts requests, which miss batches taken from others' requests.
+- What was agreed on a channel ends when this player leaves it, joins a new group, or stops sharing and receiving. After a reconnect the sender announces again.
+- Released kits never announce, so their receivers and senders keep to whisper.
+
+### Comparing the ways in play
+
+- A party of the sender, on a working build switched to group, and receivers on this kit or later, in any build. Each player's log then has these lines.
+- Sender: `way answer name=... way=group` per follower. `data queued` and `data sent` per message, with `way`, `channel`, `name` (`-` for a channel), `collection`, `from`, `to`, `bytes`, `chunks`, `all_sent` and `wait_ms`. `group joined` and `group served` with `requesters`.
+- Receiver: `way heard ... follows=group`. `asked ... way=group` for a first try. `received` with `way`, `channel` and `passive`. `data ignored way=group reason=...`.
+- Loss: a sender's `data sent` against the receivers' `received` for the same `collection` and `from`. `no answer` and a `G` retry after a `Q` are a group send lost.
+- Rate: `data sent` lines a second, and `wait_ms`, for each way.
+- The `session` line gives `way`, `group_sent`, `group_joined`, `passive_received` and `group_ignored`.
+
 ## What a module supplies
 
 ```lua
@@ -79,6 +116,7 @@ Calls on the share:
 - `Since(after, limit)`: rows after a revision, for an export.
 - `Merge(rows)`: the batch checks, then the module's merge. The receive path calls it, and a module's specs can.
 - `SelfTest(report, merge, summary)`: see "Working build".
+- `SetWay(way)`: `"whisper"` or `"group"`, the way this account sends. See "Group delivery".
 
 Build `validate` from `lib.wire`: `ID`, `Number`, `Coordinate`, `Flag`, `Time` (not ahead of a skewed clock), `Name(value, maxLength)` (no control characters or pipes), `Optional(check, value)`.
 
@@ -110,7 +148,10 @@ Every step goes to the module's log through `lib:Trace`, as events starting `sha
 - `request ... collection, to`: each request asked and answered.
 - Each refusal with its cause: not trusted, wrong channel, unreadable header, not the reply asked for, receiving off, reply in flight.
 - A refused request's causes: `sending_off`, `malformed`, `other_collection`, `nothing_newer`.
-- `data sent`: each request and reply once its last chunk has gone: kind, range, bytes, chunks, `all_sent`.
+- `data queued`: each request and reply as it enters the send queue: kind, way, channel, target, collection, range, bytes.
+- `data sent`: each request and reply once its last chunk has gone: the same, then chunks, `all_sent` and `wait_ms`.
+  - `all_sent` is the send result the library sees: ChatThrottleLib's `didSend` for each chunk, through AceComm.
+- Group delivery's own lines: "Comparing the ways in play".
 - `reply split`: a reply of one row too large for one message, with its bytes and chunks.
 - While a request is out, the data prefix's chunks are read as they arrive, beside AceComm. A single-chunk message gets no line of its own.
   - `chunks heard`: a split message put together, with `chunks_seen` and `bytes`. Fewer chunks than the sender's `data sent` line is a lost middle chunk.
@@ -152,6 +193,10 @@ Each gap, who can reach it today, and what would make it worth fixing.
   - Fix on: a report, or a `0-0` entry in a save's `exchange.received`.
 - `db.exchange.received` keeps one number per collection ID heard and is never pruned.
   - Reach: friends, guild and group members, over years or by sending new IDs. Fix on: a save with thousands of IDs. The fix keeps the newest.
+- Group delivery is unmeasured on this client. Each is reached by a working build switched to group. Fix on: the comparison's logs.
+  - The group and guild channels' message allowance. Retail and Classic document 10 messages and 1 more a second per prefix; Forever states none.
+  - Silent loss on a group channel: a send the client reports sent that no member receives. The repair is the receiver's timeout and a `G`.
+  - A guild of hundreds: every follower whispers `F` for each `W`, and a request that arrives just after its range's send has gone gets a send of its own.
 - A share's frame and AceComm object belong to the work file that made it: a module on an older work file keeps that file's share code under a newer core.
   - Reach: a module not yet updated. `tests/wire_spec.lua` checks the wire against each released kit.
   - Fix on: a change to a message or header. Raise the protocol number, which is in both prefixes.
