@@ -17,14 +17,14 @@ describe("sharing", function()
 	local function it(name, fn) busted_it(name, real(fn)) end
 
 	-- What a test reads back: messages sent, values the encoder holds, rows the module merged, the setting, the
-	-- tester build's saved log.
-	local sent, store, merged, sending, saved
+	-- tester build's saved log, the timers started; and what a test sets: the party's members, a tagged build.
+	local sent, store, merged, sending, saved, timers, members, tagged
 	local probe, data, share, db
 
 	-- A fresh client with one share connected, Mallory in the party, and our own entries to send: `found` of them, or
 	-- the list given, each `{ s = bytes }` standing for a row of that encoded size.
 	local function Connect(found)
-		sent, store, merged, sending = {}, {}, {}, true
+		sent, store, merged, sending, timers, members, tagged = {}, {}, {}, true, {}, { Mallory = true, Tester = true }, false
 		LibStub = nil
 		dofile(LIBSTUB)
 		SlashCmdList = {}
@@ -35,13 +35,18 @@ describe("sharing", function()
 		end
 		date = os.date
 		EventUtil = { ContinueOnPlayerLogin = function() end, ContinueOnAddOnLoaded = function() end }
-		C_Timer = { After = function() end, NewTimer = function() return { Cancel = function() end } end }
+		C_Timer = { After = function() end, NewTimer = function(_, fn)
+			local timer = { fn = fn, Cancel = function(timer) timer.cancelled = true end }
+			timers[#timers + 1] = timer
+			return timer
+		end }
+		C_AddOns = { GetAddOnMetadata = function() return tagged and "tester" or nil end }
 		function wipe(t) for key in pairs(t) do t[key] = nil end return t end
 		issecretvalue = function() return false end
 		debugprofilestop, GetTime, GetServerTime = function() return 0 end, function() return 1000 end, function() return 1700000000 end
 		UnitName = function() return "Tester" end
 		Ambiguate = function(name) return name end
-		UnitInParty = function(name) return name == "Mallory" or name == "Tester" end
+		UnitInParty = function(name) return members[name] == true end
 		UnitInRaid, IsInGuild, IsInGroup, IsInRaid = function() end, function() return false end, function() return false end, function() return false end
 		BNGetNumFriends = function() return 0 end
 		C_FriendList = { GetNumFriends = function() return 0 end, ShowFriends = function() end }
@@ -416,5 +421,228 @@ describe("sharing", function()
 		share:Refresh()
 		local hello = sent[before + 1]
 		assert(hello and hello.text:match("^H ") and hello.channel == "PARTY", "the change sent no hello to the party")
+	end)
+
+	-- Group delivery (docs/sharing.md, "Group delivery"): this player as a sender with peers that answer its announce, or
+	-- as a receiver that follows Mallory's group sends.
+	local MALLORY_ID = "1700000000-1"
+
+	-- A home party, not an instance group.
+	local function InParty()
+		LE_PARTY_CATEGORY_HOME, LE_PARTY_CATEGORY_INSTANCE = 1, 2
+		IsInGroup = function(category) return category == LE_PARTY_CATEGORY_HOME end
+		share:OnEvent("GROUP_ROSTER_UPDATE")
+		share:Refresh()
+	end
+
+	local function LeaveParty()
+		IsInGroup = function() return false end
+		share:OnEvent("GROUP_ROSTER_UPDATE")
+		share:Refresh()
+	end
+	setfenv(InParty, G)
+	setfenv(LeaveParty, G)
+
+	-- The messages sent whose text matches a pattern, in order.
+	local function Sends(pattern)
+		local found = {}
+		for _, message in ipairs(sent) do
+			if message.text:match(pattern) then found[#found + 1] = message end
+		end
+		return found
+	end
+
+	-- A group send of `value` on a channel, by default Mallory's on the party.
+	local function GroupReply(after, through, value, channel, from)
+		store[#store + 1] = value
+		data(nil, ("B %s %d %d T%d"):format(MALLORY_ID, after, through, #store), channel or "PARTY", from or "Mallory")
+	end
+
+	local function GroupSender(found, peers)
+		Connect(found)
+		InParty()
+		share:SetWay("group")
+		for _, name in ipairs(peers) do
+			members[name] = true
+			probe(nil, ("F %s 1 group PARTY"):format(db.exchange.id), "WHISPER", name)
+		end
+	end
+
+	local function Follower(tip)
+		Connect()
+		InParty()
+		probe(nil, ("W %s 1 group"):format(MALLORY_ID), "PARTY", "Mallory")
+		probe(nil, ("O %s %d"):format(MALLORY_ID, tip), "PARTY", "Mallory")
+	end
+
+	-- Fails if the same rows go out once per requester when they can go once to the party (three peers made 266 requests
+	-- each for the same revisions), or if a peer that answered the announce with whisper, or a plain request, gets
+	-- anything but a whisper.
+	it("group requests queued together are one send on the party; a plain request and a peer that answered whisper get whispers", function()
+		local found = {}
+		for index = 1, 30 do found[index] = { s = 40 } end
+		GroupSender(found, { "Mallory", "Bob" })
+		local id = db.exchange.id
+		local announce = Sends("^W ")
+		assert(#announce == 1 and announce[1].text == ("W %s 1 group"):format(id) and announce[1].channel == "PARTY"
+			and announce[1].prefix == share.prefix and db.exchange.delivery == "group", "the announce was " .. tostring(announce[1] and announce[1].text))
+		members.Carol = true
+		probe(nil, ("F %s 1 whisper PARTY"):format(id), "WHISPER", "Carol")
+		for _, name in ipairs({ "Mallory", "Bob", "Carol" }) do data(nil, ("Q %s 0"):format(id), "WHISPER", name) end
+		local group, whispers = Sends("^B "), Sends("^D ")
+		assert(#group == 1 and group[1].channel == "PARTY" and group[1].target == nil and group[1].prefix == share.dataPrefix,
+			#group .. " group sends for three requests of one range")
+		assert(group[1].text:sub(2) == share:Reply(0):sub(2), "the group send differs from the whispered reply")
+		assert(#whispers == 1 and whispers[1].target == "Carol", "the peer that answered whisper got no whisper")
+		-- The one send served both requesters: once it has gone, each is answered again.
+		local through = tonumber(group[1].text:match("^B %S+ 0 (%d+)"))
+		group[1].delivered()
+		data(nil, ("Q %s %d"):format(id, through), "WHISPER", "Mallory")
+		data(nil, ("G %s %d"):format(id, through), "WHISPER", "Bob")
+		group, whispers = Sends("^B "), Sends("^D ")
+		assert(#group == 2 and #whispers == 2 and whispers[2].target == "Bob", "a follower's plain request was not whispered")
+	end)
+
+	-- Fails if peers at different revisions are served by one send that only one of them can take.
+	it("two followers at different revisions each get a group send of their own range", function()
+		GroupSender(30, { "Mallory", "Bob" })
+		data(nil, ("Q %s 0"):format(db.exchange.id), "WHISPER", "Mallory")
+		data(nil, ("Q %s 10"):format(db.exchange.id), "WHISPER", "Bob")
+		local group = Sends("^B ")
+		assert(#group == 2 and group[1].text:match("^B %S+ 0 ") and group[2].text:match("^B %S+ 10 "), #group .. " group sends")
+	end)
+
+	-- Fails if a group send that outlasts the timeout frees its requester while a newer send for it waits.
+	it("a late group send does not free a requester whose newer send waits", function()
+		GroupSender(30, { "Mallory" })
+		data(nil, ("Q %s 0"):format(db.exchange.id), "WHISPER", "Mallory")
+		local old = Sends("^B ")[1]
+		GetTime = function() return 1031 end
+		data(nil, ("Q %s 10"):format(db.exchange.id), "WHISPER", "Mallory")
+		old.delivered()
+		data(nil, ("Q %s 20"):format(db.exchange.id), "WHISPER", "Mallory")
+		assert(#Sends("^B ") == 2, "a late send freed its requester: " .. #Sends("^B ") .. " group sends")
+	end)
+
+	-- Fails if a lost group send is never repaired, or if group data at another revision sets off a request: across a
+	-- guild every follower would whisper at once.
+	it("a lost group send is asked for again by whisper, and group data at another revision asks nothing", function()
+		Follower(10)
+		assert(sent[#sent].text == "Q 1700000000-1 0" and sent[#sent].target == "Mallory", "the first try was " .. sent[#sent].text)
+		local before = #sent
+		GroupReply(4, 10, Rows(6))
+		local ignored = Logged("data ignored")
+		assert(#sent == before and #merged == 0 and Field(ignored[#ignored], "reason") == "other_position",
+			"group data at another revision was taken or asked after")
+		share.active.timer.fn()
+		assert(sent[#sent].text == "G 1700000000-1 0" and sent[#sent].channel == "WHISPER", "the retry was " .. sent[#sent].text)
+		Reply(MALLORY_ID, 0, 10, Rows(3))
+		assert(db.exchange.received[MALLORY_ID] == 10 and #merged == 3, "the whispered repair was not merged")
+	end)
+
+	-- Fails if data a follower did not ask for ends or moves a request it has open with another player.
+	it("passive group data moves its collection and leaves a request with another player as it was", function()
+		Connect()
+		InParty()
+		members.Bob = true
+		probe(nil, ("W %s 1 group"):format(MALLORY_ID), "PARTY", "Mallory")
+		probe(nil, "O 1700000000-5 6", "PARTY", "Bob")
+		probe(nil, ("O %s 10"):format(MALLORY_ID), "PARTY", "Mallory")
+		local before, active = #sent, share.active
+		GroupReply(0, 10, Rows(4))
+		local received = Logged("received")
+		assert(db.exchange.received[MALLORY_ID] == 10 and #merged == 4 and Field(received[#received], "passive") == "true",
+			"passive group data was not merged")
+		assert(share.active == active and active.sender == "Bob" and active.after == 0 and not active.timer.cancelled
+			and #sent == before, "passive group data disturbed the request with Bob")
+		assert(share.waiting.Mallory == nil, "the caught-up wait for Mallory was kept")
+		store[#store + 1] = Rows(2)
+		data(nil, ("D 1700000000-5 0 6 T%d"):format(#store), "WHISPER", "Bob")
+		assert(db.exchange.received["1700000000-5"] == 6 and #sent == before, "Bob's reply was not taken, or Mallory was asked")
+	end)
+
+	-- Fails if anyone in the group can push rows as another player's collection, or on a channel not agreed.
+	it("group data from a member who did not offer the collection, or on a channel not followed, is refused", function()
+		for _, case in ipairs({ { "not_offering_sender", "PARTY", "Bob" }, { "not_followed", "RAID", "Mallory" } }) do
+			Follower(10)
+			members.Bob = true
+			GroupReply(0, 10, Rows(3), case[2], case[3])
+			local ignored = Logged("data ignored")
+			assert(#merged == 0 and db.exchange.received[MALLORY_ID] == nil and Field(ignored[#ignored], "reason") == case[1],
+				case[1] .. " was logged as " .. tostring(Field(ignored[#ignored], "reason")))
+		end
+	end)
+
+	-- Fails if chat lockdown lets group data in or a group send out.
+	it("in chat lockdown group data is dropped unread and a group request is not answered", function()
+		Follower(10)
+		C_ChatInfo.InChatMessagingLockdown = function() return true end
+		GroupReply(0, 10, Rows(3))
+		assert(#merged == 0 and db.exchange.received[MALLORY_ID] == nil and share.counts.dropped == 1, "lockdown took group data")
+		GroupSender(30, { "Mallory" })
+		C_ChatInfo.InChatMessagingLockdown = function() return true end
+		data(nil, ("Q %s 0"):format(db.exchange.id), "WHISPER", "Mallory")
+		assert(#Sends("^[BD] ") == 0, "lockdown sent a reply")
+	end)
+
+	-- Fails if a follower stalls at its cap: the sender's chain offer counts requests, not the batches a follower takes.
+	it("a follower that reaches its cap of batches asks for a fresh offer and goes on", function()
+		Follower(4294967295)
+		local replies = 0
+		while share.active and replies < 200 do
+			GroupReply(share.active.after, share.active.after + 64, Rows(64))
+			replies = replies + 1
+		end
+		local hello = sent[#sent]
+		assert(replies == 64 and hello.prefix == share.prefix and hello.text:match("^H ") and hello.channel == "WHISPER"
+			and hello.target == "Mallory", "after " .. replies .. " batches the follower sent " .. hello.text)
+		probe(nil, ("A %s 4294967295"):format(MALLORY_ID), "WHISPER", "Mallory")
+		assert(sent[#sent].text == ("Q %s %d"):format(MALLORY_ID, 64 * 64), "the fresh offer was not asked after")
+	end)
+
+	-- Fails if a sender switched back to whisper still sends to the group, or peers keep following it.
+	it("switching back to whisper is announced and every request is then whispered", function()
+		GroupSender(30, { "Mallory" })
+		share:SetWay("whisper")
+		local announce = Sends("^W ")
+		assert(#announce == 2 and announce[2].text == ("W %s 1 whisper"):format(db.exchange.id) and announce[2].channel == "PARTY"
+			and db.exchange.delivery == nil, "switching back was announced as " .. tostring(announce[2] and announce[2].text))
+		data(nil, ("Q %s 0"):format(db.exchange.id), "WHISPER", "Mallory")
+		assert(#Sends("^B ") == 0 and #Sends("^D ") == 1, "a request after switching back went to the group")
+		Follower(10)
+		probe(nil, ("W %s 1 whisper"):format(MALLORY_ID), "PARTY", "Mallory")
+		local answers = Sends("^F ")
+		assert(#answers == 2 and answers[1].text == "F 1700000000-1 1 group PARTY" and answers[2].text == "F 1700000000-1 1 whisper PARTY"
+			and answers[2].target == "Mallory", "the follower answered " .. tostring(answers[2] and answers[2].text))
+		Reply(MALLORY_ID, 0, 5, Rows(2))
+		assert(sent[#sent].text == "G 1700000000-1 5", "the next range was asked as " .. sent[#sent].text)
+	end)
+
+	-- Fails if what was agreed on a channel outlives it: a group send would go to a party the peer is no longer in.
+	it("leaving or changing the party ends what was agreed there, and rejoining announces again", function()
+		GroupSender(30, { "Mallory" })
+		LeaveParty()
+		InParty()
+		data(nil, ("Q %s 0"):format(db.exchange.id), "WHISPER", "Mallory")
+		assert(#Sends("^W ") == 2 and #Sends("^B ") == 0 and #Sends("^D ") == 1, "a group send went out on an old agreement")
+		Follower(10)
+		share:OnEvent("GROUP_JOINED")
+		Reply(MALLORY_ID, 0, 5, Rows(2))
+		assert(sent[#sent].text == "G 1700000000-1 5", "after a new group the next range was asked as " .. sent[#sent].text)
+	end)
+
+	-- Fails if a tagged build sends to the group, which only a working build may try, even on a save a working build
+	-- switched to group.
+	it("a tagged build keeps sending by whisper and still follows a group sender", function()
+		Connect(30)
+		tagged = true
+		InParty()
+		assert(share:SetWay("group") == "whisper" and #Sends("^W ") == 0, "a tagged build announced group")
+		db.exchange.delivery = "group"
+		probe(nil, ("F %s 1 group PARTY"):format(db.exchange.id), "WHISPER", "Mallory")
+		data(nil, ("Q %s 0"):format(db.exchange.id), "WHISPER", "Mallory")
+		assert(#Sends("^B ") == 0 and #Sends("^D ") == 1, "a tagged build sent to the group")
+		probe(nil, ("W %s 1 group"):format(MALLORY_ID), "PARTY", "Mallory")
+		assert(sent[#sent].text == "F 1700000000-1 1 group PARTY", "a tagged build did not follow")
 	end)
 end)
