@@ -351,8 +351,13 @@ Chat lines show a gnomish machine at work: its noise, then its report. The model
    - Recipe Vacuum: flow gauge, collectronic, gizmonitor, triangulated.
    - Sparklescope 6000: hyper-radiant, telescopic lens, spatial lock, residue.
    - Buffulator and Omniadjustor: recalibrating, calibrate, supercharge, overcharge, servo-balancers, combobule rating.
+   - Noises: Recipe Vacuum "whirs and rattles", Sparklescope 6000 "flickers", Tackletron "whirs and clicks", Omniadjustor "clicks and whirs".
    - Sources: a Classic 1.12.1 database dump and build 1.60.1.71091's item and spell names. A word there is not proof a Forever player meets it.
 7. Never borrow one of the game's chat colors (whisper, emote, system announcement).
+8. Each device has its own shape. All share the theme and the structure. Enforced by: review.
+   - A device has one noise for its routine lines. The noise is its own.
+   - An alert or a fault keeps its own noise ("clicks rapidly", "sputters").
+   - A report says what is done ("siphoned", "calibrated"). A monitoring line may say what goes on.
 
 ### Plain text
 
