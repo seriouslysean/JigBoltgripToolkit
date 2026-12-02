@@ -21,7 +21,8 @@ describe("sharing", function()
 	local sent, store, merged, sending, saved
 	local probe, data, share, db
 
-	-- A fresh client with one share connected, Mallory in the party, and `found` entries of our own to send.
+	-- A fresh client with one share connected, Mallory in the party, and our own entries to send: `found` of them, or
+	-- the list given, each `{ s = bytes }` standing for a row of that encoded size.
 	local function Connect(found)
 		sent, store, merged, sending = {}, {}, {}, true
 		LibStub = nil
@@ -39,16 +40,23 @@ describe("sharing", function()
 		issecretvalue = function() return false end
 		debugprofilestop, GetTime, GetServerTime = function() return 0 end, function() return 1000 end, function() return 1700000000 end
 		UnitName = function() return "Tester" end
+		Ambiguate = function(name) return name end
 		UnitInParty = function(name) return name == "Mallory" or name == "Tester" end
 		UnitInRaid, IsInGuild, IsInGroup, IsInRaid = function() end, function() return false end, function() return false end, function() return false end
 		BNGetNumFriends = function() return 0 end
 		C_FriendList = { GetNumFriends = function() return 0 end, ShowFriends = function() end }
 		C_ChatInfo = { InChatMessagingLockdown = function() return false end }
 		Enum = { CompressionMethod = { Deflate = 1 } }
-		-- The encoder keeps each value and hands back a token, so a test can make a reply decode to any value.
+		-- The encoder keeps each value and hands back a token, so a test can make a reply decode to any value. Rows with a
+		-- size `s` lengthen the token by that many bytes: made up to the shape of a real reply, longer for more rows.
 		C_EncodingUtil = {
-			SerializeCBOR = function(value) store[#store + 1] = value return "T" .. #store end,
-			DeserializeCBOR = function(token) return store[tonumber(token:match("^T(%d+)$"))] end,
+			SerializeCBOR = function(value)
+				store[#store + 1] = value
+				local bytes = 0
+				for _, row in ipairs(type(value) == "table" and value or {}) do bytes = bytes + (type(row) == "table" and row.s or 0) end
+				return ("T%06d"):format(#store) .. (bytes > 0 and (":" .. ("x"):rep(bytes)) or "")
+			end,
+			DeserializeCBOR = function(token) return store[tonumber(token:match("^T(%d+)"))] end,
 			CompressString = function(text) return text end, DecompressString = function(text) return text end,
 			EncodeBase64 = function(text) return text end, DecodeBase64 = function(text) return text end,
 		}
@@ -62,7 +70,9 @@ describe("sharing", function()
 				sent[#sent + 1] = { prefix = prefix, text = text, channel = channel, target = name,
 					delivered = callback and function() callback(argument, #text, #text) end,
 					-- AceComm's fourth argument is ChatThrottleLib's didSend.
-					failed = function() callback(argument, #text, #text, false) end }
+					failed = function() callback(argument, #text, #text, false) end,
+					-- One chunk's callback: the bytes AceComm has sent so far and its didSend.
+					chunk = function(bytes, didSend) callback(argument, bytes, #text, didSend) end }
 			end
 		end
 		assert(loadstring(assert(io.open(LIBRARY)):read("*a"), "JigBoltgripToolkit"))()
@@ -73,13 +83,16 @@ describe("sharing", function()
 		saved = {}
 		LibStub("JigBoltgripToolkit-2.0"):StartLog(module, saved)
 		share = toolkit:NewShare(module, { protocol = 1, kinds = { thing = true },
-			wire = function(entry) return { k = "thing", n = entry.n } end,
+			wire = function(entry) return { k = "thing", n = entry.n, s = entry.s } end,
 			validate = function(row) return row.n ~= 0 end,
 			merge = function(rows) for _, row in ipairs(rows) do merged[#merged + 1] = row end return #rows > 0 end,
 			sending = function() return sending end, receiving = function() return true end })
 		db = {}
-		local entries = {}
-		for index = 1, found or 0 do entries[index] = { n = index } end
+		local entries = type(found) == "table" and found or {}
+		for index = 1, type(found) == "number" and found or #entries do
+			entries[index] = entries[index] or {}
+			entries[index].n = index
+		end
 		share:Load(db, function(add) for _, entry in ipairs(entries) do add(entry) end end)
 		share:Connect(true)
 		probe, data = handlers[share.prefix], handlers[share.dataPrefix]
@@ -241,16 +254,107 @@ describe("sharing", function()
 	end)
 
 	-- Fails if a send the client refused leaves no line: the sender's log showed the reply as sent and the
-	-- receiver's showed no answer.
-	it("a failed send writes one line for the message and no reply sent", function()
+	-- receiver's showed no answer. Fails too if the line cannot say which chunk of a split reply was not sent.
+	it("a chunk not sent writes one line with its index, and the message's line says not all were sent", function()
 		Connect(3)
 		data(nil, ("G %s 0"):format(db.exchange.id), "WHISPER", "Mallory")
 		sent[#sent].failed()
 		sent[#sent].failed()
 		local lines = Logged("send failed")
-		assert(#lines == 1 and Field(lines[1], "kind") == "D" and Field(lines[1], "channel") == "WHISPER",
-			#lines .. " send failed lines for one message")
-		assert(#Logged("reply sent") == 0, "a failed reply was logged as sent")
+		assert(#lines == 1 and Field(lines[1], "kind") == "D" and Field(lines[1], "channel") == "WHISPER"
+			and Field(lines[1], "chunk") == "1", #lines .. " send failed lines for one message")
+		local finished = Logged("data sent")
+		for _, line in ipairs(finished) do assert(Field(line, "all_sent") == "false", "a failed reply was logged as sent") end
+		assert(#finished > 0, "a failed reply wrote no line when it finished")
+		-- A reply of one row too large for one message goes in three chunks; the second is not sent.
+		Connect({ { s = 10 }, { s = 600 } })
+		data(nil, ("G %s 1"):format(db.exchange.id), "WHISPER", "Mallory")
+		local reply = sent[#sent]
+		reply.chunk(254, true)
+		reply.chunk(508, false)
+		reply.chunk(#reply.text, true)
+		lines, finished = Logged("send failed"), Logged("data sent")
+		assert(#lines == 1 and Field(lines[1], "chunk") == "2" and Field(lines[1], "chunks") == "3",
+			"the chunk not sent was logged as " .. tostring(lines[1]))
+		assert(#finished == 1 and Field(finished[1], "chunks") == "3" and Field(finished[1], "all_sent") == "false",
+			"the reply's line was " .. tostring(finished[1]))
+	end)
+
+	-- Sends every request a peer would make, from `after` to the tip, each reply leaving before the next request; returns
+	-- the replies' texts and the rows each held.
+	local function Sync(after)
+		local replies, rows = {}, {}
+		while after < db.exchange.revision and #replies < 1000 do
+			data(nil, ("G %s %d"):format(db.exchange.id, after), "WHISPER", "Mallory")
+			local reply = sent[#sent]
+			reply.delivered()
+			replies[#replies + 1], rows[#rows + 1] = reply.text, store[tonumber(reply.text:match(" T(%d+)"))]
+			after = tonumber(reply.text:match("^D %S+ %d+ (%d+)"))
+		end
+		return replies, rows
+	end
+
+	-- Fails if a reply is more than one message: AceComm glues the chunks around a lost one into a shorter message, and
+	-- one reply in seven of five or six chunks arrived unreadable. Fails too if a reply holds fewer rows than fit:
+	-- halving from 64 rows gave 4 where 7 fit, nearly doubling a first sync's replies.
+	it("a reply is one message holding as many rows as fit, for every mix of row sizes", function()
+		for _, case in ipairs({
+			{ "small rows", { 3 } },
+			{ "large rows", { 100 } },
+			{ "middling rows", { 7 } },
+			{ "mixed rows", { 5, 120, 40, 2, 90 } },
+		}) do
+			local found = {}
+			for index = 1, 200 do found[index] = { s = case[2][index % #case[2] + 1] } end
+			Connect(found)
+			local replies, rows = Sync(0)
+			local held = 0
+			for index, text in ipairs(replies) do
+				held = held + #rows[index]
+				assert(#text <= 255, case[1] .. ": reply " .. index .. " is " .. #text .. " bytes")
+				local nextRow = found[held + 1]
+				-- One more row would not fit; the header may grow by a digit with it.
+				assert(not nextRow or #rows[index] == 64 or #text + nextRow.s + 1 > 255,
+					case[1] .. ": reply " .. index .. " holds " .. #rows[index] .. " rows, and the next would fit")
+			end
+			assert(held == 200, case[1] .. ": the replies held " .. held .. " of 200 rows")
+		end
+	end)
+
+	-- Fails if a row too large for one message stops a sync, as a reply that never fits would.
+	it("a row too large for one message is sent alone, split, and the log says so", function()
+		local found = {}
+		for index = 1, 20 do found[index] = { s = index == 7 and 400 or 10 } end
+		Connect(found)
+		local replies, rows = Sync(0)
+		local split, held = Logged("reply split"), 0
+		for index, text in ipairs(replies) do
+			held = held + #rows[index]
+			assert(#text <= 255 or (#rows[index] == 1 and rows[index][1].n == 7), "reply " .. index .. " is " .. #text .. " bytes")
+		end
+		assert(held == 20 and #split == 1 and Field(split[1], "to") == "7" and Field(split[1], "chunks") == "2",
+			"the large row's reply was logged as " .. tostring(split[1]) .. ", and " .. held .. " of 20 rows were sent")
+	end)
+
+	-- Fails if the receiver's log cannot say how many chunks of a split reply came: one reply arrived as 308 bytes,
+	-- a first and a last chunk with the middle lost, and the log showed only that it was unreadable.
+	it("the data prefix's chunks: each split message and each one AceComm drops writes its line", function()
+		local first, middle, last = "\001" .. ("x"):rep(254), "\002" .. ("x"):rep(254), "\003" .. ("x"):rep(54)
+		for _, case in ipairs({
+			{ { first, last }, "chunks heard", nil, "2", "308" },
+			{ { middle, last }, "chunks dropped", "no_first", "2", "308" },
+			{ { first, first, middle, last }, "chunks dropped", "first_again", "1", "254" },
+		}) do
+			Connect()
+			probe(nil, "O 1700000000-1 10", "PARTY", "Mallory")
+			for _, message in ipairs(case[1]) do share.frame:OnEvent("CHAT_MSG_ADDON", share.dataPrefix, message, "WHISPER", "Mallory") end
+			share.frame:OnEvent("CHAT_MSG_ADDON", share.dataPrefix, "D 1700000000-1 0 10 T1", "WHISPER", "Mallory")
+			local line = Logged(case[2])[1]
+			assert(line and Field(line, "reason") == case[3] and Field(line, "chunks_seen") == case[4] and Field(line, "bytes") == case[5],
+				case[2] .. " " .. tostring(case[3]) .. " was logged as " .. tostring(line))
+			assert(#Logged("chunks heard") + #Logged("chunks dropped") == (case[3] == "first_again" and 2 or 1),
+				"a single-chunk message or a finished one wrote a chunks line")
+		end
 	end)
 
 	-- Fails if the logout line's counts drift from what the exchange did, which the two players' files are read by.

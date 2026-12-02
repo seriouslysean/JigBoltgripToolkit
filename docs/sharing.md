@@ -27,11 +27,16 @@ A module shares its player's finds with other players of the module, and takes t
 - Every send is BULK through AceComm. The kit never calls `SendAddonMessage`.
 - Nothing is sent during chat lockdown. The share retries when it ends.
 - A failed `C_EncodingUtil` step drops the message.
+- Size:
+  - A reply is one message: AceComm-3.0 sends up to 255 bytes unsplit (`SendCommMessage`). It splits a longer text into chunks of 254 marked only first, next or last, and glues the chunks around a lost one into a shorter message.
+  - A reply holds the most rows whose message fits, at most 64, cached per starting revision until a new find.
+  - A row too large for one message goes alone, split. The log says so.
+  - Hello, answer, offer and request are one message: at most 34 bytes.
 - Pacing:
   - one request in flight, a 30 second timeout, two retries;
-  - a reply holds at most 64 rows, halved until the encoded text is under 4000 bytes, cached per starting revision until a new find;
   - one reply in flight per sender: a request arriving before it has left is dropped;
-  - at most 64 replies taken for one request, and a peer with more asked again at its next probe;
+  - at most 64 replies taken for one request, by every released kit; a peer with more is asked again at its next probe;
+  - the sender counts each requester's replies, and whispers an offer after every 64th once it has gone, so a first sync goes on.
   - one answer per channel after 3 seconds of quiet (our choice, not measured with more than one client);
   - no whisper to a name the game said is not playing until that name has been offline.
 - Limits before work:
@@ -98,12 +103,17 @@ Batch rules:
 Every step goes to the module's log through `lib:Trace`, as events starting `share `, which a tester build keeps. Both directions are logged. Two players' files line up on the responder's `collection` and the revision range. Nothing is built unless the log is on.
 
 - Each message sent, and each not sent with why.
-- `send failed`: kind, channel, target. AceComm passes on only ChatThrottleLib's `didSend`, not the client's `SendAddonMessageResult`.
+- `send failed`: kind, channel, target, which chunk of how many, one line per chunk not sent.
+  - AceComm passes on only ChatThrottleLib's `didSend`, not the client's `SendAddonMessageResult`. ChatThrottleLib retries result 3 itself, so `false` is any other result.
 - `heard ... have`: each probe heard, with the cursor held for that peer.
 - `request ... collection, to`: each request asked and answered.
 - Each refusal with its cause: not trusted, wrong channel, unreadable header, not the reply asked for, receiving off, reply in flight.
 - A refused request's causes: `sending_off`, `malformed`, `other_collection`, `nothing_newer`.
-- `reply sent`: each reply's last chunk.
+- `data sent`: each request and reply once its last chunk has gone: kind, range, bytes, chunks, `all_sent`.
+- `reply split`: a reply of one row too large for one message, with its bytes and chunks.
+- While a request is out, the data prefix's chunks are read as they arrive, beside AceComm. A single-chunk message gets no line of its own.
+  - `chunks heard`: a split message put together, with `chunks_seen` and `bytes`. Fewer chunks than the sender's `data sent` line is a lost middle chunk.
+  - `chunks dropped`: a message AceComm drops. `reason=no_first` is a next or last chunk with no first; `reason=first_again` is a first chunk over an unfinished message.
 - Each peer queued or dropped.
 - Each batch received, with its collection, size and range, each row rejected with the module's `validate` reason, and the merge result.
 - Timeouts, retries, giving up and counter renumbering.

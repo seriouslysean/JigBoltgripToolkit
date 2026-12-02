@@ -62,11 +62,12 @@ describe("wire exchange with the released kit", function()
 	local busted_it = it
 	local function it(name, fn) busted_it(name, real(fn)) end
 
-	local sent, store
+	local sent, store, rowBytes
 
 	-- A fresh client: every share has its own AceComm object, and what it sends is kept for the spec to deliver.
+	-- With rowBytes, each row lengthens the encoded text by that many bytes: made up to the shape of a real reply.
 	local function NewClient()
-		sent, store = {}, {}
+		sent, store, rowBytes = {}, {}, 0
 		LibStub = nil
 		dofile(LIBSTUB)
 		SlashCmdList = {}
@@ -87,8 +88,12 @@ describe("wire exchange with the released kit", function()
 		C_ChatInfo = { InChatMessagingLockdown = function() return false end }
 		Enum = { CompressionMethod = { Deflate = 1 } }
 		C_EncodingUtil = {
-			SerializeCBOR = function(value) store[#store + 1] = value return "T" .. #store end,
-			DeserializeCBOR = function(token) return store[tonumber(token:match("^T(%d+)$"))] end,
+			SerializeCBOR = function(value)
+				store[#store + 1] = value
+				local bytes = rowBytes * (type(value) == "table" and #value or 0)
+				return "T" .. #store .. (bytes > 0 and (":" .. ("x"):rep(bytes)) or "")
+			end,
+			DeserializeCBOR = function(token) return store[tonumber(token:match("^T(%d+)"))] end,
 			CompressString = function(text) return text end, DecompressString = function(text) return text end,
 			EncodeBase64 = function(text) return text end, DecodeBase64 = function(text) return text end,
 		}
@@ -97,8 +102,9 @@ describe("wire exchange with the released kit", function()
 			target.handlers = {}
 			target.RegisterComm = function(owner, prefix, handler) owner.handlers[prefix] = handler end
 			target.UnregisterComm = function(owner, prefix) owner.handlers[prefix] = nil end
-			target.SendCommMessage = function(owner, prefix, text, channel, name)
-				sent[#sent + 1] = { from = owner, prefix = prefix, text = text, channel = channel, target = name }
+			target.SendCommMessage = function(owner, prefix, text, channel, name, _, callback, argument)
+				sent[#sent + 1] = { from = owner, prefix = prefix, text = text, channel = channel, target = name,
+					callback = callback, argument = argument }
 			end
 		end
 	end
@@ -157,6 +163,47 @@ describe("wire exchange with the released kit", function()
 		local reply = LastSent(server, server.share.dataPrefix)
 		assert(reply and reply:match("^D %d+%-%d+ 0 3 T%d+$"), "the server replies in the form the client reads: " .. tostring(reply))
 		Handler(client, client.share.dataPrefix)(nil, reply, "WHISPER", "Mallory")
+	end
+
+	-- Every message sent goes to the other player in order, its send callback first, as ChatThrottleLib reports a
+	-- message sent before the other client reads it.
+	local function Deliver(a, b)
+		local index = 0
+		while index < #sent and index < 10000 do
+			index = index + 1
+			local message = sent[index]
+			if message.callback then message.callback(message.argument, #message.text, #message.text, true) end
+			local to = message.from == a.share.comm and b or a
+			local handler = Handler(to, message.prefix)
+			if handler then handler(nil, message.text, message.channel, "Mallory") end
+		end
+	end
+
+	local receivers = { { kit = "current", label = "current kit" } }
+	for line in io.lines("tests/released.txt") do
+		local commit, minor, releases = line:match("^(%x+) (%d+) (.+)$")
+		if commit then receivers[#receivers + 1] = { kit = "released", commit = commit, label = ("released kit (%s, MINOR %s)"):format(releases, minor) } end
+	end
+	for _, receiver in ipairs(receivers) do
+		-- Fails if a first sync stalls: a receiver takes 64 replies for one request, then waits for a probe that may not
+		-- come that session, and one-message replies make a first sync of 300 revisions about 150 replies.
+		it(("a first sync of 300 revisions in one-message replies completes against a receiver on the %s"):format(receiver.label), function()
+			NewClient()
+			rowBytes = 100
+			local server, client = Peer("current", nil, 300), Peer(receiver.kit, receiver.commit, 0)
+			Handler(client, client.share.prefix)(nil, server.share:Offer("O"), "PARTY", "Mallory")
+			Deliver(server, client)
+			local replies = 0
+			for _, message in ipairs(sent) do
+				if message.from == server.share.comm and message.prefix == server.share.dataPrefix then
+					replies = replies + 1
+					assert(#message.text <= 255, "a reply is " .. #message.text .. " bytes")
+				end
+			end
+			assert(replies > 128, "the sync took " .. replies .. " replies, too few to pass the receiver's cap twice")
+			assert(#client.merged == 300 and client.db.exchange.received[server.db.exchange.id] == 300,
+				"the receiver stopped at revision " .. tostring(client.db.exchange.received[server.db.exchange.id]) .. " after " .. replies .. " replies")
+		end)
 	end
 
 	for line in io.lines("tests/released.txt") do
