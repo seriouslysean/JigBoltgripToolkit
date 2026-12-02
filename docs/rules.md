@@ -593,7 +593,7 @@ The kit is two files. Enforced by: the load-order, split and wire specs.
   - `voice.md`: the chat voice.
   - `dev.md`: setup, checks, tools, release.
 - What the game does goes in the kit's `game.md`; what an addon decided goes in its `design.md`. A module has no `client-notes.md`. Enforced by: conformance.
-- Word limits: design 2,500, data 2,500, dev 1,000, voice 700. Cut a doc over its limit; never reword it to fit. Enforced by: conformance.
+- Aim for these sizes: design 2,500 words, data 2,500, dev 1,000, voice 700. Go over when the other choice is a line a newcomer cannot read. Enforced by: review.
 - Before a cut, list every "not seen in game", known gap and taint finding; keep each or record its cut. Never cut a taint finding. Enforced by: review.
 - `using.md`. Enforced by: review.
   - After images 1 and 2, Jig's quote, the same in every addon: `The name's Jig Boltgrip! I make gadgets to make my life easier. Why, you ask? It's simple. I may be smart, but I'm a warrior at heart. Every second saved is another for smashing!`
