@@ -153,10 +153,16 @@ Enforced by: review, the check script (rules 2, 7, 8), conformance (stand-ins, o
 - A module's `.github/workflows/ci.yml`, named `CI`, has one job, `test`, calling the kit's `.github/workflows/module-ci.yml` at a full commit hash: the one that last changed the workflow. Enforced by: conformance.
 - Every check runs on PUC Lua 5.1, at home as in CI; `tools/setup-lua.sh` builds it (decision 0082).
 - Run a workflow change with act on the local Podman before pushing it.
-- The kit's `scripts/check` also lints its workflows with actionlint. Dependabot (`.github/dependabot.yml`) alone refreshes actions pinned by commit, monthly.
+- The kit's `scripts/check` also lints its workflows with actionlint. Dependabot (`.github/dependabot.yml`) alone refreshes actions pinned by commit, weekly, as splitleafhq/.github's repo standard sets.
 - Start a new module with `tools/new-module.sh`: it copies `skeleton/`, embeds the kit's two files, LibStub and AceLocale, turns the hook on and runs the check.
 - Specs are `tests/*_spec.lua`. A spec wraps its `it` and `setup` functions to set the client's globals on the real global table.
 - A test stand-in never shares a value with the code under test: a stand-in color equal to the constant it was compared with hid a bug until seen in game.
+
+## Pull requests
+
+- Each repository's `main` has the standard ruleset: a pull request with CI's `test` passing, squash only, no force push. The owner's account can bypass it.
+- The owner's own work goes straight to `main`.
+- A session's feature or issue work goes on a branch, pushed as the machine account, never the owner's login, and reaches `main` through a pull request. The session merges it once `scripts/check` passed locally and CI is green on the head it tested.
 
 ## Conformance
 
@@ -709,4 +715,4 @@ Check every line before a release.
 - [ ] Small requests got small changes; what was approved was left alone.
 - [ ] The tester's part of each test was short: the addon collects its own data.
 - [ ] A current, ordered list of what was needed from the tester was kept.
-- [ ] Nothing was committed, pushed or released without approval.
+- [ ] Session work reached `main` through a pull request with green CI, and nothing was released without approval.

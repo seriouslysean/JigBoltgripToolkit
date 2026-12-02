@@ -1,7 +1,7 @@
-# The workflows pin each action by commit, so nothing updates them but this: one pull request a month when a pin is behind.
+# The workflows pin each action by commit, so nothing updates them but this: one pull request a week when a pin is behind.
 version: 2
 updates:
   - package-ecosystem: github-actions
     directory: /
     schedule:
-      interval: monthly
+      interval: weekly
