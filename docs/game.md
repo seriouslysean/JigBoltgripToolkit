@@ -206,7 +206,7 @@ Read from source, `forever` branch, 2026-11-30.
 - `IsTradeskillTrainer()` is false for some NPCs that teach recipes (Odd Child, Westfall).
 - A service's spell ID is the `id` of `C_TooltipInfo.GetTrainerService(index)`.
 - `GetProfessions()` gives nothing while an addon's files load: a session line written at `ADDON_LOADED` read no ranks for a level 30 character with professions (Deck, 2026-11-29, 8 of 8 session lines).
-  - The kit writes them on `PLAYER_ENTERING_WORLD` instead (`LogCharacter`). Not seen: read the next Deck log. Its session lines hold the ranks.
+  - The kit writes them on `PLAYER_ENTERING_WORLD` instead (`LogCharacter`). Not seen whether the ranks can be read there: the next Deck log's session lines settle it.
 - `GetProfessions` returns a different order on Forever (Tackletron; source, `Camelot/Blizzard_ProfessionsFrame.lua`). Read a skill with `C_SkillInfo.GetSkillLineInfoByID(skillLine)`.
 - Its `modifier` is the live bonus the Skills frame prints as "(+N)": Fishing rose from 55 to 63 on eating Bristle Whisker Catfish (Tackletron, seen).
 
