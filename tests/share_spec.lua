@@ -225,6 +225,26 @@ describe("sharing", function()
 		assert(share.active == nil and replies == 64, "the request took " .. replies .. " replies")
 	end)
 
+	-- Fails if a save holding one revision twice keeps it, or is renumbered on every load: peers would start again
+	-- from 0 at each login.
+	it("entries sharing a revision are numbered again once, under a new collection ID", function()
+		Connect()
+		local entries = {}
+		for index = 1, 6 do entries[index] = { n = index, rev = math.ceil(index / 2) } end
+		local save = { exchange = { id = "1700000000-1", revision = 3, received = {}, reread = 1 } }
+		local function Load() share:Load(save, function(add) for _, entry in ipairs(entries) do add(entry) end end) end
+		Load()
+		local revisions = {}
+		for _, entry in ipairs(entries) do
+			assert(not revisions[entry.rev], "revision " .. entry.rev .. " is held twice")
+			revisions[entry.rev] = true
+		end
+		local id = save.exchange.id
+		assert(id ~= "1700000000-1" and save.exchange.revision == 6, "renumbered under " .. id .. " to " .. save.exchange.revision)
+		Load()
+		assert(save.exchange.id == id and save.exchange.revision == 6, "a second load renumbered again")
+	end)
+
 	-- Fails if a player who turned Share My Finds off still sends the account's collection ID, which tells a guild
 	-- or group which characters are one player. Their own probe, echoed by the channel, must still get no answer.
 	it("a player who does not share sends no collection ID", function()

@@ -72,6 +72,7 @@ Calls on the share:
 
 - `Load(db, each)`: once saved data is loaded. `each(add)` calls `add(entry, context)` for every found entry.
   - An entry with no revision gets the next. A counter behind its entries is renumbered under a new collection ID, so peers resync.
+  - A row is one revision. Two entries holding one revision, as two saves merged by hand do, are renumbered the same way, once. Every receiver refuses a reply with more rows than revisions, and moves past it.
 - `Mark(entry, context)`: a found entry is new or changed. It gets the next revision. Peers are offered it, once per frame.
 - `Forget(entry)`: a found entry was removed. No later reply holds it. Peers that took it keep it.
 - `Update()`: a sharing setting changed. Connects or disconnects, drops pending requests when receiving stops, offers when sending starts, says hello while receiving is on.

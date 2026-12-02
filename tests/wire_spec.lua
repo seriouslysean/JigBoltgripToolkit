@@ -206,6 +206,32 @@ describe("wire exchange with the released kit", function()
 		end)
 	end
 
+	for _, receiver in ipairs(receivers) do
+		-- Fails if a save holding one revision twice is sent as it is: two saves merged by hand, each numbered from 1, made
+		-- replies of 64 rows over 32 revisions, which every receiver refused and moved past; 834 of 998 rows never arrived.
+		it(("a collection holding revisions twice syncs whole, again from 0, to a receiver on the %s"):format(receiver.label), function()
+			NewClient()
+			rowBytes = 100
+			local server, client = Peer("current", nil, 0), Peer(receiver.kit, receiver.commit, 0)
+			local entries = {}
+			for index = 1, 60 do entries[index] = { n = index, rev = math.ceil(index / 2) } end
+			server.db = { exchange = { id = "1700000000-1", revision = 30, received = {}, reread = 1 } }
+			server.share:Load(server.db, function(add) for _, entry in ipairs(entries) do add(entry) end end)
+			-- The receiver already moved past every refused reply of the old collection.
+			client.db.exchange.received["1700000000-1"] = 30
+			Handler(client, client.share.prefix)(nil, server.share:Offer("O"), "PARTY", "Mallory")
+			Deliver(server, client)
+			for _, message in ipairs(sent) do
+				local after, through, token = message.text:match("^D %S+ (%d+) (%d+) T(%d+)")
+				if token then
+					assert(#store[tonumber(token)] <= through - after, "a reply holds " .. #store[tonumber(token)] .. " rows over " .. (through - after) .. " revisions")
+				end
+			end
+			assert(server.db.exchange.id ~= "1700000000-1" and #client.merged == 60,
+				"the receiver took " .. #client.merged .. " of 60 rows under " .. server.db.exchange.id)
+		end)
+	end
+
 	for line in io.lines("tests/released.txt") do
 		local commit, minor, releases = line:match("^(%x+) (%d+) (.+)$")
 		if commit then

@@ -1387,17 +1387,26 @@ function Share:Load(db, each)
 		exchange.received, exchange.reread = {}, 1
 	end
 	wipe(self.revisions)
-	local unrevised = {}
+	local unrevised, added, held, shared = {}, {}, {}, 0
 	each(function(entry, context)
+		if added[entry] then return end
+		added[entry] = true
+		-- A row is one revision: a reply with more rows than revisions is refused by every receiver, which moves past it.
+		-- Two saves merged by hand, each numbered from 1, hold one revision twice; the later entry is numbered again.
+		if entry.rev and held[entry.rev] then
+			entry.rev, shared = nil, shared + 1
+		end
+		if entry.rev then held[entry.rev] = true end
 		local row = { rev = entry.rev, entry = entry, context = context }
 		table.insert(entry.rev and self.revisions or unrevised, row)
 	end)
 	table.sort(self.revisions, function(a, b) return a.rev < b.rev end)
 	local highest = self.revisions[#self.revisions] and self.revisions[#self.revisions].rev or 0
-	if highest > exchange.revision then
-		-- A counter behind its revisions was reset: renumber under a new ID so peers resync.
-		exchange.id, exchange.revision = NewCollectionID(), highest
-		Trace(self, "counter reset", "collection", exchange.id, "revision", highest, "reason", "behind_revisions")
+	-- Renumbered under a new ID, so every peer asks again from 0: a peer's cursor may sit past replies it refused.
+	if highest > exchange.revision or shared > 0 then
+		exchange.id, exchange.revision = NewCollectionID(), math.max(highest, exchange.revision)
+		Trace(self, "counter reset", "collection", exchange.id, "revision", exchange.revision,
+			"reason", shared > 0 and "shared_revisions" or "behind_revisions", "renumbered", shared)
 	end
 	for _, row in ipairs(unrevised) do
 		exchange.revision = exchange.revision + 1
