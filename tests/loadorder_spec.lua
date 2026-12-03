@@ -909,6 +909,26 @@ describe("load order", function()
 		assert(freshSaved.watch == true and toolkit:IsLogging(fresh) and freshSaved.devLog[#freshSaved.devLog]:find("offer sent", 1, true) ~= nil,
 			"a working build always logs, even after an older build turned it off")
 	end)
+	-- Fails if a hand-edited or damaged log stops the working build at load: StartLog indexed a devLog that was not a
+	-- table, and the first line written past the cap did arithmetic on a devLogRun that was not a number.
+	for _, case in ipairs({
+		{ what = "a log that is not a table", saved = { devLog = "damaged" } },
+		{ what = "a full log whose run start is not a number", full = true, saved = { devLogRun = { "damaged" } } },
+	}) do
+		it("a working build loads with " .. case.what .. ", writing a fresh session", function()
+			local cap = tonumber(source:match("local LOG_LINES, LOG_TRIM = (%d+), %d+"))
+			if case.full then
+				case.saved.devLog = {}
+				for index = 1, cap do case.saved.devLog[index] = "line " .. index end
+			end
+			local damaged = { addon = "Damaged " .. case.what, title = "Damaged" }
+			local ok, message = pcall(toolkit.StartLog, toolkit, damaged, case.saved)
+			local lines = case.saved.devLog
+			assert(ok and toolkit:IsLogging(damaged) and type(lines) == "table" and #lines <= cap
+				and lines[#lines]:find("watch on", 1, true) ~= nil,
+				"a working build loads with " .. case.what .. ": " .. tostring(message))
+		end)
+	end
 
 	-- Errors and blocks go once, to the module the stack names, not to every log, and not to whichever module's kit
 	-- copy the game blamed (the Deck, 2026-11-27: AutoOmniadjustor blamed for kit code).

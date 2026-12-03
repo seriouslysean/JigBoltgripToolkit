@@ -526,7 +526,10 @@ function lib:StartLog(module, saved)
 		self.kitRows = true
 		EventUtil.ContinueOnPlayerLogin(AddKitWorkingRows)
 	end
-	saved.devLog = saved.devLog or {}
+	-- A hand-edited or damaged save must not stop a working build: every line written indexes the log and trims by its
+	-- run start.
+	if type(saved.devLog) ~= "table" then saved.devLog, saved.devLogRun = {}, nil end
+	if type(saved.devLogRun) ~= "number" then saved.devLogRun = nil end
 	-- A working build's lines name the character, so a tester build empties a log it did not write; a log with no kind
 	-- was a working build's.
 	if tester and saved.devLogKind ~= "tester" then saved.devLog, saved.devLogRun = {}, nil end
