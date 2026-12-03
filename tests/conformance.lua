@@ -243,11 +243,11 @@ local function SourceProblems(path, text)
 	end, "%s line %d: %q cites another addon as a source" .. SOURCE_MESSAGE)
 end
 
--- Calls the client lacks (docs/rules.md, "Conformance"). Each call is resolved from the compiler's listing
--- (tests/listing.lua): a call to a global, or to a field of a global C_ table read with a constant key
--- (C_Item.GetItemCount), passes when tests/clientapi.lua lists it, a file of the addon or its libraries sets it, Lua's own library has it, or the
--- same file tests that exact name's value (`if C_X.Y then`, `C_X.Y and C_X.Y()`, `X ~= nil`), which is how code guards a
--- call some clients lack. Anything else is declared in .luacheckrc on its own line, `-- undocumented: <name>, <reason>`:
+-- Calls the client lacks (docs/rules.md, "Conformance"). A call is read from the compiler's listing (tests/listing.lua)
+-- only when its function's origin is certain. A call to a global, or to a field of a global C_ table read with a constant
+-- key (C_Item.GetItemCount), passes when tests/clientapi.lua lists it, a file of the addon or its libraries sets it, Lua's
+-- own library has it, or the same file tests that exact name's value anywhere (`if C_X.Y then`, `C_X.Y and C_X.Y()`,
+-- `X ~= nil`), which is how code guards a call some clients lack. Anything else is declared in .luacheckrc on its own line, `-- undocumented: <name>, <reason>`:
 -- the client has natives its docs and Blizzard's own code never name, and only the game shows one.
 local compiled = dofile((arg[0]:match("^(.*)/[^/]*$") or ".") .. "/listing.lua")
 -- checked: the files whose calls are read; others: files whose globals count as the addon's own (its libraries). Both are
@@ -286,7 +286,7 @@ local function ClientProblems(api, root, checked, others, luacheckrc, deprecated
 	table.sort(problems)
 	return problems
 end
-local CLIENT_CHECK = "every call is to a function the client has (tests/clientapi.lua)"
+local CLIENT_CHECK = "every call the listing resolves is to a function the client has (tests/clientapi.lua)"
 local CLIENT_FIX = "; check the name, or declare a native seen in game in .luacheckrc: `-- undocumented: <name>, <reason>`"
 
 if arg[1] == "--voice" then

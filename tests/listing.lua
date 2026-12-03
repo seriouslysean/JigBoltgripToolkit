@@ -6,9 +6,11 @@
 --   local found = listing.Read(luac, path)          -- { calls = { { name, line } }, tests, sets, defines }
 -- tests, sets and defines are sets of names: tested for presence, set as a global, set as a global to a function.
 -- A name is a global (GetTime) or a field of a global read with a constant key (C_Item.GetItemCount, string.format).
--- A register is read from the last instruction before it that wrote it, in listing order, without following jumps, and an
--- upvalue from what its local held when the closure was made. Not resolved, so not seen: `_G.Name()`, `rawget`, a key
--- that is not a constant, and code in strings (secure snippets, macros).
+-- A name is given only when its origin is certain; anything else is left unresolved and unseen. A register's origin is
+-- certain when the last instruction before the use that wrote it reaches the use on every path: every jump that lands
+-- between them leaves from between them, so no other path enters (a loop's back edge or another branch does). An
+-- upvalue's origin is certain when its local is written once, at its declaration, and no function sets it (SETUPVAL).
+-- Not resolved either: `_G.Name()`, `rawget`, a key that is not a constant, and code in strings (secure snippets, macros).
 local listing = {}
 
 -- Runs a command and returns its output and exit status: Lua 5.1's popen gives no status of its own.
@@ -74,14 +76,20 @@ function listing.Read(luac, path)
 			current.upvalues = tonumber(line:match("(%d+) upvalues?"))
 		elseif line:find("^constants %(") then
 			section = "constants"
-		elseif line:find("^locals %(") or line:find("^upvalues %(") then
+		elseif line:find("^locals %(") then
+			section, current.locals = "locals", {}
+		elseif line:find("^upvalues %(") then
 			section = nil
+		elseif section == "locals" then
+			-- luac prints a local's first and last pc one past, so in the listing's own numbering it is live in [start, stop).
+			local start, stop = line:match("^%s+%d+%s+%S+%s+(%d+)%s+(%d+)")
+			if start then current.locals[#current.locals + 1] = { start = tonumber(start), stop = tonumber(stop) } end
 		elseif section == "code" then
 			local at, op, operands, comment = line:match("^%s+%d+%s+%[(%d+)%]%s+(%u+)%s+([%-%d ]+)(.*)$")
 			if op then
 				local a, b, c = operands:match("^(%-?%d+)%s*(%-?%d*)%s*(%-?%d*)")
 				current.code[#current.code + 1] = { line = tonumber(at), op = op, a = tonumber(a), b = tonumber(b),
-					c = tonumber(c), closure = comment:match("; (0x%x+)") }
+					c = tonumber(c), closure = comment:match("; (0x%x+)"), to = tonumber(comment:match("; to (%d+)")) }
 			end
 		elseif section == "constants" then
 			local index, value = line:match("^%s+(%d+)%s+(.*)$")
@@ -105,22 +113,74 @@ function listing.Read(luac, path)
 			end
 		end
 	end
-	local function Constant(fn, operand) return operand and operand < 0 and fn.constants[-operand] or nil end
-	-- What a register holds at pc, from the last instruction before it, in listing order, that wrote the register: a
-	-- global's name, a field of a global read with a constant key, or for LOADK its string. An upvalue resolves to what its
-	-- local held when the closure was made.
-	local Resolve
-	local function Upvalue(fn, index, depth)
+	-- Where each jump lands, and from where: a jump, a for loop's two jumps, and the instructions that skip the next one.
+	local SKIPS = { EQ = true, LT = true, LE = true, TEST = true, TESTSET = true, TFORLOOP = true }
+	for _, fn in ipairs(functions) do
+		fn.from = {}
+		for pc, instruction in ipairs(fn.code) do
+			local target = instruction.to
+			if not fn.skip[pc] and (SKIPS[instruction.op] or (instruction.op == "LOADBOOL" and instruction.c ~= 0)) then target = pc + 2 end
+			if target and not fn.skip[pc] then
+				fn.from[target] = fn.from[target] or {}
+				table.insert(fn.from[target], pc)
+			end
+		end
+	end
+	-- True when every path to pc passes through the writer at pc `writer`: each jump landing in (writer, pc] leaves from
+	-- within [writer, pc).
+	local function Certain(fn, writer, pc)
+		for target = writer + 1, pc do
+			for _, origin in ipairs(fn.from[target] or {}) do
+				if origin < writer or origin >= pc then return false end
+			end
+		end
+		return true
+	end
+	-- The local an upvalue names, as its function, register and live range, following upvalues of upvalues.
+	local function Root(fn, index, depth)
 		local binding = fn.bound and fn.bound[index]
 		if not binding or depth >= 16 then return nil end
-		if binding.op == "MOVE" then return Resolve(binding.fn, binding.pc, binding.from, depth + 1) end
-		if binding.op == "GETUPVAL" then return Upvalue(binding.fn, binding.from, depth + 1) end
+		if binding.op == "GETUPVAL" then return Root(binding.fn, binding.from, depth + 1) end
+		if binding.op ~= "MOVE" then return nil end
+		-- Locals live at a pc hold registers 0, 1, 2... in declaration order; a local function's own local starts just
+		-- after its CLOSURE.
+		local live = 0
+		for _, entry in ipairs(binding.fn.locals or {}) do
+			if entry.start <= binding.pc + 1 and binding.pc < entry.stop then
+				if live == binding.from then return binding.fn, binding.from, entry end
+				live = live + 1
+			end
+		end
+	end
+	local written = {}
+	for _, fn in ipairs(functions) do
+		for pc, instruction in ipairs(fn.code) do
+			if instruction.op == "SETUPVAL" and not fn.skip[pc] then
+				local _, _, entry = Root(fn, instruction.b, 0)
+				if entry then written[entry] = true end
+			end
+		end
+	end
+	local function Constant(fn, operand) return operand and operand < 0 and fn.constants[-operand] or nil end
+	-- What a register holds at pc when its origin is certain: a global's name, a field of a global read with a constant
+	-- key, or for LOADK its string.
+	local Resolve
+	local function Upvalue(fn, index, depth)
+		local owner, register, entry = Root(fn, index, depth)
+		if not owner or written[entry] then return nil end
+		for pc = entry.start, entry.stop - 1 do
+			local instruction = owner.code[pc]
+			if instruction and not owner.skip[pc]
+				and Writes(instruction.op, instruction.a, instruction.b, instruction.c, register) then return nil end
+		end
+		return Resolve(owner, entry.start, register, depth + 1)
 	end
 	function Resolve(fn, pc, register, depth)
 		if depth >= 16 then return nil end
 		for back = pc - 1, 1, -1 do
 			local instruction = fn.code[back]
 			if not fn.skip[back] and Writes(instruction.op, instruction.a, instruction.b, instruction.c, register) then
+				if not Certain(fn, back, pc) then return nil end
 				if instruction.op == "GETGLOBAL" then return Constant(fn, instruction.b) or nil, "global" end
 				if instruction.op == "LOADK" then return Constant(fn, instruction.b) or nil, "string" end
 				if instruction.op == "MOVE" then return Resolve(fn, back, instruction.b, depth + 1) end

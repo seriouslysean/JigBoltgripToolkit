@@ -55,6 +55,18 @@ describe("the client check", function()
 			code = "local call = MadeUpClientFunction\nlocal function Outer() return function(one) call(one) end end\nOuter()(1)" },
 		{ what = "a local function called where the same name is read as a global elsewhere passes", passes = true,
 			code = "do local function MadeUpClientFunction() end MadeUpClientFunction() end\nprint(MadeUpClientFunction)" },
+		-- A call is checked only when its function's origin is certain; an uncertain one is never named.
+		{ what = "a call through an upvalue set again later names nothing", passes = true,
+			code = "local call = MadeUpClientFunction\nlocal function Run() call() end\ncall = GetTime\nRun()" },
+		{ what = "a call through a local set on two branches names nothing", passes = true,
+			code = "local call\nif flag then call = MadeUpClientFunction else call = GetTime end\ncall()" },
+		{ what = "a call through a local set again inside a loop names nothing", passes = true,
+			code = "local call = GetTime\nfor _ = 1, 2 do call() call = MadeUpClientFunction end" },
+		{ what = "a call through a local set on two branches, the made-up one last, names nothing", passes = true,
+			code = "local call\nif flag then call = GetTime else call = MadeUpClientFunction end\ncall()" },
+		{ what = "a call through a local set again inside a loop, the made-up one first, names nothing", passes = true,
+			code = "local call = MadeUpClientFunction\nfor _ = 1, 2 do call() call = GetTime end" },
+		{ what = "a call whose arguments branch still fails", passes = false, code = "MadeUpClientFunction(flag or 1)" },
 		-- A library's own globals count as the addon's, and only those it sets.
 		{ what = "a global a library sets through a computed key passes", passes = true, code = "MadeUpLibrary()",
 			library = "local NAME = 'MadeUpLibrary'\n_G[NAME] = function() end" },
