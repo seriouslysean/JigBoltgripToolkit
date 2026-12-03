@@ -11,7 +11,7 @@ Sparklescope said one line, once: the object plates line on keyboard. Chests on 
 
 ## Decision
 
-When an opened chest was on no list, found or shared, Sparklescope says "chirps. Unknown container logged! Added to the lens array!" It can repeat, so it sits behind a Show Chat Alerts checkbox, on by default, in Chest Sources (0043). The first sparkle ever shown says, once per install, "whirs to life. Calibration complete! Sparkle emitters online!", as the device starting up.
+When an opened chest was on no list, found or shared, Sparklescope says "flickers. Container of unknown origin detected! Glitter resonance harnessed in the lens array, sparkle emitters calibrated!" It can repeat, so it sits behind a Show Chat Alerts checkbox, on by default, in Chest Sources (0043). The first sparkle ever shown says, once per install, "flickers. Calibration complete! Hyper-radiant sparkle emitters online!", as the device starting up.
 
 ## Reasons
 
@@ -25,7 +25,7 @@ When an opened chest was on no list, found or shared, Sparklescope says "chirps.
 
 ## Versions
 
-- Sparklescope6000 ef60324 (chest line), a918492 (first sparkle)
+- Sparklescope6000 ef60324 (chest line), a918492 (first sparkle), c4f96f4 (both lines reworded, 2026-12-02)
 
 ## Tests
 

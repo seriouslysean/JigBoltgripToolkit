@@ -163,6 +163,9 @@ Enforced by: review, the check script (rules 2, 7, 8), conformance (stand-ins, o
 - Each repository's `main` has the standard ruleset: a pull request with CI's `test` passing, squash only, no force push. The owner's account can bypass it.
 - The owner's own work goes straight to `main`.
 - A session's feature or issue work goes on a branch, pushed as the machine account, never the owner's login, and reaches `main` through a pull request. The session merges it once `scripts/check` passed locally and CI is green on the head it tested.
+- A module takes the kit only from the kit's `main`. A module's pull request waits until the kit's pull request merged, then copies `Libs/JigBoltgripToolkit` and its `tests/` from `main`.
+- Kit work happens in a git worktree, so the kit checkout beside the modules always equals `main`: a module's check compares against it.
+- A test build may embed a kit branch to be tried in game, and it is never pushed.
 
 ## Conformance
 
@@ -351,8 +354,13 @@ Chat lines show a gnomish machine at work: its noise, then its report. The model
    - Recipe Vacuum: flow gauge, collectronic, gizmonitor, triangulated.
    - Sparklescope 6000: hyper-radiant, telescopic lens, spatial lock, residue.
    - Buffulator and Omniadjustor: recalibrating, calibrate, supercharge, overcharge, servo-balancers, combobule rating.
+   - Noises: Recipe Vacuum "whirs and rattles", Sparklescope 6000 "flickers", Tackletron "whirs and clicks", Omniadjustor "clicks and whirs".
    - Sources: a Classic 1.12.1 database dump and build 1.60.1.71091's item and spell names. A word there is not proof a Forever player meets it.
 7. Never borrow one of the game's chat colors (whisper, emote, system announcement).
+8. Each device has its own shape on the shared theme and structure. Enforced by: review.
+   - A device uses one noise of its own on its routine lines.
+   - An alert or a fault keeps its own noise ("clicks rapidly", "sputters").
+   - A report says what is done ("siphoned", "calibrated"), and a monitoring line may say what goes on.
 
 ### Plain text
 
@@ -394,6 +402,7 @@ Known limits:
 
 - Text copied out of chat may lose the gear (not tested). Lines get no Blizzard timestamp.
 - A line goes to every chat window that shows System messages, and to the default window when none does (MINOR 117). Not yet seen in game.
+  - A line carries the family's color and no System type id, so a change to the System color leaves it teal (`ChatFrameUtil.lua:312-315` passes the id).
 
 ## Side panels
 
@@ -577,9 +586,9 @@ The kit is two files. Enforced by: the load-order, split and wire specs.
   - Keep the game's words and the addon's terms. Join only lines that share one verb and one place.
   - A fix names what the player saw, not its cause.
   - Head a release `## vX.Y.Z (YYYY-MM-DD)`, then `### Added`, `### Changed`, `### Fixed`; leave out an empty group.
-- `README.md` has one shape, from `tests/readme-template.md`; change only the placeholders (`<Module>`, `<Folder>`, `<module-slug>`, `<Brief description>`). Enforced by: conformance (Install, License, the toolkit link); the one sentence, by review.
+- `README.md` has one shape, from `tests/readme-template.md`; change only the placeholders (`<Module>`, `<Folder>`, `<module-slug>`, `<Brief description>`). Enforced by: conformance (Install, License, the toolkit link); the brief description, by review.
   - In order: the title, the brief description, "Part of Jig Boltgrip's Toolkit" linking the kit, `## Install`, the kit's License section (`tests/readme-license.md`) word for word.
-  - The brief description is one sentence, word for word the TOC's `Notes` and the project page's summary.
+  - The brief description is a question about the chore, then one sentence naming the module and what the character gains. It is word for word the TOC's `Notes` and the project page's summary.
 - Every hand-written Lua file opens with `-- GPL-3.0 with additional terms under section 7: README.md, "License".`; a generated data table carries its generator's line. Enforced by: conformance.
 - TOC fields. Enforced by: conformance.
   - `Title`, `Notes`, `Author`, `Version: @project-version@`, `X-License: GPL-3.0`.
@@ -593,6 +602,7 @@ The kit is two files. Enforced by: the load-order, split and wire specs.
   - Then up to three, one per thing the module does, showing the result. Never an options page.
   - Cropped to the module's own windows: no character's name, no other player, no other addon. A chat image holds the module's lines only.
   - `docs/using.md` opens with images 1 and 2; the project page's gallery is the same set, uploaded by hand.
+  - Under Jig's quote, `docs/using.md` and the project page's description repeat the brief description, word for word: the project page shows its summary only in listings.
 - The execute bit is for scripts: `tests/check-steps.sh` fails a tracked file with the bit and no `#!` line.
 - Docs, the same set in every module. Enforced by: conformance.
   - `using.md`: what a player does with it, in the project page's own words.
@@ -601,6 +611,9 @@ The kit is two files. Enforced by: the load-order, split and wire specs.
   - `voice.md`: the chat voice.
   - `dev.md`: setup, checks, tools, release.
 - What the game does goes in the kit's `game.md`; what an addon decided goes in its `design.md`. A module has no `client-notes.md`. Enforced by: conformance.
+- A doc says how things are now. It lists no pending work: no to-do, no "remove once", no "until". Pending work goes on its issue. Enforced by: review.
+  - `dev.md` has "Development commands". It says `/<module> help` lists them, then the log's commands. It does not list them one by one.
+  - A module has no "Temporary code" section.
 - Aim for these sizes: design 2,500 words, data 2,500, dev 1,000, voice 700. Go over when the other choice is a line a newcomer cannot read. Enforced by: review.
 - Before a cut, list every unknown, known gap and taint finding; keep each or record its cut. Never cut a taint finding. Enforced by: review.
 - `using.md`. Enforced by: review.
