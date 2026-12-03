@@ -449,6 +449,81 @@ describe("load order", function()
 			"a blocked action names gamepad fields an addon tainted")
 	end)
 
+	-- Made up to the shape of a client frame: its table holds a userdata at key 0, and a forbidden frame answers only
+	-- IsForbidden.
+	local function Frame(name, forbidden)
+		local frame = { [0] = newproxy(), IsForbidden = function() return forbidden end }
+		frame.GetName = function() if forbidden then error("forbidden frame") end return name end
+		return frame
+	end
+	-- issecurevariable as the client takes it: a string key only. Each field listed in `tainted` is written on its table
+	-- and named as an addon's.
+	local function SecureVariable(tainted)
+		for t, keys in pairs(tainted) do
+			for key in pairs(keys) do t[key] = t[key] or true end
+		end
+		return function(t, key)
+			if type(key) ~= "string" then error('Usage: issecurevariable([table,] "variable")') end
+			if tainted[t] and tainted[t][key] then return false, "Tackletron" end
+			return true
+		end
+	end
+
+	-- Fails if a blocked action's scan misses a field on a frame kept as a key of a set (the action bar's event frames
+	-- key their buttons; a frame pool keys its active frames to true), names a frame by its table's address, or hands a
+	-- key that is not a string to issecurevariable.
+	it("a blocked action names a tainted field on a frame kept as a set's key", function()
+		NewClient()
+		Load(CURRENT)
+		toolkit = LoadWork("Alpha")
+		local button, tip = Frame("OverrideActionBarButton3"), Frame(nil)
+		ActionBarActionEventsFrame = { frames = { [button] = button } }
+		HelpTip = { framePool = { activeObjects = { [tip] = true } } }
+		issecurevariable = SecureVariable({ [button] = { UpdatePressAndHoldAction = true }, [tip] = { info = true } })
+		local fields = toolkit:ScanTaint()
+		ActionBarActionEventsFrame, HelpTip, issecurevariable = nil, nil, nil
+		table.sort(fields)
+		assert(#fields == 2
+			and fields[1] == "tainted field path=HelpTip.framePool.activeObjects[table].info addon=Tackletron"
+			and fields[2] == "tainted field path=OverrideActionBarButton3.UpdatePressAndHoldAction addon=Tackletron",
+			"a blocked action names a tainted field on a frame kept as a set's key: " .. table.concat(fields, " | "))
+	end)
+
+	-- Fails if the scan reads a forbidden frame, whose methods error in the client, or stops before the frames after it.
+	it("a blocked action skips a forbidden frame", function()
+		NewClient()
+		Load(CURRENT)
+		toolkit = LoadWork("Alpha")
+		local hidden, button = Frame(nil, true), Frame("ActionButton1")
+		ActionBarButtonEventsFrame = { frames = { hidden, button } }
+		issecurevariable = SecureVariable({ [hidden] = { OnEvent = true }, [button] = { OnEvent = true } })
+		local ok, fields = pcall(toolkit.ScanTaint, toolkit)
+		ActionBarButtonEventsFrame, issecurevariable = nil, nil
+		assert(ok and #fields == 1 and fields[1] == "tainted field path=ActionButton1.OnEvent addon=Tackletron",
+			"a blocked action skips a forbidden frame: " .. tostring(ok and table.concat(fields, " | ") or fields))
+	end)
+
+	-- Fails if an action bar full of tainted fields crowds the gamepad tables out of the capped list.
+	it("a blocked action names gamepad fields first and stops at the cap", function()
+		NewClient()
+		Load(CURRENT)
+		toolkit = LoadWork("Alpha")
+		local manager, tainted = { RemoveSet = function() end }, {}
+		tainted[manager] = { RemoveSet = true }
+		local bar = {}
+		for index = 1, 60 do
+			local frame = Frame("ActionButton" .. index)
+			bar[index], tainted[frame] = frame, { OnEvent = true }
+		end
+		ActionBarButtonEventsFrame = { frames = bar }
+		GamepadSharedUtility = { InputBindingManager = manager }
+		issecurevariable = SecureVariable(tainted)
+		local fields = toolkit:ScanTaint()
+		ActionBarButtonEventsFrame, GamepadSharedUtility, issecurevariable = nil, nil, nil
+		assert(#fields == 40 and fields[1] == "tainted field path=GamepadSharedUtility.InputBindingManager.RemoveSet addon=Tackletron",
+			"a blocked action names gamepad fields first and stops at the cap: " .. #fields .. " " .. tostring(fields[1]))
+	end)
+
 	-- Fails if a working build's reset leaves a once-only line silenced, or misses a module's own flag.
 	it("the once-only reset clears every module's once-ever flags", function()
 		NewClient()

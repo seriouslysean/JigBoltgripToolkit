@@ -33,8 +33,16 @@ What WoW Forever's client does, measured or read in Blizzard's code. Game facts 
   - The work file runs from each module's folder and is named for its module. Not yet seen on the Deck: the split's taint attribution.
   - The working build files each error and block under the module its stack names, not the game's blame (decision 0065).
 - A block with no "Execution tainted ... while reading global" line before it means the tainted value is a field on a Blizzard table, which `taintLog` never names.
-  - The working build lists, on each blocked action, every field an addon wrote in the gamepad tables: `tainted field path=… addon=…`, depth 4, first 40.
-  - Tables: `GamepadSharedUtility`, `GamepadMainActionBarFrame`, `SmartNavigation`, `GamepadMode`, `CVarCallbackRegistry`, chosen from the `SetPreferredGamepadInteractTarget` blocks of 2026-11-27 (Tackletron 11:50, AutoOmniadjustor 07:02).
+  - The working build lists, on each blocked action, every field an addon wrote in the gamepad and action bar tables: `tainted field path=… addon=…`, depth 4, first 40. The gamepad tables are walked first, so the action bar never crowds them out of the 40.
+  - Gamepad tables: `GamepadSharedUtility`, `GamepadMainActionBarFrame`, `SmartNavigation`, `GamepadMode`, `CVarCallbackRegistry`, chosen from the `SetPreferredGamepadInteractTarget` blocks of 2026-11-27 (Tackletron 11:50, AutoOmniadjustor 07:02).
+  - Action bar tables: `OverrideActionBar`, `MainActionBar`, `ActionBarButtonEventsFrame`, `ActionBarActionEventsFrame` and `HelpTip`, chosen for the `OverrideActionBarButton3:SetAttribute()` block of 2026-11-25.
+  - A frame in the list is named by its global name. A frame with none is named by its path, with `[table]` where a set keys it.
+- Every button made from `ActionBarButtonTemplate` registers in `ActionBarButtonEventsFrame.frames`, a list, when it loads. The gamepad bars' standard buttons load through the same code (read in source, `Blizzard_ActionBar/Shared/ActionButton.lua:469` and `1714-1716`, `Blizzard_GamepadActionBars/ActionBarButton.lua:1055-1058`).
+- `ActionBarActionEventsFrame.frames` is a set keyed by the button frames themselves, each set to itself (read in source, `ActionButton.lua:348-350`).
+- A frame pool keeps its active frames as keys set to `true`, so `HelpTip.framePool.activeObjects` reaches each shown tip only through a key (read in source, `Blizzard_SharedXMLBase/Pools.lua:150`, `Blizzard_SharedXML/HelpTip.lua:150`).
+- `issecurevariable` takes only a string key. A module's scan that passed a frame key raised `Usage: issecurevariable([table,] "variable")` in game.
+- Blizzard's aura container asks a frame it is handed `IsForbidden` before it uses the frame (read in source, `Blizzard_AuraContainer/Blizzard_AuraContainerUtil.lua:315`). The scan asks the same before it reads a frame's name or fields, and skips a forbidden one.
+- Not seen in game: whether the scan names the writer of the `OverrideActionBarButton3:SetAttribute()` block, and what one scan costs on the Deck.
 - A gamepad bar trigger held with a face button arrives as that button's binding: RT + X as `PAD3`, LT + X as `SHIFT-PAD3` (Tackletron, 2026-11-26).
   - `GamepadMode.OnCrossBarModifierChanged`, run by the `GAMEPADLEFTMOD`/`GAMEPADRIGHTMOD` bindings, is the hookable moment a trigger changes.
 - A normal key binding on a pad button loses to the gamepad bars' binding context (`GamepadModeInGameCore`). Only an override binding outranks it (Tackletron, 2026-11-26).
