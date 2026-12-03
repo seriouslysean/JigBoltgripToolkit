@@ -100,7 +100,7 @@ Blizzard publishes no testing standard; these follow community practice for WoW 
 1. Test only to prevent a specific, known bug. The title says what the test asserts.
 2. Run under Lua 5.1 semantics.
 3. Use busted, found through a `.busted` file in the repository root ([busted docs](https://lunarmodules.github.io/busted/)).
-4. Stand in for only the game calls the code makes; check the stand-ins against the client's API documentation.
+4. Stand in for only the game calls the code makes. The kit's stand-ins hold a frame or region made without a template to the client's documented widget methods (`tests/clientapi.lua`); any other name is nil, as in the client. A template adds methods the docs do not list, so its frames answer any name.
 5. Run the addon's real files; never re-implement them in a test.
 6. Assert what a player or a saved file would see, never which internal calls were made.
 7. Test the release build as well as the working build.
@@ -112,7 +112,7 @@ Blizzard publishes no testing standard; these follow community practice for WoW 
 12. A fixture's first lines say where it came from: a real saved file, a recorded payload, or made up to a named shape.
 13. No target for coverage or test count, no stand-in for the whole client. Remove a spec that guards no named bug.
 
-Enforced by: review, the check script (rules 2, 7, 8), conformance (stand-ins, once checked against the API docs).
+Enforced by: review, the check script (rules 2, 7, 8), the kit's stand-ins and conformance (rule 4).
 
 ## Code
 
@@ -169,9 +169,13 @@ Enforced by: review, the check script (rules 2, 7, 8), conformance (stand-ins, o
 
 ## Conformance
 
-`tests/conformance.lua` runs the rules marked "Enforced by: conformance" on each addon's own files, so a rule lands in every addon at once. It travels in `Libs/JigBoltgripToolkit/tests/` with `tests/stubs.lua`; packaging leaves that folder out. Run: `lua Libs/JigBoltgripToolkit/tests/conformance.lua .` on PUC Lua 5.1. It also checks:
+`tests/conformance.lua` runs the rules marked "Enforced by: conformance" on each addon's own files, so a rule lands in every addon at once. It travels in `Libs/JigBoltgripToolkit/tests/` with `tests/stubs.lua` and `tests/clientapi.lua`; packaging leaves that folder out. Run: `lua Libs/JigBoltgripToolkit/tests/conformance.lua .` on PUC Lua 5.1, with its `luac` beside it. It also checks:
 
 - No call to a function only Blizzard's `Blizzard_Deprecated*` addons define (`tests/deprecated.lua`).
+- No call to a function the client lacks. A called global or a `C_` namespace's field passes when `tests/clientapi.lua` lists it, the addon or its libraries set it, or Lua has it.
+  - The list holds what `Blizzard_APIDocumentationGenerated` documents, and what Blizzard's own Lua and XML call or define. `tools/client-api.lua` builds it from Gethe/wow-ui-source; run it on each client update.
+  - It does not cover a native that neither names, a template's or mixin's methods, frames, constants or globals made at run time. Absence is an error only for calls.
+  - Declare a native the list lacks in `.luacheckrc`, one a line, with what shows the client has it: `-- undocumented: <name>, <reason>`. A declaration no call needs fails.
 - No chat, options rows or working-build setup outside the kit: `DEFAULT_CHAT_FRAME`, `print(`, `Settings.Create*`, `CreateSettingsListSectionHeaderInitializer`, `SetCVar("scriptErrors")`.
 - The banned controls and options text rules ([options.md](options.md), "Banned controls", "Checks").
   - In a working-build block only `Settings.CreateDropdown` and `Settings.OpenToCategory` pass; `Settings.CreateElementInitializer` never does.

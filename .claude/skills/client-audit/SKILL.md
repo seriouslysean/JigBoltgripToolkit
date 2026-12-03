@@ -46,6 +46,7 @@ From the kit repository (`~/Developer/JigBoltgripToolkit`), the current versions
    ```sh
    lua tools/deprecated.lua <source>/Interface/AddOns "<version, e.g. 1.60.1 (71139)>"
    lua tools/global-strings.lua <Ketho forever commit>
+   lua tools/client-api.lua <source>
    ```
 
 5. Fix the kit's own items in the kit. For each module, send one message to that module's session with its rows: the finding, the source line and the fix; never edit a module from the kit.

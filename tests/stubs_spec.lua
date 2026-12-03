@@ -24,4 +24,25 @@ describe("stand-ins", function()
 		LibStub("JigBoltgripToolkit-2.0"):Print("a line")
 		assert(#client.chat == before + 1 and client.chat[#client.chat]:find("a line", 1, true))
 	end)
+
+	-- Every frame answered any method name, so a call to a method the client lacks passed every spec and failed in the game.
+	-- A template adds methods the client's docs never list, so only a frame or region made without one is held to them.
+	for _, case in ipairs({
+		{ what = "a frame made without a template refuses a method the client lacks", passes = false,
+			call = function() CreateFrame("Frame"):SetMadeUpThing() end },
+		{ what = "a frame made without a template answers a documented widget method", passes = true,
+			call = function() CreateFrame("Button"):SetPoint("CENTER"):SetSize(1, 1) end },
+		{ what = "a region it makes refuses a method the client lacks", passes = false,
+			call = function() CreateFrame("Frame"):CreateTexture():SetMadeUpThing() end },
+		{ what = "a frame from a template answers any name", passes = true,
+			call = function() CreateFrame("Frame", nil, nil, "SomeTemplate"):SetMadeUpThing() end },
+		{ what = "a frame of a type the docs give no system of its own answers any name", passes = true,
+			call = function() CreateFrame("GameTooltip"):SetMadeUpThing() end },
+		{ what = "a mixin's methods reach a frame made without a template", passes = true,
+			call = function() assert(Mixin(CreateFrame("Frame"), { Ready = function() return true end }):Ready() == true) end },
+	}) do
+		it(case.what, function()
+			assert(pcall(case.call) == case.passes, case.what)
+		end)
+	end
 end)
