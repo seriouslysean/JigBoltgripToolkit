@@ -150,9 +150,11 @@ hooksecurefunc = function() end
 -- Frames record their event handlers, so a test can fire the client's events (client.Fire). Any other
 -- frame method is a stub. A frame or region made without a template, of a type the client's API documentation has its own
 -- system for (SimpleButtonAPI for a Button), answers only the documented widget methods and nil for any other name, as the
--- client does: a call to a method the client lacks then fails here too. The docs do not say which systems a type inherits,
--- so any documented widget method passes on any such type. A template adds methods the docs never list, so its frames
--- answer any name.
+-- client does: a call to a method the client lacks then fails here too, as "attempt to call method 'Name' (a nil value)".
+-- An unknown name reads as nil rather than raising, since an addon reads its own fields on a frame before it sets them
+-- (`self.rows = self.rows or {}`) and tests a method before calling it. Neither the docs nor Blizzard's Lua say which
+-- systems a type inherits, so any documented widget method passes on any such type. A template adds methods the docs never
+-- list, so its frames answer any name.
 client.frames = {}
 -- Forgets every frame made so far, for a spec that loads the addon again per case.
 function client.ClearFrames() client.frames = {} end

@@ -243,67 +243,24 @@ local function SourceProblems(path, text)
 	end, "%s line %d: %q cites another addon as a source" .. SOURCE_MESSAGE)
 end
 
--- The text with comments blanked and each string's inside made inert, same length; \2 and \3 stand on a string's ends so a
--- lone literal can be told from `"a" .. "b"`.
-local function Masked(text)
-	local out, index, size = {}, 1, #text
-	local function put(piece) out[#out + 1] = piece end
-	local function blank(piece) put((piece:gsub("[^\n]", " "))) end
-	while index <= size do
-		local char = text:sub(index, index)
-		local long = text:match("^%[(=*)%[", index)
-		if char == "-" and text:sub(index + 1, index + 1) == "-" then
-			local open = text:match("^%-%-%[(=*)%[", index)
-			local stop = open and select(2, text:find("]" .. open .. "]", index, true)) or (text:find("\n", index, true) or size + 1) - 1
-			blank(text:sub(index, stop))
-			index = stop + 1
-		elseif char == '"' or char == "'" then
-			local stop = index + 1
-			while stop <= size and text:sub(stop, stop) ~= char do stop = stop + (text:sub(stop, stop) == "\\" and 2 or 1) end
-			put("\2" .. text:sub(index + 1, stop - 1):gsub("[^\n]", "_") .. "\3")
-			index = stop + 1
-		elseif long then
-			local stop = select(2, text:find("]" .. long .. "]", index, true)) or size
-			put("\2" .. text:sub(index + 1, stop - 1):gsub("[^\n]", "_") .. "\3")
-			index = stop + 1
-		else
-			put(char)
-			index = index + 1
-		end
-	end
-	return table.concat(out)
-end
-
--- Calls the client lacks (docs/rules.md, "Conformance"). A global a file calls, or a field of a global C_ table it names,
--- passes when tests/clientapi.lua lists it, a file of the addon or its libraries sets it, or Lua's own library has it. A
--- library may set its global through a computed key (LibStub's `_G[LIBSTUB_MAJOR]`), so a name it holds as a string counts.
--- Anything else is declared in .luacheckrc on its own line, `-- undocumented: <name>, <reason>`: the client has natives its
--- docs and Blizzard's own code never name, and only the game shows one. The compiler's listing tells a global from a local.
-local LUAC = arg[-1]:gsub("lua([%d.]*)$", "luac%1")
-local function Globals(path)
-	local read, set = {}, {}
-	local pipe = assert(io.popen(("%q -p -l %q 2>&1"):format(LUAC, path)))
-	local listing = pipe:read("*a")
-	-- Without the compiler every call would read as a local and pass.
-	assert(listing:find("^%s*main <"), ("%s gave no listing of %s: %s"):format(LUAC, path, listing:sub(1, 200)))
-	for op, name in listing:gmatch("([GS]ETGLOBAL)[^\n]-; ([%a_][%w_]*)\n") do
-		if op == "GETGLOBAL" then read[name] = true else set[name] = true end
-	end
-	pipe:close()
-	return read, set
-end
+-- Calls the client lacks (docs/rules.md, "Conformance"). Each call is resolved from the compiler's listing
+-- (tests/listing.lua): a call to a global, or to a field of a global C_ table read with a constant key
+-- (C_Item.GetItemCount), passes when tests/clientapi.lua lists it, a file of the addon or its libraries sets it, Lua's own library has it, or the
+-- same file tests that exact name's value (`if C_X.Y then`, `C_X.Y and C_X.Y()`, `X ~= nil`), which is how code guards a
+-- call some clients lack. Anything else is declared in .luacheckrc on its own line, `-- undocumented: <name>, <reason>`:
+-- the client has natives its docs and Blizzard's own code never name, and only the game shows one.
+local compiled = dofile((arg[0]:match("^(.*)/[^/]*$") or ".") .. "/listing.lua")
 -- checked: the files whose calls are read; others: files whose globals count as the addon's own (its libraries). Both are
 -- paths under root.
 local function ClientProblems(api, root, checked, others, luacheckrc, deprecated)
-	local own, reads, problems = {}, {}, {}
+	local luac = compiled.Compiler(arg[-1])
+	local own, found, problems = {}, {}, {}
 	for _, path in ipairs(checked) do
-		local read, set = Globals(root .. "/" .. path)
-		reads[path] = read
-		for name in pairs(set) do own[name] = true end
+		found[path] = compiled.Read(luac, root .. "/" .. path)
+		for name in pairs(found[path].sets) do own[name] = true end
 	end
 	for _, path in ipairs(others) do
-		for name in pairs(select(2, Globals(root .. "/" .. path))) do own[name] = true end
-		for name in assert(io.open(root .. "/" .. path)):read("*a"):gmatch("[\"']([%a_][%w_]*)[\"']") do own[name] = true end
+		for name in pairs(compiled.Read(luac, root .. "/" .. path).sets) do own[name] = true end
 	end
 	local declared, needed = {}, {}
 	for line in ((luacheckrc or "") .. "\n"):gmatch("(.-)\n") do
@@ -316,22 +273,17 @@ local function ClientProblems(api, root, checked, others, luacheckrc, deprecated
 		if declared[name] then needed[name] = true return true end
 	end
 	for _, path in ipairs(checked) do
-		local text = Masked(assert(io.open(root .. "/" .. path)):read("*a"))
-		local function Line(at) return select(2, text:sub(1, at):gsub("\n", "")) + 1 end
-		for at, name in text:gmatch("()%f[%w_.:]([%a_][%w_]*)%s*%(") do
-			if reads[path][name] and not text:sub(1, at - 1):find("function%s+$") and not Known(name) then
-				problems[#problems + 1] = ("%s:%d calls %s"):format(path, Line(at), name)
-			end
-		end
-		for at, namespace, field in text:gmatch("()%f[%w_.:](C_[%w_]+)%.([%a_][%w_]*)") do
-			if reads[path][namespace] and not Known(namespace .. "." .. field) then
-				problems[#problems + 1] = ("%s:%d names %s.%s"):format(path, Line(at), namespace, field)
+		for _, call in ipairs(found[path].calls) do
+			local shaped = call.name:find("^[%a_][%w_]*$") or call.name:find("^C_[%w_]+%.")
+			if shaped and not found[path].tests[call.name] and not Known(call.name) then
+				problems[#problems + 1] = ("%s:%d calls %s"):format(path, call.line, call.name)
 			end
 		end
 	end
 	for name in pairs(declared) do
 		if not needed[name] then problems[#problems + 1] = ".luacheckrc declares " .. name .. ", which no call needs" end
 	end
+	table.sort(problems)
 	return problems
 end
 local CLIENT_CHECK = "every call is to a function the client has (tests/clientapi.lua)"
@@ -563,6 +515,37 @@ local LOG_CALLS = { Trace = 2, Log = 2, LogAll = 1, LogLine = 1 } -- the argumen
 -- The logger's own key rule, read from its source so the two never differ.
 local KEY_PATTERN = (Read(kitDir .. "/JigBoltgripToolkit.lua") or ""):match("function lib%.LogLine.-key:match%(\"([^\"]+)\"%)")
 check("the logger's key rule is readable", KEY_PATTERN ~= nil, "lib.LogLine in JigBoltgripToolkit.lua no longer checks `key:match(\"...\")`")
+
+-- The text with comments blanked and each string's inside made inert, same length; \2 and \3 stand on a string's ends so a
+-- lone literal can be told from `"a" .. "b"`.
+local function Masked(text)
+	local out, index, size = {}, 1, #text
+	local function put(piece) out[#out + 1] = piece end
+	local function blank(piece) put((piece:gsub("[^\n]", " "))) end
+	while index <= size do
+		local char = text:sub(index, index)
+		local long = text:match("^%[(=*)%[", index)
+		if char == "-" and text:sub(index + 1, index + 1) == "-" then
+			local open = text:match("^%-%-%[(=*)%[", index)
+			local stop = open and select(2, text:find("]" .. open .. "]", index, true)) or (text:find("\n", index, true) or size + 1) - 1
+			blank(text:sub(index, stop))
+			index = stop + 1
+		elseif char == '"' or char == "'" then
+			local stop = index + 1
+			while stop <= size and text:sub(stop, stop) ~= char do stop = stop + (text:sub(stop, stop) == "\\" and 2 or 1) end
+			put("\2" .. text:sub(index + 1, stop - 1):gsub("[^\n]", "_") .. "\3")
+			index = stop + 1
+		elseif long then
+			local stop = select(2, text:find("]" .. long .. "]", index, true)) or size
+			put("\2" .. text:sub(index + 1, stop - 1):gsub("[^\n]", "_") .. "\3")
+			index = stop + 1
+		else
+			put(char)
+			index = index + 1
+		end
+	end
+	return table.concat(out)
+end
 
 -- The call's arguments as { from, to } offsets, split at top-level commas, and where its closing parenthesis is.
 local function ArgumentSpans(masked, open)
@@ -977,7 +960,7 @@ check("the embedded kit has no XML", listing == "")
 local toolkitCheckout = addonDir .. "/../JigBoltgripToolkit"
 -- The embedded tests folder holds these shared files only: a stray copy is checked by nothing and goes stale.
 local SHARED = { "stubs.lua", "conformance.lua", "module-check.sh", "check-steps.sh", "deploy-deck.sh", "agents-opening.md", "readme-license.md",
-	"deprecated.lua", "globalstrings.lua", "clientapi.lua" }
+	"deprecated.lua", "globalstrings.lua", "clientapi.lua", "listing.lua" }
 local embedded, strays = { unpack(KIT_FILES) }, {}
 for _, name in ipairs(SHARED) do
 	SHARED[name] = true

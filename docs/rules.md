@@ -100,7 +100,7 @@ Blizzard publishes no testing standard; these follow community practice for WoW 
 1. Test only to prevent a specific, known bug. The title says what the test asserts.
 2. Run under Lua 5.1 semantics.
 3. Use busted, found through a `.busted` file in the repository root ([busted docs](https://lunarmodules.github.io/busted/)).
-4. Stand in for only the game calls the code makes. The kit's stand-ins hold a frame or region made without a template to the client's documented widget methods (`tests/clientapi.lua`); any other name is nil, as in the client. A template adds methods the docs do not list, so its frames answer any name.
+4. Stand in for only the game calls the code makes. A frame or region the kit's stand-ins make without a template, of a type the client's docs give a widget system, answers only the documented widget methods (`tests/clientapi.lua`); any other name is nil, as in the client. They do not hold a type to its own methods: neither the docs nor Blizzard's Lua say which systems a type inherits, so any documented widget method passes on any such type. A template adds methods the docs do not list, so its frames answer any name.
 5. Run the addon's real files; never re-implement them in a test.
 6. Assert what a player or a saved file would see, never which internal calls were made.
 7. Test the release build as well as the working build.
@@ -169,12 +169,12 @@ Enforced by: review, the check script (rules 2, 7, 8), the kit's stand-ins and c
 
 ## Conformance
 
-`tests/conformance.lua` runs the rules marked "Enforced by: conformance" on each addon's own files, so a rule lands in every addon at once. It travels in `Libs/JigBoltgripToolkit/tests/` with `tests/stubs.lua` and `tests/clientapi.lua`; packaging leaves that folder out. Run: `lua Libs/JigBoltgripToolkit/tests/conformance.lua .` on PUC Lua 5.1, with its `luac` beside it. It also checks:
+`tests/conformance.lua` runs the rules marked "Enforced by: conformance" on each addon's own files, so a rule lands in every addon at once. It travels in `Libs/JigBoltgripToolkit/tests/` with `tests/stubs.lua` and `tests/clientapi.lua`; packaging leaves that folder out. Run: `lua Libs/JigBoltgripToolkit/tests/conformance.lua .` on PUC Lua 5.1, with its `luac` beside it; another compiler is refused. It also checks:
 
 - No call to a function only Blizzard's `Blizzard_Deprecated*` addons define (`tests/deprecated.lua`).
-- No call to a function the client lacks. A called global or a `C_` namespace's field passes when `tests/clientapi.lua` lists it, the addon or its libraries set it, or Lua has it.
-  - The list holds what `Blizzard_APIDocumentationGenerated` documents, and what Blizzard's own Lua and XML call or define. `tools/client-api.lua` builds it from Gethe/wow-ui-source; run it on each client update.
-  - It does not cover a native that neither names, a template's or mixin's methods, frames, constants or globals made at run time. Absence is an error only for calls.
+- No call to a function the client lacks. Each call in a TOC file is resolved from `luac`'s listing (`tests/listing.lua`). A call to a global, or to a field of a global `C_` table read with a constant key, passes when `tests/clientapi.lua` lists it, the addon or its libraries set it as a global, Lua has it, or the same file tests that name's value (`if C_X.Y then`, `C_X.Y and C_X.Y()`, `X ~= nil`). A local alias in the same function resolves to its global (`local f = Missing; f()`).
+  - The list holds what `Blizzard_APIDocumentationGenerated` documents, and what the Lua and XML this client loads call or define: the files each Blizzard TOC names for Forever's game type, `camelot`, a `mainline` type. `tools/client-api.lua` builds it from Gethe/wow-ui-source; run it on each client update.
+  - Not checked: a call through an upvalue alias, `_G.Name()`, `_G["Name"]()`, `rawget`, a key that is not a constant, a field of a table that is not `C_`, names in strings (secure snippets, macros), any method call (`frame:Method()`). The list does not cover a native neither the docs nor Blizzard's Lua names, a template's or mixin's methods, frames, constants or globals made at run time.
   - Declare a native the list lacks in `.luacheckrc`, one a line, with what shows the client has it: `-- undocumented: <name>, <reason>`. A declaration no call needs fails.
 - No chat, options rows or working-build setup outside the kit: `DEFAULT_CHAT_FRAME`, `print(`, `Settings.Create*`, `CreateSettingsListSectionHeaderInitializer`, `SetCVar("scriptErrors")`.
 - The banned controls and options text rules ([options.md](options.md), "Banned controls", "Checks").

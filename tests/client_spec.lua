@@ -5,17 +5,20 @@ local here = debug.getinfo(1, "S").source:sub(2):match("^(.*)/[^/]*$") or "."
 local conformance = assert(io.popen("cd " .. here .. " && pwd")):read("*l") .. "/conformance.lua"
 local lua = assert(io.popen("command -v lua5.1 || command -v lua")):read("*l")
 
--- Runs the check on one file of code beside a .luacheckrc; true when it passes.
-local function Passes(code, lint)
+-- Runs the check on one file of code beside a .luacheckrc, and a library when given; true when it passes, and the output.
+local function Passes(code, lint, library, interpreter)
 	local dir = assert(io.popen("mktemp -d")):read("*l")
-	for name, text in pairs({ ["Code.lua"] = code, [".luacheckrc"] = lint or "" }) do
+	for name, text in pairs({ ["Code.lua"] = code, [".luacheckrc"] = lint or "", ["Lib.lua"] = library or "" }) do
 		local file = assert(io.open(dir .. "/" .. name, "w"))
 		file:write(text)
 		file:close()
 	end
-	local status = os.execute(("cd %q && %q %q --client Code.lua >/dev/null 2>&1"):format(dir, lua, conformance))
+	local output = dir .. "/output"
+	local status = os.execute(("cd %q && %q %q --client Code.lua %s >%q 2>&1"):format(dir, interpreter and interpreter(dir) or lua,
+		conformance, library and "--libraries Lib.lua" or "", output))
+	local text = assert(io.open(output)):read("*a")
 	os.execute(("rm -rf %q"):format(dir))
-	return status == 0
+	return status == 0, text
 end
 
 describe("the client check", function()
@@ -36,9 +39,47 @@ describe("the client check", function()
 			lint = "-- undocumented: GetLootSourceInfo" },
 		{ what = "a declaration no call needs fails", passes = false, code = "local now = GetTime()",
 			lint = "-- undocumented: GetLootSourceInfo, seen in game" },
+		-- A call guarded by a test of the same name is how code meets a client that lacks it (`if C_X.Y then C_X.Y() end`).
+		{ what = "a call guarded by an if on the same name passes", passes = true,
+			code = "if C_Item.MadeUpClientFunction then C_Item.MadeUpClientFunction() end" },
+		{ what = "a call guarded by an and on the same name passes", passes = true,
+			code = "local link = MadeUpClientFunction and MadeUpClientFunction()" },
+		{ what = "a call guarded by a test of another name fails", passes = false,
+			code = "if C_Item.GetItemCount then C_Item.MadeUpClientFunction() end" },
+		{ what = "a namespaced name read but never called passes", passes = true, code = "local probe = C_Item.MadeUpClientFunction" },
+		-- Each call is resolved from the instructions that feed it, not from the names the file reads anywhere.
+		{ what = "a call through a local alias fails", passes = false, code = "local call = MadeUpClientFunction\ncall()" },
+		{ what = "a call through an alias made in an outer function fails", passes = false,
+			code = "local call = MadeUpClientFunction\nlocal function Run() call() end\nRun()" },
+		{ what = "a call through an alias made two functions out, in a function of one parameter, fails", passes = false,
+			code = "local call = MadeUpClientFunction\nlocal function Outer() return function(one) call(one) end end\nOuter()(1)" },
+		{ what = "a local function called where the same name is read as a global elsewhere passes", passes = true,
+			code = "do local function MadeUpClientFunction() end MadeUpClientFunction() end\nprint(MadeUpClientFunction)" },
+		-- A library's own globals count as the addon's, and only those it sets.
+		{ what = "a global a library sets through a computed key passes", passes = true, code = "MadeUpLibrary()",
+			library = "local NAME = 'MadeUpLibrary'\n_G[NAME] = function() end" },
+		{ what = "a name a library only holds as a string fails", passes = false, code = "MadeUpClientFunction()",
+			library = "local name = 'MadeUpClientFunction'\nprint(name)" },
 	}) do
 		it(case.what, function()
-			assert(Passes(case.code, case.lint) == case.passes, case.what)
+			local passes, output = Passes(case.code, case.lint, case.library)
+			assert(passes == case.passes, case.what .. ": " .. output)
 		end)
 	end
+
+	-- Another version's compiler lists other instructions, so the check would read them wrong.
+	it("refuses a compiler that is not Lua 5.1's, saying so", function()
+		local passes, output = Passes("local now = GetTime()", nil, nil, function(dir)
+			os.execute(("ln -s %q %q/lua && printf '#!/bin/sh\\necho Lua 5.4.6\\n' >%q/luac && chmod +x %q/luac"):format(lua, dir, dir, dir))
+			return dir .. "/lua"
+		end)
+		assert(not passes and output:find("is not Lua 5.1's compiler", 1, true), output)
+	end)
+
+	-- The list holds what this client loads: a vanilla-only FrameXML function is out, a mainline loot call is in.
+	it("lists only what Forever's TOCs load", function()
+		local api = dofile(here .. "/clientapi.lua")
+		assert(api.used.BankFrameBagButton_OnLoad == nil and api.used.GetLootRollItemLink ~= nil
+			and api.used.GetTrainerServiceInfo ~= nil)
+	end)
 end)
