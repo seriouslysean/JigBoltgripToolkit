@@ -98,8 +98,9 @@ describe("wire exchange", function()
 	end
 	setfenv(NewClient, G)
 
-	-- One player: a toolkit that is the released kit's or the current one's, and a share on it holding `found` entries.
-	local function Peer(which, commit, found)
+	-- One player: a toolkit that is the released kit's or the current one's, and a share on it holding `found` entries,
+	-- or the saved table and found entries given.
+	local function Peer(which, commit, found, db, entries)
 		local tk
 		if which == "current" then
 			assert(loadstring(Read(LIBRARY), "JigBoltgripToolkit"))()
@@ -120,13 +121,16 @@ describe("wire exchange", function()
 		end
 		local peer = { merged = {} }
 		peer.share = tk:NewShare({ addon = "Alpha" }, { protocol = 1, kinds = { thing = true },
-			wire = function(entry) return { k = "thing", n = entry.n } end,
+			wire = function(entry) return { k = "thing", n = entry.n, v = entry.v } end,
 			validate = function() return true end,
 			merge = function(rows) for _, row in ipairs(rows) do peer.merged[#peer.merged + 1] = row end return #rows > 0 end,
 			sending = function() return true end, receiving = function() return true end })
-		peer.db = {}
-		local entries = {}
-		for index = 1, found do entries[index] = { n = index } end
+		peer.db = db or {}
+		if not entries then
+			entries = {}
+			for index = 1, found do entries[index] = { n = index } end
+		end
+		peer.entries = entries
 		peer.share:Load(peer.db, function(add) for _, entry in ipairs(entries) do add(entry) end end)
 		peer.share:Connect(true)
 		return peer
@@ -207,7 +211,8 @@ describe("wire exchange", function()
 			for _, peer in ipairs(peers) do
 				if peer.share.comm == message.from then from = peer end
 			end
-			for _, to in ipairs(peers) do
+			-- A player left out of the list crashed: what it had queued never leaves.
+			for _, to in ipairs(from and peers or {}) do
 				if (message.channel ~= "WHISPER" or to.name == message.target) and not (lost and lost(message, to)) then
 					local handler = Handler(to, message.prefix)
 					if handler then handler(nil, message.text, message.channel, from.name) end
@@ -316,5 +321,203 @@ describe("wire exchange", function()
 			local have = peer.db.exchange.received[ann.db.exchange.id]
 			assert(have == 300, peer.name .. " stopped at " .. tostring(have) .. ", the batch from " .. batch .. " lost")
 		end
+	end)
+
+	-- Generations. A player's save is its saved table and found layer, and a receiver's merged rows, as the game wrote
+	-- them; a session on a copy of one is a relaunch, which loads the work file again and makes a new generation.
+	local function Copy(value)
+		if type(value) ~= "table" then return value end
+		local copy = {}
+		for key, field in pairs(value) do copy[key] = Copy(field) end
+		return copy
+	end
+	local function Saved(peer) return Copy({ db = peer.db, entries = peer.entries, merged = peer.merged }) end
+	local function Session(name, save)
+		local copy = Copy(save)
+		local peer = Peer("current", nil, 0, copy.db, copy.entries)
+		peer.name, peer.merged = name, copy.merged
+		return peer
+	end
+	-- Two players on the current kit who trust each other, the first holding `found` entries.
+	local function Pair(found)
+		NewClient()
+		rowBytes, routed = 100, 0
+		UnitInParty = function() return true end
+		local server, client = Peer("current", nil, found), Peer("current", nil, 0)
+		server.name, client.name = "Ann", "Bob"
+		return server, client
+	end
+	setfenv(Pair, G)
+	-- A new or changed find, with a value to tell versions of one row apart.
+	local function Find(peer, n, v)
+		local entry
+		for _, held in ipairs(peer.entries) do
+			if held.n == n then entry = held end
+		end
+		if not entry then
+			entry = { n = n }
+			peer.entries[#peer.entries + 1] = entry
+		end
+		entry.v = v
+		peer.share:Mark(entry)
+	end
+	local function Offer(server, client, peers, lost)
+		Handler(client, client.share.prefix)(nil, server.share:Offer("O"), "PARTY", server.name)
+		Settle(peers or { server, client }, lost)
+	end
+	-- The value a receiver holds for each row: the one merged last.
+	local function Holds(peer)
+		local held = {}
+		for _, row in ipairs(peer.merged) do held[row.n] = row.v or true end
+		return held
+	end
+	-- The revisions a player's requests started from, in order, from message `first` on.
+	local function Asked(peer, first)
+		local found = {}
+		for index = first or 1, #sent do
+			local message = sent[index]
+			local after = message.from == peer.share.comm and message.text:match("^[GQ] %S+ %S+ (%d+)$")
+			if after then found[#found + 1] = tonumber(after) end
+		end
+		return found
+	end
+
+	-- Fails if a receiver skips rows after its sender crashed: the save rolls the counter back, and the next session gave
+	-- revisions 1 to 300 the receiver had read to 300 other rows. Fails too if a /reload, which saves, makes the receiver
+	-- pull everything again. Each pull is longer than one request's 64 replies.
+	it("after the sender's /reload a receiver continues from its cursor; after its crash it takes reused revisions again", function()
+		for _, case in ipairs({ { "reload", 300 }, { "crash", 0 } }) do
+			local zero, client = Pair(0)
+			local before = Saved(zero)
+			local first = Session("Ann", before)
+			for n = 1, 300 do Find(first, n, "first") end
+			Offer(first, client)
+			assert(#client.merged == 300, case[1] .. ": the first sync merged " .. #client.merged .. " rows")
+			local second = Session("Ann", case[1] == "reload" and Saved(first) or before)
+			for n = 301, 600 do Find(second, n, "second") end
+			assert(case[1] == "reload" or second.share.revisions[300].rev == 300, "the crash did not reuse the revisions")
+			local from = #sent + 1
+			Offer(second, client)
+			local held, asked = Holds(client), Asked(client, from)
+			for n = 301, 600 do assert(held[n] == "second", case[1] .. ": row " .. n .. " never arrived") end
+			assert(asked[1] == case[2] and #asked > 64, case[1] .. ": the receiver asked " .. #asked .. " times, first from " .. tostring(asked[1]))
+		end
+	end)
+
+	-- A known gap (docs/sharing.md): two sessions that draw the same generation look like one, so a crash between them
+	-- is not seen and the reused revisions are skipped, as before generations.
+	it("a generation drawn twice hides a crash: the receiver keeps its cursor and misses the reused revisions", function()
+		local zero, client = Pair(0)
+		local before, random = Saved(zero), math.random
+		math.random = function() return 7 end
+		local ok, first = pcall(Session, "Ann", before)
+		math.random = random
+		assert(ok, first)
+		for n = 1, 300 do Find(first, n, "first") end
+		Offer(first, client)
+		math.random = function() return 7 end
+		local second
+		ok, second = pcall(Session, "Ann", before)
+		math.random = random
+		assert(ok, second)
+		assert(second.db.exchange.generation == first.db.exchange.generation, "the two sessions drew different generations")
+		for n = 301, 600 do Find(second, n, "second") end
+		local from = #sent + 1
+		Offer(second, client)
+		assert(#Asked(client, from) == 0 and Holds(client)[301] == nil, "the receiver asked after the collision")
+	end)
+
+	-- Fails if a session that only served rows it already had, with no new find, leaves no ledger entry: its receivers
+	-- would pull everything again next session.
+	it("a session with no new find still serves its rows, and the next session continues from where they were read", function()
+		local zero, client = Pair(300)
+		Offer(zero, client)
+		assert(#client.merged == 300, "the first session served " .. #client.merged .. " rows")
+		local next = Session("Ann", Saved(zero))
+		Find(next, 301, "new")
+		local from = #sent + 1
+		Offer(next, client)
+		local asked = Asked(client, from)
+		assert(#asked == 1 and asked[1] == 300 and Holds(client)[301] == "new", "the next session's receiver asked from " .. tostring(asked[1]))
+	end)
+
+	-- Fails if one sender cannot serve two receivers in different states after a crash: one holds a generation the
+	-- ledger kept, the other one that crashed.
+	it("after a crash two receivers each continue or start again, as their generations allow", function()
+		local zero, bob = Pair(300)
+		local cid = Peer("current", nil, 0)
+		cid.name = "Cid"
+		Offer(zero, bob, { zero, bob, cid })
+		local save = Saved(zero)
+		local first = Session("Ann", save)
+		for n = 301, 350 do Find(first, n, "first") end
+		Offer(first, cid, { first, bob, cid })
+		assert(#cid.merged == 350, "Cid took " .. #cid.merged .. " rows")
+		local second = Session("Ann", save)
+		for n = 351, 400 do Find(second, n, "second") end
+		local from = #sent + 1
+		Handler(bob, bob.share.prefix)(nil, second.share:Offer("O"), "PARTY", "Ann")
+		Offer(second, cid, { second, bob, cid })
+		for _, case in ipairs({ { bob, 300 }, { cid, 0 } }) do
+			local held, asked = Holds(case[1]), Asked(case[1], from)
+			for n = 351, 400 do assert(held[n] == "second", case[1].name .. " missed row " .. n) end
+			assert(asked[1] == case[2], case[1].name .. " first asked from " .. tostring(asked[1]))
+		end
+	end)
+
+	-- Fails if a receiver that crashed mid-pull loses its place, or saved a cursor past the rows it saved.
+	it("a receiver that crashed mid-pull continues from its last save", function()
+		local server, client = Pair(300)
+		local save, crashed
+		Offer(server, client, nil, function(_, to)
+			if to ~= client then return false end
+			if not save and #client.merged >= 100 then save = Saved(client) end
+			crashed = crashed or #client.merged >= 200
+			return crashed
+		end)
+		local cursor = save.db.exchange.received[server.db.exchange.id]
+		assert(cursor and #save.merged == cursor, "the save holds " .. #save.merged .. " rows and the cursor " .. tostring(cursor))
+		local again = Session("Bob", save)
+		local from = #sent + 1
+		Offer(server, again, { server, again })
+		local held = Holds(again)
+		for n = 1, 300 do assert(held[n], "row " .. n .. " never arrived") end
+		assert(Asked(again, from)[1] == cursor, "the relaunched receiver first asked from " .. tostring(Asked(again, from)[1]))
+	end)
+
+	-- Fails if a receiver that asked a sender to validate its cursor, and saw that sender crash before it answered, is
+	-- left waiting, or starts again from 0 when the next session can vouch for its cursor.
+	it("a sender that crashes between a validation request and its answer: the next session answers it", function()
+		local zero, client = Pair(300)
+		Offer(zero, client)
+		local save = Saved(zero)
+		local first = Session("Ann", save)
+		Handler(client, client.share.prefix)(nil, first.share:Offer("O"), "PARTY", "Ann")
+		assert(sent[#sent].text:match("^V "), "the receiver sent " .. sent[#sent].text)
+		routed = #sent
+		local second = Session("Ann", save)
+		Find(second, 301, "second")
+		local from = #sent + 1
+		Offer(second, client)
+		assert(Holds(client)[301] == "second" and Asked(client, from)[1] == 300, "the receiver first asked from " .. tostring(Asked(client, from)[1]))
+	end)
+
+	-- Fails if a row that moved to a new revision in a session that then crashed is lost: the receiver read the session
+	-- through 300 with the row's old revision 1 stale, and the next session restores the row at 1.
+	it("a row moved from revision 1 to 301 and back by a crash reaches a receiver that read through 300", function()
+		local zero, client = Pair(300)
+		-- One row a reply, so a reply ends at revision 300.
+		rowBytes = 150
+		local save = Saved(zero)
+		local first = Session("Ann", save)
+		Find(first, 1, "moved")
+		Offer(first, client, nil, function(message, to)
+			return to == client and tonumber(message.text:match("^D %S+ %S+ %d+ (%d+)") or 0) > 300
+		end)
+		assert(client.db.exchange.received[zero.db.exchange.id] == 300 and Holds(client)[1] == nil,
+			"the receiver read through " .. tostring(client.db.exchange.received[zero.db.exchange.id]))
+		local second = Session("Ann", save)
+		Offer(second, client)
+		assert(Holds(client)[1] == true, "the row restored at revision 1 never arrived")
 	end)
 end)

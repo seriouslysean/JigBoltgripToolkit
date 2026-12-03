@@ -533,6 +533,40 @@ describe("sharing", function()
 		end
 	end)
 
+	-- Fails if a receiver continues past a crash on its sender's word alone: an answer above the saved cursor would
+	-- skip rows. Fails too if the new generation is saved before any row under it, so a crash then would keep a cursor
+	-- no sender vouched for.
+	it("a receiver continues from its saved cursor only on that answer, else from 0, and saves the new generation with its rows", function()
+		for _, case in ipairs({ { "accepted", 280, 280 }, { "refused", 0, 0 }, { "past the cursor", 330, 0 } }) do
+			Connect()
+			db.exchange.received["1700000000-1"], db.exchange.receivedGeneration["1700000000-1"] = 280, "OlderGeneration1"
+			probe(nil, "O 1700000000-1 PeerGeneration01 300", "PARTY", "Mallory")
+			assert(sent[#sent].text == "V 1700000000-1 PeerGeneration01 OlderGeneration1 280", case[1] .. ": asked " .. sent[#sent].text)
+			data(nil, ("R 1700000000-1 PeerGeneration01 %d"):format(case[2]), "WHISPER", "Mallory")
+			assert(sent[#sent].text == ("G 1700000000-1 PeerGeneration01 %d"):format(case[3]), case[1] .. ": then asked " .. sent[#sent].text)
+			assert(db.exchange.receivedGeneration["1700000000-1"] == "OlderGeneration1" and db.exchange.received["1700000000-1"] == 280,
+				case[1] .. ": the answer alone changed the saved cursor")
+			Reply("1700000000-1", case[3], 300, Rows(3))
+			assert(db.exchange.receivedGeneration["1700000000-1"] == "PeerGeneration01" and db.exchange.received["1700000000-1"] == 300,
+				case[1] .. ": the rows were saved under " .. tostring(db.exchange.receivedGeneration["1700000000-1"]))
+		end
+	end)
+
+	-- Fails if a reply delayed past its sender's relaunch is taken: under the new generation the same revisions may name
+	-- other rows.
+	it("data under a generation other than the one asked of is dropped", function()
+		Connect()
+		probe(nil, "O 1700000000-1 PeerGeneration01 10", "PARTY", "Mallory")
+		probe(nil, "O 1700000000-1 PeerGeneration02 10", "PARTY", "Mallory")
+		assert(sent[#sent].text == "G 1700000000-1 PeerGeneration02 0", "after the relaunch the receiver asked " .. sent[#sent].text)
+		store[#store + 1] = Rows(3)
+		data(nil, ("D 1700000000-1 PeerGeneration01 0 10 T%d"):format(#store), "WHISPER", "Mallory")
+		assert(#merged == 0 and db.exchange.received["1700000000-1"] == nil, "the old generation's reply was taken")
+		store[#store + 1] = Rows(2)
+		data(nil, ("D 1700000000-1 PeerGeneration02 0 10 T%d"):format(#store), "WHISPER", "Mallory")
+		assert(#merged == 2 and db.exchange.receivedGeneration["1700000000-1"] == "PeerGeneration02", "the new generation's reply was not taken")
+	end)
+
 	-- Fails if a find the module forgot is still sent: a quest crate learned as a chest stayed in every reply
 	-- until the next login.
 	it("a forgotten entry is in no later reply", function()

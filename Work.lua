@@ -1397,6 +1397,7 @@ function work:NewShare(module, spec)
 		revisions = {}, ledger = {}, friends = {}, waiting = {}, replied = {}, cachedReplies = {}, whispered = {}, unreachable = {},
 		replyTimers = {}, replying = {}, bnetPresence = {}, changedFriends = {}, inWorld = IsLoggedIn() == true, peersSeen = {},
 		chains = {}, chunks = {}, catchUp = {}, follows = {}, groupPeers = {}, offeredBy = {}, groupSends = {}, flights = {},
+		validated = {},
 		counts = { hellos_sent = 0, hellos_heard = 0, offers_sent = 0, offers_heard = 0, requests_answered = 0,
 			batches_received = 0, batches_changed = 0, rows_received = 0, rows_rejected = 0, gave_up = 0, dropped = 0,
 			group_sent = 0, group_joined = 0, passive_received = 0, group_ignored = 0 },
@@ -1435,6 +1436,8 @@ function Share:Load(db, each)
 	if exchange.reread ~= 1 then
 		exchange.received, exchange.reread = {}, 1
 	end
+	-- The generation each cursor in `received` was taken under.
+	exchange.receivedGeneration = exchange.receivedGeneration or {}
 	-- The save holds the generation of the last session that saved, at the tip it saved. A crashed session saved
 	-- nothing, so its generation never enters the ledger and a receiver holding it starts again.
 	if exchange.generation ~= GENERATION then
@@ -1934,12 +1937,18 @@ end
 
 function Share:Ask(peer)
 	-- Group delivery is asked for on a range's first try only: a retry, a timeout or an unreadable reply asks by whisper.
-	local group = peer.retries == REQUEST_RETRIES and not peer.repair and self:FollowsGroup(peer.sender)
-	Trace(self, "asked", "name", peer.sender, "collection", peer.id, "from", peer.after, "to", peer.tip, "tries_left", peer.retries,
-		"way", group and WAY_GROUP or WAY_WHISPER)
+	local group = peer.retries == REQUEST_RETRIES and not peer.repair and not peer.validate and self:FollowsGroup(peer.sender)
+	Trace(self, "asked", "name", peer.sender, "collection", peer.id, "generation", peer.generation, "from", peer.after,
+		"to", peer.tip, "tries_left", peer.retries, "way", group and WAY_GROUP or WAY_WHISPER, "validate", peer.validate)
 	self:WatchChunks(true)
 	if peer.timer then peer.timer:Cancel() end
-	self:SendData(("%s %s %s %d"):format(group and GROUP_KIND.GET or KIND.GET, peer.id, peer.generation, peer.after), peer.sender)
+	local exchange = self.exchange
+	if peer.validate then
+		self:SendData(("%s %s %s %s %d"):format(KIND.VALIDATE, peer.id, peer.generation, exchange.receivedGeneration[peer.id],
+			exchange.received[peer.id]), peer.sender)
+	else
+		self:SendData(("%s %s %s %d"):format(group and GROUP_KIND.GET or KIND.GET, peer.id, peer.generation, peer.after), peer.sender)
+	end
 	peer.timer = C_Timer.NewTimer(REQUEST_TIMEOUT, function()
 		if self.active ~= peer then return end
 		Trace(self, "no answer", "name", peer.sender)
@@ -1959,13 +1968,49 @@ function Share:Retry(peer)
 	end
 end
 
+-- Where this player stands in a collection under a generation: the saved cursor when it was taken under that
+-- generation, the cursor that generation's sender vouched for this session, or 0 for a collection with no cursor or one
+-- saved before generations. Nil when the saved cursor must be validated first.
+function Share:Position(id, generation)
+	local exchange = self.exchange
+	local cursor, under = exchange.received[id] or 0, exchange.receivedGeneration[id]
+	if under == generation then return cursor end
+	local validated = self.validated[id]
+	if validated and validated.generation == generation then return validated.after end
+	if cursor == 0 or not under then return 0 end
+	return nil
+end
+
+-- A cursor and its generation are saved together, and only with the rows they cover.
+function Share:Receive(id, generation, through)
+	local exchange = self.exchange
+	exchange.received[id], exchange.receivedGeneration[id] = through, generation
+end
+
+-- The sender's answer to a validation request: the saved cursor, or 0. Any other number is refused as 0, since one
+-- past the cursor would skip rows.
+function Share:Validated(peer, accepted)
+	local cursor = self.exchange.received[peer.id] or 0
+	local after = accepted == cursor and cursor or 0
+	self.validated[peer.id] = { generation = peer.generation, after = after }
+	Trace(self, "validated", "name", peer.sender, "collection", peer.id, "generation", peer.generation,
+		"saved", self.exchange.receivedGeneration[peer.id], "cursor", cursor, "from", after)
+	peer.validate, peer.after, peer.retries = nil, after, REQUEST_RETRIES
+	if after < peer.tip then
+		self:Ask(peer)
+	else
+		self:FinishRequest()
+	end
+end
+
 -- One request at a time; the rest wait.
 function Share:NextPeer()
 	if self.active or not self:Ready() then return end
 	for sender, peer in pairs(self.waiting) do
 		self.waiting[sender] = nil
-		peer.after = self.exchange.received[peer.id] or 0
-		if peer.after < peer.tip and self:IsTrusted(sender) then
+		local position = self:Position(peer.id, peer.generation)
+		peer.after, peer.validate = position or 0, position == nil or nil
+		if (peer.validate or peer.after < peer.tip) and self:IsTrusted(sender) then
 			self.active = peer
 			self:Ask(peer)
 			return
@@ -1978,23 +2023,30 @@ function Share:QueuePeer(sender, id, generation, tip, repair)
 	-- Revision 0 is a peer that does not share (Offer); it says nothing about our cursor for it.
 	if tip == 0 then return end
 	-- Group data is taken only from the first player heard offering a collection, while that player is still a friend,
-	-- guild or group member: another member offering the same ID cannot take it over.
+	-- guild or group member, under the generation it offers now: another member offering the same ID cannot take it over.
 	local bound = self.offeredBy[id]
-	if not bound or not self:IsTrusted(bound) then self.offeredBy[id] = sender end
-	local received = self.exchange.received
-	-- Tip below what we saved: that collection was reset, restart from zero.
-	if received[id] and tip < received[id] then
-		Trace(self, "collection restarted", "id", id, "name", sender, "tip", tip, "had", received[id])
-		received[id] = 0
+	if not bound or not self:IsTrusted(bound.sender) then
+		self.offeredBy[id] = { sender = sender, generation = generation }
+	elseif bound.sender == sender then
+		bound.generation = generation
 	end
-	if (received[id] or 0) >= tip then return end
-	local peer = self.active and self.active.sender == sender and self.active or self.waiting[sender]
-	if peer and peer.id == id then
+	-- A cursor under another generation is validated before any number is compared: after a crash the same revisions
+	-- name other rows.
+	local position = self:Position(id, generation)
+	if position and position >= tip then return end
+	local active = self.active
+	local peer = active and active.sender == sender and active or self.waiting[sender]
+	if peer and peer.id == id and peer.generation == generation then
 		peer.tip = math.max(peer.tip, tip)
-	else
-		self.waiting[sender] = { sender = sender, id = id, generation = generation, tip = tip, retries = REQUEST_RETRIES, repair = repair }
-		Trace(self, "peer queued", "name", sender, "collection", id, "tip", tip, "have", received[id] or 0,
-			"behind_request", self.active and true or false)
+		return self:NextPeer()
+	end
+	self.waiting[sender] = { sender = sender, id = id, generation = generation, tip = tip, retries = REQUEST_RETRIES, repair = repair }
+	Trace(self, "peer queued", "name", sender, "collection", id, "generation", generation, "tip", tip, "have", position,
+		"behind_request", active and true or false)
+	-- A request open under the sender's earlier generation can only be refused now.
+	if peer and peer == active and peer.id == id then
+		Trace(self, "request dropped", "name", sender, "reason", "new_generation")
+		return self:FinishRequest()
 	end
 	self:NextPeer()
 end
@@ -2040,7 +2092,7 @@ function Share:OnProbe(message, channel, sender)
 	-- Our own probe comes back on a group or guild channel; with sharing off it carries no ID to know it by.
 	if id == self.exchange.id or (id == NO_COLLECTION_ID and sender == UnitName("player")) then return end
 	Trace(self, "heard", "kind", kind, "name", sender, "channel", channel, "collection", id, "generation", generation, "revision", revision,
-		"have", self.exchange.received[id] or 0)
+		"have", self:Position(id, generation))
 	self.peersSeen[sender] = true
 	if kind == KIND.HELLO then Count(self, "hellos_heard") elseif kind == KIND.OFFER then Count(self, "offers_heard") end
 	if kind == KIND.HELLO then
@@ -2122,13 +2174,16 @@ function Share:HandleData(message, channel, sender)
 				self:SendData(reply, sender, true, chain)
 			end
 		end
-	elseif kind == KIND.DATA and self.spec.receiving() then
-		-- Accept only the reply to our own request.
+	elseif (kind == KIND.DATA or kind == KIND.RESULT) and self.spec.receiving() then
+		-- Accept only the answer to our own request, under the generation asked of: an older one's rows may be others.
 		local peer = self.active
-		if not peer or peer.sender ~= sender or peer.id ~= id or peer.after ~= after then
-			Trace(self, "data ignored", "name", sender, "reason", "not_our_request")
+		if not peer or peer.sender ~= sender or peer.id ~= id or peer.generation ~= generation
+			or (kind == KIND.RESULT) ~= (peer.validate or false) or (kind == KIND.DATA and peer.after ~= after)
+			or (kind == KIND.RESULT and rest ~= "") then
+			Trace(self, "data ignored", "name", sender, "kind", kind, "generation", generation, "reason", "not_our_request")
 			return
 		end
+		if kind == KIND.RESULT then return self:Validated(peer, after) end
 		self:TakeReply(peer, sender, WAY_WHISPER, channel, id, after, rest)
 	else
 		Trace(self, "data ignored", "name", sender, "kind", kind, "receiving", self.spec.receiving() and true or false)
@@ -2142,11 +2197,12 @@ function Share:HandleGroupData(message, channel, sender)
 	local kind, id, generation, after, rest = ParseHeader(message)
 	-- Our own group send comes back on the channel.
 	if sender == UnitName("player") or (kind and id == self.exchange.id) then return end
-	local peer = self.active
-	local own = kind and peer and peer.sender == sender and peer.id == id
-	local position = own and peer.after or kind and self.exchange.received[id] or 0
+	local peer, bound = self.active, kind and self.offeredBy[id]
+	local own = kind and peer and peer.sender == sender and peer.id == id and peer.generation == generation and not peer.validate
+	local position = own and peer.after or kind and self:Position(id, generation)
 	local refused = not kind and "bad_header" or not self.spec.receiving() and "receiving_off"
-		or self.offeredBy[id] ~= sender and "not_offering_sender"
+		or not (bound and bound.sender == sender) and "not_offering_sender"
+		or bound.generation ~= generation and "other_generation"
 		or not (self.follows[sender] and self.follows[sender][channel]) and "not_followed"
 		or not self:IsTrusted(sender) and "not_friend_guild_or_group"
 		or after ~= position and "other_position"
@@ -2195,7 +2251,6 @@ end
 function Share:TakeReply(peer, sender, way, channel, id, after, rest)
 	local through, step, changed = self:ReadBatch(sender, way, channel, id, after, rest, false)
 	if not through then return end
-	local exchange = self.exchange
 	if step then
 		-- The cause is unknown on this side and may be the transport, so it is asked for again and never skipped.
 		self:Retry(peer)
@@ -2203,14 +2258,14 @@ function Share:TakeReply(peer, sender, way, channel, id, after, rest)
 	end
 	if changed == nil then
 		-- A peer's malformed batch: asked for again it would fail the same way, so the cursor moves past it.
-		exchange.received[id] = through
+		self:Receive(id, peer.generation, through)
 		self:FinishRequest()
 		return
 	end
 	-- The sender may have found more since its probe.
 	peer.tip = math.max(peer.tip, through)
 	self.changedDirty = self.changedDirty or changed
-	exchange.received[id] = through
+	self:Receive(id, peer.generation, through)
 	peer.replies = (peer.replies or 0) + 1
 	if through < peer.tip and peer.replies < MAX_CHAIN_REPLIES then
 		peer.after, peer.retries, peer.repair = through, REQUEST_RETRIES, nil
@@ -2238,7 +2293,8 @@ end
 function Share:CatchUp(sender, id, generation, tip)
 	local active = self.active
 	if self.catchUp[sender] or self.waiting[sender] or (active and active.sender == sender) then return end
-	if (self.exchange.received[id] or 0) >= tip then return end
+	local position = self:Position(id, generation)
+	if position and position >= tip then return end
 	self.catchUp[sender] = C_Timer.NewTimer(REQUEST_TIMEOUT, function()
 		self.catchUp[sender] = nil
 		if self:Ready() and self.spec.receiving() then self:QueuePeer(sender, id, generation, tip, true) end
@@ -2252,7 +2308,7 @@ function Share:TakePassive(sender, channel, id, generation, after, rest)
 	if step then self:CatchUp(sender, id, generation, through) end
 	if not through or step then return end
 	Count(self, "passive_received")
-	self.exchange.received[id] = through
+	self:Receive(id, generation, through)
 	if changed then
 		if self.active then
 			self.changedDirty = true
@@ -2261,7 +2317,7 @@ function Share:TakePassive(sender, channel, id, generation, after, rest)
 		end
 	end
 	local waiting = self.waiting[sender]
-	if waiting and waiting.id == id then
+	if waiting and waiting.id == id and waiting.generation == generation then
 		waiting.tip = math.max(waiting.tip, through)
 		if through >= waiting.tip then
 			self.waiting[sender] = nil
