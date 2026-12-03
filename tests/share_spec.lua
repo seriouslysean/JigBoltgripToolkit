@@ -107,7 +107,7 @@ describe("sharing", function()
 	-- Mallory's reply to our request: `value` is what its payload decodes to.
 	local function Reply(id, after, through, value)
 		store[#store + 1] = value
-		data(nil, ("D %s %d %d T%d"):format(id, after, through, #store), "WHISPER", "Mallory")
+		data(nil, ("D %s PeerGeneration01 %d %d T%d"):format(id, after, through, #store), "WHISPER", "Mallory")
 	end
 	-- The saved log's lines for one share event, each as its key=value text.
 	local function Logged(event)
@@ -130,7 +130,7 @@ describe("sharing", function()
 	local function Asks(id, after)
 		local count = 0
 		for _, message in ipairs(sent) do
-			if message.prefix == share.dataPrefix and message.text == ("G %s %d"):format(id, after) then count = count + 1 end
+			if message.prefix == share.dataPrefix and message.text == ("G %s PeerGeneration01 %d"):format(id, after) then count = count + 1 end
 		end
 		return count
 	end
@@ -149,11 +149,11 @@ describe("sharing", function()
 		for _, case in ipairs(cases) do
 			Connect()
 			if case.setup then case.setup() end
-			probe(nil, "O 1700000000-1 10", "PARTY", "Mallory")
+			probe(nil, "O 1700000000-1 PeerGeneration01 10", "PARTY", "Mallory")
 			if case.value ~= nil then
 				Reply("1700000000-1", 0, 10, case.value)
 			else
-				data(nil, "D 1700000000-1 0 10 " .. (case.payload or "X"), "WHISPER", "Mallory")
+				data(nil, "D 1700000000-1 PeerGeneration01 0 10 " .. (case.payload or "X"), "WHISPER", "Mallory")
 			end
 			local line = Logged("received")[1]
 			assert(Field(line, "result") == "unreadable" and Field(line, "step") == case[1],
@@ -166,12 +166,12 @@ describe("sharing", function()
 	-- Fails if an unreadable reply is asked for without end, or if giving up moves the cursor so the next probe skips it.
 	it("an unreadable reply is given up after its tries, and the next probe asks from the same place", function()
 		Connect()
-		probe(nil, "O 1700000000-1 10", "PARTY", "Mallory")
+		probe(nil, "O 1700000000-1 PeerGeneration01 10", "PARTY", "Mallory")
 		for _ = 1, 3 do Reply("1700000000-1", 0, 10, 5) end
 		assert(Asks("1700000000-1", 0) == 3 and share.active == nil and #Logged("gave up") == 1,
 			"three unreadable replies made " .. Asks("1700000000-1", 0) .. " asks and " .. #Logged("gave up") .. " gave up lines")
 		assert(db.exchange.received["1700000000-1"] == nil, "giving up moved the cursor")
-		probe(nil, "O 1700000000-1 10", "PARTY", "Mallory")
+		probe(nil, "O 1700000000-1 PeerGeneration01 10", "PARTY", "Mallory")
 		assert(Asks("1700000000-1", 0) == 4, "the next probe did not ask from revision 0")
 		Reply("1700000000-1", 0, 10, Rows(3))
 		assert(db.exchange.received["1700000000-1"] == 10 and #merged == 3, "the reply asked for again was not merged")
@@ -238,8 +238,19 @@ describe("sharing", function()
 		end
 	end)
 
-	-- Fails if the ledger grows by one entry a session without end, or evicts the newest.
-	it("the ledger keeps the newest 4096 generations", function()
+	-- Mallory's validation request to this player: her cursor `cursor`, saved under `generation`. Returns the answer sent, once
+	-- it has gone.
+	local function Validate(generation, cursor)
+		local exchange, before = share.exchange, #sent
+		data(nil, ("V %s %s %s %d"):format(exchange.id, exchange.generation, generation, cursor), "WHISPER", "Mallory")
+		if #sent == before then return nil end
+		sent[#sent].delivered()
+		return sent[#sent].text
+	end
+
+	-- Fails if the ledger grows by one entry a session without end, or evicts the newest, or still vouches for a
+	-- cursor under an evicted generation.
+	it("the ledger keeps the newest 4096 generations, and a cursor under an evicted one starts again from 0", function()
 		Connect()
 		local save = { exchange = { id = "1700000000-1", revision = 0, received = {}, reread = 1 } }
 		for index = 1, 4097 do
@@ -249,6 +260,49 @@ describe("sharing", function()
 		local ledger = save.exchange.ledger
 		assert(#ledger == 4096 and ledger[1][1] == ("G%015d"):format(2) and ledger[4096][1] == ("G%015d"):format(4097),
 			"the ledger holds " .. #ledger .. " entries, from " .. ledger[1][1])
+		local prefix = ("R %s %s "):format(save.exchange.id, save.exchange.generation)
+		assert(Validate(("G%015d"):format(1), 1) == prefix .. "0", "a cursor under the evicted generation was kept")
+		assert(Validate(("G%015d"):format(2), 2) == prefix .. "2", "a cursor under the oldest generation kept was refused")
+	end)
+
+	-- Fails if a cursor is vouched for past the tip its generation saved: the revisions after it were numbered in a
+	-- session that crashed, and the next session gives them to other rows.
+	it("a validation request is accepted only under a generation in the ledger, at or below the tip it saved", function()
+		for _, case in ipairs({
+			{ "below the tip", "OlderGeneration1", 280, 280 },
+			{ "at the tip", "OlderGeneration1", 300, 300 },
+			{ "past the tip", "OlderGeneration1", 301, 0 },
+			{ "unknown generation", "CrashedSession01", 50, 0 },
+		}) do
+			Connect(3)
+			local save = { exchange = { id = "1700000000-1", revision = 300, received = {}, reread = 1,
+				generation = "OlderGeneration1", exposed = true } }
+			share:Load(save, function() end)
+			local answer = Validate(case[2], case[3])
+			assert(answer == ("R %s %s %d"):format(save.exchange.id, save.exchange.generation, case[4]),
+				case[1] .. ": the answer was " .. tostring(answer))
+		end
+	end)
+
+	-- Fails if the save can name a generation peers never heard, which costs a ledger entry, or a generation peers did
+	-- hear is not flagged before its first message is queued, so a crash right after loses it from the ledger.
+	it("a generation is flagged heard before the first message that carries it is queued, and only then", function()
+		for _, case in ipairs({
+			{ "a hello while sharing", function() IsInGroup = function() return true end share:Refresh() end, true },
+			{ "a hello with sharing off", function() sending = false IsInGroup = function() return true end share:Refresh() end, nil },
+			{ "a reply", function() data(nil, ("G %s %s 0"):format(db.exchange.id, db.exchange.generation), "WHISPER", "Mallory") end, true },
+		}) do
+			Connect(3)
+			local queue, flagged = share.comm.SendCommMessage, {}
+			share.comm.SendCommMessage = function(...)
+				flagged[#flagged + 1] = db.exchange.exposed or false
+				return queue(...)
+			end
+			assert(db.exchange.exposed == nil, case[1] .. ": flagged before anything was sent")
+			case[2]()
+			assert(flagged[1] == (case[3] or false) and db.exchange.exposed == case[3],
+				case[1] .. ": flagged " .. tostring(db.exchange.exposed) .. ", and " .. tostring(flagged[1]) .. " as the first message was queued")
+		end
 	end)
 
 	-- Fails if one sender can queue a reply per request: each is a full encode and up to 4000 bytes waiting in the
@@ -256,18 +310,18 @@ describe("sharing", function()
 	it("a sender gets one reply at a time", function()
 		Connect(300)
 		local before = #sent
-		for request = 1, 500 do data(nil, ("G %s %d"):format(db.exchange.id, request % 299), "WHISPER", "Mallory") end
+		for request = 1, 500 do data(nil, ("G %s %s %d"):format(db.exchange.id, db.exchange.generation, request % 299), "WHISPER", "Mallory") end
 		assert(#sent - before == 1, "500 requests queued " .. (#sent - before) .. " replies")
 		sent[#sent].delivered()
-		data(nil, ("G %s 0"):format(db.exchange.id), "WHISPER", "Mallory")
+		data(nil, ("G %s %s 0"):format(db.exchange.id, db.exchange.generation), "WHISPER", "Mallory")
 		assert(#sent - before == 2, "the next request is answered once the reply has gone out")
 		-- A reply still queued at the timeout: the request after it is answered, and the old reply's last chunk
 		-- must not free the sender while the new reply waits.
 		local old = sent[#sent]
 		GetTime = function() return 1031 end
-		data(nil, ("G %s 1"):format(db.exchange.id), "WHISPER", "Mallory")
+		data(nil, ("G %s %s 1"):format(db.exchange.id, db.exchange.generation), "WHISPER", "Mallory")
 		old.delivered()
-		data(nil, ("G %s 2"):format(db.exchange.id), "WHISPER", "Mallory")
+		data(nil, ("G %s %s 2"):format(db.exchange.id, db.exchange.generation), "WHISPER", "Mallory")
 		assert(#sent - before == 3, "a late reply freed its sender: " .. (#sent - before - 2) .. " replies queued after the timeout")
 	end)
 
@@ -275,7 +329,7 @@ describe("sharing", function()
 	-- revision per reply of 64 rows, and after 200 replies the request was still running.
 	it("a reply with more rows than the revisions it covers is refused", function()
 		Connect()
-		probe(nil, "O 1700000000-2 4294967295", "PARTY", "Mallory")
+		probe(nil, "O 1700000000-2 PeerGeneration01 4294967295", "PARTY", "Mallory")
 		Reply("1700000000-2", 0, 1, Rows(64))
 		assert(#merged == 0 and share.active == nil, "64 rows for one revision merged " .. #merged .. " rows")
 		assert(db.exchange.received["1700000000-2"] == 1, "a refused batch was not moved past")
@@ -284,7 +338,7 @@ describe("sharing", function()
 	-- Fails if the peer's own claim of how much it has is what ends a request.
 	it("a request ends after a fixed number of replies", function()
 		Connect()
-		probe(nil, "O 1700000000-3 4294967295", "PARTY", "Mallory")
+		probe(nil, "O 1700000000-3 PeerGeneration01 4294967295", "PARTY", "Mallory")
 		local replies = 0
 		while share.active and replies < 200 do
 			Reply("1700000000-3", share.active.after, share.active.after + 64, Rows(64))
@@ -319,20 +373,22 @@ describe("sharing", function()
 		Connect(3)
 		sending = false
 		local offer = share:Offer("H")
-		assert(offer == "H 0-0 0", "sharing off sent " .. offer)
+		assert(offer == "H 0-0 AAAAAAAAAAAAAAAA 0", "sharing off sent " .. offer)
 		local before = #sent
 		probe(nil, offer, "PARTY", "Tester")
 		assert(share.replyTimers.PARTY == nil and #sent == before, "its own probe was answered")
 	end)
 
 	-- Fails if every refused request logs one lumped reason: the player's log cannot say whether sharing was off or
-	-- the peer was already up to date.
-	it("a refused request logs which of the four causes refused it", function()
+	-- the peer was already up to date. Fails too if a request under another generation is answered: its revisions may
+	-- name other rows.
+	it("a refused request logs which of the five causes refused it", function()
 		for _, case in ipairs({
-			{ "sending_off", function(id) sending = false return ("G %s 0"):format(id) end },
-			{ "malformed", function(id) return ("G %s 0 extra"):format(id) end },
-			{ "other_collection", function() return "G 1700000000-9 0" end },
-			{ "nothing_newer", function(id) return ("G %s 3"):format(id) end },
+			{ "sending_off", function(id) sending = false return ("G %s %s 0"):format(id, db.exchange.generation) end },
+			{ "malformed", function(id) return ("G %s %s 0 extra"):format(id, db.exchange.generation) end },
+			{ "other_collection", function() return "G 1700000000-9 PeerGeneration01 0" end },
+			{ "other_generation", function(id) return ("G %s PeerGeneration01 0"):format(id) end },
+			{ "nothing_newer", function(id) return ("G %s %s 3"):format(id, db.exchange.generation) end },
 		}) do
 			Connect(3)
 			data(nil, case[2](db.exchange.id), "WHISPER", "Mallory")
@@ -345,7 +401,7 @@ describe("sharing", function()
 	-- receiver's showed no answer. Fails too if the line cannot say which chunk of a split reply was not sent.
 	it("a chunk not sent writes one line with its index, and the message's line says not all were sent", function()
 		Connect(3)
-		data(nil, ("G %s 0"):format(db.exchange.id), "WHISPER", "Mallory")
+		data(nil, ("G %s %s 0"):format(db.exchange.id, db.exchange.generation), "WHISPER", "Mallory")
 		sent[#sent].failed()
 		sent[#sent].failed()
 		local lines = Logged("send failed")
@@ -356,7 +412,7 @@ describe("sharing", function()
 		assert(#finished > 0, "a failed reply wrote no line when it finished")
 		-- A reply of one row too large for one message goes in three chunks; the second is not sent.
 		Connect({ { s = 10 }, { s = 600 } })
-		data(nil, ("G %s 1"):format(db.exchange.id), "WHISPER", "Mallory")
+		data(nil, ("G %s %s 1"):format(db.exchange.id, db.exchange.generation), "WHISPER", "Mallory")
 		local reply = sent[#sent]
 		reply.chunk(254, true)
 		reply.chunk(508, false)
@@ -373,11 +429,11 @@ describe("sharing", function()
 	local function Sync(after)
 		local replies, rows = {}, {}
 		while after < db.exchange.revision and #replies < 1000 do
-			data(nil, ("G %s %d"):format(db.exchange.id, after), "WHISPER", "Mallory")
+			data(nil, ("G %s %s %d"):format(db.exchange.id, db.exchange.generation, after), "WHISPER", "Mallory")
 			local reply = sent[#sent]
 			reply.delivered()
 			replies[#replies + 1], rows[#rows + 1] = reply.text, store[tonumber(reply.text:match(" T(%d+)"))]
-			after = tonumber(reply.text:match("^D %S+ %d+ (%d+)"))
+			after = tonumber(reply.text:match("^D %S+ %S+ %d+ (%d+)"))
 		end
 		return replies, rows
 	end
@@ -409,6 +465,22 @@ describe("sharing", function()
 		end
 	end)
 
+	-- Fails if a reply's header leaves its rows less room than counted: the generation takes 17 bytes of each reply, so at
+	-- the largest collection ID a session makes (10 digits, a dash, 10 digits) and the largest revisions the rows get 192.
+	it("at the largest header a reply's rows get 192 bytes of the one message", function()
+		local top = 4294967295
+		-- The stand-in encodes a row of size s as 8 + s bytes.
+		for _, case in ipairs({ { 184, 255, 0 }, { 185, 256, 1 } }) do
+			Connect()
+			db = { exchange = { id = "4294967295-1000000000", revision = top, received = {}, reread = 1 } }
+			share:Load(db, function(add) add({ n = 1, s = case[1], rev = top }) end)
+			data(nil, ("G %s %s %d"):format(db.exchange.id, db.exchange.generation, top - 1), "WHISPER", "Mallory")
+			local reply = sent[#sent].text
+			assert(#reply == case[2] and #Logged("reply split") == case[3],
+				"a row of " .. case[1] .. " bytes made a reply of " .. #reply .. " bytes and " .. #Logged("reply split") .. " split lines")
+		end
+	end)
+
 	-- Fails if a row too large for one message stops a sync, as a reply that never fits would.
 	it("a row too large for one message is sent alone, split, and the log says so", function()
 		local found = {}
@@ -434,9 +506,9 @@ describe("sharing", function()
 			{ { first, first, middle, last }, "chunks dropped", "first_again", "1", "254" },
 		}) do
 			Connect()
-			probe(nil, "O 1700000000-1 10", "PARTY", "Mallory")
+			probe(nil, "O 1700000000-1 PeerGeneration01 10", "PARTY", "Mallory")
 			for _, message in ipairs(case[1]) do share.frame:OnEvent("CHAT_MSG_ADDON", share.dataPrefix, message, "WHISPER", "Mallory") end
-			share.frame:OnEvent("CHAT_MSG_ADDON", share.dataPrefix, "D 1700000000-1 0 10 T1", "WHISPER", "Mallory")
+			share.frame:OnEvent("CHAT_MSG_ADDON", share.dataPrefix, "D 1700000000-1 PeerGeneration01 0 10 T1", "WHISPER", "Mallory")
 			local line = Logged(case[2])[1]
 			assert(line and Field(line, "reason") == case[3] and Field(line, "chunks_seen") == case[4] and Field(line, "bytes") == case[5],
 				case[2] .. " " .. tostring(case[3]) .. " was logged as " .. tostring(line))
@@ -448,11 +520,11 @@ describe("sharing", function()
 	-- Fails if the logout line's counts drift from what the exchange did, which the two players' files are read by.
 	it("the session line counts what the exchange did", function()
 		Connect(3)
-		probe(nil, "O 1700000000-4 3", "PARTY", "Mallory")
+		probe(nil, "O 1700000000-4 PeerGeneration01 3", "PARTY", "Mallory")
 		local rows = Rows(3)
 		rows[2].n = 0
 		Reply("1700000000-4", 0, 3, rows)
-		data(nil, ("G %s 0"):format(db.exchange.id), "WHISPER", "Mallory")
+		data(nil, ("G %s %s 0"):format(db.exchange.id, db.exchange.generation), "WHISPER", "Mallory")
 		share.frame:OnEvent("PLAYER_LOGOUT")
 		local line = Logged("session")[1]
 		for key, value in pairs({ offers_heard = "1", batches_received = "1", rows_received = "3", rows_rejected = "1",
@@ -465,10 +537,10 @@ describe("sharing", function()
 	-- until the next login.
 	it("a forgotten entry is in no later reply", function()
 		Connect(3)
-		data(nil, ("G %s 0"):format(db.exchange.id), "WHISPER", "Mallory")
+		data(nil, ("G %s %s 0"):format(db.exchange.id, db.exchange.generation), "WHISPER", "Mallory")
 		sent[#sent].delivered()
 		share:Forget(share.revisions[2].entry)
-		data(nil, ("G %s 0"):format(db.exchange.id), "WHISPER", "Mallory")
+		data(nil, ("G %s %s 0"):format(db.exchange.id, db.exchange.generation), "WHISPER", "Mallory")
 		local rows = store[#store]
 		assert(#rows == 2 and rows[1].n == 1 and rows[2].n == 3, "the reply after a forget holds " .. #rows .. " rows")
 	end)
@@ -518,7 +590,7 @@ describe("sharing", function()
 	-- A group send of `value` on a channel, by default Mallory's on the party.
 	local function GroupReply(after, through, value, channel, from)
 		store[#store + 1] = value
-		data(nil, ("B %s %d %d T%d"):format(MALLORY_ID, after, through, #store), channel or "PARTY", from or "Mallory")
+		data(nil, ("B %s PeerGeneration01 %d %d T%d"):format(MALLORY_ID, after, through, #store), channel or "PARTY", from or "Mallory")
 	end
 
 	local function GroupSender(found, peers)
@@ -535,7 +607,7 @@ describe("sharing", function()
 		Connect()
 		InParty()
 		probe(nil, ("W %s 1 group"):format(MALLORY_ID), "PARTY", "Mallory")
-		probe(nil, ("O %s %d"):format(MALLORY_ID, tip), "PARTY", "Mallory")
+		probe(nil, ("O %s PeerGeneration01 %d"):format(MALLORY_ID, tip), "PARTY", "Mallory")
 	end
 
 	-- Fails if the same rows go out once per requester when they can go once to the party (three peers made 266 requests
@@ -551,17 +623,17 @@ describe("sharing", function()
 			and announce[1].prefix == share.prefix and db.exchange.delivery == "group", "the announce was " .. tostring(announce[1] and announce[1].text))
 		members.Carol = true
 		probe(nil, ("F %s 1 whisper PARTY"):format(id), "WHISPER", "Carol")
-		for _, name in ipairs({ "Mallory", "Bob", "Carol" }) do data(nil, ("Q %s 0"):format(id), "WHISPER", name) end
+		for _, name in ipairs({ "Mallory", "Bob", "Carol" }) do data(nil, ("Q %s %s 0"):format(id, db.exchange.generation), "WHISPER", name) end
 		local group, whispers = Sends("^B "), Sends("^D ")
 		assert(#group == 1 and group[1].channel == "PARTY" and group[1].target == nil and group[1].prefix == share.dataPrefix,
 			#group .. " group sends for three requests of one range")
 		assert(group[1].text:sub(2) == share:Reply(0):sub(2), "the group send differs from the whispered reply")
 		assert(#whispers == 1 and whispers[1].target == "Carol", "the peer that answered whisper got no whisper")
 		-- The one send served both requesters: once it has gone, each is answered again.
-		local through = tonumber(group[1].text:match("^B %S+ 0 (%d+)"))
+		local through = tonumber(group[1].text:match("^B %S+ %S+ 0 (%d+)"))
 		group[1].delivered()
-		data(nil, ("Q %s %d"):format(id, through), "WHISPER", "Mallory")
-		data(nil, ("G %s %d"):format(id, through), "WHISPER", "Bob")
+		data(nil, ("Q %s %s %d"):format(id, db.exchange.generation, through), "WHISPER", "Mallory")
+		data(nil, ("G %s %s %d"):format(id, db.exchange.generation, through), "WHISPER", "Bob")
 		group, whispers = Sends("^B "), Sends("^D ")
 		assert(#group == 2 and #whispers == 2 and whispers[2].target == "Bob", "a follower's plain request was not whispered")
 	end)
@@ -569,21 +641,21 @@ describe("sharing", function()
 	-- Fails if peers at different revisions are served by one send that only one of them can take.
 	it("two followers at different revisions each get a group send of their own range", function()
 		GroupSender(30, { "Mallory", "Bob" })
-		data(nil, ("Q %s 0"):format(db.exchange.id), "WHISPER", "Mallory")
-		data(nil, ("Q %s 10"):format(db.exchange.id), "WHISPER", "Bob")
+		data(nil, ("Q %s %s 0"):format(db.exchange.id, db.exchange.generation), "WHISPER", "Mallory")
+		data(nil, ("Q %s %s 10"):format(db.exchange.id, db.exchange.generation), "WHISPER", "Bob")
 		local group = Sends("^B ")
-		assert(#group == 2 and group[1].text:match("^B %S+ 0 ") and group[2].text:match("^B %S+ 10 "), #group .. " group sends")
+		assert(#group == 2 and group[1].text:match("^B %S+ %S+ 0 ") and group[2].text:match("^B %S+ %S+ 10 "), #group .. " group sends")
 	end)
 
 	-- Fails if a group send that outlasts the timeout frees its requester while a newer send for it waits.
 	it("a late group send does not free a requester whose newer send waits", function()
 		GroupSender(30, { "Mallory" })
-		data(nil, ("Q %s 0"):format(db.exchange.id), "WHISPER", "Mallory")
+		data(nil, ("Q %s %s 0"):format(db.exchange.id, db.exchange.generation), "WHISPER", "Mallory")
 		local old = Sends("^B ")[1]
 		GetTime = function() return 1031 end
-		data(nil, ("Q %s 10"):format(db.exchange.id), "WHISPER", "Mallory")
+		data(nil, ("Q %s %s 10"):format(db.exchange.id, db.exchange.generation), "WHISPER", "Mallory")
 		old.delivered()
-		data(nil, ("Q %s 20"):format(db.exchange.id), "WHISPER", "Mallory")
+		data(nil, ("Q %s %s 20"):format(db.exchange.id, db.exchange.generation), "WHISPER", "Mallory")
 		assert(#Sends("^B ") == 2, "a late send freed its requester: " .. #Sends("^B ") .. " group sends")
 	end)
 
@@ -591,14 +663,14 @@ describe("sharing", function()
 	-- guild every follower would whisper at once.
 	it("a lost group send is asked for again by whisper, and group data at another revision asks nothing", function()
 		Follower(10)
-		assert(sent[#sent].text == "Q 1700000000-1 0" and sent[#sent].target == "Mallory", "the first try was " .. sent[#sent].text)
+		assert(sent[#sent].text == "Q 1700000000-1 PeerGeneration01 0" and sent[#sent].target == "Mallory", "the first try was " .. sent[#sent].text)
 		local before = #sent
 		GroupReply(4, 10, Rows(6))
 		local ignored = Logged("data ignored")
 		assert(#sent == before and #merged == 0 and Field(ignored[#ignored], "reason") == "other_position",
 			"group data at another revision was taken or asked after")
 		share.active.timer.fn()
-		assert(sent[#sent].text == "G 1700000000-1 0" and sent[#sent].channel == "WHISPER", "the retry was " .. sent[#sent].text)
+		assert(sent[#sent].text == "G 1700000000-1 PeerGeneration01 0" and sent[#sent].channel == "WHISPER", "the retry was " .. sent[#sent].text)
 		Reply(MALLORY_ID, 0, 10, Rows(3))
 		assert(db.exchange.received[MALLORY_ID] == 10 and #merged == 3, "the whispered repair was not merged")
 	end)
@@ -609,8 +681,8 @@ describe("sharing", function()
 		InParty()
 		members.Bob = true
 		probe(nil, ("W %s 1 group"):format(MALLORY_ID), "PARTY", "Mallory")
-		probe(nil, "O 1700000000-5 6", "PARTY", "Bob")
-		probe(nil, ("O %s 10"):format(MALLORY_ID), "PARTY", "Mallory")
+		probe(nil, "O 1700000000-5 PeerGeneration01 6", "PARTY", "Bob")
+		probe(nil, ("O %s PeerGeneration01 10"):format(MALLORY_ID), "PARTY", "Mallory")
 		local before, active = #sent, share.active
 		GroupReply(0, 10, Rows(4))
 		local received = Logged("received")
@@ -620,7 +692,7 @@ describe("sharing", function()
 			and #sent == before, "passive group data disturbed the request with Bob")
 		assert(share.waiting.Mallory == nil, "the caught-up wait for Mallory was kept")
 		store[#store + 1] = Rows(2)
-		data(nil, ("D 1700000000-5 0 6 T%d"):format(#store), "WHISPER", "Bob")
+		data(nil, ("D 1700000000-5 PeerGeneration01 0 6 T%d"):format(#store), "WHISPER", "Bob")
 		assert(db.exchange.received["1700000000-5"] == 6 and #sent == before, "Bob's reply was not taken, or Mallory was asked")
 	end)
 
@@ -642,7 +714,7 @@ describe("sharing", function()
 		Follower(10)
 		members.Bob = true
 		probe(nil, ("W %s 1 group"):format(MALLORY_ID), "PARTY", "Bob")
-		probe(nil, ("O %s 20"):format(MALLORY_ID), "PARTY", "Bob")
+		probe(nil, ("O %s PeerGeneration01 20"):format(MALLORY_ID), "PARTY", "Bob")
 		GroupReply(0, 20, {}, "PARTY", "Bob")
 		local ignored = Logged("data ignored")
 		assert(db.exchange.received[MALLORY_ID] == nil and Field(ignored[#ignored], "reason") == "not_offering_sender",
@@ -672,7 +744,7 @@ describe("sharing", function()
 		assert(#merged == 0 and db.exchange.received[MALLORY_ID] == nil and share.counts.dropped == 1, "lockdown took group data")
 		GroupSender(30, { "Mallory" })
 		C_ChatInfo.InChatMessagingLockdown = function() return true end
-		data(nil, ("Q %s 0"):format(db.exchange.id), "WHISPER", "Mallory")
+		data(nil, ("Q %s %s 0"):format(db.exchange.id, db.exchange.generation), "WHISPER", "Mallory")
 		assert(#Sends("^[BD] ") == 0, "lockdown sent a reply")
 	end)
 
@@ -691,11 +763,11 @@ describe("sharing", function()
 			assert(replies == 64 and hello.prefix == share.prefix and hello.text:match("^H ") and hello.channel == "WHISPER"
 				and hello.target == "Mallory", "after " .. replies .. " batches the follower sent " .. hello.text)
 			if answered then
-				probe(nil, ("A %s 4294967295"):format(MALLORY_ID), "WHISPER", "Mallory")
-				assert(sent[#sent].text == ("Q %s %d"):format(MALLORY_ID, 64 * 64), "the fresh offer was not asked after")
+				probe(nil, ("A %s PeerGeneration01 4294967295"):format(MALLORY_ID), "WHISPER", "Mallory")
+				assert(sent[#sent].text == ("Q %s PeerGeneration01 %d"):format(MALLORY_ID, 64 * 64), "the fresh offer was not asked after")
 			else
 				share.catchUp.Mallory.fn()
-				assert(sent[#sent].text == ("G %s %d"):format(MALLORY_ID, 64 * 64), "with no answer the follower asked " .. sent[#sent].text)
+				assert(sent[#sent].text == ("G %s PeerGeneration01 %d"):format(MALLORY_ID, 64 * 64), "with no answer the follower asked " .. sent[#sent].text)
 			end
 		end
 	end)
@@ -707,7 +779,7 @@ describe("sharing", function()
 		local announce = Sends("^W ")
 		assert(#announce == 2 and announce[2].text == ("W %s 1 whisper"):format(db.exchange.id) and announce[2].channel == "PARTY"
 			and db.exchange.delivery == nil, "switching back was announced as " .. tostring(announce[2] and announce[2].text))
-		data(nil, ("Q %s 0"):format(db.exchange.id), "WHISPER", "Mallory")
+		data(nil, ("Q %s %s 0"):format(db.exchange.id, db.exchange.generation), "WHISPER", "Mallory")
 		assert(#Sends("^B ") == 0 and #Sends("^D ") == 1, "a request after switching back went to the group")
 		Follower(10)
 		probe(nil, ("W %s 1 whisper"):format(MALLORY_ID), "PARTY", "Mallory")
@@ -715,7 +787,7 @@ describe("sharing", function()
 		assert(#answers == 2 and answers[1].text == "F 1700000000-1 1 group PARTY" and answers[2].text == "F 1700000000-1 1 whisper PARTY"
 			and answers[2].target == "Mallory", "the follower answered " .. tostring(answers[2] and answers[2].text))
 		Reply(MALLORY_ID, 0, 5, Rows(2))
-		assert(sent[#sent].text == "G 1700000000-1 5", "the next range was asked as " .. sent[#sent].text)
+		assert(sent[#sent].text == "G 1700000000-1 PeerGeneration01 5", "the next range was asked as " .. sent[#sent].text)
 	end)
 
 	-- Fails if what was agreed on a channel outlives it: a group send would go to a party the peer is no longer in.
@@ -723,12 +795,12 @@ describe("sharing", function()
 		GroupSender(30, { "Mallory" })
 		LeaveParty()
 		InParty()
-		data(nil, ("Q %s 0"):format(db.exchange.id), "WHISPER", "Mallory")
+		data(nil, ("Q %s %s 0"):format(db.exchange.id, db.exchange.generation), "WHISPER", "Mallory")
 		assert(#Sends("^W ") == 2 and #Sends("^B ") == 0 and #Sends("^D ") == 1, "a group send went out on an old agreement")
 		Follower(10)
 		share:OnEvent("GROUP_JOINED")
 		Reply(MALLORY_ID, 0, 5, Rows(2))
-		assert(sent[#sent].text == "G 1700000000-1 5", "after a new group the next range was asked as " .. sent[#sent].text)
+		assert(sent[#sent].text == "G 1700000000-1 PeerGeneration01 5", "after a new group the next range was asked as " .. sent[#sent].text)
 	end)
 
 	-- Fails if a tagged build sends to the group, which only a working build may try, even on a save a working build
@@ -740,7 +812,7 @@ describe("sharing", function()
 		assert(share:SetWay("group") == "whisper" and #Sends("^W ") == 0, "a tagged build announced group")
 		db.exchange.delivery = "group"
 		probe(nil, ("F %s 1 group PARTY"):format(db.exchange.id), "WHISPER", "Mallory")
-		data(nil, ("Q %s 0"):format(db.exchange.id), "WHISPER", "Mallory")
+		data(nil, ("Q %s %s 0"):format(db.exchange.id, db.exchange.generation), "WHISPER", "Mallory")
 		assert(#Sends("^B ") == 0 and #Sends("^D ") == 1, "a tagged build sent to the group")
 		probe(nil, ("W %s 1 group"):format(MALLORY_ID), "PARTY", "Mallory")
 		assert(sent[#sent].text == "F 1700000000-1 1 group PARTY", "a tagged build did not follow")

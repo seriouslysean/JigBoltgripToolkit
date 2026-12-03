@@ -1,7 +1,8 @@
--- Offline specs for the wire: a player on a released kit (tests/released.txt) and a player on the current work file share
--- under one prefix and protocol, so each must read what the other sends. Both shares run in one Lua state; AceComm, the
--- client's encoding calls and its timers are stand-ins, so the exchange checks headers, kinds and revisions, not bytes.
--- The bytes are held by the first spec: the wire-format code must read the same as the released kit's.
+-- Offline specs for the wire: a player on a released kit (tests/released.txt) and a player on the current work file. A
+-- kit whose prefixes match the current one's must read the same messages; one whose prefixes differ must hear nothing of
+-- it. Players on the current kit exchange their rows through crashes and relaunches. Every share runs in one Lua state;
+-- AceComm, the client's encoding calls and its timers are stand-ins, so the exchange checks headers, kinds and
+-- revisions, not bytes.
 -- busted        (JBT_LIBRARY defaults to JigBoltgripToolkit.lua, JBT_WORK to Work.lua, JBT_LIBSTUB to tests/LibStub.lua)
 local LIBRARY = os.getenv("JBT_LIBRARY") or "JigBoltgripToolkit.lua"
 local WORK = os.getenv("JBT_WORK") or "Work.lua"
@@ -39,43 +40,7 @@ local function WireText(text)
 	return (table.concat(pieces, "\n"):gsub("%s+", " "))
 end
 
-describe("wire format against the released kit", function()
-	local busted_it = it
-	local function it(name, fn) busted_it(name, real(fn)) end
-
-	for line in io.lines("tests/released.txt") do
-		local commit, minor, releases = line:match("^(%x+) (%d+) (.+)$")
-		if commit then
-			-- Fails if a change to Encode, Decode, the header parse, the message kinds or a size or count limit lands without a
-			-- decision: players on the released kit read the same messages. To change the format, raise the share's protocol
-			-- number (it is in both prefixes) and list the new kit here.
-			it(("the wire-format code reads as the released kit's (%s, MINOR %s)"):format(releases, minor), function()
-				local theirs = assert(Released(commit, "Work.lua") or Released(commit, "JigBoltgripToolkit.lua"),
-					"no kit at " .. commit .. ": the checkout needs the repository's history")
-				assert(WireText(Read(WORK)) == WireText(theirs), "the wire format differs from the released kit's")
-			end)
-		end
-	end
-
-	-- Fails if group delivery adds a kind other than these four or reuses a released letter: a released kit reads its own
-	-- letters and refuses only letters it does not know (the exchange below). The extension stays outside the block above.
-	it("group delivery adds exactly the kinds W, F, Q and B, none a released kit's", function()
-		local group = Read(WORK):match("local GROUP_KIND = (%b{})")
-		assert(group == '{ WAY = "W", FOLLOW = "F", GET = "Q", DATA = "B" }', "the group kinds are " .. tostring(group))
-		for line in io.lines("tests/released.txt") do
-			local commit = line:match("^(%x+) ")
-			if commit then
-				local theirs = assert(Released(commit, "Work.lua") or Released(commit, "JigBoltgripToolkit.lua"))
-				local kinds = assert(theirs:match("local KIND = (%b{})"), "no kinds at " .. commit)
-				for letter in group:gmatch('"(%u)"') do
-					assert(not kinds:find('"' .. letter .. '"', 1, true), letter .. " is a kind of the kit at " .. commit)
-				end
-			end
-		end
-	end)
-end)
-
-describe("wire exchange with the released kit", function()
+describe("wire exchange", function()
 	local busted_it = it
 	local function it(name, fn) busted_it(name, real(fn)) end
 
@@ -168,25 +133,8 @@ describe("wire exchange with the released kit", function()
 	end
 	setfenv(Peer, G)
 
-	-- What the last message `from` sent on `prefix`, and the peer's handler for a prefix.
-	local function LastSent(peer, prefix)
-		for index = #sent, 1, -1 do
-			if sent[index].from == peer.share.comm and sent[index].prefix == prefix then return sent[index].text end
-		end
-	end
+	-- The peer's handler for a prefix.
 	local function Handler(peer, prefix) return peer.share.comm.handlers[prefix] end
-
-	-- The server offers what it holds; the client asks for it by the header the server's kit reads; the server replies
-	-- in the form the client's kit reads; the client merges the rows.
-	local function Transfer(server, client)
-		Handler(client, client.share.prefix)(nil, server.share:Offer("O"), "PARTY", "Mallory")
-		local request = LastSent(client, client.share.dataPrefix)
-		assert(request and request:match("^G %d+%-%d+ 0$"), "the client asks with a request the other kit reads: " .. tostring(request))
-		Handler(server, server.share.dataPrefix)(nil, request, "WHISPER", "Mallory")
-		local reply = LastSent(server, server.share.dataPrefix)
-		assert(reply and reply:match("^D %d+%-%d+ 0 3 T%d+$"), "the server replies in the form the client reads: " .. tostring(reply))
-		Handler(client, client.share.dataPrefix)(nil, reply, "WHISPER", "Mallory")
-	end
 
 	-- Every message sent goes to the other player in order, its send callback first, as ChatThrottleLib reports a
 	-- message sent before the other client reads it.
@@ -202,76 +150,49 @@ describe("wire exchange with the released kit", function()
 		end
 	end
 
-	local receivers = { { kit = "current", label = "current kit" } }
-	for line in io.lines("tests/released.txt") do
-		local commit, minor, releases = line:match("^(%x+) (%d+) (.+)$")
-		if commit then receivers[#receivers + 1] = { kit = "released", commit = commit, label = ("released kit (%s, MINOR %s)"):format(releases, minor) } end
-	end
-	for _, receiver in ipairs(receivers) do
-		-- Fails if a first sync stalls: a receiver takes 64 replies for one request, then waits for a probe that may not
-		-- come that session, and one-message replies make a first sync of 300 revisions about 150 replies.
-		it(("a first sync of 300 revisions in one-message replies completes against a receiver on the %s"):format(receiver.label), function()
-			NewClient()
-			rowBytes = 100
-			local server, client = Peer("current", nil, 300), Peer(receiver.kit, receiver.commit, 0)
-			Handler(client, client.share.prefix)(nil, server.share:Offer("O"), "PARTY", "Mallory")
-			Deliver(server, client)
-			local replies = 0
-			for _, message in ipairs(sent) do
-				if message.from == server.share.comm and message.prefix == server.share.dataPrefix then
-					replies = replies + 1
-					assert(#message.text <= 255, "a reply is " .. #message.text .. " bytes")
-				end
-			end
-			assert(replies > 128, "the sync took " .. replies .. " replies, too few to pass the receiver's cap twice")
-			assert(#client.merged == 300 and client.db.exchange.received[server.db.exchange.id] == 300,
-				"the receiver stopped at revision " .. tostring(client.db.exchange.received[server.db.exchange.id]) .. " after " .. replies .. " replies")
-		end)
-	end
-
-	for _, receiver in ipairs(receivers) do
-		-- Fails if a save holding one revision twice is sent as it is: two saves merged by hand, each numbered from 1, made
-		-- replies of 64 rows over 32 revisions, which every receiver refused and moved past; 834 of 998 rows never arrived.
-		it(("a collection holding revisions twice syncs whole, again from 0, to a receiver on the %s"):format(receiver.label), function()
-			NewClient()
-			rowBytes = 100
-			local server, client = Peer("current", nil, 0), Peer(receiver.kit, receiver.commit, 0)
-			local entries = {}
-			for index = 1, 60 do entries[index] = { n = index, rev = math.ceil(index / 2) } end
-			server.db = { exchange = { id = "1700000000-1", revision = 30, received = {}, reread = 1 } }
-			server.share:Load(server.db, function(add) for _, entry in ipairs(entries) do add(entry) end end)
-			-- The receiver already moved past every refused reply of the old collection.
-			client.db.exchange.received["1700000000-1"] = 30
-			Handler(client, client.share.prefix)(nil, server.share:Offer("O"), "PARTY", "Mallory")
-			Deliver(server, client)
-			for _, message in ipairs(sent) do
-				local after, through, token = message.text:match("^D %S+ (%d+) (%d+) T(%d+)")
-				if token then
-					assert(#store[tonumber(token)] <= through - after, "a reply holds " .. #store[tonumber(token)] .. " rows over " .. (through - after) .. " revisions")
-				end
-			end
-			assert(server.db.exchange.id ~= "1700000000-1" and #client.merged == 60,
-				"the receiver took " .. #client.merged .. " of 60 rows under " .. server.db.exchange.id)
-		end)
-	end
-
-	for line in io.lines("tests/released.txt") do
-		local commit, minor, releases = line:match("^(%x+) (%d+) (.+)$")
-		if commit then
-			for _, case in ipairs({ { server = "released", client = "current" }, { server = "current", client = "released" } }) do
-				it(("headers, kinds and revisions: a player on the %s kit gives three finds to a player on the %s kit (%s, MINOR %s)"):format(case.server, case.client, releases, minor),
-					function()
-						NewClient()
-						local server, client = Peer(case.server, commit, 3), Peer(case.client, commit, 0)
-						assert(server.share.prefix == client.share.prefix and server.share.dataPrefix == client.share.dataPrefix,
-							"both kits name the share's prefixes alike")
-						Transfer(server, client)
-						assert(#client.merged == 3 and client.merged[1].n == 1 and client.merged[3].n == 3, "the client merged " .. #client.merged .. " rows")
-						assert(client.db.exchange.received[server.db.exchange.id] == 3, "the client kept how far it has read")
-					end)
+	-- Fails if a first sync stalls: a receiver takes 64 replies for one request, then waits for a probe that may not
+	-- come that session, and one-message replies make a first sync of 300 revisions about 150 replies.
+	it("a first sync of 300 revisions in one-message replies completes", function()
+		NewClient()
+		rowBytes = 100
+		local server, client = Peer("current", nil, 300), Peer("current", nil, 0)
+		Handler(client, client.share.prefix)(nil, server.share:Offer("O"), "PARTY", "Mallory")
+		Deliver(server, client)
+		local replies = 0
+		for _, message in ipairs(sent) do
+			if message.from == server.share.comm and message.prefix == server.share.dataPrefix then
+				replies = replies + 1
+				assert(#message.text <= 255, "a reply is " .. #message.text .. " bytes")
 			end
 		end
-	end
+		assert(replies > 128, "the sync took " .. replies .. " replies, too few to pass the receiver's cap twice")
+		assert(#client.merged == 300 and client.db.exchange.received[server.db.exchange.id] == 300,
+			"the receiver stopped at revision " .. tostring(client.db.exchange.received[server.db.exchange.id]) .. " after " .. replies .. " replies")
+	end)
+
+	-- Fails if a save holding one revision twice is sent as it is: two saves merged by hand, each numbered from 1, made
+	-- replies of 64 rows over 32 revisions, which every receiver refused and moved past; 834 of 998 rows never arrived.
+	it("a collection holding revisions twice syncs whole, again from 0", function()
+		NewClient()
+		rowBytes = 100
+		local server, client = Peer("current", nil, 0), Peer("current", nil, 0)
+		local entries = {}
+		for index = 1, 60 do entries[index] = { n = index, rev = math.ceil(index / 2) } end
+		server.db = { exchange = { id = "1700000000-1", revision = 30, received = {}, reread = 1 } }
+		server.share:Load(server.db, function(add) for _, entry in ipairs(entries) do add(entry) end end)
+		-- The receiver already moved past every refused reply of the old collection.
+		client.db.exchange.received["1700000000-1"] = 30
+		Handler(client, client.share.prefix)(nil, server.share:Offer("O"), "PARTY", "Mallory")
+		Deliver(server, client)
+		for _, message in ipairs(sent) do
+			local after, through, token = message.text:match("^D %S+ %S+ (%d+) (%d+) T(%d+)")
+			if token then
+				assert(#store[tonumber(token)] <= through - after, "a reply holds " .. #store[tonumber(token)] .. " rows over " .. (through - after) .. " revisions")
+			end
+		end
+		assert(server.db.exchange.id ~= "1700000000-1" and #client.merged == 60,
+			"the receiver took " .. #client.merged .. " of 60 rows under " .. server.db.exchange.id)
+	end)
 
 	-- A party of named players: every message goes to its whisper target, or to everyone on the channel, its sender
 	-- included, as the game echoes a group's addon messages. Send callbacks first, as in Deliver. `lost(message, to)`
@@ -324,60 +245,29 @@ describe("wire exchange with the released kit", function()
 		return found
 	end
 
-	local newest
 	for line in io.lines("tests/released.txt") do
 		local commit, minor, releases = line:match("^(%x+) (%d+) (.+)$")
 		if commit then
-			newest = { commit = commit, label = ("%s, MINOR %s"):format(releases, minor) }
-			-- Fails if a released kit from before group delivery acts on a group delivery message: each must end on a refusal it already has (a bad
-			-- header, data not by whisper, an unknown whispered kind), with its request, cursor and rows as they were.
-			if not (Released(commit, "Work.lua") or ""):find("SetWay", 1, true) then
-				it(("every group delivery message leaves a player on the released kit (%s) as it was"):format(newest.label), function()
-					NewClient()
-					local ann, bob, cid = unpack(Party(true, { "Ann", "current", nil, 30 }, { "Bob", "current", nil, 0 },
-						{ "Cid", "released", commit, 0 }))
-					-- Bob follows Ann and is sent to on the party; Cid's own request to Ann waits.
-					Handler(bob, bob.share.prefix)(nil, Kinds(ann, "W")[1].text, "PARTY", "Ann")
-					Handler(ann, ann.share.prefix)(nil, Kinds(bob, "F")[1].text, "WHISPER", "Bob")
-					Handler(bob, bob.share.prefix)(nil, ann.share:Offer("O"), "PARTY", "Ann")
-					Handler(ann, ann.share.dataPrefix)(nil, Kinds(bob, "Q")[1].text, "WHISPER", "Bob")
-					Handler(cid, cid.share.prefix)(nil, ann.share:Offer("O"), "PARTY", "Ann")
-					local before, active = #sent, cid.share.active
-					local after = active and active.after
-					assert(active and Kinds(cid, "G")[1], "Cid asked nothing")
-					for _, case in ipairs({
-						{ Kinds(ann, "W")[1].text, "prefix", "PARTY" }, { Kinds(ann, "W")[1].text, "prefix", "GUILD" },
-						{ Kinds(bob, "F")[1].text, "prefix", "WHISPER" }, { Kinds(bob, "Q")[1].text, "dataPrefix", "WHISPER" },
-						{ Kinds(ann, "B")[1].text, "dataPrefix", "PARTY" },
-					}) do
-						Handler(cid, cid.share[case[2]])(nil, case[1], case[3], "Ann")
-						assert(#sent == before and #cid.merged == 0 and next(cid.db.exchange.received) == nil
-							and cid.share.active == active and active.after == after, case[1]:sub(1, 1) .. " on " .. case[3] .. " changed Cid's state")
-					end
-					Route({ ann, bob, cid })
-					assert(#cid.merged == 30 and #Kinds(cid, "Q") == 0 and #Kinds(cid, "F") == 0, "Cid took " .. #cid.merged .. " rows")
-				end)
-			end
+			-- Fails if a released kit and the current one take anything from each other: the released kit has no generation,
+			-- so its revisions say nothing of a crash, and a current receiver would skip rows. Fails too if a released kit
+			-- that shares the current prefixes reads another wire format: to change the format, change the prefixes.
+			it(("a player on the released kit (%s, MINOR %s) and one on the current kit take nothing from each other"):format(releases, minor), function()
+				NewClient()
+				rowBytes = 100
+				local old, new = unpack(Party(false, { "Ann", "released", commit, 30 }, { "Bob", "current", nil, 30 }))
+				if old.share.prefix == new.share.prefix or old.share.dataPrefix == new.share.dataPrefix then
+					local theirs = assert(Released(commit, "Work.lua") or Released(commit, "JigBoltgripToolkit.lua"))
+					assert(WireText(Read(WORK)) == WireText(theirs), "the released kit shares the prefixes and reads another wire format")
+					return
+				end
+				Route({ old, new })
+				for _, peer in ipairs({ old, new }) do
+					assert(#peer.merged == 0 and next(peer.db.exchange.received) == nil and #Kinds(peer, "G") == 0,
+						peer.name .. " asked for or took " .. #peer.merged .. " rows")
+				end
+				assert(#Kinds(old, "H") > 0 and #Kinds(new, "H") > 0, "the two players did not both say hello")
+			end)
 		end
-	end
-
-	-- Fails if a party that mixes kits stops syncing either way: a group sender must still whisper a released kit, and a
-	-- released sender is followed by whisper.
-	for _, case in ipairs({ { "a group sender on the current kit", true, "current", "released" },
-		{ "a sender on the released kit", false, "released", "current" } }) do
-		it(("%s syncs a party of current and released kits (%s)"):format(case[1], newest.label), function()
-			NewClient()
-			rowBytes = 100
-			local function Player(name, which, found) return { name, which, which == "released" and newest.commit or nil, found } end
-			local ann, bob, cid = unpack(Party(case[2], Player("Ann", case[3], 30), Player("Bob", "current", 0), Player("Cid", case[4], 0)))
-			Route({ ann, bob, cid })
-			for _, peer in ipairs({ bob, cid }) do
-				local have = peer.db.exchange.received[ann.db.exchange.id]
-				assert(have == 30, peer.name .. " stopped at " .. tostring(have))
-			end
-			assert((#Kinds(ann, "B") > 0) == case[2] and (#Kinds(bob, "Q") > 0) == case[2],
-				#Kinds(ann, "B") .. " group sends and " .. #Kinds(bob, "Q") .. " group requests")
-		end)
 	end
 
 	-- Routes, then runs every timer still waiting, as time passing would, until nothing more is sent.
@@ -411,13 +301,13 @@ describe("wire exchange with the released kit", function()
 		local request, batch
 		Settle({ ann, bob, cid }, function(message, to)
 			-- One of Cid's group requests never reaches Ann; Bob's request brings the batch, and Ann's count for Cid starts again.
-			if not request and to == ann and message.from == cid.share.comm and message.text:match("^Q %S+ 20$") then
+			if not request and to == ann and message.from == cid.share.comm and message.text:match("^Q %S+ %S+ 20$") then
 				request = true
 				return true
 			end
 			-- The first group batch Cid would take with no request open.
 			if not batch and to == cid and message.text:sub(1, 1) == "B" and not cid.share.active then
-				batch = message.text:match("^B %S+ (%d+)")
+				batch = message.text:match("^B %S+ %S+ (%d+)")
 				return true
 			end
 		end)
@@ -425,42 +315,6 @@ describe("wire exchange with the released kit", function()
 		for _, peer in ipairs({ bob, cid }) do
 			local have = peer.db.exchange.received[ann.db.exchange.id]
 			assert(have == 300, peer.name .. " stopped at " .. tostring(have) .. ", the batch from " .. batch .. " lost")
-		end
-	end)
-
-	-- Fails if a sender left on whisper sends anything a released kit would not: the same exchange on both kits makes
-	-- the same messages, byte for byte, starts as many timers and saves the same exchange fields.
-	it(("whisper delivery sends, times and saves what the released kit (%s) does"):format(newest.label), function()
-		local runs = {}
-		for _, which in ipairs({ "released", "current" }) do
-			NewClient()
-			rowBytes = 100
-			math.randomseed(1)
-			local commit = which == "released" and newest.commit or nil
-			local peers = Party(false, { "Ann", which, commit, 30 }, { "Bob", which, commit, 0 })
-			Route(peers)
-			-- Collection IDs are random draws, and the current kit draws its generation first.
-			local run = {}
-			for index, message in ipairs(sent) do
-				local text = message.text
-				for _, peer in ipairs(peers) do text = text:gsub(peer.db.exchange.id:gsub("%-", "%%-"), peer.name) end
-				run[index] = table.concat({ message.prefix, message.channel, tostring(message.target), text }, " ")
-			end
-			local fields = {}
-			for _, peer in ipairs(peers) do
-				-- The session's generation is the one field a released kit does not save.
-				for key in pairs(peer.db.exchange) do
-					if key ~= "generation" then fields[#fields + 1] = peer.name .. "." .. key end
-				end
-			end
-			table.sort(fields)
-			run[#run + 1] = "timers " .. #timers .. ", saved " .. table.concat(fields, " ")
-			assert(peers[2].db.exchange.received[peers[1].db.exchange.id] == 30, which .. ": the sync did not finish")
-			runs[which] = run
-		end
-		assert(#runs.current == #runs.released, #runs.current .. " messages against " .. #runs.released)
-		for index, text in ipairs(runs.released) do
-			assert(runs.current[index] == text, "message " .. index .. " was " .. runs.current[index] .. ", not " .. text)
 		end
 	end)
 end)
