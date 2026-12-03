@@ -467,18 +467,35 @@ describe("sharing", function()
 
 	-- Fails if a reply's header leaves its rows less room than counted: the generation takes 17 bytes of each reply, so at
 	-- the largest collection ID a session makes (10 digits, a dash, 10 digits) and the largest revisions the rows get 192.
-	it("at the largest header a reply's rows get 192 bytes of the one message", function()
-		local top = 4294967295
+	-- At the 32 characters a header may name, the rows get 181 and every other message stays one message: the offer, the
+	-- validation answer and a request 62 bytes, a validation request 79.
+	it("at the largest headers a reply's rows get 192 bytes of the one message, or 181 at the longest ID accepted", function()
+		local top, longest = 4294967295, "1234567890123456-123456789012345"
 		-- The stand-in encodes a row of size s as 8 + s bytes.
-		for _, case in ipairs({ { 184, 255, 0 }, { 185, 256, 1 } }) do
+		for _, case in ipairs({
+			{ 184, 255, 0, "4294967295-1000000000" }, { 185, 256, 1, "4294967295-1000000000" },
+			{ 173, 255, 0, longest }, { 174, 256, 1, longest },
+		}) do
 			Connect()
-			db = { exchange = { id = "4294967295-1000000000", revision = top, received = {}, reread = 1 } }
+			db = { exchange = { id = case[4], revision = top, received = {}, reread = 1 } }
 			share:Load(db, function(add) add({ n = 1, s = case[1], rev = top }) end)
 			data(nil, ("G %s %s %d"):format(db.exchange.id, db.exchange.generation, top - 1), "WHISPER", "Mallory")
 			local reply = sent[#sent].text
 			assert(#reply == case[2] and #Logged("reply split") == case[3],
 				"a row of " .. case[1] .. " bytes made a reply of " .. #reply .. " bytes and " .. #Logged("reply split") .. " split lines")
 		end
+		Connect()
+		local theirs = "6543210987654321-543210987654321"
+		db = { exchange = { id = longest, revision = top, received = { [theirs] = top - 1 }, receivedGeneration = { [theirs] = "OlderGeneration1" },
+			reread = 1, generation = "OlderGeneration1", exposed = true } }
+		share:Load(db, function() end)
+		local answer = Validate("OlderGeneration1", top - 1)
+		probe(nil, ("O %s PeerGeneration01 %d"):format(theirs, top), "PARTY", "Mallory")
+		local request = sent[#sent].text
+		data(nil, ("R %s PeerGeneration01 %d"):format(theirs, top - 1), "WHISPER", "Mallory")
+		local sizes = { #share:Offer("O"), #answer, #request, #sent[#sent].text }
+		assert(sizes[1] == 62 and sizes[2] == 62 and sizes[3] == 79 and sizes[4] == 62,
+			"offer, answer, validation request and request were " .. table.concat(sizes, ", ") .. " bytes")
 	end)
 
 	-- Fails if a row too large for one message stops a sync, as a reply that never fits would.
@@ -547,8 +564,34 @@ describe("sharing", function()
 			assert(db.exchange.receivedGeneration["1700000000-1"] == "OlderGeneration1" and db.exchange.received["1700000000-1"] == 280,
 				case[1] .. ": the answer alone changed the saved cursor")
 			Reply("1700000000-1", case[3], 300, Rows(3))
-			assert(db.exchange.receivedGeneration["1700000000-1"] == "PeerGeneration01" and db.exchange.received["1700000000-1"] == 300,
+			assert(#merged == 3 and db.exchange.receivedGeneration["1700000000-1"] == "PeerGeneration01" and db.exchange.received["1700000000-1"] == 300,
 				case[1] .. ": the rows were saved under " .. tostring(db.exchange.receivedGeneration["1700000000-1"]))
+		end
+	end)
+
+	-- Fails if a validation answer is taken from anyone but the sender asked, for another collection, a second time, or
+	-- after the request gave up: each would move a cursor no sender vouched for.
+	it("a validation answer is taken once, from the sender asked, for the collection asked, while its request is open", function()
+		for _, case in ipairs({
+			{ "twice", function() data(nil, "R 1700000000-1 PeerGeneration01 280", "WHISPER", "Mallory") end, 1 },
+			{ "late", function()
+				for _ = 1, 3 do share.active.timer.fn() end
+				assert(share.active == nil, "the request did not give up")
+			end, 0 },
+			{ "wrong sender", function() members.Bob = true end, 0, "Bob" },
+			{ "wrong collection", function() end, 0, "Mallory", "1700000000-9" },
+		}) do
+			Connect()
+			db.exchange.received["1700000000-1"], db.exchange.receivedGeneration["1700000000-1"] = 280, "OlderGeneration1"
+			probe(nil, "O 1700000000-1 PeerGeneration01 300", "PARTY", "Mallory")
+			case[2]()
+			local before, active = #sent, share.active
+			data(nil, ("R %s PeerGeneration01 280"):format(case[5] or "1700000000-1"), "WHISPER", case[4] or "Mallory")
+			local ignored = Logged("data ignored")
+			assert(#sent == before and share.active == active and (not active or active.validate == (case[3] == 0 or nil))
+				and Field(ignored[#ignored], "reason") == "not_our_request", case[1] .. ": the answer was taken")
+			assert(db.exchange.received["1700000000-1"] == 280 and db.exchange.receivedGeneration["1700000000-1"] == "OlderGeneration1",
+				case[1] .. ": the saved cursor moved")
 		end
 	end)
 

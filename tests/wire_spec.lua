@@ -253,10 +253,11 @@ describe("wire exchange", function()
 	for line in io.lines("tests/released.txt") do
 		local commit, minor, releases = line:match("^(%x+) (%d+) (.+)$")
 		if commit then
-			-- Fails if a released kit and the current one take anything from each other: the released kit has no generation,
-			-- so its revisions say nothing of a crash, and a current receiver would skip rows. Fails too if a released kit
-			-- that shares the current prefixes reads another wire format: to change the format, change the prefixes.
-			it(("a player on the released kit (%s, MINOR %s) and one on the current kit take nothing from each other"):format(releases, minor), function()
+			-- Fails if a released kit on other prefixes and the current one take anything from each other: the released kit has
+			-- no generation, so its revisions say nothing of a crash, and a current receiver would skip rows. A released kit on
+			-- the current prefixes is not exchanged with: its wire-format source must read as the current one's, so to change
+			-- the format, change the prefixes.
+			it(("a player on the released kit (%s, MINOR %s) on other prefixes takes nothing from one on the current kit, or on the same prefixes has the same wire-format source"):format(releases, minor), function()
 				NewClient()
 				rowBytes = 100
 				local old, new = unpack(Party(false, { "Ann", "released", commit, 30 }, { "Bob", "current", nil, 30 }))
