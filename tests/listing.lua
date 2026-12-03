@@ -82,7 +82,7 @@ function listing.Read(luac, path)
 			section = nil
 		elseif section == "locals" then
 			-- luac prints a local's first and last pc one past, so in the listing's own numbering it is live in [start, stop).
-			local start, stop = line:match("^%s+%d+%s+%S+%s+(%d+)%s+(%d+)")
+			local start, stop = line:match("^%s+%d+%s+.-%s+(%d+)%s+(%d+)%s*$")
 			if start then current.locals[#current.locals + 1] = { start = tonumber(start), stop = tonumber(stop) } end
 		elseif section == "code" then
 			local at, op, operands, comment = line:match("^%s+%d+%s+%[(%d+)%]%s+(%u+)%s+([%-%d ]+)(.*)$")

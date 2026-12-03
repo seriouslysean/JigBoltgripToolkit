@@ -66,6 +66,22 @@ describe("the client check", function()
 			code = "local call\nif flag then call = GetTime else call = MadeUpClientFunction end\ncall()" },
 		{ what = "a call through a local set again inside a loop, the made-up one first, names nothing", passes = true,
 			code = "local call = MadeUpClientFunction\nfor _ = 1, 2 do call() call = GetTime end" },
+		{ what = "a capture in a numeric for body, set again after, names nothing", passes = true,
+			code = "for i = 1, 1 do\n\tlocal f = MadeUpClientFunction\n\tlocal run\n\tdo local a, b = 0, 0 run = function() f() end end\n\tf = GetTime\n\trun()\nend" },
+		{ what = "a capture in a numeric for body, set again after, the made-up one last, names nothing", passes = true,
+			code = "for i = 1, 1 do\n\tlocal f = GetTime\n\tlocal run\n\tdo local a, b = 0, 0 run = function() f() end end\n\tf = MadeUpClientFunction\n\trun()\nend" },
+		{ what = "a capture in a numeric for body, set again by a second closure, names nothing", passes = true,
+			code = "for i = 1, 1 do\n\tlocal f = MadeUpClientFunction\n\tlocal run\n\tdo local a, b = 0, 0 run = function() f() end end\n\tlocal function set() f = GetTime end\n\tset()\n\trun()\nend" },
+		{ what = "a capture in a numeric for body, set again by a second closure, the made-up one last, names nothing", passes = true,
+			code = "for i = 1, 1 do\n\tlocal f = GetTime\n\tlocal run\n\tdo local a, b = 0, 0 run = function() f() end end\n\tlocal function set() f = MadeUpClientFunction end\n\tset()\n\trun()\nend" },
+		{ what = "a capture in a generic for body, set again after, names nothing", passes = true,
+			code = "for _ in pairs({ 1 }) do\n\tlocal f = MadeUpClientFunction\n\tlocal run\n\tdo local a, b = 0, 0 run = function() f() end end\n\tf = GetTime\n\trun()\nend" },
+		{ what = "a capture in a generic for body, set again after, the made-up one last, names nothing", passes = true,
+			code = "for _ in pairs({ 1 }) do\n\tlocal f = GetTime\n\tlocal run\n\tdo local a, b = 0, 0 run = function() f() end end\n\tf = MadeUpClientFunction\n\trun()\nend" },
+		{ what = "a capture in a generic for body, set again by a second closure, names nothing", passes = true,
+			code = "for _ in pairs({ 1 }) do\n\tlocal f = MadeUpClientFunction\n\tlocal run\n\tdo local a, b = 0, 0 run = function() f() end end\n\tlocal function set() f = GetTime end\n\tset()\n\trun()\nend" },
+		{ what = "a capture in a generic for body, set again by a second closure, the made-up one last, names nothing", passes = true,
+			code = "for _ in pairs({ 1 }) do\n\tlocal f = GetTime\n\tlocal run\n\tdo local a, b = 0, 0 run = function() f() end end\n\tlocal function set() f = MadeUpClientFunction end\n\tset()\n\trun()\nend" },
 		{ what = "a call whose arguments branch still fails", passes = false, code = "MadeUpClientFunction(flag or 1)" },
 		-- A library's own globals count as the addon's, and only those it sets.
 		{ what = "a global a library sets through a computed key passes", passes = true, code = "MadeUpLibrary()",
@@ -76,6 +92,52 @@ describe("the client check", function()
 		it(case.what, function()
 			local passes, output = Passes(case.code, case.lint, case.library)
 			assert(passes == case.passes, case.what .. ": " .. output)
+		end)
+	end
+
+	-- What the listing names, pinned: a load and a call in one run, or a capture written only at its declaration, is named;
+	-- a value that depends on a branch, or a capture written later, is not.
+	local listing = dofile(here .. "/listing.lua")
+	local luac = listing.Compiler(lua)
+	local function Calls(code)
+		local path = os.tmpname()
+		local file = assert(io.open(path, "w"))
+		file:write(code)
+		file:close()
+		local names = {}
+		for _, call in ipairs(listing.Read(luac, path).calls) do names[#names + 1] = call.name end
+		os.remove(path)
+		table.sort(names)
+		return table.concat(names, " ")
+	end
+	for _, case in ipairs({
+		{ what = "a load and call inside a numeric for", names = "Made", code = "for i = 1, 2 do Made(i) end" },
+		{ what = "a load and call inside a generic for", names = "Made pairs", code = "for k in pairs(t) do Made(k) end" },
+		{ what = "a load and call inside a while", names = "Made", code = "while flag do Made() end" },
+		{ what = "a load and call inside a repeat", names = "Made", code = "repeat Made() until flag" },
+		{ what = "a repeat wholly between the load and the call", names = "Made",
+			code = "local f = Made\nrepeat local x = 1 until x\nf()" },
+		{ what = "a call of an or", names = "", code = "(A or B)()" },
+		{ what = "a call through a local set to an or", names = "", code = "local f = A or B\nf()" },
+		{ what = "a capture declared nil and set once later", names = "",
+			code = "local f\nf = Made\nlocal function run() f() end\nrun()" },
+		{ what = "two scopes that reuse a register", names = "A B", code = "do local f = A f() end\ndo local g = B g() end" },
+		{ what = "recursion through a local function with an unchanged nested capture", names = "Made",
+			code = "local f = Made\nlocal function walk(n)\n\tlocal function inner() f() end\n"
+				.. "\tif n > 0 then inner() walk(n - 1) end\nend\nwalk(1)" },
+		{ what = "a straight-line reassignment", names = "B", code = "local f = A\nf = B\nf()" },
+		{ what = "a capture in a numeric for body set to A, then to B after", names = "",
+			code = "for i = 1, 1 do\n\tlocal f = A\n\tlocal run\n\tdo local a, b = 0, 0 run = function() f() end end\n\tf = B\n\trun()\nend" },
+		{ what = "a capture in a numeric for body set to A, then to B by a second closure", names = "",
+			code = "for i = 1, 1 do\n\tlocal f = A\n\tlocal run\n\tdo local a, b = 0, 0 run = function() f() end end\n\tlocal function set() f = B end\n\tset()\n\trun()\nend" },
+		{ what = "a capture in a generic for body set to A, then to B after", names = "pairs",
+			code = "for _ in pairs({ 1 }) do\n\tlocal f = A\n\tlocal run\n\tdo local a, b = 0, 0 run = function() f() end end\n\tf = B\n\trun()\nend" },
+		{ what = "a capture in a generic for body set to A, then to B by a second closure", names = "pairs",
+			code = "for _ in pairs({ 1 }) do\n\tlocal f = A\n\tlocal run\n\tdo local a, b = 0, 0 run = function() f() end end\n\tlocal function set() f = B end\n\tset()\n\trun()\nend" },
+	}) do
+		it("names " .. (case.names == "" and "nothing" or case.names) .. " for " .. case.what, function()
+			local names = Calls(case.code)
+			assert(names == case.names, case.what .. ": " .. names)
 		end)
 	end
 
