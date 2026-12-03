@@ -1219,7 +1219,7 @@ local GROUP_VERSION = 1
 local WAY_WHISPER, WAY_GROUP = "whisper", "group"
 -- A peer that follows on several channels is sent to on the first it shares: the smallest audience first.
 local GROUP_CHANNELS = { "PARTY", "RAID", "INSTANCE_CHAT", "GUILD" }
--- Generations: each session numbers its rows under one of its own.
+-- Generations: each session numbers its rows under one of its own (docs/sharing.md, "Generations").
 local BASE64URL = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_" -- RFC 4648, section 5
 local GENERATION_LENGTH = 16 -- 12 bytes of base64url, unpadded
 local GENERATION_FIELD = "^ (" .. ("[%w%-_]"):rep(GENERATION_LENGTH) .. ")(.*)$"
@@ -2628,6 +2628,8 @@ function Share:SelfTest(report, merge, summary)
 	wipe(self.cachedReplies)
 	report(("Encode and decode: %d replies, %d rows, largest %d bytes%s"):format(#messages, rowsSent, largest,
 		summary and ("; " .. summary()) or ""))
+	report(("Generation %s, %s; %d earlier generations kept"):format(GENERATION,
+		exchange.exposed and "heard by peers" or "not yet heard", #(exchange.ledger or {})))
 	if #messages == 0 then return report("Nothing to send: nothing recorded yet") end
 	if not self.comm then
 		self.comm = {}

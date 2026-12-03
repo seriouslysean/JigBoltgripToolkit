@@ -18,13 +18,22 @@ A module shares its player's finds with other players of the module, and takes t
 
 ## Wire and pacing
 
-- One prefix pair per module: `<AddOn><protocol>` and `<AddOn><protocol>D` (`RecipeVacuum2`, `RecipeVacuum2D`).
+- One prefix pair per module: `<AddOn><protocol>g` and `<AddOn><protocol>gD` (`RecipeVacuum2g`, `RecipeVacuum2gD`).
   - It must fit 16 characters with the `D`, or `NewShare` errors. A longer addon name passes a shorter `spec.prefix`.
-- The protocol number is the wire version. Copies with different numbers never hear each other.
+- The module's protocol number and the kit's transport letter (`g`) are the wire version. Copies with a different number or letter never hear each other.
   - A new row kind or field needs no bump: an unread kind is skipped and the rest of the batch kept.
-- One collection per module, saved as `db.exchange = { id, revision, received }`: `received` is the revision taken so far from each peer.
-- Message kinds: `H` (hello), `A` (answer), `O` (offer), `G` (get), `D` (data), each followed by a collection ID and a number.
-  - Group delivery adds `W`, `F`, `Q` and `B` ("Group delivery"). Every released kit refuses each on a path it already has.
+  - The letter keeps every released kit apart: their prefixes end in the protocol's digits. `tests/wire_spec.lua` checks that each takes nothing from the current kit.
+- One collection per module, saved as `db.exchange`:
+  - `id` and `revision`: the collection and its revision counter.
+  - `received` and `receivedGeneration`: the revision taken so far from each peer's collection, and the generation it was taken under.
+  - `generation`, `exposed` and `ledger`: see "Generations".
+- Message kinds, each followed by a collection ID and a generation (`<g>`):
+  - `H <id> <g> <tip>` (hello), `A <id> <g> <tip>` (answer) and `O <id> <g> <tip>` (offer): the sender's generation and revision.
+  - `G <id> <g> <after>` (get): a request for the rows after a revision, under the generation offered.
+  - `D <id> <g> <after> <through> <rows>` (data): the reply.
+  - `V <id> <g> <saved> <cursor>` (validate): a receiver's cursor, saved under an earlier generation, for the sender's current one to check.
+  - `R <id> <g> <cursor>` (result): the cursor the sender accepts, or 0. `A` is already the answer.
+  - Group delivery adds `W`, `F`, `Q` and `B` ("Group delivery").
 - Every send is BULK through AceComm. The kit never calls `SendAddonMessage`.
 - Nothing is sent during chat lockdown. The share retries when it ends.
 - A failed `C_EncodingUtil` step drops the message.
@@ -32,11 +41,12 @@ A module shares its player's finds with other players of the module, and takes t
   - A reply is one message: AceComm-3.0 sends up to 255 bytes unsplit (`SendCommMessage`). It splits a longer text into chunks of 254 marked only first, next or last, and glues the chunks around a lost one into a shorter message.
   - A reply holds the most rows whose message fits, at most 64, cached per starting revision until a new find.
   - A row too large for one message goes alone, split. The log says so.
-  - Hello, answer, offer and request are one message: at most 34 bytes.
+  - A reply's header takes at most 63 bytes, for a collection ID of 21 characters, so its rows get 192.
+  - Hello, answer, offer, request and result are one message: at most 51 bytes. A validation request is at most 68.
 - Pacing:
   - one request in flight, a 30 second timeout, two retries;
   - one reply in flight per sender: a request arriving before it has left is dropped;
-  - at most 64 replies taken for one request, by every released kit; a peer with more is asked again at its next probe;
+  - at most 64 replies taken for one request; a peer with more is asked again at its next probe;
   - the sender counts each requester's replies, and whispers an offer after every 64th once it has gone, so a first sync goes on.
   - one answer per channel after 3 seconds of quiet (our choice, not measured with more than one client);
   - no whisper to a name the game said is not playing until that name has been offline.
@@ -44,15 +54,37 @@ A module shares its player's finds with other players of the module, and takes t
   - an encoded reply over 6000 bytes is not decoded, nor a decompressed one over 65536 bytes read;
   - a header names a collection ID of at most 32 characters and numbers below 2^32;
   - a reply never holds more rows than the revisions it covers.
-- A player who does not send finds sends no collection ID: each probe carries `0-0` and revision 0.
+- A player who does not send finds sends no collection ID: each probe carries `0-0`, the generation `AAAAAAAAAAAAAAAA` and revision 0.
 - Privacy: the ID is saved once per account, so it tells friends, guild and group which characters are one player's. Each sharing module's `docs/using.md` says so.
 
 ## What the library does
 
 1. Probes with the collection ID and revision: on joining a guild, group or instance, on reconnecting, when a friend comes online, when a sharing setting changes with receiving on.
-2. A peer that is behind whispers a request for everything after its cursor.
+2. A peer that is behind whispers a request for everything after its cursor. A cursor saved under another generation is validated first ("Generations").
 3. The owner replies with one batch. The receiver validates, merges, saves its cursor and asks again until the tip.
-4. Hears only a friend, guild member or group member. Accepts a reply only from the peer asked, for the range asked.
+4. Hears only a friend, guild member or group member. Accepts a reply only from the peer asked, for the generation and range asked.
+
+## Generations
+
+The game writes saves only at logout or `/reload` ([game.md](game.md), "Saved data"). After a crash a sender's counter rolls back, and its next session gives revisions peers already read to other rows. A generation tells the two sessions apart.
+
+- Each work file makes one generation when it loads, before `PLAYER_LOGIN`.
+  - It is three unsigned 32-bit words: `GetServerTime()` and two `math.random(2^31 - 1)` draws. They are packed one by one into 12 bytes and written as 16 characters of unpadded base64url.
+  - The time only makes a repeat unlikely. It orders nothing.
+- Every message carries the sender's generation, and every request the generation it asks of.
+- A session flags its generation `exposed` in the save before it queues the first message that carries it. A session that sent none adds nothing.
+- `Load` moves a saved generation that was exposed into `ledger`, with the revision it was saved at as its tip.
+  - A crashed session saved nothing, so its generation never reaches the ledger.
+  - The ledger keeps the newest 4,096 generations, a chosen bound, and drops the oldest first.
+- A receiver saves each cursor with its generation, and only together with the rows they cover.
+- An offer under a generation other than the saved one is validated before any revision is compared:
+  - the receiver whispers `V` with its saved generation and cursor;
+  - the sender answers `R` with the cursor if that generation is in its ledger and the cursor is at or below its tip, else with 0;
+  - the receiver continues from the cursor under the new generation, or starts again from 0. It takes no other number.
+  - Revisions up to a ledger tip were saved, and every later session loaded them, so they still name the same rows.
+- A cursor saved without a generation counts as 0, so the first sync on this transport pulls everything once.
+- Data under a generation other than the one asked of is dropped. A request open under a sender's earlier generation ends when it offers a new one.
+- Group delivery binds a collection's offering sender to the generation it offers now.
 
 ## Group delivery
 
@@ -64,15 +96,15 @@ A second way to send, beside whisper, to compare the two in play. Three peers ea
 - Messages, all one message each:
   - `W <id> 1 <way>`: the sender's way, on each group or guild channel. Sent on joining a channel, with each answer to a hello there, after a reconnect, and on every switch, back to whisper included. A switch made in chat lockdown is announced when it lifts.
   - `F <id> 1 <way> <channel>`: a peer's whispered answer, naming the way and version it follows on that channel. A peer follows `group` only at version 1 with receiving on.
-  - `Q <id> <after>`: a follower's request for a group send, whispered to the sender. Only a range's first try.
-  - `B <id> <after> <through> <rows>`: the reply to `Q` on the channel, the same bytes as `D` after the letter.
+  - `Q <id> <g> <after>`: a follower's request for a group send, whispered to the sender. Only a range's first try.
+  - `B <id> <g> <after> <through> <rows>`: the reply to `Q` on the channel, the same bytes as `D` after the letter.
 - A plain `G` is always answered by whisper: every retry, timeout and unreadable reply asks by `G`.
 - The sender answers `Q` on a channel only for a peer that answered `F ... group` there and still shares it. Otherwise it whispers `D`.
   - Party or raid first, then the instance group, then the guild: the smallest audience.
 - Requests for the same channel, collection and range made while the send waits in the send queue join it. No time window.
   - One reply in flight per requester, as for whisper. A send frees only the requesters it served, never a newer send's.
   - Each requester's chain offer is whispered once the send has gone.
-- A receiver takes `B` only from the player who offered that collection, on a channel it follows that player on, at its own revision for the collection.
+- A receiver takes `B` only from the player who offered that collection, under the generation offered, on a channel it follows that player on, at its own revision for the collection.
   - The first player heard offering a collection ID keeps it for the session, while still a friend, guild or group member. Another player's offer or announce of that ID does not move it. Disconnecting clears it.
   - An empty batch still moves the revision: a reply holds no row for a revision whose entry changed again or was forgotten.
   - At its open request's revision it is the reply to that request, read as `D` is.
@@ -83,7 +115,6 @@ A second way to send, beside whisper, to compare the two in play. Three peers ea
 - A follower that reaches 64 batches in one request whispers a hello to the sender, which answers with a fresh offer. The sender's chain offer counts requests, which miss batches taken from others' requests.
   - A sender answers no whispered hello within 3 seconds of the last answer, so the follower also asks by `G` after 30 seconds.
 - What was agreed on a channel ends when this player leaves it, joins a new group, or stops sharing and receiving. After a reconnect the sender announces again.
-- Released kits never announce, so their receivers and senders keep to whisper.
 
 ### Comparing the ways in play
 
@@ -113,6 +144,7 @@ Calls on the share:
 
 - `Load(db, each)`: once saved data is loaded. `each(add)` calls `add(entry, context)` for every found entry.
   - An entry with no revision gets the next. A counter behind its entries is renumbered under a new collection ID, so peers resync.
+  - Moves the saved generation into the ledger if peers heard it, and saves this session's ("Generations").
   - A row is one revision. Two entries holding one revision, as two saves merged by hand do, are renumbered the same way, once. Every receiver refuses a reply with more rows than revisions, and moves past it.
 - `Mark(entry, context)`: a found entry is new or changed. It gets the next revision. Peers are offered it, once per frame.
 - `Forget(entry)`: a found entry was removed. No later reply holds it. Peers that took it keep it.
@@ -151,7 +183,9 @@ Every step goes to the module's log through `lib:Trace`, as events starting `sha
 - `heard ... have`: each probe heard, with the cursor held for that peer.
 - `request ... collection, to`: each request asked and answered.
 - Each refusal with its cause: not trusted, wrong channel, unreadable header, not the reply asked for, receiving off, reply in flight.
-- A refused request's causes: `sending_off`, `malformed`, `other_collection`, `nothing_newer`.
+- A refused request's causes: `sending_off`, `malformed`, `other_collection`, `other_generation`, `nothing_newer`.
+- `validation` and `validation ignored`: each validation request answered, with the cursor and the tip, or refused with its cause. `validated`: the answer a receiver took, and where it goes on from.
+- `generation kept`: a saved generation moved into the ledger at load.
 - `data queued`: each request and reply as it enters the send queue: kind, way, channel, target, collection, range, bytes.
 - `data sent`: each request and reply once its last chunk has gone: the same, then chunks, `all_sent` and `wait_ms`.
   - `all_sent` is the send result the library sees: ChatThrottleLib's `didSend` for each chunk, through AceComm.
@@ -204,5 +238,16 @@ Each gap, who can reach it today, and what would make it worth fixing.
 - Whisper delivery asks any friend, guild or group member who offers a collection ID, so a modified client can offer another player's ID and answer with empty batches. Group delivery takes data only from the first player heard offering it.
   - Reach: a member on a modified client. Never seen. Fix on: a report of rows that stopped arriving from one player.
 - A share's frame and AceComm object belong to the work file that made it: a module on an older work file keeps that file's share code under a newer core.
-  - Reach: a module not yet updated. `tests/wire_spec.lua` checks the wire against each released kit.
-  - Fix on: a change to a message or header. Raise the protocol number, which is in both prefixes.
+  - Reach: a module not yet updated. `tests/wire_spec.lua` checks that a released kit with the current prefixes reads the same wire, and that one with other prefixes takes nothing from it.
+  - Fix on: a change to a message or header. Raise the protocol number or the transport letter, which are in both prefixes.
+- Rows found in a session that crashes are lost: the session saved nothing, and the next one never sends them.
+  - Reach: any player whose game crashes. Fix on: a way to save during a session, which the game does not give.
+- Two machines that share a save, and so one collection ID, number rows as one sender. Each session's generation differs, so a receiver validates often and may start again from 0, but the two counters still give one revision to different rows.
+  - Reach: a player who copies saved variables between machines. Never seen. Fix on: a report of rows missing between two players' machines.
+- Two sessions may draw one generation. Then a crash between them is not seen, and a receiver skips the reused revisions, as before generations (`tests/wire_spec.lua`).
+  - The chance is not proven: the width of the seed behind `math.random` on this client is unknown.
+  - Reach: any sender, at a rate not measured. Fix on: a seed width measured, or a report of rows missing after a crash.
+- A receiver whose saved generation is unknown to the sender, or evicted from its ledger, pulls the whole collection again.
+  - Reach: a receiver after its sender crashed, or one that has not synced for 4,096 of the sender's heard sessions. Fix on: a measured cost of such pulls.
+- A batch a receiver refuses whole moves its cursor past it, so its rows are never asked for again.
+  - Reach: a sender whose replies break the batch rules. Fix on: a report of rows missing behind a refused batch.
