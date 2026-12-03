@@ -439,13 +439,19 @@ describe("wire exchange with the released kit", function()
 			local commit = which == "released" and newest.commit or nil
 			local peers = Party(false, { "Ann", which, commit, 30 }, { "Bob", which, commit, 0 })
 			Route(peers)
+			-- Collection IDs are random draws, and the current kit draws its generation first.
 			local run = {}
 			for index, message in ipairs(sent) do
-				run[index] = table.concat({ message.prefix, message.channel, tostring(message.target), message.text }, " ")
+				local text = message.text
+				for _, peer in ipairs(peers) do text = text:gsub(peer.db.exchange.id:gsub("%-", "%%-"), peer.name) end
+				run[index] = table.concat({ message.prefix, message.channel, tostring(message.target), text }, " ")
 			end
 			local fields = {}
 			for _, peer in ipairs(peers) do
-				for key in pairs(peer.db.exchange) do fields[#fields + 1] = peer.name .. "." .. key end
+				-- The session's generation is the one field a released kit does not save.
+				for key in pairs(peer.db.exchange) do
+					if key ~= "generation" then fields[#fields + 1] = peer.name .. "." .. key end
+				end
 			end
 			table.sort(fields)
 			run[#run + 1] = "timers " .. #timers .. ", saved " .. table.concat(fields, " ")

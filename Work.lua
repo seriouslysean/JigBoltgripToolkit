@@ -1222,6 +1222,11 @@ local GROUP_VERSION = 1
 local WAY_WHISPER, WAY_GROUP = "whisper", "group"
 -- A peer that follows on several channels is sent to on the first it shares: the smallest audience first.
 local GROUP_CHANNELS = { "PARTY", "RAID", "INSTANCE_CHAT", "GUILD" }
+-- Generations: each session numbers its rows under one of its own.
+local BASE64URL = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_" -- RFC 4648, section 5
+local MAX_RANDOM = 2 ^ 31 - 1
+-- A chosen bound, not a measured one: one entry for each session whose generation peers heard.
+local MAX_LEDGER = 4096
 
 work.shares = {} -- by addon name
 local Share = {}
@@ -1277,6 +1282,27 @@ end
 local function NewCollectionID()
 	return ("%d-%d"):format(GetServerTime(), math.random(COLLECTION_ID_RANGE))
 end
+
+-- The words go in one by one: three 32-bit words as one Lua number would lose the low bits to the double's 53. The time
+-- only makes a generation unlikely to repeat; it orders nothing.
+local function NewGeneration()
+	local bytes = {}
+	for _, word in ipairs({ GetServerTime(), math.random(MAX_RANDOM), math.random(MAX_RANDOM) }) do
+		for shift = 3, 0, -1 do bytes[#bytes + 1] = math.floor(word / 256 ^ shift) % 256 end
+	end
+	local text = {}
+	for index = 1, #bytes, 3 do
+		local group = bytes[index] * 65536 + bytes[index + 1] * 256 + bytes[index + 2]
+		for shift = 3, 0, -1 do
+			local digit = math.floor(group / 64 ^ shift) % 64 + 1
+			text[#text + 1] = BASE64URL:sub(digit, digit)
+		end
+	end
+	return table.concat(text)
+end
+
+-- Made at file load, so a crash and relaunch, which roll the saved counter back, always give a new one.
+local GENERATION = NewGeneration()
 
 local function Encode(rows)
 	local bytes = C_EncodingUtil.SerializeCBOR(rows)
@@ -1393,6 +1419,17 @@ function Share:Load(db, each)
 	-- A cursor saved without `reread` may sit past an unreadable reply that was never read; rows already held merge to nothing.
 	if exchange.reread ~= 1 then
 		exchange.received, exchange.reread = {}, 1
+	end
+	-- The save holds the generation of the last session that saved, at the tip it saved. A crashed session saved
+	-- nothing, so its generation never enters the ledger and a receiver holding it starts again.
+	if exchange.generation ~= GENERATION then
+		if exchange.generation and exchange.exposed then
+			exchange.ledger = exchange.ledger or {}
+			table.insert(exchange.ledger, { exchange.generation, exchange.revision })
+			if #exchange.ledger > MAX_LEDGER then table.remove(exchange.ledger, 1) end
+			Trace(self, "generation kept", "generation", exchange.generation, "tip", exchange.revision, "ledger", #exchange.ledger)
+		end
+		exchange.generation, exchange.exposed = GENERATION, nil
 	end
 	wipe(self.revisions)
 	local unrevised, added, held, shared = {}, {}, {}, 0

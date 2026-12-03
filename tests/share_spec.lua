@@ -188,6 +188,69 @@ describe("sharing", function()
 		assert(old.exchange.received["1700000000-1"] == 54, "a cursor was emptied on a second load")
 	end)
 
+	-- The three 32-bit words a generation's base64url text holds.
+	local function Words(generation)
+		local alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_"
+		local bytes = {}
+		for index = 1, #generation, 4 do
+			local group = 0
+			for offset = 0, 3 do group = group * 64 + alphabet:find(generation:sub(index + offset, index + offset), 1, true) - 1 end
+			bytes[#bytes + 1], bytes[#bytes + 2], bytes[#bytes + 3] = math.floor(group / 65536), math.floor(group / 256) % 256, group % 256
+		end
+		local words = {}
+		for index = 1, #bytes, 4 do
+			words[#words + 1] = ((bytes[index] * 256 + bytes[index + 1]) * 256 + bytes[index + 2]) * 256 + bytes[index + 3]
+		end
+		return words
+	end
+
+	-- Fails if a generation loses a word's low bits, as three words packed into one Lua number would, or is not 16
+	-- characters of unpadded base64url.
+	it("a session's generation holds the server time and two random draws, each whole, in 16 base64url characters", function()
+		local random, draws = math.random, { 2147483647, 1 }
+		math.random = function() return table.remove(draws, 1) or 1 end
+		local ok, problem = pcall(Connect)
+		math.random = random
+		assert(ok, problem)
+		local generation = db.exchange.generation
+		assert(type(generation) == "string" and #generation == 16 and generation:match("^[%w%-_]+$"), "the generation is " .. tostring(generation))
+		local words = Words(generation)
+		assert(#words == 3 and words[1] == 1700000000 and words[2] == 2147483647 and words[3] == 1,
+			"the generation holds " .. table.concat(words, " "))
+	end)
+
+	-- Fails if a relaunch forgets the generation peers read under, so each receiver pulls everything again, or if a
+	-- session no peer heard grows the save, or a second load in one session adds its own generation.
+	it("a saved generation enters the ledger with its tip only when peers heard it, and only once", function()
+		for _, case in ipairs({ { "heard", true, 1 }, { "not heard", nil, 0 } }) do
+			Connect()
+			local save = { exchange = { id = "1700000000-1", revision = 30, received = {}, reread = 1,
+				generation = "OlderGeneration1", exposed = case[2] } }
+			share:Load(save, function() end)
+			local exchange = save.exchange
+			local ledger = exchange.ledger or {}
+			assert(#ledger == case[3] and (case[3] == 0 or (ledger[1][1] == "OlderGeneration1" and ledger[1][2] == 30)),
+				case[1] .. ": the ledger holds " .. #ledger .. " entries")
+			assert(exchange.generation ~= "OlderGeneration1" and exchange.exposed == nil, case[1] .. ": the old generation was kept as the session's")
+			exchange.exposed = true
+			share:Load(save, function() end)
+			assert(#(exchange.ledger or {}) == case[3] and exchange.exposed, case[1] .. ": a second load in the session changed the ledger")
+		end
+	end)
+
+	-- Fails if the ledger grows by one entry a session without end, or evicts the newest.
+	it("the ledger keeps the newest 4096 generations", function()
+		Connect()
+		local save = { exchange = { id = "1700000000-1", revision = 0, received = {}, reread = 1 } }
+		for index = 1, 4097 do
+			save.exchange.generation, save.exchange.exposed, save.exchange.revision = ("G%015d"):format(index), true, index
+			share:Load(save, function() end)
+		end
+		local ledger = save.exchange.ledger
+		assert(#ledger == 4096 and ledger[1][1] == ("G%015d"):format(2) and ledger[4096][1] == ("G%015d"):format(4097),
+			"the ledger holds " .. #ledger .. " entries, from " .. ledger[1][1])
+	end)
+
 	-- Fails if one sender can queue a reply per request: each is a full encode and up to 4000 bytes waiting in the
 	-- send queue, so 500 requests queued 500 replies.
 	it("a sender gets one reply at a time", function()
