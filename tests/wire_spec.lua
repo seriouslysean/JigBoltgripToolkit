@@ -329,33 +329,35 @@ describe("wire exchange with the released kit", function()
 		local commit, minor, releases = line:match("^(%x+) (%d+) (.+)$")
 		if commit then
 			newest = { commit = commit, label = ("%s, MINOR %s"):format(releases, minor) }
-			-- Fails if a released kit acts on a group delivery message: each must end on a refusal it already has (a bad
+			-- Fails if a released kit from before group delivery acts on a group delivery message: each must end on a refusal it already has (a bad
 			-- header, data not by whisper, an unknown whispered kind), with its request, cursor and rows as they were.
-			it(("every group delivery message leaves a player on the released kit (%s) as it was"):format(newest.label), function()
-				NewClient()
-				local ann, bob, cid = unpack(Party(true, { "Ann", "current", nil, 30 }, { "Bob", "current", nil, 0 },
-					{ "Cid", "released", commit, 0 }))
-				-- Bob follows Ann and is sent to on the party; Cid's own request to Ann waits.
-				Handler(bob, bob.share.prefix)(nil, Kinds(ann, "W")[1].text, "PARTY", "Ann")
-				Handler(ann, ann.share.prefix)(nil, Kinds(bob, "F")[1].text, "WHISPER", "Bob")
-				Handler(bob, bob.share.prefix)(nil, ann.share:Offer("O"), "PARTY", "Ann")
-				Handler(ann, ann.share.dataPrefix)(nil, Kinds(bob, "Q")[1].text, "WHISPER", "Bob")
-				Handler(cid, cid.share.prefix)(nil, ann.share:Offer("O"), "PARTY", "Ann")
-				local before, active = #sent, cid.share.active
-				local after = active and active.after
-				assert(active and Kinds(cid, "G")[1], "Cid asked nothing")
-				for _, case in ipairs({
-					{ Kinds(ann, "W")[1].text, "prefix", "PARTY" }, { Kinds(ann, "W")[1].text, "prefix", "GUILD" },
-					{ Kinds(bob, "F")[1].text, "prefix", "WHISPER" }, { Kinds(bob, "Q")[1].text, "dataPrefix", "WHISPER" },
-					{ Kinds(ann, "B")[1].text, "dataPrefix", "PARTY" },
-				}) do
-					Handler(cid, cid.share[case[2]])(nil, case[1], case[3], "Ann")
-					assert(#sent == before and #cid.merged == 0 and next(cid.db.exchange.received) == nil
-						and cid.share.active == active and active.after == after, case[1]:sub(1, 1) .. " on " .. case[3] .. " changed Cid's state")
-				end
-				Route({ ann, bob, cid })
-				assert(#cid.merged == 30 and #Kinds(cid, "Q") == 0 and #Kinds(cid, "F") == 0, "Cid took " .. #cid.merged .. " rows")
-			end)
+			if not (Released(commit, "Work.lua") or ""):find("SetWay", 1, true) then
+				it(("every group delivery message leaves a player on the released kit (%s) as it was"):format(newest.label), function()
+					NewClient()
+					local ann, bob, cid = unpack(Party(true, { "Ann", "current", nil, 30 }, { "Bob", "current", nil, 0 },
+						{ "Cid", "released", commit, 0 }))
+					-- Bob follows Ann and is sent to on the party; Cid's own request to Ann waits.
+					Handler(bob, bob.share.prefix)(nil, Kinds(ann, "W")[1].text, "PARTY", "Ann")
+					Handler(ann, ann.share.prefix)(nil, Kinds(bob, "F")[1].text, "WHISPER", "Bob")
+					Handler(bob, bob.share.prefix)(nil, ann.share:Offer("O"), "PARTY", "Ann")
+					Handler(ann, ann.share.dataPrefix)(nil, Kinds(bob, "Q")[1].text, "WHISPER", "Bob")
+					Handler(cid, cid.share.prefix)(nil, ann.share:Offer("O"), "PARTY", "Ann")
+					local before, active = #sent, cid.share.active
+					local after = active and active.after
+					assert(active and Kinds(cid, "G")[1], "Cid asked nothing")
+					for _, case in ipairs({
+						{ Kinds(ann, "W")[1].text, "prefix", "PARTY" }, { Kinds(ann, "W")[1].text, "prefix", "GUILD" },
+						{ Kinds(bob, "F")[1].text, "prefix", "WHISPER" }, { Kinds(bob, "Q")[1].text, "dataPrefix", "WHISPER" },
+						{ Kinds(ann, "B")[1].text, "dataPrefix", "PARTY" },
+					}) do
+						Handler(cid, cid.share[case[2]])(nil, case[1], case[3], "Ann")
+						assert(#sent == before and #cid.merged == 0 and next(cid.db.exchange.received) == nil
+							and cid.share.active == active and active.after == after, case[1]:sub(1, 1) .. " on " .. case[3] .. " changed Cid's state")
+					end
+					Route({ ann, bob, cid })
+					assert(#cid.merged == 30 and #Kinds(cid, "Q") == 0 and #Kinds(cid, "F") == 0, "Cid took " .. #cid.merged .. " rows")
+				end)
+			end
 		end
 	end
 

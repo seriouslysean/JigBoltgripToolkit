@@ -6,3 +6,4 @@
 76cd1eec11e02c067688e1acefb4bb48dca67339 113 RecipeVacuum v0.1.0-beta.3
 3eeecc989251ace56662bbea1117ce0c6f2e5f22 118 RecipeVacuum v0.1.0-beta.4
 bbf15d0279d9d72e976f7094d791941d1203af8a 121 RecipeVacuum v0.1.0-beta.5
+20b76e59975b500def1aad1b58c6903e464567ee 122 Tackletron v0.1.0-beta.1
