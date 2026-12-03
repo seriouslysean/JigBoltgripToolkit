@@ -2022,6 +2022,12 @@ end
 function Share:QueuePeer(sender, id, generation, tip, repair)
 	-- Revision 0 is a peer that does not share (Offer); it says nothing about our cursor for it.
 	if tip == 0 then return end
+	-- A catch-up set under the sender's earlier generation would ask under it.
+	local catchUp = self.catchUp[sender]
+	if catchUp and catchUp.generation ~= generation then
+		catchUp.timer:Cancel()
+		self.catchUp[sender] = nil
+	end
 	-- Group data is taken only from the first player heard offering a collection, while that player is still a friend,
 	-- guild or group member, under the generation it offers now: another member offering the same ID cannot take it over.
 	local bound = self.offeredBy[id]
@@ -2295,10 +2301,16 @@ function Share:CatchUp(sender, id, generation, tip)
 	if self.catchUp[sender] or self.waiting[sender] or (active and active.sender == sender) then return end
 	local position = self:Position(id, generation)
 	if position and position >= tip then return end
-	self.catchUp[sender] = C_Timer.NewTimer(REQUEST_TIMEOUT, function()
+	local catchUp = { generation = generation }
+	catchUp.timer = C_Timer.NewTimer(REQUEST_TIMEOUT, function()
+		if self.catchUp[sender] ~= catchUp then return end
 		self.catchUp[sender] = nil
+		-- The sender has offered a newer generation since, whose request owns the collection now.
+		local bound = self.offeredBy[id]
+		if bound and bound.sender == sender and bound.generation ~= generation then return end
 		if self:Ready() and self.spec.receiving() then self:QueuePeer(sender, id, generation, tip, true) end
 	end)
+	self.catchUp[sender] = catchUp
 end
 
 -- Group data this player did not ask for: the collection's position moves, and only this player's own pending request
@@ -2586,8 +2598,8 @@ function Share:Connect(value)
 		wipe(self.offeredBy)
 		wipe(self.groupSends)
 		wipe(self.flights)
-		for sender, timer in pairs(self.catchUp) do
-			timer:Cancel()
+		for sender, catchUp in pairs(self.catchUp) do
+			catchUp.timer:Cancel()
 			self.catchUp[sender] = nil
 		end
 		self.home, self.instance, self.guild, self.deferred, self.rosterRequested, self.changedDirty = nil, nil, nil, nil, nil, nil

@@ -800,10 +800,28 @@ describe("sharing", function()
 				probe(nil, ("A %s PeerGeneration01 4294967295"):format(MALLORY_ID), "WHISPER", "Mallory")
 				assert(sent[#sent].text == ("Q %s PeerGeneration01 %d"):format(MALLORY_ID, 64 * 64), "the fresh offer was not asked after")
 			else
-				share.catchUp.Mallory.fn()
+				share.catchUp.Mallory.timer.fn()
 				assert(sent[#sent].text == ("G %s PeerGeneration01 %d"):format(MALLORY_ID, 64 * 64), "with no answer the follower asked " .. sent[#sent].text)
 			end
 		end
+	end)
+
+	-- Fails if a follower's catch-up timer, set under the sender's old generation, fires during the validation for its
+	-- new one: it replaced the new request with one the sender refuses, and the new generation was never pulled.
+	it("a catch-up timer set under an old generation leaves a validation for the new one to finish", function()
+		Follower(10)
+		GroupReply(0, 10, Rows(2))
+		GroupReply(15, 20, Rows(2))
+		local stale = timers[#timers]
+		probe(nil, ("O %s PeerGeneration02 30"):format(MALLORY_ID), "PARTY", "Mallory")
+		assert(sent[#sent].text == ("V %s PeerGeneration02 PeerGeneration01 10"):format(MALLORY_ID), "the relaunch sent " .. sent[#sent].text)
+		if not stale.cancelled then stale.fn() end
+		data(nil, ("R %s PeerGeneration02 10"):format(MALLORY_ID), "WHISPER", "Mallory")
+		assert(sent[#sent].text:sub(2) == (" %s PeerGeneration02 10"):format(MALLORY_ID), "after the answer the follower asked " .. sent[#sent].text)
+		store[#store + 1] = Rows(3)
+		data(nil, ("D %s PeerGeneration02 10 30 T%d"):format(MALLORY_ID, #store), "WHISPER", "Mallory")
+		assert(db.exchange.received[MALLORY_ID] == 30 and db.exchange.receivedGeneration[MALLORY_ID] == "PeerGeneration02" and #merged == 5,
+			"the new generation's pull stopped at " .. tostring(db.exchange.received[MALLORY_ID]))
 	end)
 
 	-- Fails if a sender switched back to whisper still sends to the group, or peers keep following it.
