@@ -572,7 +572,7 @@ The kit is two files. Enforced by: the load-order, split and wire specs.
 - Fields the core reads on a module's record (`addon`, `title`, `short`, `workingSection`, `tester`, `once`, `state`, `stateCVars`) and writes (`category`, `layout`) are part of the promise. A new need is a new field.
 - Saved-table fields both generations share are never renamed or reshaped: `devLog`, `devLogRun`, `watch`, `onceKeys`, `exchange`, `characters`.
 - `tests/released.txt` lists each kit commit a release has put in players' hands. The load-order spec loads each beside the current kit, in both orders.
-  - The wire spec has a released share and the current one exchange a reply in each direction.
+  - The wire spec has a released share on other prefixes and the current one take nothing from each other, and holds a released share on the same prefixes to the same wire-format source.
 - Known gap, mixed generations: an addon on `JigBoltgripToolkit-1.0` (MINOR 110) beside one on the 2.0 core.
   - Reach: a tester with Recipe Vacuum v0.1.0-beta.2 and a newer module.
   - Effect: two "Jig Boltgrip's Toolkit" options entries; `/boltgrip` reaches only the generation loaded last; a working build writes a fault twice.

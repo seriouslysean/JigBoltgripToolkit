@@ -41,8 +41,9 @@ A module shares its player's finds with other players of the module, and takes t
   - A reply is one message: AceComm-3.0 sends up to 255 bytes unsplit (`SendCommMessage`). It splits a longer text into chunks of 254 marked only first, next or last, and glues the chunks around a lost one into a shorter message.
   - A reply holds the most rows whose message fits, at most 64, cached per starting revision until a new find.
   - A row too large for one message goes alone, split. The log says so.
-  - A reply's header takes at most 63 bytes, for a collection ID of 21 characters, so its rows get 192.
-  - Hello, answer, offer, request and result are one message: at most 51 bytes. A validation request is at most 68.
+  - A reply's header takes at most 63 bytes with a collection ID of 21 characters, the longest the kit makes, so its rows get 192.
+  - Hello, answer, offer, request and result are one message: at most 51 bytes with a 21-character ID. A validation request is at most 68.
+  - At 32 characters, the longest ID a header may name, a reply's header takes 74 bytes and its rows get 181. The other messages take 62 bytes, and a validation request 79.
 - Pacing:
   - one request in flight, a 30 second timeout, two retries;
   - one reply in flight per sender: a request arriving before it has left is dropped;
@@ -71,12 +72,12 @@ The game writes saves only at logout or `/reload` ([game.md](game.md), "Saved da
 - Each work file makes one generation when it loads, before `PLAYER_LOGIN`.
   - It is three unsigned 32-bit words: `GetServerTime()` and two `math.random(2^31 - 1)` draws. They are packed one by one into 12 bytes and written as 16 characters of unpadded base64url.
   - The time only makes a repeat unlikely. It orders nothing.
-- Every message carries the sender's generation, and every request the generation it asks of.
+- Every message but `W` and `F` carries the sender's generation, and every request the generation it asks of.
 - A session flags its generation `exposed` in the save before it queues the first message that carries it. A session that sent none adds nothing.
 - `Load` moves a saved generation that was exposed into `ledger`, with the revision it was saved at as its tip.
   - A crashed session saved nothing, so its generation never reaches the ledger.
   - The ledger keeps the newest 4,096 generations, a chosen bound, and drops the oldest first.
-- A receiver saves each cursor with its generation, and only together with the rows they cover.
+- A receiver saves each cursor with its generation, and only once it has read the batch they cover: merged, or refused whole and moved past (see the refused batch under "Known gaps").
 - An offer under a generation other than the saved one is validated before any revision is compared:
   - the receiver whispers `V` with its saved generation and cursor;
   - the sender answers `R` with the cursor if that generation is in its ledger and the cursor is at or below its tip, else with 0;
