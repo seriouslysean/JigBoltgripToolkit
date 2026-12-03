@@ -163,6 +163,9 @@ Enforced by: review, the check script (rules 2, 7, 8), conformance (stand-ins, o
 - Each repository's `main` has the standard ruleset: a pull request with CI's `test` passing, squash only, no force push. The owner's account can bypass it.
 - The owner's own work goes straight to `main`.
 - A session's feature or issue work goes on a branch, pushed as the machine account, never the owner's login, and reaches `main` through a pull request. The session merges it once `scripts/check` passed locally and CI is green on the head it tested.
+- A module takes the kit only from the kit's `main`. A module's pull request waits until the kit's pull request merged, then copies `Libs/JigBoltgripToolkit` and its `tests/` from `main`.
+- Kit work happens in a git worktree, so the kit checkout beside the modules always equals `main`: a module's check compares against it.
+- A test build may embed a kit branch to be tried in game, and it is never pushed.
 
 ## Conformance
 
