@@ -923,8 +923,11 @@ describe("load order", function()
 			end
 			local damaged = { addon = "Damaged " .. case.what, title = "Damaged" }
 			local ok, message = pcall(toolkit.StartLog, toolkit, damaged, case.saved)
-			local lines = case.saved.devLog
-			assert(ok and toolkit:IsLogging(damaged) and type(lines) == "table" and #lines <= cap
+			local lines, header = case.saved.devLog, false
+			for _, line in ipairs(type(lines) == "table" and lines or {}) do
+				header = header or line:find(" session client=", 1, true) ~= nil
+			end
+			assert(ok and toolkit:IsLogging(damaged) and type(lines) == "table" and #lines <= cap and header
 				and lines[#lines]:find("watch on", 1, true) ~= nil,
 				"a working build loads with " .. case.what .. ": " .. tostring(message))
 		end)
