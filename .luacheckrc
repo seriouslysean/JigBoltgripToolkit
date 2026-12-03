@@ -41,3 +41,6 @@ files["skeleton"] = { globals = { "__ADDON__DB" } }
 
 -- The throwaway control-test addon owns its saved variables.
 files["tools/ControlTest"] = { globals = { "JigBoltgripControlTestDB", "SLASH_JBCONTROLTEST1" } }
+
+-- Natives the client's docs and Blizzard's own Lua and XML never name, so conformance's client list lacks them.
+-- undocumented: issecurevariable, the working build's taint scan calls it on each blocked action

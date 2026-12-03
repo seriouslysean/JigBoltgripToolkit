@@ -18,6 +18,7 @@ step "file modes" modes
 step "workflows (actionlint)" actionlint
 step "luacheck" luacheck . -q
 step "comments" "$lua" tests/conformance.lua --comments JigBoltgripToolkit.lua Work.lua
+step "client calls" "$lua" tests/conformance.lua --client JigBoltgripToolkit.lua Work.lua --libraries tests/LibStub.lua
 step "voice" voice
 step "specs" busted --lua="$lua"
 
