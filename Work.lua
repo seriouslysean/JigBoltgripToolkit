@@ -834,7 +834,8 @@ function work.ChatBlock()
 	local social = C_SocialRestrictions
 	if not social then return nil end
 	if social.IsAgeVerificationRestricted and social.IsAgeVerificationRestricted() == true then
-		return social.IsAgeVerificationRestrictedMinor() and OPTION_TOOLTIP_DISABLE_CHAT_AGE_RESTRICTED_MINOR
+		return social.IsAgeVerificationRestrictedMinor and social.IsAgeVerificationRestrictedMinor()
+			and OPTION_TOOLTIP_DISABLE_CHAT_AGE_RESTRICTED_MINOR
 			or OPTION_TOOLTIP_DISABLE_CHAT_AGE_RESTRICTED_UNVERIFIED
 	end
 	if social.IsMuted and social.IsMuted() == true then return ERR_PARENTAL_CONTROLS_CHAT_MUTED end
@@ -1033,9 +1034,21 @@ function work:BuildOptions(module, db, sections)
 				store = module.saved
 			end
 			if row.kind == "choice" then store, default = ChoiceStore(store, row.values, row.default) end
+			local registeredDefault = default
+			if row.chat == "unavailable" then
+				-- While chat is forced off the default has to match the saved value, so Defaults leaves it alone, as Blizzard's
+				-- Disable Chat row does (Social.lua, GetDisableChatDefaultValue). An add-on setting takes a function for its
+				-- default, which Blizzard calls under securecall (GetOrCallDefaultValue). It also writes that default into an
+				-- empty saved value, so the saved value is set first.
+				if store[row.key] == nil then store[row.key] = default end
+				registeredDefault = function()
+					if work.ChatBlock() then return store[row.key] end
+					return default
+				end
+			end
 			if row.key then
 				setting = Settings.RegisterAddOnSetting(category, module.addon .. "_" .. row.key, row.key, store,
-					Settings.VarType[VAR_TYPES[type(default)]], row.label, default)
+					Settings.VarType[VAR_TYPES[type(default)]], row.label, registeredDefault)
 				settings[row.key] = setting
 			end
 			if row.kind == "checkbox" then

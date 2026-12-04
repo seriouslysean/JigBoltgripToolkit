@@ -551,6 +551,10 @@ describe("load order", function()
 		-- As Blizzard's add-on setting does: the value is read from and written to the module's table.
 		Settings.RegisterAddOnSetting = function(_, variable, key, store, varType, _, default)
 			local setting = { variable = variable, key = key, varType = varType }
+			-- As Blizzard's add-on setting: a default may be a function, and an empty saved value is given the default as it is.
+			if store[key] == nil then store[key] = default end
+			function setting:GetDefaultValue() if type(default) == "function" then return default() end return default end
+			function setting:SetValueToDefault() self:SetValue(self:GetDefaultValue()) end -- Blizzard's ignores a modify predicate
 			function setting:SetValueChangedCallback(fn) self.callback = fn end
 			function setting:GetValue() if store[key] == nil then return default end return store[key] end
 			function setting:SetValue(value) store[key] = value; if self.callback then self.callback(self, value) end end
@@ -689,6 +693,7 @@ describe("load order", function()
 	-- Fails if the share's rows stay changeable while the player cannot chat, or give no reason: Blizzard greys a row it cannot
 	-- change (a modify predicate) and gives the reason in its tooltip, in its own words, and asks again when chat changes.
 	it("while chat is unavailable Share My Finds is unavailable with Blizzard's reason, the level row keeps its steps and says why, and both follow the change event", function()
+		local Foxtrot
 		local keptSocial, keptRed = C_SocialRestrictions, RED_FONT_COLOR
 		local function Has(list, value)
 			for _, item in ipairs(list) do if item == value then return true end end
@@ -703,7 +708,8 @@ describe("load order", function()
 		local mf = tk:RegisterModule("Foxtrot")
 		buttons = {}
 		local level, shareRow = tk:SourceRows(mf, {}, { self = "Alone.", friends = "Friends too.", label = "Track Things" })
-		tk:BuildOptions(mf, {}, { { heading = "Foxtrot Sources", place = "sources", rows = { level, shareRow } } })
+		Foxtrot = {}
+		tk:BuildOptions(mf, Foxtrot, { { heading = "Foxtrot Sources", place = "sources", rows = { level, shareRow } } })
 		local checkbox, slider = made.shareFinds, made.sourceLevel
 		local function Text(row) return type(row.tooltip) == "function" and row.tooltip() or row.tooltip end
 		local function Changeable(row)
@@ -721,10 +727,22 @@ describe("load order", function()
 		end
 		state = {}
 		assert(Changeable(checkbox) and not Text(checkbox):find("<red>", 1, true), "an open chat left the row unavailable")
+		-- Defaults ignores a modify predicate: while chat is unavailable it must leave the saved choice as it is.
+		local saved = registered.shareFinds
+		assert(type(Foxtrot.shareFinds) == "boolean", "the saved choice holds " .. type(Foxtrot.shareFinds))
+		Foxtrot.shareFinds, state = false, { disabled = true }
+		saved:SetValueToDefault()
+		assert(Foxtrot.shareFinds == false, "Defaults turned sharing on while chat was unavailable")
+		state = {}
+		saved:SetValueToDefault()
+		assert(Foxtrot.shareFinds == true, "Defaults did not restore the default once chat was available")
 		for _, row in ipairs({ checkbox, slider }) do
 			assert(Has(row.frameEvents, "CHAT_DISABLED_CHANGED") and Has(row.frameEvents, "CHAT_DISABLED_CHANGE_FAILED"),
 				"a row does not follow the change event")
 		end
+		-- A client without the minor call reads an age restriction as unverified, not as an error.
+		C_SocialRestrictions.IsAgeVerificationRestrictedMinor, state = nil, { age = "adult" }
+		assert(tk.ChatBlock() == "Verify your age", "a missing minor call was not guarded")
 		C_SocialRestrictions, RED_FONT_COLOR = keptSocial, keptRed
 	end)
 

@@ -16,6 +16,7 @@ Blizzard counts a muted account and an age-verification restricted one as chat d
 - One function, `work.ChatBlock()`, answers why chat is unavailable, or nil: age verification, muted, then disabled.
 - While it answers, the share does not connect: no hello, offer, request or queued message. `Share:Wanted()` is the one gate. The saved settings are not touched. `CHAT_DISABLED_CHANGED` and `CHAT_DISABLED_CHANGE_FAILED` connect or disconnect with no reload.
 - The Share My Finds row is unavailable (a modify predicate), its tooltip gaining the reason in red, as Blizzard's Disable Chat row does. The level row stays changeable, since Solo and Self need no chat, and its tooltip gains the same reason.
+- While chat is unavailable the row's default is its saved value, so Defaults leaves the choice alone, as Blizzard's Disable Chat row does (`Social.lua`, `GetDisableChatDefaultValue`). The add-on setting takes a function for its default.
 - The reason is Blizzard's string: `RESTRICT_CHAT_MESSAGE_SUPPRESSED`, `ERR_PARENTAL_CONTROLS_CHAT_MUTED`, or the age strings of the Social page. No text of ours, and no chat line.
 - A working build logs `chat chat_available=` on each change and reads the `restrictions` line again.
 
