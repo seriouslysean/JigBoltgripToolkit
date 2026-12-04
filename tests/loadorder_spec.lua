@@ -37,6 +37,7 @@ local function NewClient()
 	EventUtil = { ContinueOnPlayerLogin = function(callback) callback() end, ContinueOnAddOnLoaded = function() end }
 	C_Timer = { After = function() end }
 	GetTime = GetTime or os.clock -- the kit's frame sum tells frames apart by it
+	GetServerTime = os.time -- the work file makes its share's generation at load
 	-- Blizzard's Settings page order (GameplaySettingsGroup.lua), enUS titles.
 	CUSTOM_GAMEPLAY_SETTINGS_ORDER = { ["Combat"] = 10, ["Keybindings"] = 14 }
 	SETTINGS_KEYBINDINGS_LABEL = "Keybindings"
