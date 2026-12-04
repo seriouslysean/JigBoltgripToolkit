@@ -1426,7 +1426,7 @@ function work:NewShare(module, spec)
 		revisions = {}, ledger = {}, friends = {}, waiting = {}, replied = {}, cachedReplies = {}, whispered = {}, unreachable = {},
 		replyTimers = {}, replying = {}, bnetPresence = {}, changedFriends = {}, inWorld = IsLoggedIn() == true, peersSeen = {},
 		chains = {}, chunks = {}, catchUp = {}, follows = {}, groupPeers = {}, offeredBy = {}, groupSends = {}, flights = {},
-		validated = {}, helloDue = {},
+		validated = {}, helloDue = {}, announced = {},
 		counts = { hellos_sent = 0, hellos_heard = 0, offers_sent = 0, offers_heard = 0, requests_answered = 0,
 			batches_received = 0, batches_changed = 0, rows_received = 0, rows_rejected = 0, gave_up = 0, dropped = 0,
 			group_sent = 0, group_joined = 0, passive_received = 0, group_ignored = 0,
@@ -1808,16 +1808,23 @@ function Share:SetWay(way)
 		for _, channel in ipairs(GROUP_CHANNELS) do
 			if self:Joined(channel) then self:Announce(channel, way) end
 		end
-	else
-		-- Announced by the hello that follows lockdown or connecting, whichever way it is.
-		self.wayUnannounced = true
 	end
+	-- Not Ready: the hello that follows lockdown or connecting announces it, since the way last announced differs.
 	return way
 end
 
 function Share:Announce(channel, way)
 	if not self.spec.sending() then return end
 	self:Send(("%s %s %d %s"):format(GROUP_KIND.WAY, self.exchange.id, GROUP_VERSION, way), channel)
+	self.announced[channel] = way
+end
+
+-- Whether a hello to a channel carries the way: always for group, so a player who joined since hears it, and for whisper
+-- when the last announce there said group. A channel never announced on reads as whisper, the way of every kit before.
+-- Only a send changes what was announced, so nothing that drops a pending hello can lose the obligation.
+function Share:AnnounceOwed(channel)
+	local way = self:Way()
+	return way == WAY_GROUP or way ~= (self.announced[channel] or WAY_WHISPER)
 end
 
 function Share:Joined(channel)
@@ -1842,6 +1849,10 @@ function Share:Prune()
 			end
 			if not next(channels) then agreed[name] = nil end
 		end
+	end
+	-- What was announced on a channel ends when this player leaves it.
+	for channel in pairs(self.announced) do
+		if not self:Joined(channel) then self.announced[channel] = nil end
 	end
 end
 
@@ -2462,11 +2473,11 @@ function Share:SendHellos()
 	if not self:Ready() then return end
 	local probe = self:Offer(KIND.HELLO)
 	for _, channel in ipairs(GROUP_CHANNELS) do
-		local announce = self.helloDue[channel]
+		local due = self.helloDue[channel]
 		self.helloDue[channel] = nil
-		if announce ~= nil and self:Joined(channel) then
+		if due and self:Joined(channel) then
 			self:Send(probe, channel)
-			if announce then self:Announce(channel, self:Way()) end
+			if self:AnnounceOwed(channel) then self:Announce(channel, self:Way()) end
 		end
 	end
 end
@@ -2486,14 +2497,11 @@ function Share:RefreshChannels(force)
 	else
 		self.rosterRequested = nil
 	end
-	local announce = self:Way() == WAY_GROUP or (force and self.wayUnannounced)
-	if force then self.wayUnannounced = nil end
 	local joined = {}
 	if guildReady and (not self.guild or force) then joined[#joined + 1] = "GUILD" end
 	if group and (group ~= self.home or force) then joined[#joined + 1] = group end
 	if instanced and (not self.instance or force) then joined[#joined + 1] = "INSTANCE_CHAT" end
-	-- An announce owed stays owed until the hello that carries it goes out.
-	for _, channel in ipairs(joined) do self.helloDue[channel] = announce or self.helloDue[channel] or false end
+	for _, channel in ipairs(joined) do self.helloDue[channel] = true end
 	if #joined > 0 then self:HoldHello() end
 	self.home, self.instance, self.guild = group, instanced, guildReady
 	self:Prune()

@@ -1036,6 +1036,22 @@ describe("sharing", function()
 		assert(#announce == 2 and announce[2].text == ("W %s 1 whisper"):format(db.exchange.id), "the hello went without the announce")
 	end)
 
+	-- Fails if a disconnect loses the way announce a switch owes: the last announce on the party was group, the new hello
+	-- carried none, and peers kept the old way.
+	it("an owed way announce survives a disconnect before the hello goes out", function()
+		GroupSender(30, { "Mallory" })
+		C_ChatInfo.InChatMessagingLockdown = function() return true end
+		share:SetWay("whisper")
+		C_ChatInfo.InChatMessagingLockdown = function() return false end
+		share:OnEvent("GROUP_ROSTER_UPDATE")
+		share:Refresh()
+		share:Connect(false)
+		share:Connect(true)
+		Refreshed()
+		local announce = Sends("^W ")
+		assert(#announce == 2 and announce[2].text == ("W %s 1 whisper"):format(db.exchange.id), "the new hello went without the announce")
+	end)
+
 	-- Fails if a switch made while sends are blocked is never announced: followers kept asking for group sends.
 	it("a switch back to whisper in chat lockdown is announced once lockdown lifts", function()
 		GroupSender(30, { "Mallory" })
