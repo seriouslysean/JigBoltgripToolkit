@@ -35,6 +35,8 @@ describe("the command text check", function()
 			entry = { label = "Recipe Sources", button = "Export", description = "Copy the recipe sources you know" } },
 		{ what = "a troubleshooting command's button is the working build's and passes", passes = true,
 			entry = { label = "Recipe Sources", button = "Export", description = "Export the recipe sources", troubleshooting = true } },
+		{ what = "a troubleshooting command's description over one chat line fails", passes = false,
+			entry = { description = ("Show the recipe sources "):rep(3), troubleshooting = true } },
 	}) do
 		it(case.what, function()
 			local passes, output = Passes(case.entry)

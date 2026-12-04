@@ -363,6 +363,11 @@ local COMMAND_TEXT = {
 	{ "button", { "gameTerms" } },
 	{ "usage", { "gameTerms" } },
 }
+local TROUBLESHOOTING_TEXT = { { "description", { "description" } } }
+-- The fields of one command entry to check, each with its rules.
+local function CommandText(entry)
+	return entry.troubleshooting and TROUBLESHOOTING_TEXT or COMMAND_TEXT
+end
 
 local CLIENT_CHECK = "every call the listing resolves is to a function the client has (tests/clientapi.lua)"
 local CLIENT_FIX = "; check the name, or declare a native seen in game in .luacheckrc: `-- undocumented: <name>, <reason>`"
@@ -416,7 +421,7 @@ end
 if arg[1] == "--commands" then
 	local count = 0
 	for _, entry in ipairs(dofile(assert(arg[2], "usage: lua conformance.lua --commands <file.lua>"))) do
-		for _, field in ipairs(entry.troubleshooting and {} or COMMAND_TEXT) do
+		for _, field in ipairs(CommandText(entry)) do
 			local text = entry[field[1]]
 			local problems = type(text) == "string" and TextProblems(text, field[2])
 			if problems then
@@ -1346,12 +1351,9 @@ end
 for _, entries in pairs(commandTables) do
 	commandCount = commandCount + 1
 	for _, entry in ipairs(entries) do
-		if entry.troubleshooting then
-			Text("troubleshooting command " .. tostring(entry.action), entry.description, { "description" })
-		else
-			for _, field in ipairs(COMMAND_TEXT) do
-				Text(("command %s %s"):format(tostring(entry.action), field[1]), entry[field[1]], field[2])
-			end
+		for _, field in ipairs(CommandText(entry)) do
+			Text(("%scommand %s %s"):format(entry.troubleshooting and "troubleshooting " or "", tostring(entry.action), field[1]),
+				entry[field[1]], field[2])
 		end
 	end
 end
