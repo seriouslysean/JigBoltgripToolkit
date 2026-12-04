@@ -2529,21 +2529,24 @@ function Share:Hello()
 end
 
 -- After a sharing setting changes: the connection follows whether either direction is wanted, a player who starts
--- sharing advertises at once, one who starts receiving says hello (an idle peer answers only that), and one who
--- stops receiving drops pending requests.
+-- sharing advertises, one who starts receiving says hello (an idle peer answers only that), and one who stops
+-- receiving drops pending requests. The client calls a setting's changed callback on every set, the same value
+-- included, so a call that changes nothing says no hello.
 function Share:Update()
 	local connected = self.enabled
 	self:Connect(self:Wanted())
 	if not self.enabled then return end
 	if connected then self:TraceConnection() end
-	if self.spec.receiving() then
-		self:Hello()
+	local receiving = self.spec.receiving() and true or false
+	if receiving then
+		if not self.receiving then self:Hello() end
 	else
 		if self.active and self.active.timer then self.active.timer:Cancel() end
 		self.active = nil
 		self:WatchChunks(false)
 		wipe(self.waiting)
 	end
+	self.receiving = receiving
 	self:ScheduleOffer()
 end
 
@@ -2582,8 +2585,10 @@ function Share:Connect(value)
 		self.comm:RegisterComm(self.prefix, function(_, message, channel, sender) self:OnProbe(message, channel, sender) end)
 		self.comm:RegisterComm(self.dataPrefix, function(_, message, channel, sender) self:OnData(message, channel, sender) end)
 		C_FriendList.ShowFriends()
+		self.receiving = self.spec.receiving() and true or false
 		self:Hello()
 	else
+		self.receiving = nil
 		self.comm:UnregisterComm(self.prefix)
 		self.comm:UnregisterComm(self.dataPrefix)
 		if self.active and self.active.timer then self.active.timer:Cancel() end

@@ -629,6 +629,9 @@ describe("sharing", function()
 		IsInGroup = function() return true end
 		share:Refresh()
 		local before = #sent
+		receiving = false
+		share:Update()
+		receiving = true
 		share:Update()
 		share:Refresh()
 		local hello = sent[before + 1]
@@ -714,7 +717,19 @@ describe("sharing", function()
 			"the first hold-off still ends at its own time")
 	end)
 
-	-- Fails if each change of a setting says hello on its own: 51 hellos went out in 2 seconds while the options changed.
+	-- Fails if an Update that changed nothing says hello: Blizzard's settings call the changed callback on every SetValue,
+	-- the same value included, and 51 hellos went out in 2 seconds while the options changed.
+	it("an Update that changes nothing says no hello", function()
+		Settled()
+		InParty()
+		Elapse()
+		local before = PartyHellos()
+		for _ = 1, 51 do share:Update() end
+		Elapse()
+		assert(PartyHellos() == before, "51 unchanged updates sent " .. PartyHellos() - before .. " hellos")
+	end)
+
+	-- Fails if each change of a setting says hello on its own, a frame apart.
 	it("a burst of setting changes sends one hello", function()
 		Settled()
 		InParty()
