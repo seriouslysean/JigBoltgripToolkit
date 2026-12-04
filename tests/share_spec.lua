@@ -50,7 +50,7 @@ describe("sharing", function()
 		UnitInRaid, IsInGuild, IsInGroup, IsInRaid = function() end, function() return false end, function() return false end, function() return false end
 		BNGetNumFriends = function() return 0 end
 		C_FriendList = { GetNumFriends = function() return 0 end, ShowFriends = function() end }
-		C_ChatInfo = { InChatMessagingLockdown = function() return false end }
+		C_ChatInfo = { InChatMessagingLockdown = function() return false end, IsAddonMessagePrefixRegistered = function() return true end }
 		Enum = { CompressionMethod = { Deflate = 1 } }
 		-- The encoder keeps each value and hands back a token, so a test can make a reply decode to any value. Rows with a
 		-- size `s` lengthen the token by that many bytes: made up to the shape of a real reply, longer for more rows.
@@ -548,6 +548,35 @@ describe("sharing", function()
 			batches_changed = "1", requests_answered = "1", peers = "1" }) do
 			assert(Field(line, key) == value, key .. " is " .. tostring(Field(line, key)) .. ", not " .. value)
 		end
+	end)
+
+	-- Fails if the session line cannot tell a message that never arrived from one that arrived and was refused: neither client
+	-- of a party of two heard the other, and its line showed hellos_heard=0 either way. A refused send counts too.
+	it("the session line counts the messages that arrived on each prefix, own echoes apart, and the sends the client refused", function()
+		Connect()
+		share.frame:OnEvent("CHAT_MSG_ADDON", share.prefix, "not a header", "PARTY", "Mallory")
+		share.frame:OnEvent("CHAT_MSG_ADDON", share.dataPrefix, "not a header", "WHISPER", "Mallory")
+		share.frame:OnEvent("CHAT_MSG_ADDON", share.dataPrefix, "not a header", "WHISPER", "Mallory")
+		share.frame:OnEvent("CHAT_MSG_ADDON", share.prefix, "H 0-0 AAAAAAAAAAAAAAAA 0", "PARTY", "Tester")
+		share.frame:OnEvent("CHAT_MSG_ADDON", "SomeoneElse", "H 0-0 AAAAAAAAAAAAAAAA 0", "PARTY", "Mallory")
+		share:Send("H 0-0 AAAAAAAAAAAAAAAA 0", "PARTY")
+		sent[#sent].failed()
+		share.frame:OnEvent("PLAYER_LOGOUT")
+		local line = Logged("session")[1]
+		for key, value in pairs({ probe_arrived = "1", data_arrived = "2", own_arrived = "1", sends_refused = "1", hellos_heard = "0" }) do
+			assert(Field(line, key) == value, key .. " is " .. tostring(Field(line, key)) .. ", not " .. value)
+		end
+	end)
+
+	-- Fails if the log does not say whether the client took each prefix, which tells a registration that failed from a
+	-- message that never came; once a session, however often the share connects.
+	it("the log says once per session whether each prefix is registered", function()
+		Connect()
+		share:Connect(false)
+		share:Connect(true)
+		local lines = Logged("prefixes")
+		assert(#lines == 1 and Field(lines[1], "prefix_registered") == "true" and Field(lines[1], "data_prefix_registered") == "true",
+			#lines .. " prefix lines: " .. tostring(lines[1]))
 	end)
 
 	-- Fails if a receiver continues past a crash on its sender's word alone: an answer above the saved cursor would

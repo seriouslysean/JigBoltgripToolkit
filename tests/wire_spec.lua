@@ -73,7 +73,7 @@ describe("wire exchange", function()
 		UnitInRaid, IsInGuild, IsInGroup, IsInRaid = function() end, function() return false end, function() return false end, function() return false end
 		BNGetNumFriends = function() return 0 end
 		C_FriendList = { GetNumFriends = function() return 0 end, ShowFriends = function() end }
-		C_ChatInfo = { InChatMessagingLockdown = function() return false end }
+		C_ChatInfo = { InChatMessagingLockdown = function() return false end, IsAddonMessagePrefixRegistered = function() return true end }
 		Enum = { CompressionMethod = { Deflate = 1 } }
 		C_EncodingUtil = {
 			SerializeCBOR = function(value)

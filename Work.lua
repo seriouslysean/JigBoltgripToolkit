@@ -1409,7 +1409,8 @@ function work:NewShare(module, spec)
 		validated = {},
 		counts = { hellos_sent = 0, hellos_heard = 0, offers_sent = 0, offers_heard = 0, requests_answered = 0,
 			batches_received = 0, batches_changed = 0, rows_received = 0, rows_rejected = 0, gave_up = 0, dropped = 0,
-			group_sent = 0, group_joined = 0, passive_received = 0, group_ignored = 0 },
+			group_sent = 0, group_joined = 0, passive_received = 0, group_ignored = 0,
+			probe_arrived = 0, data_arrived = 0, own_arrived = 0, sends_refused = 0 },
 	}, { __index = Share })
 	self.shares[module.addon] = share
 	-- The connection events are registered while the share is connected (Share:UpdateEvents).
@@ -1429,6 +1430,12 @@ end
 function Share:UpdateEvents()
 	for _, event in ipairs(SHARE_EVENTS) do
 		if self.enabled then self.frame:RegisterEvent(event) else self.frame:UnregisterEvent(event) end
+	end
+	-- Every addon's messages reach it, so only a working build listens, to count the ones on our prefixes.
+	if self.enabled and work:IsLogging(self.module) then
+		self.frame:RegisterEvent("CHAT_MSG_ADDON")
+	else
+		self.frame:UnregisterEvent("CHAT_MSG_ADDON")
 	end
 end
 
@@ -1588,7 +1595,7 @@ function Share:WhisperSent(target)
 end
 
 -- A watcher for one message's chunks: AceComm (MINOR 14) hands on ChatThrottleLib's didSend as a boolean and drops
--- the client's SendAddonMessageResult, so a chunk not sent is known but not why. One line per chunk not sent, found by
+-- the client's SendAddonMessageResult (ChatThrottleLib passes it as a third argument), so a chunk not sent is known but not why. One line per chunk not sent, found by
 -- the bytes sent so far; returns whether this was the last chunk, whether every chunk was sent and how many there are.
 function Share:SendWatch(text, channel, target)
 	local chunks, notSent, failedChunk = Chunks(#text), 0, nil
@@ -1597,6 +1604,7 @@ function Share:SendWatch(text, channel, target)
 			local chunk = chunks == 1 and 1 or math.ceil(sent / CHUNK_BYTES)
 			if chunk ~= failedChunk then
 				failedChunk, notSent = chunk, notSent + 1
+				Count(self, "sends_refused")
 				Trace(self, "send failed", "kind", text:sub(1, 1), "channel", channel, "target", target, "chunk", chunk,
 					"chunks", chunks, "sent_bytes", sent, "total_bytes", total)
 			end
@@ -2351,17 +2359,25 @@ end
 -- event, so the log can say how many came. The first event after the request ends stops it: the reply's last chunk may
 -- reach AceComm first and end the request. Nothing is read between requests or in a release.
 function Share:OnChunk(prefix, message, channel, sender)
+	self:CountArrival(prefix, sender)
+	if not self.readChunks then return end
 	self:ReadChunk(prefix, message, channel, sender)
 	if not self.active then self:WatchChunks(false) end
 end
 
 function Share:WatchChunks(on)
-	if on and work:IsLogging(self.module) then
-		self.frame:RegisterEvent("CHAT_MSG_ADDON")
-	else
-		self.frame:UnregisterEvent("CHAT_MSG_ADDON")
-		wipe(self.chunks)
-	end
+	self.readChunks = on and work:IsLogging(self.module) or nil
+	if not self.readChunks then wipe(self.chunks) end
+end
+
+-- A message on one of our prefixes, counted as the client delivers it, before AceComm, any parse or any trust check: a
+-- count above 0 beside no hellos heard means they arrived and were refused, 0 that none arrived. Our own message comes
+-- back on a group channel, so it is counted apart.
+function Share:CountArrival(prefix, sender)
+	local key = prefix == self.prefix and "probe_arrived" or prefix == self.dataPrefix and "data_arrived"
+	if not key then return end
+	if not issecretvalue(sender) and Ambiguate(sender, "none") == UnitName("player") then key = "own_arrived" end
+	Count(self, key)
 end
 
 -- One line per split message put together, one per message AceComm drops: a next or last chunk with no first, or a
@@ -2569,7 +2585,17 @@ function Share:LogSession()
 		"batches_received", counts.batches_received, "batches_changed", counts.batches_changed,
 		"rows_received", counts.rows_received, "rows_rejected", counts.rows_rejected, "peers", peers,
 		"gave_up", counts.gave_up, "dropped", counts.dropped, "way", self:Way(), "group_sent", counts.group_sent,
-		"group_joined", counts.group_joined, "passive_received", counts.passive_received, "group_ignored", counts.group_ignored)
+		"group_joined", counts.group_joined, "passive_received", counts.passive_received, "group_ignored", counts.group_ignored,
+		"probe_arrived", counts.probe_arrived, "data_arrived", counts.data_arrived, "own_arrived", counts.own_arrived,
+		"sends_refused", counts.sends_refused)
+end
+
+-- Once a session: whether the client took each prefix. AceComm drops the result of registering one.
+function Share:TracePrefixes()
+	if self.prefixesTraced or not work:IsLogging(self.module) then return end
+	self.prefixesTraced = true
+	Trace(self, "prefixes", "prefix", self.prefix, "prefix_registered", C_ChatInfo.IsAddonMessagePrefixRegistered(self.prefix),
+		"data_prefix", self.dataPrefix, "data_prefix_registered", C_ChatInfo.IsAddonMessagePrefixRegistered(self.dataPrefix))
 end
 
 function Share:Connect(value)
@@ -2584,6 +2610,7 @@ function Share:Connect(value)
 		end
 		self.comm:RegisterComm(self.prefix, function(_, message, channel, sender) self:OnProbe(message, channel, sender) end)
 		self.comm:RegisterComm(self.dataPrefix, function(_, message, channel, sender) self:OnData(message, channel, sender) end)
+		self:TracePrefixes()
 		C_FriendList.ShowFriends()
 		self.receiving = self.spec.receiving() and true or false
 		self:Hello()
