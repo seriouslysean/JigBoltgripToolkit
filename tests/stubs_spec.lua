@@ -25,6 +25,18 @@ describe("stand-ins", function()
 		assert(#client.chat == before + 1 and client.chat[#client.chat]:find("a line", 1, true))
 	end)
 
+	-- The setting kept its default and value in a field of its own, so a saved table read in a spec lacked the default
+	-- the client writes there, and a value set through the row never reached the table.
+	it("keep an add-on setting's value in the addon's table, writing the default only where none is saved", function()
+		local saved = { kept = false }
+		local fresh = Settings.RegisterAddOnSetting(nil, "Spec_fresh", "fresh", saved, "boolean", "Fresh", true)
+		local kept = Settings.RegisterAddOnSetting(nil, "Spec_kept", "kept", saved, "boolean", "Kept", true)
+		assert(saved.fresh == true and kept:GetValue() == false)
+		fresh:SetValue(false)
+		saved.kept = true
+		assert(saved.fresh == false and kept:GetValue() == true)
+	end)
+
 	-- Every frame answered any method name, so a call to a method the client lacks passed every spec and failed in the game.
 	-- A template adds methods the client's docs never list, so only a frame or region made without one is held to them.
 	for _, case in ipairs({
