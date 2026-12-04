@@ -2419,6 +2419,18 @@ function Share:WatchChunks(on)
 	if not self.readChunks then wipe(self.chunks) end
 end
 
+-- The player's name as Blizzard compares one with a sender (NameUtil.IsPlayerMe, Blizzard_FrameXMLUtil): the unmodified
+-- name and its second part, which this client joins to the name with a hyphen in a chat sender. UnitName gives the name
+-- alone, so our own echo read as another player's.
+local NAME_SEPARATOR = "-"
+local function IsOwnSender(sender)
+	local name, second = UnitNameUnmodified("player")
+	if issecretvalue(name) or issecretvalue(second) then return false end
+	local full = (second and second ~= "") and (name .. NAME_SEPARATOR .. second) or name
+	local plain = Ambiguate(sender, "none")
+	return sender == full or sender == name or plain == full or plain == name
+end
+
 -- The session line's arrival counts, by the channel a message came on: other players' probe-prefix messages, then our own
 -- coming back on a group or guild channel. Whisper has no echo of our own.
 local ARRIVAL_KEYS = {
@@ -2431,7 +2443,11 @@ local ARRIVAL_KEYS = {
 -- split one counts each chunk.
 function Share:CountArrival(prefix, channel, sender)
 	if issecretvalue(prefix) or (prefix ~= self.prefix and prefix ~= self.dataPrefix) or issecretvalue(channel) then return end
-	local own = not issecretvalue(sender) and Ambiguate(sender, "none") == UnitName("player")
+	local own = not issecretvalue(sender) and IsOwnSender(sender)
+	if not self.shapeTraced and not issecretvalue(sender) then
+		self.shapeTraced = true
+		self:TraceSenderShape(sender, own)
+	end
 	local key
 	if prefix == self.prefix then
 		key = ARRIVAL_KEYS[channel] and ARRIVAL_KEYS[channel][own and 2 or 1]
@@ -2439,6 +2455,16 @@ function Share:CountArrival(prefix, channel, sender)
 		key = "data_arrived"
 	end
 	if key then Count(self, key) end
+end
+
+-- Once a session, the shape of the first sender seen, with no name in it: which parts a sender has and which of them match
+-- ours, so a sender form the comparison misses can be told from one it reads.
+function Share:TraceSenderShape(sender, own)
+	local name, second = UnitNameUnmodified("player")
+	local head, tail = sender:match("^([^" .. NAME_SEPARATOR .. "]+)" .. NAME_SEPARATOR .. "(.*)$")
+	Trace(self, "arrival shape", "has_separator", head ~= nil, "head_is_name", (head or sender) == name,
+		"tail_is_second_part", tail ~= nil and tail == second, "tail_is_realm", tail ~= nil and tail == GetNormalizedRealmName(),
+		"ambiguate_changed", Ambiguate(sender, "none") ~= sender, "own", own and true or false)
 end
 
 -- One line per split message put together, one per message AceComm drops: a next or last chunk with no first, or a
@@ -2675,6 +2701,26 @@ function Share:LogSession()
 end
 
 -- Once a session: whether the client took each prefix. AceComm drops the result of registering one.
+-- Once a session, what the client says about restrictions that could stop a message: each read only where this client has
+-- the call, "n/a" where it has not or the value is secret.
+local function Reading(fn, ...)
+	if type(fn) ~= "function" then return "n/a" end
+	local value = fn(...)
+	if issecretvalue(value) then return "n/a" end
+	return value
+end
+
+function Share:TraceRestrictions()
+	if self.restrictionsTraced or not work:IsLogging(self.module) then return end
+	self.restrictionsTraced = true
+	local social = C_SocialRestrictions or {}
+	Trace(self, "restrictions", "chat_disabled", Reading(social.IsChatDisabled), "can_send_chat", Reading(social.CanSendChat),
+		"can_receive_chat", Reading(social.CanReceiveChat), "muted", Reading(social.IsMuted), "silenced", Reading(social.IsSilenced),
+		"squelched", Reading(social.IsSquelched), "lockdown", Reading(C_ChatInfo.InChatMessagingLockdown),
+		"trial", Reading(IsTrialAccount), "veteran_trial", Reading(IsVeteranTrialAccount),
+		"restricted", Reading(IsRestrictedAccount), "level", Reading(UnitLevel, "player"))
+end
+
 function Share:TracePrefixes()
 	if self.prefixesTraced or not work:IsLogging(self.module) then return end
 	self.prefixesTraced = true
@@ -2695,6 +2741,7 @@ function Share:Connect(value)
 		self.comm:RegisterComm(self.prefix, function(_, message, channel, sender) self:OnProbe(message, channel, sender) end)
 		self.comm:RegisterComm(self.dataPrefix, function(_, message, channel, sender) self:OnData(message, channel, sender) end)
 		self:TracePrefixes()
+		self:TraceRestrictions()
 		C_FriendList.ShowFriends()
 		self.receiving = self.spec.receiving() and true or false
 		self:Hello()

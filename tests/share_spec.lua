@@ -21,14 +21,14 @@ describe("sharing", function()
 	local sent, store, merged, sending, receiving, saved, timers, members, tagged
 	-- The clock, the next frame's calls and timers (each with the time it is due), the prefixes the client took, the one prefix
 	-- ending it refuses, and the friends online.
-	local clock, afters, prefixes, refusing, friendsOnline
+	local clock, afters, prefixes, refusing, friendsOnline, surname
 	local probe, data, share, db
 
 	-- A fresh client with one share connected, Mallory in the party, and our own entries to send: `found` of them, or
 	-- the list given, each `{ s = bytes }` standing for a row of that encoded size.
 	local function Connect(found)
 		sent, store, merged, sending, receiving, timers, members, tagged = {}, {}, {}, true, true, {}, { Mallory = true, Tester = true }, false
-		clock, afters, prefixes, friendsOnline = 1000, {}, {}, {}
+		clock, afters, prefixes, friendsOnline, surname = 1000, {}, {}, {}, nil
 		LibStub = nil
 		dofile(LIBSTUB)
 		SlashCmdList = {}
@@ -54,6 +54,16 @@ describe("sharing", function()
 		issecretvalue = function() return false end
 		debugprofilestop, GetTime, GetServerTime = function() return 0 end, function() return clock end, function() return 1700000000 end
 		UnitName = function() return "Tester" end
+		-- Forever's UnitNameUnmodified answers the name and a second part, which its chat joins to the name with a hyphen.
+		UnitNameUnmodified = function() return "Tester", surname end
+		GetNormalizedRealmName = function() return "Realm" end
+		UnitLevel = function() return 31 end
+		-- Restrictions as the client documents them (SocialRestrictionsDocumentation.lua, ExpansionDocumentation.lua); one call
+		-- is left out, as a client may lack it.
+		C_SocialRestrictions = { IsChatDisabled = function() return false end, CanSendChat = function() return true end,
+			CanReceiveChat = function() return true end, IsMuted = function() return false end, IsSilenced = function() return false end,
+			IsSquelched = function() return true end }
+		IsTrialAccount, IsVeteranTrialAccount, IsRestrictedAccount = function() return false end, nil, function() return true end
 		Ambiguate = function(name) return name end
 		UnitInParty = function(name) return members[name] == true end
 		UnitInRaid, IsInGuild, IsInGroup, IsInRaid = function() end, function() return false end, function() return false end, function() return false end
@@ -621,6 +631,48 @@ describe("sharing", function()
 			own_party = "1", own_guild = "1", own_raid = "0", own_instance = "0", data_arrived = "2", sends_refused = "1",
 			hellos_heard = "0", offers_heard = "1" }) do
 			assert(Field(line, key) == value, key .. " is " .. tostring(Field(line, key)) .. ", not " .. value)
+		end
+	end)
+
+	-- Fails if our own echo is counted as another player's: the client's sender for it carries a second part after a hyphen,
+	-- and a comparison with the name alone missed it, so a party of two read as one hearing the other.
+	it("our own echo is ours whatever the sender's form, and another player's is not", function()
+		for _, case in ipairs({ { "the name alone", nil, "Tester", "own_party" }, { "the name and its second part", "Smith", "Tester-Smith", "own_party" },
+			{ "another player's name and the same second part", "Smith", "Mallory-Smith", "probe_party" } }) do
+			Connect()
+			surname = case[2]
+			Fire("CHAT_MSG_ADDON", share.prefix, "H 0-0 AAAAAAAAAAAAAAAA 0", "PARTY", case[3])
+			assert(share.counts[case[4]] == 1, case[1] .. " did not count as " .. case[4])
+		end
+	end)
+
+	-- Fails if the log cannot show how the first sender is shaped, without a name in it: an own echo that is counted as
+	-- another player's cannot be told from a form of sender the comparison misses.
+	it("the log shows the shape of the first sender once a session, with no name in it", function()
+		Connect()
+		surname = "Smith"
+		Fire("CHAT_MSG_ADDON", share.prefix, "H 0-0 AAAAAAAAAAAAAAAA 0", "PARTY", "Tester-Smith")
+		Fire("CHAT_MSG_ADDON", share.prefix, "H 0-0 AAAAAAAAAAAAAAAA 0", "PARTY", "Mallory")
+		local lines = Logged("arrival shape")
+		assert(#lines == 1, #lines .. " shape lines")
+		for key, value in pairs({ has_separator = "true", head_is_name = "true", tail_is_second_part = "true", tail_is_realm = "false",
+			ambiguate_changed = "false", own = "true" }) do
+			assert(Field(lines[1], key) == value, key .. " is " .. tostring(Field(lines[1], key)))
+		end
+		assert(not lines[1]:find("Tester") and not lines[1]:find("Smith") and not lines[1]:find("Realm"), "the line holds a name")
+	end)
+
+	-- Fails if the log does not say what the client reports about restrictions on messages: a character that cannot send
+	-- looks the same as one whose messages never come back.
+	it("the log says once per session what the client reports about restrictions, n/a for a call the client lacks", function()
+		Connect()
+		share:Connect(false)
+		share:Connect(true)
+		local lines = Logged("restrictions")
+		assert(#lines == 1, #lines .. " restrictions lines")
+		for key, value in pairs({ chat_disabled = "false", can_send_chat = "true", squelched = "true", trial = "false",
+			veteran_trial = "n/a", restricted = "true", lockdown = "false", level = "31" }) do
+			assert(Field(lines[1], key) == value, key .. " is " .. tostring(Field(lines[1], key)))
 		end
 	end)
 
