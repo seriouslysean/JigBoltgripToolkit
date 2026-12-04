@@ -30,7 +30,7 @@ files["Work.lua"] = {
 		"IsRestrictedAccount", "IsTrialAccount", "IsVeteranTrialAccount", "issecretvalue", "LE_PARTY_CATEGORY_HOME", "LE_PARTY_CATEGORY_INSTANCE", "LibStub", "MinimalSliderWithSteppersMixin",
 		"NORMAL_FONT_COLOR", "RAID_CLASS_COLORS", "RunNextFrame", "Settings", "SETTINGS_KEYBINDINGS_LABEL", "strsplit",
 		"strtrim", "UIParent", "UnitClass", "UnitFactionGroup", "UnitInParty", "UnitInRaid", "UnitLevel", "UnitName",
-		"UnitNameUnmodified", "UnitRace", "UpdateAddOnMemoryUsage", "wipe", "WOW_PROJECT_ID" },
+		"UnitFullName", "UnitNameUnmodified", "UnitRace", "UpdateAddOnMemoryUsage", "wipe", "WOW_PROJECT_ID" },
 }
 
 -- The offline test stands in for the client, so it defines its globals on purpose.

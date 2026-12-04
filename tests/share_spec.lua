@@ -682,6 +682,24 @@ describe("sharing", function()
 		assert(share.counts.own_party == 2, "a joined name was not split before the comparison")
 	end)
 
+	-- Fails if the log cannot say which form of the player's name a sender takes, or whether a message that carries our own
+	-- collection ID was also taken as ours: an echo counted as another player's gave no reason.
+	it("the shape line says which of the client's forms of our name the sender equals, and own id says what the test made of it", function()
+		Connect()
+		surname = "Smith"
+		UnitFullName = function() return "Tester", "Realm" end
+		Fire("CHAT_MSG_ADDON", share.prefix, "H 0-0 AAAAAAAAAAAAAAAA 0", "PARTY", "Tester Smith")
+		local line = Logged("arrival shape")[1]
+		for key, value in pairs({ has_space = "true", is_unit_name = "false", is_unmodified = "false", is_first_space_second = "true",
+			is_full_name = "false" }) do
+			assert(Field(line, key) == value, key .. " is " .. tostring(Field(line, key)))
+		end
+		probe(nil, ("H %s PeerGeneration01 0"):format(db.exchange.id), "PARTY", "Tester Smith")
+		probe(nil, ("H %s PeerGeneration01 0"):format(db.exchange.id), "PARTY", "Tester Smith")
+		local own = Logged("own id")
+		assert(#own == 1 and Field(own[1], "own_id") == "true" and Field(own[1], "own_sender") == "false", "own id line: " .. tostring(own[1]))
+	end)
+
 	-- Fails if a realm the client does not give reads as a mismatch.
 	it("the shape line says n/a for a realm the client does not give", function()
 		Connect()

@@ -2197,6 +2197,7 @@ function Share:OnProbe(message, channel, sender)
 		return
 	end
 	-- Our own probe comes back on a group or guild channel; with sharing off it carries no ID to know it by.
+	if id == self.exchange.id then self:TraceOwnID(sender) end
 	if id == self.exchange.id or (id == NO_COLLECTION_ID and IsOwnSender(sender)) then return end
 	Trace(self, "heard", "kind", kind, "name", sender, "channel", channel, "collection", id, "generation", generation, "revision", revision,
 		"have", self:Position(id, generation))
@@ -2489,8 +2490,27 @@ function Share:TraceSenderShape(sender, own)
 	local realm = Reading(GetNormalizedRealmName)
 	local headIsName, tailIsSecond = "n/a", "n/a"
 	if name then headIsName, tailIsSecond = head == name, tail ~= nil and tail == second end
+	-- Which of the client's own forms of the player's name the sender equals, as booleans, "n/a" where the call is missing or secret.
+	local function Is(value) return value == "n/a" and "n/a" or sender == value end
+	local unmodified, unmodifiedSecond = "n/a", nil
+	if UnitNameUnmodified then
+		unmodified, unmodifiedSecond = UnitNameUnmodified("player")
+		if issecretvalue(unmodified) or issecretvalue(unmodifiedSecond) then unmodified, unmodifiedSecond = "n/a", nil end
+	end
+	local joined = "n/a"
+	if unmodified ~= "n/a" and unmodifiedSecond and unmodifiedSecond ~= "" then joined = unmodified .. " " .. unmodifiedSecond end
 	Trace(self, "arrival shape", "has_separator", tail ~= nil, "head_is_name", headIsName, "tail_is_second_part", tailIsSecond,
-		"tail_is_realm", realm == "n/a" and "n/a" or (tail ~= nil and tail == realm), "ambiguate_changed", Ambiguate(sender, "none") ~= sender, "own", own)
+		"tail_is_realm", realm == "n/a" and "n/a" or (tail ~= nil and tail == realm), "ambiguate_changed", Ambiguate(sender, "none") ~= sender,
+		"has_space", sender:find(" ", 1, true) ~= nil, "is_unit_name", Is(Reading(UnitName, "player")), "is_unmodified", Is(unmodified),
+		"is_first_space_second", Is(joined), "is_full_name", Is(Reading(UnitFullName, "player")), "own", own)
+end
+
+-- Once a session, when a probe carries our own collection ID: whether the sender test also took it for ours. Together
+-- they say if the test misses the form a sender takes when the message is certainly ours.
+function Share:TraceOwnID(sender)
+	if self.ownIDTraced or not work:IsLogging(self.module) then return end
+	self.ownIDTraced = true
+	Trace(self, "own id", "own_id", true, "own_sender", IsOwnSender(sender))
 end
 
 -- Whether a lookup of the game's accepts a name, for the log.
