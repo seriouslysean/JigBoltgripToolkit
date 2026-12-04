@@ -1083,6 +1083,43 @@ describe("sharing", function()
 		assert(share.announced.PARTY == nil and share.announcing.PARTY == nil, "a late success recorded a channel no longer joined")
 	end)
 
+	-- Fails if the way recorded as announced is not that of the last announce the client confirmed sent on the channel, in
+	-- send order: a success whose replacement failed was dropped, and the correction was never owed.
+	it("the announced way is the last announce confirmed sent, whatever order the sends finish and fail in", function()
+		for _, case in ipairs({
+			{ "group ok then whisper refused", { "group", "whisper" }, { true, false }, "group", true },
+			{ "group refused then whisper ok", { "group", "whisper" }, { false, true }, "whisper", false },
+			{ "group ok, whisper ok", { "group", "whisper" }, { true, true }, "whisper", false },
+			{ "group, whisper, group in flight together", { "group", "whisper", "group" }, { true, true, true }, "group", true },
+		}) do
+			Connect()
+			InParty()
+			db.exchange.delivery = nil
+			local before = #Sends("^W ")
+			for _, way in ipairs(case[2]) do share:Announce("PARTY", way) end
+			local announces = Sends("^W ")
+			assert(#announces - before == #case[2], case[1] .. ": " .. #announces - before .. " announces queued")
+			for index, ok in ipairs(case[3]) do
+				local message = announces[before + index]
+				if ok then message.delivered() else message.failed() end
+			end
+			assert(share.announced.PARTY == case[4], case[1] .. ": announced " .. tostring(share.announced.PARTY))
+			assert(share:AnnounceOwed("PARTY") == case[5], case[1] .. ": owed " .. tostring(share:AnnounceOwed("PARTY")))
+		end
+	end)
+
+	-- Fails if a success from before the channel was left and joined again records a way on the new one.
+	it("a send that finishes after the channel was left and joined again records nothing", function()
+		Connect()
+		InParty()
+		share:Announce("PARTY", "group")
+		local announce = sent[#sent]
+		LeaveParty()
+		InParty()
+		announce.delivered()
+		assert(share.announced.PARTY == nil, "a success from before the rejoin recorded " .. tostring(share.announced.PARTY))
+	end)
+
 	-- Fails if a switch made while sends are blocked is never announced: followers kept asking for group sends.
 	it("a switch back to whisper in chat lockdown is announced once lockdown lifts", function()
 		GroupSender(30, { "Mallory" })

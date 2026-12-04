@@ -1426,7 +1426,7 @@ function work:NewShare(module, spec)
 		revisions = {}, ledger = {}, friends = {}, waiting = {}, replied = {}, cachedReplies = {}, whispered = {}, unreachable = {},
 		replyTimers = {}, replying = {}, bnetPresence = {}, changedFriends = {}, inWorld = IsLoggedIn() == true, peersSeen = {},
 		chains = {}, chunks = {}, catchUp = {}, follows = {}, groupPeers = {}, offeredBy = {}, groupSends = {}, flights = {},
-		validated = {}, helloDue = {}, announced = {}, announcing = {},
+		validated = {}, helloDue = {}, announced = {}, announcing = {}, announceGeneration = {},
 		counts = { hellos_sent = 0, hellos_heard = 0, offers_sent = 0, offers_heard = 0, requests_answered = 0,
 			batches_received = 0, batches_changed = 0, rows_received = 0, rows_rejected = 0, gave_up = 0, dropped = 0,
 			group_sent = 0, group_joined = 0, passive_received = 0, group_ignored = 0,
@@ -1816,18 +1816,19 @@ function Share:SetWay(way)
 	return way
 end
 
--- The way is recorded as announced when the whole message was sent, not when it was queued: a refused send leaves it owed.
--- One announce of a way waits in flight at a time; a later one of another way replaces it, and only the latest records.
+-- `announced[channel]` is the way of the last announce the client confirmed sent there, not queued: a refused send leaves
+-- it owed. Sends on a channel finish in the order they were queued, so each success records its own way over an earlier
+-- one, whatever is still waiting. A callback from before the channel was left or the share disconnected records nothing
+-- (announceGeneration). `announcing` only stops the same way being queued twice in a row.
 function Share:Announce(channel, way)
 	if not self.spec.sending() then return end
-	local inFlight = self.announcing[channel]
-	if inFlight and inFlight.way == way then return end
-	local mine = { way = way }
+	local last = self.announcing[channel]
+	if last and last.way == way then return end
+	local mine, generation = { way = way }, self.announceGeneration[channel] or 0
 	self.announcing[channel] = mine
 	self:Send(("%s %s %d %s"):format(GROUP_KIND.WAY, self.exchange.id, GROUP_VERSION, way), channel, nil, function(allSent)
-		if self.announcing[channel] ~= mine then return end
-		self.announcing[channel] = nil
-		if allSent and self:Joined(channel) then self.announced[channel] = way end
+		if self.announcing[channel] == mine then self.announcing[channel] = nil end
+		if allSent and generation == (self.announceGeneration[channel] or 0) then self.announced[channel] = way end
 	end)
 end
 
@@ -1863,9 +1864,10 @@ function Share:Prune()
 		end
 	end
 	-- What was announced on a channel ends when this player leaves it.
-	for _, announced in ipairs({ self.announced, self.announcing }) do
-		for channel in pairs(announced) do
-			if not self:Joined(channel) then announced[channel] = nil end
+	for _, channel in ipairs(GROUP_CHANNELS) do
+		if not self:Joined(channel) then
+			self.announced[channel], self.announcing[channel] = nil, nil
+			self.announceGeneration[channel] = (self.announceGeneration[channel] or 0) + 1
 		end
 	end
 end
@@ -2722,6 +2724,7 @@ function Share:Connect(value)
 		wipe(self.groupSends)
 		wipe(self.helloDue)
 		wipe(self.announcing)
+		for _, channel in ipairs(GROUP_CHANNELS) do self.announceGeneration[channel] = (self.announceGeneration[channel] or 0) + 1 end
 		if self.helloCancel then self.helloCancel() end
 		wipe(self.flights)
 		for sender, catchUp in pairs(self.catchUp) do
