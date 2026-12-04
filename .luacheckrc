@@ -22,15 +22,15 @@ files["Work.lua"] = {
 	enable = { "113" },
 	read_globals = { "ADDONS", "Ambiguate", "BNET_CLIENT_WOW", "BNGetNumFriends", "C_AddOnProfiler", "C_AddOns",
 		"C_BattleNet", "C_ChatInfo", "C_EncodingUtil", "C_EventUtils", "C_FriendList", "C_GamePad", "C_GuildInfo", "C_Item",
-		"C_KeyBindings", "C_Map", "C_MapExplorationInfo", "C_Timer", "CreateFrame", "CreateSettingsButtonInitializer",
+		"C_KeyBindings", "C_Map", "C_MapExplorationInfo", "C_SocialRestrictions", "C_Timer", "CreateFrame", "CreateSettingsButtonInitializer",
 		"CreateSettingsListSectionHeaderInitializer", "CUSTOM_GAMEPLAY_SETTINGS_ORDER", "date", "debugprofilestop", "Enum",
 		"ERR_CHAT_PLAYER_NOT_FOUND_S", "EventUtil", "FRIENDS", "GetAddOnMemoryUsage", "GetBuildInfo", "GetInstanceInfo",
-		"GetLocale", "GetNumGuildMembers", "GetPhysicalScreenSize", "GetProfessionInfo", "GetProfessions", "GetRealmID",
+		"GetLocale", "GetNumGuildMembers", "GetNormalizedRealmName", "GetPhysicalScreenSize", "GetProfessionInfo", "GetProfessions", "GetRealmID",
 		"GetServerTime", "GetSubZoneText", "GetTime", "IsInGroup", "IsInGuild", "IsInInstance", "IsInRaid", "IsLoggedIn",
-		"issecretvalue", "LE_PARTY_CATEGORY_HOME", "LE_PARTY_CATEGORY_INSTANCE", "LibStub", "MinimalSliderWithSteppersMixin",
+		"IsRestrictedAccount", "IsTrialAccount", "IsVeteranTrialAccount", "issecretvalue", "LE_PARTY_CATEGORY_HOME", "LE_PARTY_CATEGORY_INSTANCE", "LibStub", "MinimalSliderWithSteppersMixin",
 		"NORMAL_FONT_COLOR", "RAID_CLASS_COLORS", "RunNextFrame", "Settings", "SETTINGS_KEYBINDINGS_LABEL", "strsplit",
 		"strtrim", "UIParent", "UnitClass", "UnitFactionGroup", "UnitInParty", "UnitInRaid", "UnitLevel", "UnitName",
-		"UnitRace", "UpdateAddOnMemoryUsage", "wipe", "WOW_PROJECT_ID" },
+		"UnitNameUnmodified", "UnitRace", "UpdateAddOnMemoryUsage", "wipe", "WOW_PROJECT_ID" },
 }
 
 -- The offline test stands in for the client, so it defines its globals on purpose.
