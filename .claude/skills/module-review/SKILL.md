@@ -42,9 +42,25 @@ From the kit repository (`~/Developer/JigBoltgripToolkit`), the current versions
 
 One agent audits, not one per principle: duplication, needless machinery and misplaced responsibility are usually the same code. Research into other projects is not this audit and does not replace it.
 
-1. The agent reads every module file in full and writes a pick list. Each finding: files and lines, the fix in a line or two, size, risk (none, spec-covered, needs a gamepad check, needs a mouse check), module or kit, and whether Blizzard ships the helper. A "do not do" list names look-alikes that stay separate (rules.md, Part 1, rule 5).
-2. A second agent attacks the list: each finding is wrong until checked, and a "no reader" claim is verified over tests, tools, docs, the kit and the sibling modules, computed keys included.
+1. The agent reads every module file in full, on the nine lenses of [audit-brief.md](audit-brief.md), and writes a pick list. Each finding: files and lines, the failure scenario, the fix in a line or two, size, risk (none, spec-covered, needs a gamepad check, needs a mouse check), module or kit, whether Blizzard ships the helper, and the rule. A "do not do" list names look-alikes that stay separate (rules.md, Part 1, rule 5).
+2. A second agent attacks the list: each finding is wrong until checked against the source, and a "no reader" claim is verified over tests, tools, docs, the kit and the sibling modules, computed keys included.
 3. The owner picks. Each fix is its own commit, with the checks run.
+
+### Other model families (optional)
+
+A model of another family finds what the family that wrote the code passes over. Add it when the session has such runners; the audit is complete without them.
+
+1. Make a read-only copy of the module at the commit under audit, and copy the kit's rules and game notes into it, because a sandboxed runner reads nothing outside its folder:
+
+   ```sh
+   git -C <module-root> worktree add --detach <copy> <commit>
+   mkdir <copy>/.audit
+   cp ~/Developer/JigBoltgripToolkit/docs/rules.md ~/Developer/JigBoltgripToolkit/docs/game.md <copy>/.audit/
+   ```
+
+2. Fill the placeholders of [audit-brief.md](audit-brief.md) and send the same brief to each runner in parallel, read-only, with the copy as its folder.
+3. Merge the lists into step 1's pick list, each finding marked with the model that found it. Step 2 then checks every one: two models agreeing is not a check.
+4. Remove the copy: `git -C <module-root> worktree remove --force <copy>`.
 
 ## Report
 
