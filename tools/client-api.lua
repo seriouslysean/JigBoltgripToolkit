@@ -33,69 +33,11 @@ for key, fn in pairs(dofile(here .. "/api-docs.lua")(addons).functions) do
 end
 
 -- What this client loads, read from each addon's TOC the way the client resolves it for Forever's game type, camelot.
--- camelot is one of the mainline game types: 84 TOC lines read `[AllowLoadGameType mainline] [ExcludeLoadGameType
--- camelot]` (Blizzard_InspectUI.toc), which would need no exclusion otherwise. [Family] is the Mainline folder
--- (Blizzard_TrainerUI.toc loads `[Family]\Blizzard_TrainerUI_Camelot.lua [AllowLoadGameType camelot]`, which exists only
--- in Mainline/) and [Game] the Camelot folder (Blizzard_UIPanels_Game.toc loads `[Game]\CharacterFrame.lua
--- [AllowLoadGameType camelot]` from Camelot/).
-local GAME_TYPES = { camelot = true, mainline = true }
-local FOLDERS = { Family = "Mainline", Game = "Camelot" }
-local function Loads(conditions)
-	for kind, names in conditions:gmatch("%[(%a+)%s+([^]]*)%]") do
-		local listed = false
-		for name in names:lower():gmatch("[%a]+") do listed = listed or GAME_TYPES[name] or false end
-		if kind == "AllowLoadGameType" and not listed then return false end
-		if kind == "ExcludeLoadGameType" and listed then return false end
-		if kind == "AllowLoad" and names:lower():find("^%s*glue") then return false end
-	end
-	return true
-end
-local loaded, skipped, skippedAddOns, lua, xml = {}, 0, 0, {}, {}
-local function Add(path)
-	path = path:gsub("\\", "/"):gsub("/%./", "/")
-	if loaded[path] then return end
-	local handle = io.open(addons .. "/" .. path)
-	if not handle then return end
-	loaded[path] = true
-	if path:lower():find("%.lua$") then
-		lua[#lua + 1] = path
-	elseif path:lower():find("%.xml$") then
-		xml[#xml + 1] = path
-		local folder = path:match("^(.*)/") or ""
-		for file in handle:read("*a"):gsub("<!%-%-.-%-%->", ""):gmatch("<%a+%s+file=\"([^\"]+)\"") do
-			Add(folder .. "/" .. file)
-		end
-	end
-	handle:close()
-end
-for folder in assert(io.popen(("cd %q && ls | LC_ALL=C sort"):format(addons))):lines() do
-	local toc = io.open(("%s/%s/%s.toc"):format(addons, folder, folder))
-	-- The documentation is read above, and the Blizzard_Deprecated* shims are tests/deprecated.lua's.
-	if toc and not folder:find("^Blizzard_APIDocumentation") and not folder:find("^Blizzard_Deprecated") then
-		local text = toc:read("*a")
-		toc:close()
-		local allow, exclude, place = text:match("\n## AllowLoadGameType:([^\n]*)"), text:match("\n## ExcludeLoadGameType:([^\n]*)"),
-			text:match("\n## AllowLoad:%s*(%a+)")
-		if Loads((allow and "[AllowLoadGameType " .. allow .. "]" or "") .. (exclude and "[ExcludeLoadGameType " .. exclude .. "]" or ""))
-			and not (place and place:lower() == "glue") then
-			for line in text:gmatch("[^\r\n]+") do
-				local file, conditions = line:match("^%s*([^#%s][^%s]*)%s*(.-)%s*$")
-				if file and Loads(conditions) then
-					Add(folder .. "/" .. file:gsub("%[(%a+)%]", function(name) return FOLDERS[name] end))
-				elseif file then
-					skipped = skipped + 1
-				end
-			end
-			-- The client loads an addon's key bindings file itself, without a TOC line; Blizzard_FrameXML's is per game type.
-			Add(folder .. "/Bindings.xml")
-			Add(folder .. "/Bindings_Camelot.xml")
-		else
-			skippedAddOns = skippedAddOns + 1
-		end
-	end
-end
-table.sort(lua)
-table.sort(xml)
+-- The documentation is read above, and the Blizzard_Deprecated* shims are tests/deprecated.lua's.
+local graph = dofile(here .. "/load-graph.lua")(addons, function(folder)
+	return not folder:find("^Blizzard_APIDocumentation") and not folder:find("^Blizzard_Deprecated")
+end)
+local lua, xml, skipped, skippedAddOns = graph.lua, graph.xml, graph.skipped, graph.skippedAddOns
 
 -- Used: what the loaded Lua calls or defines that the docs leave out. The docs miss natives the client's own UI calls
 -- (CreateFrame, C_TradeSkillUI.GetFilteredRecipeIDs) and every FrameXML function. A name counts when the compiler's listing
