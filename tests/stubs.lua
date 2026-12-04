@@ -234,6 +234,48 @@ function client.Fire(event, ...)
 	end
 end
 
+-- Settings: the add-on setting's inbound call refuses function values in any argument
+-- (Blizzard_SettingsInbound.lua, ErrorIfFunctionArgs); the proxy setting's takes them. A setting reads, writes and
+-- resets as Blizzard's SettingMixin does (Blizzard_Setting.lua): a write the derived setter ignores still announces
+-- the value, and the default comes from GetDefaultValueDerived, which a module may replace on the setting.
+-- client.settings holds each setting by its key (add-on) or variable (proxy).
+client.settings = {}
+function client.NewSetting(kind, _, ...)
+	local arguments, count = { ... }, select("#", ...)
+	if kind == "addon" then
+		for index = 1, count do
+			assert(type(arguments[index]) ~= "function", "Function values are not allowed for settings APIs")
+		end
+	end
+	local setting
+	if kind == "addon" then
+		local variable, key, store, _, label, default = ...
+		if store[key] == nil then store[key] = default end -- AddOnSettingMixin:Init writes the default where none is saved
+		setting = { variable = variable, key = key, label = label }
+		function setting:GetValueDerived() if store[key] == nil then return default end return store[key] end
+		function setting:SetValueDerived(value) store[key] = value end
+		function setting:GetDefaultValueDerived() return default end
+		client.settings[key] = setting
+	else
+		-- Settings.RegisterProxySetting(category, variable, varType, name, default, getValue, setValue)
+		local variable, _, label, default, getValue, setValue = ...
+		setting = { variable = variable, key = variable, label = label }
+		function setting:GetValueDerived() return getValue() end
+		function setting:SetValueDerived(value) setValue(value) end
+		function setting:GetDefaultValueDerived() return default end
+		client.settings[variable] = setting
+	end
+	function setting:GetValue() return self:GetValueDerived() end
+	function setting:GetDefaultValue() return self:GetDefaultValueDerived() end
+	function setting:SetValue(value)
+		if self:GetValueDerived() ~= value then self:SetValueDerived(value) end
+		if self.callback then self.callback(self, value) end
+	end
+	function setting:SetValueToDefault() self:SetValue(self:GetDefaultValueDerived()) end -- ignores a modify predicate
+	function setting:SetValueChangedCallback(callback) self.callback = callback end
+	return setting
+end
+
 -- Settings: every row the kit adds is recorded in order.
 client.rows = {}
 local function Category()
@@ -243,16 +285,8 @@ end
 Settings = setmetatable({
 	RegisterVerticalLayoutCategory = Category,
 	RegisterVerticalLayoutSubcategory = Category,
-	-- The value lives in the addon's own table, the default written there when the key is nil
-	-- (AddOnSettingMixin:Init, Blizzard_Settings_Shared/Blizzard_Setting.lua).
-	RegisterAddOnSetting = function(_, variable, key, db, _, label, default)
-		if db[key] == nil then db[key] = default end
-		local setting = { variable = variable, key = key, label = label }
-		function setting:GetValue() return db[key] end
-		function setting:SetValue(value) db[key] = value end
-		function setting:SetValueChangedCallback() end
-		return setting
-	end,
+	RegisterAddOnSetting = function(...) return client.NewSetting("addon", ...) end,
+	RegisterProxySetting = function(...) return client.NewSetting("proxy", ...) end,
 	CreateCheckbox = function(_, setting, tooltip)
 		local row = { checkbox = setting.label, tooltip = tooltip }
 		function row:Indent() end

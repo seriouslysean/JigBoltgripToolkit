@@ -219,7 +219,7 @@ Every step goes to the module's log through `lib:Trace`, as events starting `sha
 
 - While the player's chat is disabled, the account is muted or age verification restricts it, the share does not connect: no hello, offer, request or queued message. `work.ChatBlock()` answers why, in Blizzard's words, or nil; `Share:Wanted()` is the one gate ([decision 0107](decisions/0107-sharing-waits-while-chat-is-unavailable.md)).
 - The saved settings are not touched. `CHAT_DISABLED_CHANGED` and `CHAT_DISABLED_CHANGE_FAILED` connect or disconnect the share with no reload.
-- On a module's options page Share My Finds is unavailable, with the reason in red under its tooltip; the level row stays changeable and gives the same reason. Defaults leaves Share My Finds as saved while chat is unavailable.
+- On a module's options page Share My Finds is unavailable, with the reason in red under its tooltip; the level row stays changeable and gives the same reason. Defaults leaves Share My Finds as saved while chat is unavailable: the row is a proxy setting whose default reads the saved value then.
 - A working build logs `chat chat_available=` on each change and reads `restrictions` again.
 - Not seen in game: the rows' look, and the connect when chat is turned on.
 

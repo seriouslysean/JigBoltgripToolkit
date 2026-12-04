@@ -548,19 +548,41 @@ describe("load order", function()
 			function row:AddEvaluateStateFrameEvent(event) table.insert(self.frameEvents, event) end
 		end
 		Settings.VarType = { Boolean = "boolean", Number = "number", String = "string" }
-		-- As Blizzard's add-on setting does: the value is read from and written to the module's table.
-		Settings.RegisterAddOnSetting = function(_, variable, key, store, varType, _, default)
-			local setting = { variable = variable, key = key, varType = varType }
-			-- As Blizzard's add-on setting: a default may be a function, and an empty saved value is given the default as it is.
-			if store[key] == nil then store[key] = default end
-			function setting:GetDefaultValue() if type(default) == "function" then return default() end return default end
-			function setting:SetValueToDefault() self:SetValue(self:GetDefaultValue()) end -- Blizzard's ignores a modify predicate
+		-- As Blizzard's settings do. The add-on setting's inbound call refuses a function in any argument, the proxy
+		-- setting's takes them (Blizzard_SettingsInbound.lua, ErrorIfFunctionArgs); a setting resets through
+		-- GetDefaultValueDerived, which a module may replace (Blizzard_Setting.lua). Same as tests/stubs.lua.
+		local function Setting(kind, ...)
+			local setting
+			if kind == "addon" then
+				for index = 1, select("#", ...) do
+					assert(type(select(index, ...)) ~= "function", "Function values are not allowed for settings APIs")
+				end
+				local _, variable, key, store, varType, _, default = ...
+				if store[key] == nil then store[key] = default end -- the setting's own seed of an empty saved value
+				setting = { variable = variable, key = key, varType = varType }
+				function setting:GetValueDerived() return store[key] end
+				function setting:SetValueDerived(value) store[key] = value end
+				function setting:GetDefaultValueDerived() return default end
+			else
+				local _, variable, varType, _, default, getValue, setValue = ...
+				setting = { variable = variable, key = variable:match("^[^_]*_(.*)$"), varType = varType }
+				function setting:GetValueDerived() return getValue() end
+				function setting:SetValueDerived(value) setValue(value) end
+				function setting:GetDefaultValueDerived() return default end
+			end
+			function setting:GetValue() return self:GetValueDerived() end
+			function setting:GetDefaultValue() return self:GetDefaultValueDerived() end
+			function setting:SetValue(value)
+				if self:GetValueDerived() ~= value then self:SetValueDerived(value) end
+				if self.callback then self.callback(self, value) end
+			end
+			function setting:SetValueToDefault() self:SetValue(self:GetDefaultValueDerived()) end -- Blizzard's ignores a modify predicate
 			function setting:SetValueChangedCallback(fn) self.callback = fn end
-			function setting:GetValue() if store[key] == nil then return default end return store[key] end
-			function setting:SetValue(value) store[key] = value; if self.callback then self.callback(self, value) end end
-			registered[key] = setting
+			registered[setting.key] = setting
 			return setting
 		end
+		Settings.RegisterAddOnSetting = function(...) return Setting("addon", ...) end
+		Settings.RegisterProxySetting = function(...) return Setting("proxy", ...) end
 		Settings.CreateCheckbox = function(_, setting, tooltip)
 			local row = { checkbox = setting.key, tooltip = tooltip }
 			Child(row)
@@ -729,7 +751,7 @@ describe("load order", function()
 		assert(Changeable(checkbox) and not Text(checkbox):find("<red>", 1, true), "an open chat left the row unavailable")
 		-- Defaults ignores a modify predicate: while chat is unavailable it must leave the saved choice as it is.
 		local saved = registered.shareFinds
-		assert(type(Foxtrot.shareFinds) == "boolean", "the saved choice holds " .. type(Foxtrot.shareFinds))
+		assert(saved:GetValue() == true, "an unsaved choice did not read as its default")
 		Foxtrot.shareFinds, state = false, { disabled = true }
 		saved:SetValueToDefault()
 		assert(Foxtrot.shareFinds == false, "Defaults turned sharing on while chat was unavailable")
