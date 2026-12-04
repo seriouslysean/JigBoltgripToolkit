@@ -1384,6 +1384,35 @@ local function ParseHeader(message)
 	return kind, id, generation, number, rest, saved
 end
 
+-- A client call read for the log: "n/a" where this client lacks it or the value is secret.
+local function Reading(fn, ...)
+	if type(fn) ~= "function" then return "n/a" end
+	local value = fn(...)
+	if issecretvalue(value) then return "n/a" end
+	return value
+end
+
+-- Whether a sender is this player, by Blizzard's rule (NameUtil.IsPlayerMe, Blizzard_FrameXMLUtil/Camelot/NameUtil.lua): the
+-- unmodified name and the second part both equal. A chat sender holds them joined by a hyphen (NameUtil.SplitPlayerNameIntoParts),
+-- and one with no second part is ours only if we have none. The one test for every sender the share compares with itself.
+local NAME_SEPARATOR = "-"
+local function SplitSender(sender)
+	local head, tail = sender:match("^([^" .. NAME_SEPARATOR .. "]+)" .. NAME_SEPARATOR .. "(.*)$")
+	return head or sender, tail
+end
+local function OwnParts()
+	local name, second = (UnitNameUnmodified or UnitName)("player")
+	if issecretvalue(name) or issecretvalue(second) or not name then return nil end
+	return name, second ~= "" and second or nil
+end
+local function IsOwnSender(sender)
+	if issecretvalue(sender) then return false end
+	local name, second = OwnParts()
+	if not name then return false end
+	local head, tail = SplitSender(sender)
+	return head == name and tail == second
+end
+
 local function IsGroupMember(name)
 	if UnitInParty(name) then return true end
 	local index = UnitInRaid(name)
@@ -1905,7 +1934,7 @@ function Share:OnWay(kind, id, version, rest, channel, sender)
 			Trace(self, "probe ignored", "name", sender, "reason", "bad_header")
 			return
 		end
-		if id == self.exchange.id or sender == UnitName("player") then return end
+		if id == self.exchange.id or IsOwnSender(sender) then return end
 		local follows = way == WAY_GROUP and version == GROUP_VERSION and self.spec.receiving() and true or false
 		Agree(self.follows, sender, channel, follows)
 		local answer = follows and WAY_GROUP or WAY_WHISPER
@@ -2162,7 +2191,7 @@ function Share:OnProbe(message, channel, sender)
 		return
 	end
 	-- Our own probe comes back on a group or guild channel; with sharing off it carries no ID to know it by.
-	if id == self.exchange.id or (id == NO_COLLECTION_ID and sender == UnitName("player")) then return end
+	if id == self.exchange.id or (id == NO_COLLECTION_ID and IsOwnSender(sender)) then return end
 	Trace(self, "heard", "kind", kind, "name", sender, "channel", channel, "collection", id, "generation", generation, "revision", revision,
 		"have", self:Position(id, generation))
 	self.peersSeen[sender] = true
@@ -2268,7 +2297,7 @@ end
 function Share:HandleGroupData(message, channel, sender)
 	local kind, id, generation, after, rest = ParseHeader(message)
 	-- Our own group send comes back on the channel.
-	if sender == UnitName("player") or (kind and id == self.exchange.id) then return end
+	if IsOwnSender(sender) or (kind and id == self.exchange.id) then return end
 	local peer, bound = self.active, kind and self.offeredBy[id]
 	local own = kind and peer and peer.sender == sender and peer.id == id and peer.generation == generation and not peer.validate
 	local position = own and peer.after or kind and self:Position(id, generation)
@@ -2419,18 +2448,6 @@ function Share:WatchChunks(on)
 	if not self.readChunks then wipe(self.chunks) end
 end
 
--- The player's name as Blizzard compares one with a sender (NameUtil.IsPlayerMe, Blizzard_FrameXMLUtil): the unmodified
--- name and its second part, which this client joins to the name with a hyphen in a chat sender. UnitName gives the name
--- alone, so our own echo read as another player's.
-local NAME_SEPARATOR = "-"
-local function IsOwnSender(sender)
-	local name, second = UnitNameUnmodified("player")
-	if issecretvalue(name) or issecretvalue(second) then return false end
-	local full = (second and second ~= "") and (name .. NAME_SEPARATOR .. second) or name
-	local plain = Ambiguate(sender, "none")
-	return sender == full or sender == name or plain == full or plain == name
-end
-
 -- The session line's arrival counts, by the channel a message came on: other players' probe-prefix messages, then our own
 -- coming back on a group or guild channel. Whisper has no echo of our own.
 local ARRIVAL_KEYS = {
@@ -2443,11 +2460,12 @@ local ARRIVAL_KEYS = {
 -- split one counts each chunk.
 function Share:CountArrival(prefix, channel, sender)
 	if issecretvalue(prefix) or (prefix ~= self.prefix and prefix ~= self.dataPrefix) or issecretvalue(channel) then return end
-	local own = not issecretvalue(sender) and IsOwnSender(sender)
+	local own = IsOwnSender(sender)
 	if not self.shapeTraced and not issecretvalue(sender) then
 		self.shapeTraced = true
 		self:TraceSenderShape(sender, own)
 	end
+	if not own and not issecretvalue(sender) then self:TraceLookups(channel, sender) end
 	local key
 	if prefix == self.prefix then
 		key = ARRIVAL_KEYS[channel] and ARRIVAL_KEYS[channel][own and 2 or 1]
@@ -2460,11 +2478,42 @@ end
 -- Once a session, the shape of the first sender seen, with no name in it: which parts a sender has and which of them match
 -- ours, so a sender form the comparison misses can be told from one it reads.
 function Share:TraceSenderShape(sender, own)
-	local name, second = UnitNameUnmodified("player")
-	local head, tail = sender:match("^([^" .. NAME_SEPARATOR .. "]+)" .. NAME_SEPARATOR .. "(.*)$")
-	Trace(self, "arrival shape", "has_separator", head ~= nil, "head_is_name", (head or sender) == name,
-		"tail_is_second_part", tail ~= nil and tail == second, "tail_is_realm", tail ~= nil and tail == GetNormalizedRealmName(),
-		"ambiguate_changed", Ambiguate(sender, "none") ~= sender, "own", own and true or false)
+	local name, second = OwnParts()
+	local head, tail = SplitSender(sender)
+	local realm = Reading(GetNormalizedRealmName)
+	local headIsName, tailIsSecond = "n/a", "n/a"
+	if name then headIsName, tailIsSecond = head == name, tail ~= nil and tail == second end
+	Trace(self, "arrival shape", "has_separator", tail ~= nil, "head_is_name", headIsName, "tail_is_second_part", tailIsSecond,
+		"tail_is_realm", tail ~= nil and tail == realm, "ambiguate_changed", Ambiguate(sender, "none") ~= sender, "own", own)
+end
+
+-- Whether a lookup of the game's accepts a name, for the log.
+local function Accepts(lookup, name)
+	local value = lookup(name)
+	if issecretvalue(value) then return "n/a" end
+	return value ~= nil and value ~= false
+end
+
+-- Once a session for the group channels and once for the guild, the first sender that is another player: whether the party,
+-- raid and guild lookups behind IsTrusted accept the sender as received, as Ambiguate gives it, and by its first part alone.
+function Share:TraceLookups(channel, sender)
+	local kind = channel == "GUILD" and "guild" or (channel == "PARTY" or channel == "RAID" or channel == "INSTANCE_CHAT") and "group"
+	if not kind or self.lookupsTraced and self.lookupsTraced[kind] then return end
+	self.lookupsTraced = self.lookupsTraced or {}
+	self.lookupsTraced[kind] = true
+	local forms = { received = sender, plain = Ambiguate(sender, "none"), head = (SplitSender(sender)) }
+	local fields = { "channel", channel }
+	for _, form in ipairs({ "received", "plain", "head" }) do
+		local name = forms[form]
+		if kind == "guild" then
+			fields[#fields + 1], fields[#fields + 2] = "guild_" .. form, Accepts(IsGuildMemberByName, name)
+		else
+			fields[#fields + 1], fields[#fields + 2] = "party_" .. form, Accepts(UnitInParty, name)
+			fields[#fields + 1], fields[#fields + 2] = "raid_" .. form, "n/a"
+			if IsInRaid() then fields[#fields] = Accepts(UnitInRaid, name) end
+		end
+	end
+	Trace(self, "arrival lookups", unpack(fields))
 end
 
 -- One line per split message put together, one per message AceComm drops: a next or last chunk with no first, or a
@@ -2700,16 +2749,7 @@ function Share:LogSession()
 		"data_arrived", counts.data_arrived, "sends_refused", counts.sends_refused)
 end
 
--- Once a session: whether the client took each prefix. AceComm drops the result of registering one.
--- Once a session, what the client says about restrictions that could stop a message: each read only where this client has
--- the call, "n/a" where it has not or the value is secret.
-local function Reading(fn, ...)
-	if type(fn) ~= "function" then return "n/a" end
-	local value = fn(...)
-	if issecretvalue(value) then return "n/a" end
-	return value
-end
-
+-- Once a session, what the client says about restrictions that could stop a message.
 function Share:TraceRestrictions()
 	if self.restrictionsTraced or not work:IsLogging(self.module) then return end
 	self.restrictionsTraced = true
@@ -2721,6 +2761,7 @@ function Share:TraceRestrictions()
 		"restricted", Reading(IsRestrictedAccount), "level", Reading(UnitLevel, "player"))
 end
 
+-- Once a session: whether the client took each prefix. AceComm drops the result of registering one.
 function Share:TracePrefixes()
 	if self.prefixesTraced or not work:IsLogging(self.module) then return end
 	self.prefixesTraced = true

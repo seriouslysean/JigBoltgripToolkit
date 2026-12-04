@@ -638,12 +638,65 @@ describe("sharing", function()
 	-- and a comparison with the name alone missed it, so a party of two read as one hearing the other.
 	it("our own echo is ours whatever the sender's form, and another player's is not", function()
 		for _, case in ipairs({ { "the name alone", nil, "Tester", "own_party" }, { "the name and its second part", "Smith", "Tester-Smith", "own_party" },
-			{ "another player's name and the same second part", "Smith", "Mallory-Smith", "probe_party" } }) do
+			{ "another player's name and the same second part", "Smith", "Mallory-Smith", "probe_party" },
+			-- Blizzard's rule needs both parts (NameUtil.IsPlayerMe): a player of ours' name on another realm is another player.
+			{ "our name and another second part", "Smith", "Tester-Realm", "probe_party" },
+			{ "our name alone while we have a second part", "Smith", "Tester", "probe_party" } }) do
 			Connect()
 			surname = case[2]
 			Fire("CHAT_MSG_ADDON", share.prefix, "H 0-0 AAAAAAAAAAAAAAAA 0", "PARTY", case[3])
 			assert(share.counts[case[4]] == 1, case[1] .. " did not count as " .. case[4])
 		end
+	end)
+
+	-- Fails if the share's own check and its count disagree on who is me: with sending off, our own hello coming back as
+	-- "Tester-Smith" was counted as ours and still read as a peer's, answered and kept as a peer.
+	it("one test of who is me serves the probe, the way announce and the count", function()
+		Connect()
+		surname = "Smith"
+		sending = false
+		share.counts.hellos_heard = 0
+		probe(nil, "H 0-0 AAAAAAAAAAAAAAAA 0", "PARTY", "Tester-Smith")
+		probe(nil, "W 1700000000-9 1 group", "PARTY", "Tester-Smith")
+		assert(share.counts.hellos_heard == 0 and next(share.peersSeen) == nil, "our own hello was read as a peer's")
+		assert(next(share.follows) == nil, "our own announce was taken as a peer's")
+		assert(share.replyTimers.PARTY == nil, "our own hello was answered")
+	end)
+
+	-- Fails if a sender, a missing name call or a secret value stops the shape line or reads a secret as a name.
+	it("the shape line reads no secret value and runs without the name call that Forever has", function()
+		Connect()
+		issecretvalue = function(value) return value == "SECRET" end
+		UnitNameUnmodified = function() return "SECRET", "SECRET" end
+		Fire("CHAT_MSG_ADDON", share.prefix, "H 0-0 AAAAAAAAAAAAAAAA 0", "PARTY", "Mallory-Smith")
+		local line = Logged("arrival shape")[1]
+		assert(Field(line, "head_is_name") == "n/a" and Field(line, "own") == "false", "a secret name was compared: " .. tostring(line))
+		Connect()
+		UnitNameUnmodified = nil
+		Fire("CHAT_MSG_ADDON", share.prefix, "H 0-0 AAAAAAAAAAAAAAAA 0", "PARTY", "Tester")
+		assert(share.counts.own_party == 1, "the name call missing broke the own test")
+	end)
+
+	-- Fails if the log cannot show whether the game's party, raid and guild lookups take this client's sender: IsTrusted
+	-- would then refuse a peer without a line saying why.
+	it("the log shows once per kind whether the party and guild lookups take the sender as received, as Ambiguate gives it and by its first part", function()
+		Connect()
+		IsInGuild = function() return true end
+		C_GuildInfo = { MemberExistsByName = function(name) return name == "Mallory" end }
+		Fire("CHAT_MSG_ADDON", share.prefix, "H 0-0 AAAAAAAAAAAAAAAA 0", "PARTY", "Tester")
+		assert(#Logged("arrival lookups") == 0, "our own echo was looked up")
+		Fire("CHAT_MSG_ADDON", share.prefix, "H 0-0 AAAAAAAAAAAAAAAA 0", "PARTY", "Mallory-Smith")
+		Fire("CHAT_MSG_ADDON", share.prefix, "H 0-0 AAAAAAAAAAAAAAAA 0", "PARTY", "Bob-Smith")
+		Fire("CHAT_MSG_ADDON", share.prefix, "H 0-0 AAAAAAAAAAAAAAAA 0", "GUILD", "Mallory-Smith")
+		local lines = Logged("arrival lookups")
+		assert(#lines == 2, #lines .. " lookup lines")
+		for key, value in pairs({ channel = "PARTY", party_received = "false", party_plain = "false", party_head = "true", raid_head = "n/a" }) do
+			assert(Field(lines[1], key) == value, key .. " is " .. tostring(Field(lines[1], key)))
+		end
+		for key, value in pairs({ channel = "GUILD", guild_received = "false", guild_head = "true" }) do
+			assert(Field(lines[2], key) == value, key .. " is " .. tostring(Field(lines[2], key)))
+		end
+		assert(not lines[1]:find("Mallory") and not lines[2]:find("Mallory"), "a line holds a name")
 	end)
 
 	-- Fails if the log cannot show how the first sender is shaped, without a name in it: an own echo that is counted as
