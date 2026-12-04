@@ -450,6 +450,81 @@ describe("load order", function()
 			"a blocked action names gamepad fields an addon tainted")
 	end)
 
+	-- Made up to the shape of a client frame: its table holds a userdata at key 0, and a forbidden frame answers only
+	-- IsForbidden.
+	local function Frame(name, forbidden)
+		local frame = { [0] = newproxy(), IsForbidden = function() return forbidden end }
+		frame.GetName = function() if forbidden then error("forbidden frame") end return name end
+		return frame
+	end
+	-- issecurevariable as the client takes it: a string key only. Each field listed in `tainted` is written on its table
+	-- and named as an addon's.
+	local function SecureVariable(tainted)
+		for t, keys in pairs(tainted) do
+			for key in pairs(keys) do t[key] = t[key] or true end
+		end
+		return function(t, key)
+			if type(key) ~= "string" then error('Usage: issecurevariable([table,] "variable")') end
+			if tainted[t] and tainted[t][key] then return false, "Tackletron" end
+			return true
+		end
+	end
+
+	-- Fails if a blocked action's scan misses a field on a frame kept as a key of a set (the action bar's event frames
+	-- key their buttons; a frame pool keys its active frames to true), names a frame by its table's address, or hands a
+	-- key that is not a string to issecurevariable.
+	it("a blocked action names a tainted field on a frame kept as a set's key", function()
+		NewClient()
+		Load(CURRENT)
+		toolkit = LoadWork("Alpha")
+		local button, tip = Frame("OverrideActionBarButton3"), Frame(nil)
+		ActionBarActionEventsFrame = { frames = { [button] = button } }
+		HelpTip = { framePool = { activeObjects = { [tip] = true } } }
+		issecurevariable = SecureVariable({ [button] = { UpdatePressAndHoldAction = true }, [tip] = { info = true } })
+		local fields = toolkit:ScanTaint()
+		ActionBarActionEventsFrame, HelpTip, issecurevariable = nil, nil, nil
+		table.sort(fields)
+		assert(#fields == 2
+			and fields[1] == "tainted field path=HelpTip.framePool.activeObjects[table].info addon=Tackletron"
+			and fields[2] == "tainted field path=OverrideActionBarButton3.UpdatePressAndHoldAction addon=Tackletron",
+			"a blocked action names a tainted field on a frame kept as a set's key: " .. table.concat(fields, " | "))
+	end)
+
+	-- Fails if the scan reads a forbidden frame, whose methods error in the client, or stops before the frames after it.
+	it("a blocked action skips a forbidden frame", function()
+		NewClient()
+		Load(CURRENT)
+		toolkit = LoadWork("Alpha")
+		local hidden, button = Frame(nil, true), Frame("ActionButton1")
+		ActionBarButtonEventsFrame = { frames = { hidden, button } }
+		issecurevariable = SecureVariable({ [hidden] = { OnEvent = true }, [button] = { OnEvent = true } })
+		local ok, fields = pcall(toolkit.ScanTaint, toolkit)
+		ActionBarButtonEventsFrame, issecurevariable = nil, nil
+		assert(ok and #fields == 1 and fields[1] == "tainted field path=ActionButton1.OnEvent addon=Tackletron",
+			"a blocked action skips a forbidden frame: " .. tostring(ok and table.concat(fields, " | ") or fields))
+	end)
+
+	-- Fails if an action bar full of tainted fields crowds the gamepad tables out of the capped list.
+	it("a blocked action names gamepad fields first and stops at the cap", function()
+		NewClient()
+		Load(CURRENT)
+		toolkit = LoadWork("Alpha")
+		local manager, tainted = { RemoveSet = function() end }, {}
+		tainted[manager] = { RemoveSet = true }
+		local bar = {}
+		for index = 1, 60 do
+			local frame = Frame("ActionButton" .. index)
+			bar[index], tainted[frame] = frame, { OnEvent = true }
+		end
+		ActionBarButtonEventsFrame = { frames = bar }
+		GamepadSharedUtility = { InputBindingManager = manager }
+		issecurevariable = SecureVariable(tainted)
+		local fields = toolkit:ScanTaint()
+		ActionBarButtonEventsFrame, GamepadSharedUtility, issecurevariable = nil, nil, nil
+		assert(#fields == 40 and fields[1] == "tainted field path=GamepadSharedUtility.InputBindingManager.RemoveSet addon=Tackletron",
+			"a blocked action names gamepad fields first and stops at the cap: " .. #fields .. " " .. tostring(fields[1]))
+	end)
+
 	-- Fails if a working build's reset leaves a once-only line silenced, or misses a module's own flag.
 	it("the once-only reset clears every module's once-ever flags", function()
 		NewClient()
@@ -931,6 +1006,29 @@ describe("load order", function()
 		assert(freshSaved.watch == true and toolkit:IsLogging(fresh) and freshSaved.devLog[#freshSaved.devLog]:find("offer sent", 1, true) ~= nil,
 			"a working build always logs, even after an older build turned it off")
 	end)
+	-- Fails if a hand-edited or damaged log stops the working build at load: StartLog indexed a devLog that was not a
+	-- table, and the first line written past the cap did arithmetic on a devLogRun that was not a number.
+	for _, case in ipairs({
+		{ what = "a log that is not a table", saved = { devLog = "damaged" } },
+		{ what = "a full log whose run start is not a number", full = true, saved = { devLogRun = { "damaged" } } },
+	}) do
+		it("a working build loads with " .. case.what .. ", writing a fresh session", function()
+			local cap = tonumber(source:match("local LOG_LINES, LOG_TRIM = (%d+), %d+"))
+			if case.full then
+				case.saved.devLog = {}
+				for index = 1, cap do case.saved.devLog[index] = "line " .. index end
+			end
+			local damaged = { addon = "Damaged " .. case.what, title = "Damaged" }
+			local ok, message = pcall(toolkit.StartLog, toolkit, damaged, case.saved)
+			local lines, header = case.saved.devLog, false
+			for _, line in ipairs(type(lines) == "table" and lines or {}) do
+				header = header or line:find(" session client=", 1, true) ~= nil
+			end
+			assert(ok and toolkit:IsLogging(damaged) and type(lines) == "table" and #lines <= cap and header
+				and lines[#lines]:find("watch on", 1, true) ~= nil,
+				"a working build loads with " .. case.what .. ": " .. tostring(message))
+		end)
+	end
 
 	-- Errors and blocks go once, to the module the stack names, not to every log, and not to whichever module's kit
 	-- copy the game blamed (the Deck, 2026-11-27: AutoOmniadjustor blamed for kit code).

@@ -8,7 +8,7 @@
 
 -- The module record's fields this file reads: addon, title, short, workingSection, tester, once, state and stateCVars. It
 -- writes category and layout (RegisterModule). A field it reads is part of the contract between the two files.
-local MAJOR, MINOR = "JigBoltgripToolkit-2.0", 122
+local MAJOR, MINOR = "JigBoltgripToolkit-2.0", 123
 local lib = LibStub:NewLibrary(MAJOR, MINOR)
 if not lib then
 	return
@@ -178,21 +178,39 @@ local function ApplyWorkingCVars()
 	end
 end
 
--- Gamepad tables on paths blocked on the Deck. taintLog names only globals read, so a blocked action also lists each
--- field here an addon wrote (issecurevariable), naming the writer; bounded, working builds only (game.md).
-local TAINT_ROOTS = { "GamepadSharedUtility", "GamepadMainActionBarFrame", "SmartNavigation", "GamepadMode", "CVarCallbackRegistry" }
+-- Tables on paths blocked on the Deck and on the action bar's protected paths. taintLog names only globals read, so a
+-- blocked action also lists each field here an addon wrote (issecurevariable), naming the writer; bounded, working
+-- builds only (game.md). The gamepad tables come first, so the cap never crowds them out.
+local TAINT_ROOTS = { "GamepadSharedUtility", "GamepadMainActionBarFrame", "SmartNavigation", "GamepadMode", "CVarCallbackRegistry",
+	"OverrideActionBar", "MainActionBar", "ActionBarButtonEventsFrame", "ActionBarActionEventsFrame", "HelpTip" }
+-- Depth 4 reaches a frame kept as a key of a pool's set (HelpTip.framePool.activeObjects).
 local TAINT_DEPTH, TAINT_MAX = 4, 40
 
+-- A frame's table holds its userdata at key 0.
+local function IsFrame(t)
+	return type(rawget(t, 0)) == "userdata" and type(t.IsForbidden) == "function"
+end
+
+-- issecurevariable takes only string keys. A frame is named by its global name, the same in every session; the
+-- action bar and frame pools keep sets keyed by frames, so a key that is a table is walked as well as a value.
 local function TaintedFields(path, t, depth, seen, out)
 	if type(t) ~= "table" or seen[t] or depth > TAINT_DEPTH or #out >= TAINT_MAX then return end
 	seen[t] = true
+	if IsFrame(t) then
+		-- Blizzard asks IsForbidden before it uses a frame it is handed (Blizzard_AuraContainerUtil.lua).
+		if t:IsForbidden() then return end
+		path = t:GetName() or path
+	end
 	for key, value in pairs(t) do
 		if #out >= TAINT_MAX then return end
-		if type(key) == "string" then
+		local kind = type(key)
+		if kind == "string" then
 			local secure, addon = issecurevariable(t, key)
 			if not secure then out[#out + 1] = lib.LogLine("tainted field", "path", path .. "." .. key, "addon", addon) end
 		end
-		if type(value) == "table" then TaintedFields(path .. "." .. tostring(key), value, depth + 1, seen, out) end
+		local step = (kind == "string" or kind == "number") and path .. "." .. key or path .. "[" .. kind .. "]"
+		if kind == "table" then TaintedFields(step, key, depth + 1, seen, out) end
+		if type(value) == "table" then TaintedFields(step, value, depth + 1, seen, out) end
 	end
 end
 
@@ -508,7 +526,10 @@ function lib:StartLog(module, saved)
 		self.kitRows = true
 		EventUtil.ContinueOnPlayerLogin(AddKitWorkingRows)
 	end
-	saved.devLog = saved.devLog or {}
+	-- A hand-edited or damaged save must not stop a working build: every line written indexes the log and trims by its
+	-- run start.
+	if type(saved.devLog) ~= "table" then saved.devLog, saved.devLogRun = {}, nil end
+	if type(saved.devLogRun) ~= "number" then saved.devLogRun = nil end
 	-- A working build's lines name the character, so a tester build empties a log it did not write; a log with no kind
 	-- was a working build's.
 	if tester and saved.devLogKind ~= "tester" then saved.devLog, saved.devLogRun = {}, nil end
