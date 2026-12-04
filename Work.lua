@@ -783,10 +783,11 @@ function work:TimingLines(module)
 end
 
 -- Any number of calls run fn once, with no arguments: on the next frame, as Blizzard's RunNextFrame does, or after
--- delay seconds. A burst of events then costs one run. With trailing set, each call restarts the wait, so fn runs once
--- the calls have stopped for delay seconds. While the module logs, each run is timed under name.
-function work:Coalesce(module, fn, delay, name, trailing)
-	local pending
+-- delay seconds. A burst of events then costs one run. With maxWait set, each call restarts the wait, so fn runs once
+-- the calls have stopped for delay seconds, and never later than maxWait seconds after the first call of the burst. While
+-- the module logs, each run is timed under name.
+function work:Coalesce(module, fn, delay, name, maxWait)
+	local pending, first
 	local function Run()
 		pending = nil
 		if not work:IsLogging(module) then return fn() end
@@ -796,9 +797,15 @@ function work:Coalesce(module, fn, delay, name, trailing)
 		work:FrameWork(module, "coalesced:" .. (name or "unnamed"), debugprofilestop() - started)
 	end
 	return function()
-		if trailing then
-			if pending then pending:Cancel() end
-			pending = C_Timer.NewTimer(delay or 0, Run)
+		if maxWait then
+			local now = GetTime()
+			if pending then
+				if now - first >= maxWait then return end
+				pending:Cancel()
+			else
+				first = now
+			end
+			pending = C_Timer.NewTimer(math.min(delay or 0, first + maxWait - now), Run)
 		elseif not pending then
 			pending = true
 			C_Timer.After(delay or 0, Run)
@@ -1201,10 +1208,13 @@ local MAX_COLLECTION_ID_LENGTH = 32
 local COLLECTION_ID_RANGE = 1000000000 -- a collection ID is its creation time and a random number below this
 local MAX_CACHED_REPLIES = 4
 local REPLY_DELAY = 3 -- seconds a channel's probes are collected before one answer goes out
--- Seconds the group, guild and friends must stay unchanged before a hello goes out. A party forms in a burst of roster
--- events, and a hello sent before the other player is in it reaches no one. The number is common practice for this
--- handshake, not measured here.
+-- Seconds the group or guild must stay unchanged before a hello goes out. A party forms in a burst of roster events, and
+-- a hello sent before the other player is in it reaches no one. The number is common practice for this handshake, not
+-- measured here.
 local HELLO_HOLD_OFF = 3
+-- The longest a hello waits for the changes to stop, so a roster that never settles (a raid) still gets one. Five times
+-- the hold-off; a chosen number, not measured.
+local HELLO_MAX_WAIT = 15
 local WHISPER_ERROR_WINDOW = 10 -- seconds after a send in which the game's "no such player" line counts
 local CLOCK_SKEW = 300 -- seconds a peer's clock may run ahead
 local MAX_PREFIX_LENGTH = 16 -- the client's limit for an addon message prefix
@@ -1406,11 +1416,13 @@ function work:NewShare(module, spec)
 		revisions = {}, ledger = {}, friends = {}, waiting = {}, replied = {}, cachedReplies = {}, whispered = {}, unreachable = {},
 		replyTimers = {}, replying = {}, bnetPresence = {}, changedFriends = {}, inWorld = IsLoggedIn() == true, peersSeen = {},
 		chains = {}, chunks = {}, catchUp = {}, follows = {}, groupPeers = {}, offeredBy = {}, groupSends = {}, flights = {},
-		validated = {},
+		validated = {}, helloDue = {},
 		counts = { hellos_sent = 0, hellos_heard = 0, offers_sent = 0, offers_heard = 0, requests_answered = 0,
 			batches_received = 0, batches_changed = 0, rows_received = 0, rows_rejected = 0, gave_up = 0, dropped = 0,
 			group_sent = 0, group_joined = 0, passive_received = 0, group_ignored = 0,
-			probe_arrived = 0, data_arrived = 0, own_arrived = 0, sends_refused = 0 },
+			data_arrived = 0, sends_refused = 0,
+			probe_party = 0, probe_raid = 0, probe_instance = 0, probe_guild = 0, probe_whisper = 0,
+			own_party = 0, own_raid = 0, own_instance = 0, own_guild = 0 },
 	}, { __index = Share })
 	self.shares[module.addon] = share
 	-- The connection events are registered while the share is connected (Share:UpdateEvents).
@@ -2359,7 +2371,7 @@ end
 -- event, so the log can say how many came. The first event after the request ends stops it: the reply's last chunk may
 -- reach AceComm first and end the request. Nothing is read between requests or in a release.
 function Share:OnChunk(prefix, message, channel, sender)
-	self:CountArrival(prefix, sender)
+	self:CountArrival(prefix, channel, sender)
 	if not self.readChunks then return end
 	self:ReadChunk(prefix, message, channel, sender)
 	if not self.active then self:WatchChunks(false) end
@@ -2370,14 +2382,26 @@ function Share:WatchChunks(on)
 	if not self.readChunks then wipe(self.chunks) end
 end
 
--- A message on one of our prefixes, counted as the client delivers it, before AceComm, any parse or any trust check: a
--- count above 0 beside no hellos heard means they arrived and were refused, 0 that none arrived. Our own message comes
--- back on a group channel, so it is counted apart.
-function Share:CountArrival(prefix, sender)
-	local key = prefix == self.prefix and "probe_arrived" or prefix == self.dataPrefix and "data_arrived"
-	if not key then return end
-	if not issecretvalue(sender) and Ambiguate(sender, "none") == UnitName("player") then key = "own_arrived" end
-	Count(self, key)
+-- The session line's arrival counts, by the channel a message came on: other players' probe-prefix messages, then our own
+-- coming back on a group or guild channel. Whisper has no echo of our own.
+local ARRIVAL_KEYS = {
+	PARTY = { "probe_party", "own_party" }, RAID = { "probe_raid", "own_raid" },
+	INSTANCE_CHAT = { "probe_instance", "own_instance" }, GUILD = { "probe_guild", "own_guild" }, WHISPER = { "probe_whisper" },
+}
+
+-- A message on one of our prefixes, counted as the client delivers it, before AceComm, any parse or any trust check. Probe
+-- messages count by channel, since guild traffic must not stand for a silent party; data messages count together, and a
+-- split one counts each chunk.
+function Share:CountArrival(prefix, channel, sender)
+	if issecretvalue(prefix) or issecretvalue(channel) then return end
+	local own = not issecretvalue(sender) and Ambiguate(sender, "none") == UnitName("player")
+	local key
+	if prefix == self.prefix then
+		key = ARRIVAL_KEYS[channel] and ARRIVAL_KEYS[channel][own and 2 or 1]
+	elseif prefix == self.dataPrefix and not own then
+		key = "data_arrived"
+	end
+	if key then Count(self, key) end
 end
 
 -- One line per split message put together, one per message AceComm drops: a next or last chunk with no first, or a
@@ -2413,6 +2437,28 @@ function Share:ReadChunk(prefix, message, channel, sender)
 	end
 end
 
+-- A hello goes out once the group or guild has stopped changing (HELLO_HOLD_OFF), never later than HELLO_MAX_WAIT after
+-- the first change. Only events about the group or guild restart the wait; the channels and friends are read at once.
+function Share:HoldHello()
+	self.helloSoon = self.helloSoon or work:Coalesce(self.module, function() self:SendHellos() end, HELLO_HOLD_OFF,
+		"share hello", HELLO_MAX_WAIT)
+	self.helloSoon()
+end
+
+-- The channels still joined that were marked for a hello, each with its way announce where one was asked for.
+function Share:SendHellos()
+	if not self:Ready() then return end
+	local probe = self:Offer(KIND.HELLO)
+	for _, channel in ipairs(GROUP_CHANNELS) do
+		local announce = self.helloDue[channel]
+		self.helloDue[channel] = nil
+		if announce ~= nil and self:Joined(channel) then
+			self:Send(probe, channel)
+			if announce then self:Announce(channel, self:Way()) end
+		end
+	end
+end
+
 -- Event driven: broadcast once on joining each channel, whisper only newly online friends who won't get the group or guild probe.
 function Share:RefreshChannels(force)
 	local group = IsInGroup(LE_PARTY_CATEGORY_HOME) and
@@ -2428,17 +2474,14 @@ function Share:RefreshChannels(force)
 	else
 		self.rosterRequested = nil
 	end
-	local probe, way = self:Offer(KIND.HELLO), self:Way()
-	local announce = way == WAY_GROUP or (force and self.wayUnannounced)
+	local announce = self:Way() == WAY_GROUP or (force and self.wayUnannounced)
 	if force then self.wayUnannounced = nil end
 	local joined = {}
 	if guildReady and (not self.guild or force) then joined[#joined + 1] = "GUILD" end
 	if group and (group ~= self.home or force) then joined[#joined + 1] = group end
 	if instanced and (not self.instance or force) then joined[#joined + 1] = "INSTANCE_CHAT" end
-	for _, channel in ipairs(joined) do
-		self:Send(probe, channel)
-		if announce then self:Announce(channel, way) end
-	end
+	for _, channel in ipairs(joined) do self.helloDue[channel] = announce and true or false end
+	if #joined > 0 then self:HoldHello() end
 	self.home, self.instance, self.guild = group, instanced, guildReady
 	self:Prune()
 end
@@ -2499,7 +2542,7 @@ function Share:Refresh()
 end
 
 function Share:ScheduleRefresh()
-	self.refreshSoon = self.refreshSoon or work:Coalesce(self.module, function() self:Refresh() end, HELLO_HOLD_OFF, "share refresh", true)
+	self.refreshSoon = self.refreshSoon or work:Coalesce(self.module, function() self:Refresh() end, nil, "share refresh")
 	self.refreshSoon()
 end
 
@@ -2526,8 +2569,10 @@ function Share:OnEvent(event, index)
 		self.home, self.instance = nil, nil
 		self:Prune()
 		self.channelDirty = true
+		self:HoldHello()
 	elseif event == "GROUP_ROSTER_UPDATE" or event == "GUILD_ROSTER_UPDATE" or event == "PLAYER_GUILD_UPDATE" then
 		self.channelDirty = true
+		self:HoldHello()
 	elseif event == "PLAYER_ENTERING_WORLD" or event == "PLAYER_REGEN_ENABLED" then
 		return
 	elseif event == "BN_FRIEND_INFO_CHANGED" and index then
@@ -2586,8 +2631,10 @@ function Share:LogSession()
 		"rows_received", counts.rows_received, "rows_rejected", counts.rows_rejected, "peers", peers,
 		"gave_up", counts.gave_up, "dropped", counts.dropped, "way", self:Way(), "group_sent", counts.group_sent,
 		"group_joined", counts.group_joined, "passive_received", counts.passive_received, "group_ignored", counts.group_ignored,
-		"probe_arrived", counts.probe_arrived, "data_arrived", counts.data_arrived, "own_arrived", counts.own_arrived,
-		"sends_refused", counts.sends_refused)
+		"probe_party", counts.probe_party, "probe_raid", counts.probe_raid, "probe_instance", counts.probe_instance,
+		"probe_guild", counts.probe_guild, "probe_whisper", counts.probe_whisper, "own_party", counts.own_party,
+		"own_raid", counts.own_raid, "own_instance", counts.own_instance, "own_guild", counts.own_guild,
+		"data_arrived", counts.data_arrived, "sends_refused", counts.sends_refused)
 end
 
 -- Once a session: whether the client took each prefix. AceComm drops the result of registering one.
@@ -2638,6 +2685,7 @@ function Share:Connect(value)
 		wipe(self.groupPeers)
 		wipe(self.offeredBy)
 		wipe(self.groupSends)
+		wipe(self.helloDue)
 		wipe(self.flights)
 		for sender, catchUp in pairs(self.catchUp) do
 			catchUp.timer:Cancel()

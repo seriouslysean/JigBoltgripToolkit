@@ -236,7 +236,11 @@ describe("wire exchange", function()
 			if index == 1 and group then peer.share:SetWay("group") end
 			peers[index] = peer
 		end
-		for _, peer in ipairs(peers) do peer.share:Refresh() end
+		-- The refresh of the next frame, then the hello's hold-off over; a released kit sends its hello with the refresh.
+		for _, peer in ipairs(peers) do
+			peer.share:Refresh()
+			if peer.share.SendHellos then peer.share:SendHellos() end
+		end
 		return peers
 	end
 	setfenv(Party, G)

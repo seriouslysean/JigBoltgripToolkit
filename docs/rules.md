@@ -438,7 +438,7 @@ Calls are on the module's toolkit (`ns.toolkit`); `core:` names the core's own. 
   - Each blocked action, "interface action failed" message and Lua error is written once, with its stack, to the log of the module the stack names ([decision 0065](decisions/0065-errors-and-blocks-are-logged-once-blamed-from-the-stack.md)).
   - A stack through kit code only is tagged `[kit, via <Folder>'s copy]`; one with no addon file `[game blames <addon>]`.
 - `lib:Time(module, name, started)`, `lib:TimeMs(module, name, ms)`: record a timing. `lib:TimingLines(module)` returns them.
-- `lib:Coalesce(module, fn[, delay[, name[, trailing]]])`: any number of calls run `fn` once, on the next frame or after `delay` seconds; with `trailing`, each call restarts the wait, so `fn` runs once the calls have stopped for `delay` seconds ([decision 0089](decisions/0089-a-burst-of-calls-shares-one-run-through-the-kit.md)).
+- `lib:Coalesce(module, fn[, delay[, name[, maxWait]]])`: any number of calls run `fn` once, on the next frame or after `delay` seconds; with `maxWait`, each call restarts the wait, so `fn` runs once the calls have stopped for `delay` seconds, and never more than `maxWait` seconds after the burst's first call ([decision 0089](decisions/0089-a-burst-of-calls-shares-one-run-through-the-kit.md)).
   - Every refresh a burst of events can ask for goes through it, never a hand-written flag and timer. Enforced by: review.
 - `lib:StartLog(module, saved, handlers)`: once saved data is loaded. The log lives in the module's saved table (`devLog`, `devLogRun`, `devLogKind`, `watch`); `handlers` run while the watch is on.
   - A working build always logs: at most 20,000 lines per module (about 1.1 MB, 17 ms per load), trimmed back to 19,000.

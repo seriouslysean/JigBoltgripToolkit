@@ -50,7 +50,7 @@ A module shares its player's finds with other players of the module, and takes t
   - at most 64 replies taken for one request; a peer with more is asked again at its next probe;
   - the sender counts each requester's replies, and whispers an offer after every 64th once it has gone, so a first sync goes on.
   - one answer per channel after 3 seconds of quiet (our choice, not measured with more than one client);
-  - a hello after a change of group, guild or friends goes out once the changes have stopped for 3 seconds, and each further change restarts the wait. A party forms in a burst of roster events, and a hello sent before the other player is in it reaches no one. The number is common practice, not measured here;
+  - a hello for a group or guild goes out once its roster has stopped changing for 3 seconds, each roster event restarting the wait, and never more than 15 seconds after the first change. A party forms in a burst of roster events, and a hello sent before the other player is in it reaches no one. Only group and guild events restart it. The channels, the friends and who is trusted are read on the next frame, and a friend who comes online is whispered a hello then. The 3 seconds is common practice and the 15 a chosen multiple of it, neither measured here;
   - no whisper to a name the game said is not playing until that name has been offline.
 - Limits before work:
   - an encoded reply over 6000 bytes is not decoded, nor a decompressed one over 65536 bytes read;
@@ -202,11 +202,13 @@ Every step goes to the module's log through `lib:Trace`, as events starting `sha
 - `connected`: the send and receive switches, again on each settings change.
 - `prefixes`: once a session, whether the client took each prefix (`C_ChatInfo.IsAddonMessagePrefixRegistered`). AceComm drops the result of registering one.
 - `lockdown`: one line with the messages dropped unread when chat lockdown lifts.
-- `session`: one line of counts at logout. It counts the messages the client delivered on each prefix before AceComm, any parse or any trust check, and the sends it refused.
-  - `probe_arrived` and `data_arrived`: messages from other players on the probe prefix and the data prefix. With `hellos_heard=0`, above 0 means they arrived and were refused, 0 means none arrived.
-  - `own_arrived`: our own messages coming back on a group channel, on either prefix. A client that hears its own hello but no other's is receiving on the channel.
+- `session`: one line of counts at logout. The arrival counts are made while the log is on, as the client delivers each message on one of the share's prefixes, before AceComm, any parse or any trust check. A release does not listen to every addon's messages.
+  - `probe_party`, `probe_raid`, `probe_instance`, `probe_guild`, `probe_whisper`: messages from other players on the probe prefix, by channel. They count hellos, answers, offers and the group kinds alike.
+  - `own_party`, `own_raid`, `own_instance`, `own_guild`: our own probe messages coming back on a channel.
+  - `data_arrived`: messages from other players on the data prefix, a split message counting each chunk.
   - `sends_refused`: chunks the client did not send. AceComm hands on only a boolean (ChatThrottleLib passes the client's `SendAddonMessageResult` as a third argument), so the reason is not counted; each refused chunk's `send failed` line gives the rest.
-  - The count of arrivals is kept only while the log is on: a release does not listen to every addon's messages.
+  - What they prove: `probe_party=0` with `own_party>0` means our party messages come back and no other player's arrived. `probe_party>0` means another player's message reached the client on the party, so a missing `hellos_heard` is a refusal in the kit, whose lines say which. `probe_party=0` and `own_party=0` after we sent on the party means our own message did not come back either.
+  - What they do not prove: a send the client accepted that the other side never received looks the same as the other side's own failure to send, from one side's log. Both players' lines are needed.
 - The kit writes the shared frame's events to every sharing module's log.
 
 ## Working build

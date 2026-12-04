@@ -19,38 +19,49 @@ describe("sharing", function()
 	-- What a test reads back: messages sent, values the encoder holds, rows the module merged, the setting, the
 	-- tester build's saved log, the timers started; and what a test sets: the party's members, a tagged build.
 	local sent, store, merged, sending, receiving, saved, timers, members, tagged
+	-- The clock, the next frame's calls and timers (each with the time it is due), the prefixes the client took, the one prefix
+	-- ending it refuses, and the friends online.
+	local clock, afters, prefixes, refusing, friendsOnline
 	local probe, data, share, db
 
 	-- A fresh client with one share connected, Mallory in the party, and our own entries to send: `found` of them, or
 	-- the list given, each `{ s = bytes }` standing for a row of that encoded size.
 	local function Connect(found)
 		sent, store, merged, sending, receiving, timers, members, tagged = {}, {}, {}, true, true, {}, { Mallory = true, Tester = true }, false
+		clock, afters, prefixes, friendsOnline = 1000, {}, {}, {}
 		LibStub = nil
 		dofile(LIBSTUB)
 		SlashCmdList = {}
 		IsLoggedIn = function() return true end
+		-- A frame keeps the events it is registered for; Fire reaches only those.
 		CreateFrame = function()
-			return { SetScript = function(frame, name, script) frame[name] = script end, RegisterEvent = function() end,
-				UnregisterEvent = function() end, UnregisterAllEvents = function() end }
+			local frame = { events = {} }
+			function frame:SetScript(name, script) self[name] = script end
+			function frame:RegisterEvent(event) self.events[event] = true end
+			function frame:UnregisterEvent(event) self.events[event] = nil end
+			function frame:UnregisterAllEvents() self.events = {} end
+			return frame
 		end
 		date = os.date
 		EventUtil = { ContinueOnPlayerLogin = function() end, ContinueOnAddOnLoaded = function() end }
-		C_Timer = { After = function() end, NewTimer = function(delay, fn)
-			local timer = { delay = delay, fn = fn, Cancel = function(timer) timer.cancelled = true end }
+		C_Timer = { After = function(delay, fn) afters[#afters + 1] = { due = clock + delay, fn = fn } end, NewTimer = function(delay, fn)
+			local timer = { delay = delay, due = clock + delay, fn = fn, Cancel = function(timer) timer.cancelled = true end }
 			timers[#timers + 1] = timer
 			return timer
 		end }
 		C_AddOns = { GetAddOnMetadata = function() return tagged and "tester" or nil end }
 		function wipe(t) for key in pairs(t) do t[key] = nil end return t end
 		issecretvalue = function() return false end
-		debugprofilestop, GetTime, GetServerTime = function() return 0 end, function() return 1000 end, function() return 1700000000 end
+		debugprofilestop, GetTime, GetServerTime = function() return 0 end, function() return clock end, function() return 1700000000 end
 		UnitName = function() return "Tester" end
 		Ambiguate = function(name) return name end
 		UnitInParty = function(name) return members[name] == true end
 		UnitInRaid, IsInGuild, IsInGroup, IsInRaid = function() end, function() return false end, function() return false end, function() return false end
 		BNGetNumFriends = function() return 0 end
-		C_FriendList = { GetNumFriends = function() return 0 end, ShowFriends = function() end }
-		C_ChatInfo = { InChatMessagingLockdown = function() return false end, IsAddonMessagePrefixRegistered = function() return true end }
+		C_FriendList = { GetNumFriends = function() return #friendsOnline end, ShowFriends = function() end,
+			GetFriendInfoByIndex = function(index) return { name = friendsOnline[index], connected = true } end }
+		C_ChatInfo = { InChatMessagingLockdown = function() return false end,
+			IsAddonMessagePrefixRegistered = function(prefix) return prefixes[prefix] == true end }
 		Enum = { CompressionMethod = { Deflate = 1 } }
 		-- The encoder keeps each value and hands back a token, so a test can make a reply decode to any value. Rows with a
 		-- size `s` lengthen the token by that many bytes: made up to the shape of a real reply, longer for more rows.
@@ -68,7 +79,11 @@ describe("sharing", function()
 		local handlers = {}
 		local comm = LibStub:NewLibrary("AceComm-3.0", 1)
 		function comm:Embed(target)
-			target.RegisterComm = function(_, prefix, handler) handlers[prefix] = handler end
+			target.RegisterComm = function(_, prefix, handler)
+				-- AceComm asks the client to take the prefix, which can refuse it.
+				if not (refusing and prefix:sub(-#refusing) == refusing) then prefixes[prefix] = true end
+				handlers[prefix] = handler
+			end
 			target.UnregisterComm = function(_, prefix) handlers[prefix] = nil end
 			-- The send's callback is kept, not called: a message stays in the send queue until a test delivers it.
 			target.SendCommMessage = function(_, prefix, text, channel, name, _, callback, argument)
@@ -103,6 +118,40 @@ describe("sharing", function()
 		probe, data = handlers[share.prefix], handlers[share.dataPrefix]
 	end
 	setfenv(Connect, G)
+
+	-- The next frame's refresh, then the hello's hold-off over: the hellos the refresh marked go out.
+	local function Refreshed()
+		share:Refresh()
+		share:SendHellos()
+	end
+
+	-- Time passes: each next-frame call and timer runs once its time is due, in the order due.
+	local function RunDue()
+		local ran = true
+		while ran do
+			ran = false
+			for _, list in ipairs({ afters, timers }) do
+				for _, item in ipairs(list) do
+					if not (item.cancelled or item.ran) and item.due <= clock then
+						item.ran, ran = true, true
+						item.fn()
+					end
+				end
+			end
+		end
+	end
+	local function Advance(seconds)
+		local target = clock + seconds
+		RunDue()
+		while clock < target do
+			clock = math.min(target, clock + 0.5)
+			RunDue()
+		end
+	end
+	-- The client delivers an event to a frame only if it is registered for it.
+	local function Fire(event, ...)
+		if share.frame.events[event] then share.frame:OnEvent(event, ...) end
+	end
 
 	-- Mallory's reply to our request: `value` is what its payload decodes to.
 	local function Reply(id, after, through, value)
@@ -288,8 +337,8 @@ describe("sharing", function()
 	-- hear is not flagged before its first message is queued, so a crash right after loses it from the ledger.
 	it("a generation is flagged heard before the first message that carries it is queued, and only then", function()
 		for _, case in ipairs({
-			{ "a hello while sharing", function() IsInGroup = function() return true end share:Refresh() end, true },
-			{ "a hello with sharing off", function() sending = false IsInGroup = function() return true end share:Refresh() end, nil },
+			{ "a hello while sharing", function() IsInGroup = function() return true end Refreshed() end, true },
+			{ "a hello with sharing off", function() sending = false IsInGroup = function() return true end Refreshed() end, nil },
 			{ "a reply", function() data(nil, ("G %s %s 0"):format(db.exchange.id, db.exchange.generation), "WHISPER", "Mallory") end, true },
 		}) do
 			Connect(3)
@@ -550,32 +599,53 @@ describe("sharing", function()
 		end
 	end)
 
-	-- Fails if the session line cannot tell a message that never arrived from one that arrived and was refused: neither client
-	-- of a party of two heard the other, and its line showed hellos_heard=0 either way. A refused send counts too.
-	it("the session line counts the messages that arrived on each prefix, own echoes apart, and the sends the client refused", function()
+	-- Fails if the session line cannot tell a silent party from one whose messages were refused, or lets guild traffic stand
+	-- for the party's: a hello heard in the guild must not count on the party. Fails if the arrivals do not come through the
+	-- frame's registration, or are counted with the log off.
+	it("the session line counts arrivals by channel through the registered event, own echoes apart, and the sends the client refused", function()
 		Connect()
-		share.frame:OnEvent("CHAT_MSG_ADDON", share.prefix, "not a header", "PARTY", "Mallory")
-		share.frame:OnEvent("CHAT_MSG_ADDON", share.dataPrefix, "not a header", "WHISPER", "Mallory")
-		share.frame:OnEvent("CHAT_MSG_ADDON", share.dataPrefix, "not a header", "WHISPER", "Mallory")
-		share.frame:OnEvent("CHAT_MSG_ADDON", share.prefix, "H 0-0 AAAAAAAAAAAAAAAA 0", "PARTY", "Tester")
-		share.frame:OnEvent("CHAT_MSG_ADDON", "SomeoneElse", "H 0-0 AAAAAAAAAAAAAAAA 0", "PARTY", "Mallory")
+		assert(share.frame.events.CHAT_MSG_ADDON, "the working build does not listen for addon messages")
+		Fire("CHAT_MSG_ADDON", share.prefix, "not a header", "PARTY", "Mallory")
+		Fire("CHAT_MSG_ADDON", share.prefix, "O 1700000000-1 PeerGeneration01 3", "GUILD", "Mallory")
+		probe(nil, "O 1700000000-1 PeerGeneration01 3", "GUILD", "Mallory")
+		Fire("CHAT_MSG_ADDON", share.dataPrefix, "not a header", "WHISPER", "Mallory")
+		Fire("CHAT_MSG_ADDON", share.dataPrefix, "not a header", "WHISPER", "Mallory")
+		Fire("CHAT_MSG_ADDON", share.prefix, "H 0-0 AAAAAAAAAAAAAAAA 0", "PARTY", "Tester")
+		Fire("CHAT_MSG_ADDON", share.prefix, "H 0-0 AAAAAAAAAAAAAAAA 0", "GUILD", "Tester")
+		Fire("CHAT_MSG_ADDON", "SomeoneElse", "H 0-0 AAAAAAAAAAAAAAAA 0", "PARTY", "Mallory")
 		share:Send("H 0-0 AAAAAAAAAAAAAAAA 0", "PARTY")
 		sent[#sent].failed()
-		share.frame:OnEvent("PLAYER_LOGOUT")
+		Fire("PLAYER_LOGOUT")
 		local line = Logged("session")[1]
-		for key, value in pairs({ probe_arrived = "1", data_arrived = "2", own_arrived = "1", sends_refused = "1", hellos_heard = "0" }) do
+		for key, value in pairs({ probe_party = "1", probe_guild = "1", probe_raid = "0", probe_instance = "0", probe_whisper = "0",
+			own_party = "1", own_guild = "1", own_raid = "0", own_instance = "0", data_arrived = "2", sends_refused = "1",
+			hellos_heard = "0", offers_heard = "1" }) do
 			assert(Field(line, key) == value, key .. " is " .. tostring(Field(line, key)) .. ", not " .. value)
 		end
 	end)
 
+	-- Fails if the client is asked for every addon's messages outside a working build, or after the share disconnects.
+	it("no addon message is listened for with the log off or the share disconnected, and none is counted", function()
+		Connect()
+		share:Connect(false)
+		assert(not share.frame.events.CHAT_MSG_ADDON, "a disconnected share still listens")
+		LibStub("JigBoltgripToolkit-2.0").logs.Alpha = nil
+		share:Connect(true)
+		assert(not share.frame.events.CHAT_MSG_ADDON, "a share with the log off listens")
+		Fire("CHAT_MSG_ADDON", share.prefix, "not a header", "PARTY", "Mallory")
+		assert(share.counts.probe_party == 0, "a message was counted with the log off")
+	end)
+
 	-- Fails if the log does not say whether the client took each prefix, which tells a registration that failed from a
 	-- message that never came; once a session, however often the share connects.
-	it("the log says once per session whether each prefix is registered", function()
+	it("the log says once per session whether each prefix is registered, as the client reports it", function()
+		refusing = "D"
 		Connect()
+		refusing = nil
 		share:Connect(false)
 		share:Connect(true)
 		local lines = Logged("prefixes")
-		assert(#lines == 1 and Field(lines[1], "prefix_registered") == "true" and Field(lines[1], "data_prefix_registered") == "true",
+		assert(#lines == 1 and Field(lines[1], "prefix_registered") == "true" and Field(lines[1], "data_prefix_registered") == "false",
 			#lines .. " prefix lines: " .. tostring(lines[1]))
 	end)
 
@@ -656,13 +726,13 @@ describe("sharing", function()
 	it("a sharing setting change says hello to the channels already joined", function()
 		Connect()
 		IsInGroup = function() return true end
-		share:Refresh()
+		Refreshed()
 		local before = #sent
 		receiving = false
 		share:Update()
 		receiving = true
 		share:Update()
-		share:Refresh()
+		Refreshed()
 		local hello = sent[before + 1]
 		assert(hello and hello.text:match("^H ") and hello.channel == "PARTY", "the change sent no hello to the party")
 	end)
@@ -676,13 +746,13 @@ describe("sharing", function()
 		LE_PARTY_CATEGORY_HOME, LE_PARTY_CATEGORY_INSTANCE = 1, 2
 		IsInGroup = function(category) return category == LE_PARTY_CATEGORY_HOME end
 		share:OnEvent("GROUP_ROSTER_UPDATE")
-		share:Refresh()
+		Refreshed()
 	end
 
 	local function LeaveParty()
 		IsInGroup = function() return false end
 		share:OnEvent("GROUP_ROSTER_UPDATE")
-		share:Refresh()
+		Refreshed()
 	end
 	setfenv(InParty, G)
 	setfenv(LeaveParty, G)
@@ -696,79 +766,97 @@ describe("sharing", function()
 		return found
 	end
 
-	-- The timers still waiting, and the passing of the time they wait for: every waiting timer runs once.
-	local function Waiting()
-		local waiting = {}
-		for _, timer in ipairs(timers) do
-			if not (timer.cancelled or timer.ran) then waiting[#waiting + 1] = timer end
-		end
-		return waiting
-	end
-	local function Elapse()
-		for _, timer in ipairs(Waiting()) do
-			timer.ran = true
-			timer.fn()
-		end
-	end
 	local function PartyHellos() return #Sends("^H ") end
 	-- A connected player outside any group, the connect-time hello already sent.
 	local function Settled()
 		Connect()
-		Elapse()
-		return PartyHellos()
+		Advance(20)
 	end
-
-	-- Fails if a hello goes out on the frame of a roster event, before the group has stopped changing: a party of two
-	-- sent its hello in the second it formed, before the other client was in it, and neither heard the other.
-	it("a burst of roster events sends one hello, once the changes have stopped for the hold-off and not before", function()
-		local before = Settled()
+	-- The home party, as the client reports it at the next frame.
+	local function PartyFormed()
 		LE_PARTY_CATEGORY_HOME, LE_PARTY_CATEGORY_INSTANCE = 1, 2
 		IsInGroup = function(category) return category == LE_PARTY_CATEGORY_HOME end
+	end
+	setfenv(PartyFormed, G)
+
+	-- Fails if a hello goes out on the frame of a roster event, before the group has stopped changing: a party of two
+	-- sent its hello in the second it formed, before the other client was in it, and neither heard the other. Fails too if a
+	-- roster event during the wait leaves its end where it was.
+	it("a burst of roster events sends one hello once the changes have stopped for 3 seconds, and each event restarts the wait", function()
+		Settled()
+		PartyFormed()
 		share:OnEvent("GROUP_JOINED")
 		for _ = 1, 5 do share:OnEvent("GROUP_ROSTER_UPDATE") end
-		local waiting = Waiting()
-		assert(PartyHellos() == before, "a hello went out on the event's frame")
-		assert(#waiting == 1 and waiting[1].delay == 3, "one 3 s hold-off waits, not " .. #waiting)
-		Elapse()
-		assert(PartyHellos() == before + 1, "the burst sent " .. PartyHellos() - before .. " hellos")
+		Advance(2.5)
+		share:OnEvent("GROUP_ROSTER_UPDATE")
+		Advance(2.5)
+		assert(PartyHellos() == 0, "a hello went out before the changes had stopped for 3 seconds")
+		Advance(1)
+		assert(PartyHellos() == 1, "the burst sent " .. PartyHellos() .. " hellos")
 	end)
 
-	-- Fails if a roster event during the hold-off leaves its end where it was: members who join a second later would be
-	-- greeted before the group is whole.
-	it("a roster event during the hold-off restarts it", function()
+	-- Fails if friend notifications hold up the channels or friends: with one every 2 seconds, the home channel, the friends
+	-- cache and the trust of a friend who came online were stale for a minute and no hello went out.
+	it("friend notifications every 2 seconds do not delay the group hello, nor the channels and friends read at the next frame", function()
 		Settled()
-		IsInGroup = function() return false end
-		share:OnEvent("GROUP_ROSTER_UPDATE")
-		local first = Waiting()[1]
-		share:OnEvent("GROUP_ROSTER_UPDATE")
-		local waiting = Waiting()
-		assert(first.cancelled and #waiting == 1 and waiting[1] ~= first and waiting[1].delay == 3,
-			"the first hold-off still ends at its own time")
+		PartyFormed()
+		share:OnEvent("GROUP_JOINED")
+		friendsOnline = { "Bob" }
+		share:OnEvent("FRIENDLIST_UPDATE")
+		Advance(0)
+		assert(share.home == "PARTY" and share.friends.Bob and share:IsTrusted("Bob"),
+			"the home channel and the friends were not read at the next frame")
+		assert(#Sends("^H ") == 1 and Sends("^H ")[1].channel == "WHISPER", "the friend was not greeted at once")
+		for _ = 1, 30 do
+			share:OnEvent("FRIENDLIST_UPDATE")
+			Advance(2)
+		end
+		local hellos = Sends("^H ")
+		assert(#hellos == 2 and hellos[2].channel == "PARTY", "the group hello was sent " .. #hellos - 1 .. " times in a minute")
+	end)
+
+	-- Fails if a roster that never settles gets no hello: the wait is capped after the first change.
+	it("steady roster events still send a hello by the longest wait", function()
+		Settled()
+		PartyFormed()
+		share:OnEvent("GROUP_JOINED")
+		for second = 1, 20 do
+			Advance(1)
+			if second % 2 == 0 then share:OnEvent("GROUP_ROSTER_UPDATE") end
+			if second <= 10 then assert(PartyHellos() == 0, "a hello went out at " .. second .. " s while the roster kept changing") end
+		end
+		assert(PartyHellos() == 1, "the roster changing every 2 seconds sent " .. PartyHellos() .. " hellos in 20")
 	end)
 
 	-- Fails if an Update that changed nothing says hello: Blizzard's settings call the changed callback on every SetValue,
 	-- the same value included, and 51 hellos went out in 2 seconds while the options changed.
 	it("an Update that changes nothing says no hello", function()
 		Settled()
-		InParty()
-		Elapse()
+		PartyFormed()
+		share:OnEvent("GROUP_JOINED")
+		Advance(5)
 		local before = PartyHellos()
-		for _ = 1, 51 do share:Update() end
-		Elapse()
+		for _ = 1, 51 do
+			share:Update()
+			Advance(0.04)
+		end
+		Advance(5)
 		assert(PartyHellos() == before, "51 unchanged updates sent " .. PartyHellos() - before .. " hellos")
 	end)
 
 	-- Fails if each change of a setting says hello on its own, a frame apart.
 	it("a burst of setting changes sends one hello", function()
 		Settled()
-		InParty()
-		Elapse()
+		PartyFormed()
+		share:OnEvent("GROUP_JOINED")
+		Advance(5)
 		local before = PartyHellos()
 		for _ = 1, 52 do
 			receiving = not receiving
 			share:Update()
+			Advance(0.04)
 		end
-		Elapse()
+		Advance(5)
 		assert(PartyHellos() == before + 1, "the burst sent " .. PartyHellos() - before .. " hellos")
 	end)
 
@@ -915,7 +1003,7 @@ describe("sharing", function()
 		share:SetWay("whisper")
 		C_ChatInfo.InChatMessagingLockdown = function() return false end
 		share:OnEvent("GROUP_ROSTER_UPDATE")
-		share:Refresh()
+		Refreshed()
 		local announce = Sends("^W ")
 		assert(#announce == 2 and announce[2].text == ("W %s 1 whisper"):format(db.exchange.id) and announce[2].channel == "PARTY",
 			"after lockdown the party heard " .. tostring(announce[#announce].text))
