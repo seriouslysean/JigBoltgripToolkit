@@ -783,11 +783,12 @@ function work:TimingLines(module)
 end
 
 -- Any number of calls run fn once, with no arguments: on the next frame, as Blizzard's RunNextFrame does, or after
--- delay seconds. A burst of events then costs one run. While the module logs, each run is timed under name.
-function work:Coalesce(module, fn, delay, name)
-	local queued
+-- delay seconds. A burst of events then costs one run. With trailing set, each call restarts the wait, so fn runs once
+-- the calls have stopped for delay seconds. While the module logs, each run is timed under name.
+function work:Coalesce(module, fn, delay, name, trailing)
+	local pending
 	local function Run()
-		queued = nil
+		pending = nil
 		if not work:IsLogging(module) then return fn() end
 		local started = debugprofilestop()
 		fn()
@@ -795,9 +796,13 @@ function work:Coalesce(module, fn, delay, name)
 		work:FrameWork(module, "coalesced:" .. (name or "unnamed"), debugprofilestop() - started)
 	end
 	return function()
-		if queued then return end
-		queued = true
-		C_Timer.After(delay or 0, Run)
+		if trailing then
+			if pending then pending:Cancel() end
+			pending = C_Timer.NewTimer(delay or 0, Run)
+		elseif not pending then
+			pending = true
+			C_Timer.After(delay or 0, Run)
+		end
 	end
 end
 
@@ -1196,6 +1201,10 @@ local MAX_COLLECTION_ID_LENGTH = 32
 local COLLECTION_ID_RANGE = 1000000000 -- a collection ID is its creation time and a random number below this
 local MAX_CACHED_REPLIES = 4
 local REPLY_DELAY = 3 -- seconds a channel's probes are collected before one answer goes out
+-- Seconds the group, guild and friends must stay unchanged before a hello goes out. A party forms in a burst of roster
+-- events, and a hello sent before the other player is in it reaches no one. The number is common practice for this
+-- handshake, not measured here.
+local HELLO_HOLD_OFF = 3
 local WHISPER_ERROR_WINDOW = 10 -- seconds after a send in which the game's "no such player" line counts
 local CLOCK_SKEW = 300 -- seconds a peer's clock may run ahead
 local MAX_PREFIX_LENGTH = 16 -- the client's limit for an addon message prefix
@@ -2474,7 +2483,7 @@ function Share:Refresh()
 end
 
 function Share:ScheduleRefresh()
-	self.refreshSoon = self.refreshSoon or work:Coalesce(self.module, function() self:Refresh() end, nil, "share refresh")
+	self.refreshSoon = self.refreshSoon or work:Coalesce(self.module, function() self:Refresh() end, HELLO_HOLD_OFF, "share refresh", true)
 	self.refreshSoon()
 end
 

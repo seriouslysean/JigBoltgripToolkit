@@ -18,13 +18,13 @@ describe("sharing", function()
 
 	-- What a test reads back: messages sent, values the encoder holds, rows the module merged, the setting, the
 	-- tester build's saved log, the timers started; and what a test sets: the party's members, a tagged build.
-	local sent, store, merged, sending, saved, timers, members, tagged
+	local sent, store, merged, sending, receiving, saved, timers, members, tagged
 	local probe, data, share, db
 
 	-- A fresh client with one share connected, Mallory in the party, and our own entries to send: `found` of them, or
 	-- the list given, each `{ s = bytes }` standing for a row of that encoded size.
 	local function Connect(found)
-		sent, store, merged, sending, timers, members, tagged = {}, {}, {}, true, {}, { Mallory = true, Tester = true }, false
+		sent, store, merged, sending, receiving, timers, members, tagged = {}, {}, {}, true, true, {}, { Mallory = true, Tester = true }, false
 		LibStub = nil
 		dofile(LIBSTUB)
 		SlashCmdList = {}
@@ -35,8 +35,8 @@ describe("sharing", function()
 		end
 		date = os.date
 		EventUtil = { ContinueOnPlayerLogin = function() end, ContinueOnAddOnLoaded = function() end }
-		C_Timer = { After = function() end, NewTimer = function(_, fn)
-			local timer = { fn = fn, Cancel = function(timer) timer.cancelled = true end }
+		C_Timer = { After = function() end, NewTimer = function(delay, fn)
+			local timer = { delay = delay, fn = fn, Cancel = function(timer) timer.cancelled = true end }
 			timers[#timers + 1] = timer
 			return timer
 		end }
@@ -91,7 +91,7 @@ describe("sharing", function()
 			wire = function(entry) return { k = "thing", n = entry.n, s = entry.s } end,
 			validate = function(row) return row.n ~= 0 end,
 			merge = function(rows) for _, row in ipairs(rows) do merged[#merged + 1] = row end return #rows > 0 end,
-			sending = function() return sending end, receiving = function() return true end })
+			sending = function() return sending end, receiving = function() return receiving end })
 		db = {}
 		local entries = type(found) == "table" and found or {}
 		for index = 1, type(found) == "number" and found or #entries do
@@ -663,6 +663,70 @@ describe("sharing", function()
 		end
 		return found
 	end
+
+	-- The timers still waiting, and the passing of the time they wait for: every waiting timer runs once.
+	local function Waiting()
+		local waiting = {}
+		for _, timer in ipairs(timers) do
+			if not (timer.cancelled or timer.ran) then waiting[#waiting + 1] = timer end
+		end
+		return waiting
+	end
+	local function Elapse()
+		for _, timer in ipairs(Waiting()) do
+			timer.ran = true
+			timer.fn()
+		end
+	end
+	local function PartyHellos() return #Sends("^H ") end
+	-- A connected player outside any group, the connect-time hello already sent.
+	local function Settled()
+		Connect()
+		Elapse()
+		return PartyHellos()
+	end
+
+	-- Fails if a hello goes out on the frame of a roster event, before the group has stopped changing: a party of two
+	-- sent its hello in the second it formed, before the other client was in it, and neither heard the other.
+	it("a burst of roster events sends one hello, once the changes have stopped for the hold-off and not before", function()
+		local before = Settled()
+		LE_PARTY_CATEGORY_HOME, LE_PARTY_CATEGORY_INSTANCE = 1, 2
+		IsInGroup = function(category) return category == LE_PARTY_CATEGORY_HOME end
+		share:OnEvent("GROUP_JOINED")
+		for _ = 1, 5 do share:OnEvent("GROUP_ROSTER_UPDATE") end
+		local waiting = Waiting()
+		assert(PartyHellos() == before, "a hello went out on the event's frame")
+		assert(#waiting == 1 and waiting[1].delay == 3, "one 3 s hold-off waits, not " .. #waiting)
+		Elapse()
+		assert(PartyHellos() == before + 1, "the burst sent " .. PartyHellos() - before .. " hellos")
+	end)
+
+	-- Fails if a roster event during the hold-off leaves its end where it was: members who join a second later would be
+	-- greeted before the group is whole.
+	it("a roster event during the hold-off restarts it", function()
+		Settled()
+		IsInGroup = function() return false end
+		share:OnEvent("GROUP_ROSTER_UPDATE")
+		local first = Waiting()[1]
+		share:OnEvent("GROUP_ROSTER_UPDATE")
+		local waiting = Waiting()
+		assert(first.cancelled and #waiting == 1 and waiting[1] ~= first and waiting[1].delay == 3,
+			"the first hold-off still ends at its own time")
+	end)
+
+	-- Fails if each change of a setting says hello on its own: 51 hellos went out in 2 seconds while the options changed.
+	it("a burst of setting changes sends one hello", function()
+		Settled()
+		InParty()
+		Elapse()
+		local before = PartyHellos()
+		for _ = 1, 52 do
+			receiving = not receiving
+			share:Update()
+		end
+		Elapse()
+		assert(PartyHellos() == before + 1, "the burst sent " .. PartyHellos() - before .. " hellos")
+	end)
 
 	-- A group send of `value` on a channel, by default Mallory's on the party.
 	local function GroupReply(after, through, value, channel, from)
