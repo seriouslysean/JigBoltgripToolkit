@@ -641,7 +641,8 @@ describe("sharing", function()
 			{ "another player's name and the same second part", "Smith", "Mallory-Smith", "probe_party" },
 			-- Blizzard's rule needs both parts (NameUtil.IsPlayerMe): a player of ours' name on another realm is another player.
 			{ "our name and another second part", "Smith", "Tester-Realm", "probe_party" },
-			{ "our name alone while we have a second part", "Smith", "Tester", "probe_party" } }) do
+			-- A sender with no second part has nothing to compare ours with: it is ours when it is our first part.
+			{ "our name alone while we have a second part", "Smith", "Tester", "own_party" } }) do
 			Connect()
 			surname = case[2]
 			Fire("CHAT_MSG_ADDON", share.prefix, "H 0-0 AAAAAAAAAAAAAAAA 0", "PARTY", case[3])
@@ -675,6 +676,18 @@ describe("sharing", function()
 		UnitNameUnmodified = nil
 		Fire("CHAT_MSG_ADDON", share.prefix, "H 0-0 AAAAAAAAAAAAAAAA 0", "PARTY", "Tester")
 		assert(share.counts.own_party == 1, "the name call missing broke the own test")
+		-- UnitName may hold the two parts already joined.
+		UnitName = function() return "Tester-Smith" end
+		Fire("CHAT_MSG_ADDON", share.prefix, "H 0-0 AAAAAAAAAAAAAAAA 0", "PARTY", "Tester-Smith")
+		assert(share.counts.own_party == 2, "a joined name was not split before the comparison")
+	end)
+
+	-- Fails if a realm the client does not give reads as a mismatch.
+	it("the shape line says n/a for a realm the client does not give", function()
+		Connect()
+		GetNormalizedRealmName = nil
+		Fire("CHAT_MSG_ADDON", share.prefix, "H 0-0 AAAAAAAAAAAAAAAA 0", "PARTY", "Mallory-Smith")
+		assert(Field(Logged("arrival shape")[1], "tail_is_realm") == "n/a", "a missing realm read as " .. tostring(Field(Logged("arrival shape")[1], "tail_is_realm")))
 	end)
 
 	-- Fails if the log cannot show whether the game's party, raid and guild lookups take this client's sender: IsTrusted

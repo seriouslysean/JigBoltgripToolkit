@@ -1393,8 +1393,9 @@ local function Reading(fn, ...)
 end
 
 -- Whether a sender is this player, by Blizzard's rule (NameUtil.IsPlayerMe, Blizzard_FrameXMLUtil/Camelot/NameUtil.lua): the
--- unmodified name and the second part both equal. A chat sender holds them joined by a hyphen (NameUtil.SplitPlayerNameIntoParts),
--- and one with no second part is ours only if we have none. The one test for every sender the share compares with itself.
+-- unmodified name and the second part both equal. A chat sender holds them joined by a hyphen (NameUtil.SplitPlayerNameIntoParts).
+-- A sender with no second part has nothing to compare ours with, so it is ours when it equals our first part, as it was
+-- before this client's second part was known. The one test for every sender the share compares with itself.
 local NAME_SEPARATOR = "-"
 local function SplitSender(sender)
 	local head, tail = sender:match("^([^" .. NAME_SEPARATOR .. "]+)" .. NAME_SEPARATOR .. "(.*)$")
@@ -1403,14 +1404,19 @@ end
 local function OwnParts()
 	local name, second = (UnitNameUnmodified or UnitName)("player")
 	if issecretvalue(name) or issecretvalue(second) or not name then return nil end
-	return name, second ~= "" and second or nil
+	-- UnitName may already hold the two parts joined.
+	if not second or second == "" then
+		local head, tail = SplitSender(name)
+		return head, tail
+	end
+	return name, second
 end
 local function IsOwnSender(sender)
 	if issecretvalue(sender) then return false end
 	local name, second = OwnParts()
 	if not name then return false end
 	local head, tail = SplitSender(sender)
-	return head == name and tail == second
+	return head == name and (tail == nil or tail == second)
 end
 
 local function IsGroupMember(name)
@@ -2484,7 +2490,7 @@ function Share:TraceSenderShape(sender, own)
 	local headIsName, tailIsSecond = "n/a", "n/a"
 	if name then headIsName, tailIsSecond = head == name, tail ~= nil and tail == second end
 	Trace(self, "arrival shape", "has_separator", tail ~= nil, "head_is_name", headIsName, "tail_is_second_part", tailIsSecond,
-		"tail_is_realm", tail ~= nil and tail == realm, "ambiguate_changed", Ambiguate(sender, "none") ~= sender, "own", own)
+		"tail_is_realm", realm == "n/a" and "n/a" or (tail ~= nil and tail == realm), "ambiguate_changed", Ambiguate(sender, "none") ~= sender, "own", own)
 end
 
 -- Whether a lookup of the game's accepts a name, for the log.
