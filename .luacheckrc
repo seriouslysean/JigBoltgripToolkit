@@ -20,7 +20,7 @@ files["JigBoltgripToolkit.lua"] = {
 
 files["Work.lua"] = {
 	enable = { "113" },
-	read_globals = { "ADDONS", "Ambiguate", "BNET_CLIENT_WOW", "BNGetNumFriends", "C_AddOnProfiler", "C_AddOns",
+	read_globals = { "ADDONS", "Ambiguate", "Constants", "BNET_CLIENT_WOW", "BNGetNumFriends", "C_AddOnProfiler", "C_AddOns",
 		"C_BattleNet", "C_ChatInfo", "C_EncodingUtil", "C_EventUtils", "C_FriendList", "C_GamePad", "C_GuildInfo", "C_Item",
 		"C_KeyBindings", "C_Map", "C_MapExplorationInfo", "C_SocialRestrictions", "C_Timer", "CreateFrame", "CreateSettingsButtonInitializer",
 		"CreateSettingsListSectionHeaderInitializer", "CUSTOM_GAMEPLAY_SETTINGS_ORDER", "date", "debugprofilestop", "Enum",

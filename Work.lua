@@ -1411,10 +1411,17 @@ local function OwnParts()
 	end
 	return name, second
 end
+-- The two parts of a character's name are joined by the client's own separator (NameUtil.GetUnmodifiedUnitFullName); in this
+-- client a chat sender holds them joined by a space, measured in game. The client's constant is read; a space is the fallback.
+local function SurnameSeparator()
+	local separators = Constants and Constants.CharacterNameSeparatorConsts
+	return separators and separators.CHARACTERNAME_SURNAME_SEPARATOR or " "
+end
 local function IsOwnSender(sender)
 	if issecretvalue(sender) then return false end
 	local name, second = OwnParts()
 	if not name then return false end
+	if second and sender == name .. SurnameSeparator() .. second then return true end
 	local head, tail = SplitSender(sender)
 	return head == name and (tail == nil or tail == second)
 end

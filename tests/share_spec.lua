@@ -642,7 +642,10 @@ describe("sharing", function()
 			-- Blizzard's rule needs both parts (NameUtil.IsPlayerMe): a player of ours' name on another realm is another player.
 			{ "our name and another second part", "Smith", "Tester-Realm", "probe_party" },
 			-- A sender with no second part has nothing to compare ours with: it is ours when it is our first part.
-			{ "our name alone while we have a second part", "Smith", "Tester", "own_party" } }) do
+			{ "our name alone while we have a second part", "Smith", "Tester", "own_party" },
+			-- This client's chat joins the two parts with a space, as its own full-name code does (NameUtil).
+			{ "the two parts joined by a space", "Smith", "Tester Smith", "own_party" },
+			{ "our first part and another second part, joined by a space", "Smith", "Tester Jones", "probe_party" } }) do
 			Connect()
 			surname = case[2]
 			Fire("CHAT_MSG_ADDON", share.prefix, "H 0-0 AAAAAAAAAAAAAAAA 0", "PARTY", case[3])
@@ -697,7 +700,7 @@ describe("sharing", function()
 		probe(nil, ("H %s PeerGeneration01 0"):format(db.exchange.id), "PARTY", "Tester Smith")
 		probe(nil, ("H %s PeerGeneration01 0"):format(db.exchange.id), "PARTY", "Tester Smith")
 		local own = Logged("own id")
-		assert(#own == 1 and Field(own[1], "own_id") == "true" and Field(own[1], "own_sender") == "false", "own id line: " .. tostring(own[1]))
+		assert(#own == 1 and Field(own[1], "own_id") == "true" and Field(own[1], "own_sender") == "true", "own id line: " .. tostring(own[1]))
 	end)
 
 	-- Fails if a realm the client does not give reads as a mismatch.
