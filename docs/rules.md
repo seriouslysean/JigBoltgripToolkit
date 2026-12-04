@@ -492,6 +492,7 @@ The library builds every options page from data: `lib:BuildOptions(module, db, s
   - `spec.openings = false` leaves out the "Short range." / "Medium range." / "Long range." openings (Tackletron).
 - `lib:SourceRows(module, options, spec)`: the two rows first in a sources section, the level (`sourceLevel`, default Friends where offered) and Share My Finds (`shareFinds`, default on).
   - Share My Finds is one switch for the account (MINOR 110, decision 0103); `lib:SharesFinds(module)` answers it.
+  - While the player's chat is unavailable the share does not connect, Share My Finds is unavailable with Blizzard's reason as its tooltip, and the level row keeps its steps and says why ([decision 0107](decisions/0107-sharing-waits-while-chat-is-unavailable.md)).
   - `spec` adds `label` ("Track <things> From"), `shareTooltip`, `shareNote`, `onChange`.
   - A saved level the module does not offer becomes the nearest below that it does.
   - Own finds are sent while Share My Finds is on, whatever the level; friends' finds are taken at Friends and above (`lib.TakesFriends(options)`).

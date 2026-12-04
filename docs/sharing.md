@@ -215,6 +215,14 @@ Every step goes to the module's log through `lib:Trace`, as events starting `sha
   - What they do not prove: a send the client accepted that the other side never received looks the same as the other side's own failure to send, from one side's log. Both players' lines are needed.
 - The kit writes the shared frame's events to every sharing module's log.
 
+## Chat unavailable
+
+- While the player's chat is disabled, the account is muted or age verification restricts it, the share does not connect: no hello, offer, request or queued message. `work.ChatBlock()` answers why, in Blizzard's words, or nil; `Share:Wanted()` is the one gate ([decision 0107](decisions/0107-sharing-waits-while-chat-is-unavailable.md)).
+- The saved settings are not touched. `CHAT_DISABLED_CHANGED` and `CHAT_DISABLED_CHANGE_FAILED` connect or disconnect the share with no reload.
+- On a module's options page Share My Finds is unavailable, with the reason in red under its tooltip; the level row stays changeable and gives the same reason.
+- A working build logs `chat chat_available=` on each change and reads `restrictions` again.
+- Not seen in game: the rows' look, and the connect when chat is turned on.
+
 ## Working build
 
 - `share:SelfTest(report, merge, summary)` builds every reply with the real code, checks it against the limits and the header rules, and decodes it.

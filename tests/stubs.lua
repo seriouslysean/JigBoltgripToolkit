@@ -116,6 +116,7 @@ SlashCmdList = {}
 UISpecialFrames = {}
 NORMAL_FONT_COLOR = { WrapTextInColorCode = function(_, text) return text end }
 HIGHLIGHT_FONT_COLOR = NORMAL_FONT_COLOR
+RED_FONT_COLOR = { WrapTextInColorCode = function(_, text) return "|cffff2020" .. text .. "|r" end }
 GRAY_FONT_COLOR = { WrapTextInColorCode = function(_, text) return "|cff808080" .. text .. "|r" end }
 LIGHTGRAY_FONT_COLOR = { r = 0.75, g = 0.75, b = 0.75 }
 -- Class colors are color objects in the client, so addon code may call their methods.
@@ -257,6 +258,7 @@ Settings = setmetatable({
 		function row:Indent() end
 		function row:AddModifyPredicate() end
 		function row:AddEvaluateStateCVar() end
+		function row:AddEvaluateStateFrameEvent() end
 		table.insert(client.rows, row)
 		return row
 	end,
@@ -270,6 +272,7 @@ Settings = setmetatable({
 		function row:Indent() end
 		function row:AddModifyPredicate() end
 		function row:AddEvaluateStateCVar() end
+		function row:AddEvaluateStateFrameEvent() end
 		table.insert(client.rows, row)
 		return row
 	end,

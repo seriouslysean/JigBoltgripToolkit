@@ -62,7 +62,11 @@ describe("sharing", function()
 		-- is left out, as a client may lack it.
 		C_SocialRestrictions = { IsChatDisabled = function() return false end, CanSendChat = function() return true end,
 			CanReceiveChat = function() return true end, IsMuted = function() return false end, IsSilenced = function() return false end,
-			IsSquelched = function() return true end }
+			IsSquelched = function() return true end, IsAgeVerificationRestricted = function() return false end,
+			IsAgeVerificationRestrictedMinor = function() return false end }
+		-- Blizzard's strings for why chat is unavailable (tests/globalstrings.lua).
+		RESTRICT_CHAT_MESSAGE_SUPPRESSED, ERR_PARENTAL_CONTROLS_CHAT_MUTED = "suppressed", "muted"
+		OPTION_TOOLTIP_DISABLE_CHAT_AGE_RESTRICTED_MINOR, OPTION_TOOLTIP_DISABLE_CHAT_AGE_RESTRICTED_UNVERIFIED = "minor", "unverified"
 		IsTrialAccount, IsVeteranTrialAccount, IsRestrictedAccount = function() return false end, nil, function() return true end
 		Ambiguate = function(name) return name end
 		UnitInParty = function(name) return members[name] == true end
@@ -1019,6 +1023,45 @@ describe("sharing", function()
 		end
 		Advance(5)
 		assert(PartyHellos() == before + 1, "the burst sent " .. PartyHellos() - before .. " hellos")
+	end)
+
+	-- Fails if the share connects, says hello, offers or asks while the player cannot chat, or does not come back when chat is
+	-- turned on: one account's silence was chat disabled, and nothing in the log or on the page said so.
+	it("nothing is sent while chat is unavailable, the saved choice stays, and the share connects on the change event with no reload", function()
+		for _, case in ipairs({ { "disabled", "IsChatDisabled" }, { "muted", "IsMuted" }, { "age restricted", "IsAgeVerificationRestricted" } }) do
+			Connect({ { s = 10 } })
+			PartyFormed()
+			share:Connect(false)
+			C_SocialRestrictions[case[2]] = function() return true end
+			share:Update()
+			assert(not share.enabled, case[1] .. ": the share connected")
+			share:OnEvent("GROUP_JOINED")
+			share:Mark({ n = 99 }, {})
+			Advance(30)
+			assert(#sent == 0 and sending == true and receiving == true, case[1] .. ": " .. #sent .. " messages sent, or a setting changed")
+			C_SocialRestrictions[case[2]] = function() return false end
+			Fire("CHAT_DISABLED_CHANGED")
+			assert(share.enabled, case[1] .. ": the share did not connect on the change event")
+			Advance(30)
+			assert(PartyHellos() == 1, case[1] .. ": " .. PartyHellos() .. " hellos after chat came back")
+			Fire("CHAT_DISABLED_CHANGE_FAILED")
+			assert(share.enabled, "the share dropped on a change event that left chat open")
+		end
+	end)
+
+	-- Fails if a change of chat leaves no line in the log: the connect-time line said chat disabled after it was turned on.
+	it("the log says each time chat becomes unavailable or available, and reads the restrictions again", function()
+		Connect()
+		share:Connect(false)
+		C_SocialRestrictions.IsChatDisabled = function() return true end
+		share:Update()
+		C_SocialRestrictions.IsChatDisabled = function() return false end
+		Fire("CHAT_DISABLED_CHANGED")
+		Fire("CHAT_DISABLED_CHANGED")
+		local lines = Logged("chat")
+		assert(#lines == 2 and Field(lines[1], "chat_available") == "false" and Field(lines[2], "chat_available") == "true",
+			#lines .. " chat lines")
+		assert(#Logged("restrictions") == 3, #Logged("restrictions") .. " restriction lines")
 	end)
 
 	-- A group send of `value` on a channel, by default Mallory's on the party.

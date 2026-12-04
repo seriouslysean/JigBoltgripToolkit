@@ -544,6 +544,8 @@ describe("load order", function()
 			function row:Indent() self.indented = true end
 			function row:AddModifyPredicate(fn) table.insert(self.predicates, fn) end
 			function row:AddEvaluateStateCVar(variable) table.insert(self.variables, variable) end
+			row.frameEvents = {}
+			function row:AddEvaluateStateFrameEvent(event) table.insert(self.frameEvents, event) end
 		end
 		Settings.VarType = { Boolean = "boolean", Number = "number", String = "string" }
 		-- As Blizzard's add-on setting does: the value is read from and written to the module's table.
@@ -682,6 +684,48 @@ describe("load order", function()
 	it("a change reaches the row's onChange", function()
 		built.mode:SetValue(3)
 		assert(changed == 30, "a change reaches the row's onChange")
+	end)
+
+	-- Fails if the share's rows stay changeable while the player cannot chat, or give no reason: Blizzard greys a row it cannot
+	-- change (a modify predicate) and gives the reason in its tooltip, in its own words, and asks again when chat changes.
+	it("while chat is unavailable Share My Finds is unavailable with Blizzard's reason, the level row keeps its steps and says why, and both follow the change event", function()
+		local keptSocial, keptRed = C_SocialRestrictions, RED_FONT_COLOR
+		local function Has(list, value)
+			for _, item in ipairs(list) do if item == value then return true end end
+		end
+		RED_FONT_COLOR = { WrapTextInColorCode = function(_, text) return "<red>" .. text .. "</red>" end }
+		RESTRICT_CHAT_MESSAGE_SUPPRESSED = "You can't send or receive messages while chat is disabled."
+		ERR_PARENTAL_CONTROLS_CHAT_MUTED = "Chat is disabled due to parental controls"
+		OPTION_TOOLTIP_DISABLE_CHAT_AGE_RESTRICTED_MINOR, OPTION_TOOLTIP_DISABLE_CHAT_AGE_RESTRICTED_UNVERIFIED = "Minors", "Verify your age"
+		local state = {}
+		C_SocialRestrictions = { IsChatDisabled = function() return state.disabled == true end, IsMuted = function() return state.muted == true end,
+			IsAgeVerificationRestricted = function() return state.age ~= nil end, IsAgeVerificationRestrictedMinor = function() return state.age == "minor" end }
+		local mf = tk:RegisterModule("Foxtrot")
+		buttons = {}
+		local level, shareRow = tk:SourceRows(mf, {}, { self = "Alone.", friends = "Friends too.", label = "Track Things" })
+		tk:BuildOptions(mf, {}, { { heading = "Foxtrot Sources", place = "sources", rows = { level, shareRow } } })
+		local checkbox, slider = made.shareFinds, made.sourceLevel
+		local function Text(row) return type(row.tooltip) == "function" and row.tooltip() or row.tooltip end
+		local function Changeable(row)
+			for _, predicate in ipairs(row.predicates) do if not predicate() then return false end end
+			return true
+		end
+		assert(Changeable(checkbox) and not tostring(Text(checkbox)):find("chat is disabled", 1, true), "an open chat greyed the row")
+		for _, case in ipairs({ { "disabled", { disabled = true }, RESTRICT_CHAT_MESSAGE_SUPPRESSED },
+			{ "muted", { muted = true }, ERR_PARENTAL_CONTROLS_CHAT_MUTED }, { "age restricted minor", { age = "minor" }, "Minors" },
+			{ "age restricted unverified", { age = "adult" }, "Verify your age" } }) do
+			state = case[2]
+			assert(not Changeable(checkbox), case[1] .. ": Share My Finds stayed changeable")
+			assert(Text(checkbox):find("<red>" .. case[3] .. "</red>", 1, true), case[1] .. ": the tooltip lacks Blizzard's reason")
+			assert(Changeable(slider) and Text(slider):find(case[3], 1, true), case[1] .. ": the level row was greyed or gave no reason")
+		end
+		state = {}
+		assert(Changeable(checkbox) and not Text(checkbox):find("<red>", 1, true), "an open chat left the row unavailable")
+		for _, row in ipairs({ checkbox, slider }) do
+			assert(Has(row.frameEvents, "CHAT_DISABLED_CHANGED") and Has(row.frameEvents, "CHAT_DISABLED_CHANGE_FAILED"),
+				"a row does not follow the change event")
+		end
+		C_SocialRestrictions, RED_FONT_COLOR = keptSocial, keptRed
 	end)
 
 	-- Fails if a command on the options page loses the note that explains it, or gets another row's note.
