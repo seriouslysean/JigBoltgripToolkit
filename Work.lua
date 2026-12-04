@@ -826,6 +826,23 @@ end
 -- Options pages are data built from Blizzard's controls, so every page matches. The data shape follows
 -- AceConfig's options tables; the row kinds and fields are in docs/rules.md, "Options".
 
+-- Why the player cannot chat, in Blizzard's words, or nil while chat is open. Disabled chat, a muted account and an age
+-- verification restriction all count, as Blizzard's Social settings page counts them
+-- (Blizzard_SettingsDefinitions_Frame/Social.lua, GetDisableChatValue); the strings are that page's and the Communities
+-- Chat tab's (Blizzard_Communities/CommunitiesFrame.lua, ValidateDisplayMode). A client without the calls reads as open.
+function work.ChatBlock()
+	local social = C_SocialRestrictions
+	if not social then return nil end
+	if social.IsAgeVerificationRestricted and social.IsAgeVerificationRestricted() == true then
+		return social.IsAgeVerificationRestrictedMinor and social.IsAgeVerificationRestrictedMinor()
+			and OPTION_TOOLTIP_DISABLE_CHAT_AGE_RESTRICTED_MINOR
+			or OPTION_TOOLTIP_DISABLE_CHAT_AGE_RESTRICTED_UNVERIFIED
+	end
+	if social.IsMuted and social.IsMuted() == true then return ERR_PARENTAL_CONTROLS_CHAT_MUTED end
+	if social.IsChatDisabled and social.IsChatDisabled() == true then return RESTRICT_CHAT_MESSAGE_SUPPRESSED end
+	return nil
+end
+
 -- Tooltip text of a row: its tooltip, one line per option for a choice, then its note. The tooltip is the
 -- only place addon text can sit beside a Blizzard control without a row of our own.
 local function RowTooltip(row)
@@ -840,6 +857,18 @@ local function RowTooltip(row)
 	end
 	lines[#lines + 1] = row.note
 	return #lines > 0 and table.concat(lines, "\n") or nil
+end
+
+-- A row the share's chat decides (row.chat) takes its tooltip from a function, which Blizzard's settings accept: the row's
+-- text, then the reason in red while chat is unavailable, as Blizzard's Disable Chat row sets it.
+local function ChatTooltip(row)
+	local text = RowTooltip(row)
+	if not row.chat then return text end
+	return function()
+		local reason = work.ChatBlock()
+		if not reason then return text or "" end
+		return (text and text .. "\n\n" or "") .. RED_FONT_COLOR:WrapTextInColorCode(reason)
+	end
 end
 
 -- A choice is Blizzard's slider whose value is the option's position. The setting reads and writes
@@ -953,7 +982,7 @@ end
 -- The Share My Finds row alone, for a module whose finds have no levels. spec: shareTooltip, shareNote.
 function work:ShareRow(module, spec)
 	return { kind = "checkbox", key = "shareFinds", account = true, label = L["Share My Finds"], default = true, tooltip = spec.shareTooltip,
-		note = spec.shareNote, onChange = function()
+		note = spec.shareNote, chat = "unavailable", onChange = function()
 			local share = self.shares[module.addon]
 			if share then share:Update() end
 		end }
@@ -973,7 +1002,9 @@ function work:SourceRows(module, options, spec)
 		options.sourceLevel = nearest
 	end
 	local shareRow = self:ShareRow(module, spec)
-	return { kind = "choice", key = "sourceLevel", label = spec.label, values = choices,
+	-- chat = "note": the Solo and Self steps need no chat and stay changeable, so the row is not greyed; its tooltip says why
+	-- the Friends and Public steps do nothing while chat is unavailable.
+	return { kind = "choice", key = "sourceLevel", label = spec.label, values = choices, chat = "note",
 		default = spec.friends and work.SOURCE_LEVEL.FRIENDS or work.SOURCE_LEVEL.SELF,
 		onChange = function()
 			shareRow.onChange()
@@ -1003,20 +1034,36 @@ function work:BuildOptions(module, db, sections)
 				store = module.saved
 			end
 			if row.kind == "choice" then store, default = ChoiceStore(store, row.values, row.default) end
-			if row.key then
+			if row.key and row.chat == "unavailable" then
+				-- A proxy setting, the one form that may take functions: the add-on setting's inbound call refuses them
+				-- (Blizzard_SettingsInbound.lua, ErrorIfFunctionArgs). Defaults ignores a modify predicate, so the default is a
+				-- function that answers the saved value while chat is unavailable and Defaults leaves the choice alone, as
+				-- Blizzard's Disable Chat row does (Social.lua). The setting's own accessor calls it (GetOrCallDefaultValue).
+				local function Saved()
+					if store[row.key] == nil then return default end
+					return store[row.key]
+				end
+				setting = Settings.RegisterProxySetting(category, module.addon .. "_" .. row.key,
+					Settings.VarType[VAR_TYPES[type(default)]], row.label,
+					function()
+						if work.ChatBlock() then return Saved() end
+						return default
+					end, Saved, function(value) store[row.key] = value end)
+				settings[row.key] = setting
+			elseif row.key then
 				setting = Settings.RegisterAddOnSetting(category, module.addon .. "_" .. row.key, row.key, store,
 					Settings.VarType[VAR_TYPES[type(default)]], row.label, default)
 				settings[row.key] = setting
 			end
 			if row.kind == "checkbox" then
-				initializer = Settings.CreateCheckbox(category, setting, RowTooltip(row))
+				initializer = Settings.CreateCheckbox(category, setting, ChatTooltip(row))
 			elseif row.kind == "choice" then
 				-- Blizzard's standard slider: addon-owned dropdowns and rows taint the Gamepad UI.
 				local options = Settings.CreateSliderOptions(1, #row.values, 1)
 				options:SetLabelFormatter(MinimalSliderWithSteppersMixin.Label.Right, function(index)
 					return row.values[index] and row.values[index].label or ""
 				end)
-				initializer = Settings.CreateSlider(category, setting, options, RowTooltip(row))
+				initializer = Settings.CreateSlider(category, setting, options, ChatTooltip(row))
 			elseif row.kind == "keybinding" then
 				-- Blizzard's own key binding row, as the Controls page shows the Interact Key (Controls.lua).
 				local bindingIndex = C_KeyBindings.GetBindingIndex(row.binding)
@@ -1030,6 +1077,14 @@ function work:BuildOptions(module, db, sections)
 				else
 					-- A binding the game does not know leaves no row; say so rather than lose it unseen.
 					work:Print(("%s: no key binding %s, so its row is left out."):format(module.title, tostring(row.binding)))
+				end
+			end
+			if row.chat then
+				-- Re-read when the game says chat was turned on or off, as Blizzard's own settings rows are (Social.lua).
+				initializer:AddEvaluateStateFrameEvent("CHAT_DISABLED_CHANGED")
+				initializer:AddEvaluateStateFrameEvent("CHAT_DISABLED_CHANGE_FAILED")
+				if row.chat == "unavailable" then
+					initializer:AddModifyPredicate(function() return work.ChatBlock() == nil end)
 				end
 			end
 			if setting and row.onChange then
@@ -1482,6 +1537,8 @@ function work:NewShare(module, spec)
 		PLAYER_ENTERING_WORLD = function(...) share:OnEvent("PLAYER_ENTERING_WORLD", ...) end,
 		PLAYER_LOGOUT = function() share:LogSession() end,
 		CHAT_MSG_ADDON = function(...) share:OnChunk(...) end,
+		CHAT_DISABLED_CHANGED = function() share:OnChatChanged() end,
+		CHAT_DISABLED_CHANGE_FAILED = function() share:OnChatChanged() end,
 	}, { CHAT_MSG_ADDON = true }
 	for _, event in ipairs(SHARE_EVENTS) do
 		handlers[event] = function(...) share:OnEvent(event, ...) end
@@ -1635,8 +1692,22 @@ function Share:Merge(rows, maxRows)
 	return changed, skipped
 end
 
+-- The one gate: nothing connects while the player cannot chat, whatever the saved settings say. They are not touched, so
+-- sharing resumes when chat is turned on (OnChatChanged).
 function Share:Wanted()
-	return self.spec.sending() or self.spec.receiving()
+	local open = work.ChatBlock() == nil
+	if open ~= self.chatOpen then
+		self.chatOpen = open
+		Trace(self, "chat", "chat_available", open)
+	end
+	return open and (self.spec.sending() or self.spec.receiving())
+end
+
+-- The game turned chat on or off (or failed to): read it again, connect or disconnect, and say what the client reports.
+function Share:OnChatChanged()
+	if not self.inWorld then return end
+	self:TraceRestrictions(true)
+	self:Update()
 end
 
 function Share:IsTrusted(name)
@@ -2782,9 +2853,9 @@ function Share:LogSession()
 		"data_arrived", counts.data_arrived, "sends_refused", counts.sends_refused)
 end
 
--- Once a session, what the client says about restrictions that could stop a message.
-function Share:TraceRestrictions()
-	if self.restrictionsTraced or not work:IsLogging(self.module) then return end
+-- Once a session, and again each time chat changes, what the client says about restrictions that could stop a message.
+function Share:TraceRestrictions(again)
+	if (self.restrictionsTraced and not again) or not work:IsLogging(self.module) then return end
 	self.restrictionsTraced = true
 	local social = C_SocialRestrictions or {}
 	Trace(self, "restrictions", "chat_disabled", Reading(social.IsChatDisabled), "can_send_chat", Reading(social.CanSendChat),

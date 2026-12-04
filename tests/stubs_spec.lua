@@ -57,4 +57,20 @@ describe("stand-ins", function()
 			assert(pcall(case.call) == case.passes, case.what)
 		end)
 	end
+
+	-- A function default passed the stand-in and threw in the game: the add-on setting's inbound call refuses function
+	-- values, the proxy setting's takes them.
+	it("refuse a function for an add-on setting and take one for a proxy setting", function()
+		local store = {}
+		assert(not pcall(Settings.RegisterAddOnSetting, {}, "V_a", "a", store, "boolean", "A", function() return true end),
+			"an add-on setting took a function default")
+		local value = true
+		local setting = Settings.RegisterProxySetting({}, "V_b", "boolean", "B", function() return value end,
+			function() return value end, function(v) value = v end)
+		assert(not pcall(function() setting.GetDefaultValueDerived = function() return true end end),
+			"a field was written on a setting Blizzard owns")
+		value = false
+		setting:SetValueToDefault()
+		assert(value == false and client.settings.V_b == setting, "a proxy setting did not keep its value on Defaults")
+	end)
 end)

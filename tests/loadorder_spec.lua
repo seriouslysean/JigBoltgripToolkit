@@ -544,17 +544,57 @@ describe("load order", function()
 			function row:Indent() self.indented = true end
 			function row:AddModifyPredicate(fn) table.insert(self.predicates, fn) end
 			function row:AddEvaluateStateCVar(variable) table.insert(self.variables, variable) end
+			row.frameEvents = {}
+			function row:AddEvaluateStateFrameEvent(event) table.insert(self.frameEvents, event) end
 		end
 		Settings.VarType = { Boolean = "boolean", Number = "number", String = "string" }
-		-- As Blizzard's add-on setting does: the value is read from and written to the module's table.
-		Settings.RegisterAddOnSetting = function(_, variable, key, store, varType, _, default)
-			local setting = { variable = variable, key = key, varType = varType }
-			function setting:SetValueChangedCallback(fn) self.callback = fn end
-			function setting:GetValue() if store[key] == nil then return default end return store[key] end
-			function setting:SetValue(value) store[key] = value; if self.callback then self.callback(self, value) end end
-			registered[key] = setting
-			return setting
+		-- As Blizzard's settings do. The add-on setting's inbound call refuses a function in any argument, the proxy
+		-- setting's takes them (Blizzard_SettingsInbound.lua, ErrorIfFunctionArgs); a setting resets through
+		-- GetDefaultValueDerived, which calls a proxy setting's default when it is a function (Blizzard_Setting.lua). Same as tests/stubs.lua.
+		-- The returned setting is Blizzard's: a write of a field on it is refused, and methods run on the real one.
+		local function ReadOnly(setting)
+			return setmetatable({}, {
+				__index = function(_, field)
+					local value = setting[field]
+					if type(value) == "function" then return function(_, ...) return value(setting, ...) end end
+					return value
+				end,
+				__newindex = function(_, field) error("a field was written on a setting Blizzard owns: " .. tostring(field), 2) end,
+			})
 		end
+		local function Setting(kind, ...)
+			local setting
+			if kind == "addon" then
+				for index = 1, select("#", ...) do
+					assert(type(select(index, ...)) ~= "function", "Function values are not allowed for settings APIs")
+				end
+				local _, variable, key, store, varType, _, default = ...
+				if store[key] == nil then store[key] = default end -- the setting's own seed of an empty saved value
+				setting = { variable = variable, key = key, varType = varType }
+				function setting:GetValueDerived() return store[key] end
+				function setting:SetValueDerived(value) store[key] = value end
+				function setting:GetDefaultValueDerived() return default end
+			else
+				local _, variable, varType, _, default, getValue, setValue = ...
+				setting = { variable = variable, key = variable:match("^[^_]*_(.*)$"), varType = varType }
+				function setting:GetValueDerived() return getValue() end
+				function setting:SetValueDerived(value) setValue(value) end
+				function setting:GetDefaultValueDerived() if type(default) == "function" then return default() end return default end -- GetOrCallDefaultValue
+			end
+			function setting:GetValue() return self:GetValueDerived() end
+			function setting:GetDefaultValue() return self:GetDefaultValueDerived() end
+			function setting:SetValue(value)
+				if self:GetValueDerived() ~= value then self:SetValueDerived(value) end
+				if self.callback then self.callback(self, value) end
+			end
+			function setting:SetValueToDefault() self:SetValue(self:GetDefaultValueDerived()) end -- Blizzard's ignores a modify predicate
+			function setting:SetValueChangedCallback(fn) self.callback = fn end
+			local view = ReadOnly(setting)
+			registered[setting.key] = view
+			return view
+		end
+		Settings.RegisterAddOnSetting = function(...) return Setting("addon", ...) end
+		Settings.RegisterProxySetting = function(...) return Setting("proxy", ...) end
 		Settings.CreateCheckbox = function(_, setting, tooltip)
 			local row = { checkbox = setting.key, tooltip = tooltip }
 			Child(row)
@@ -682,6 +722,62 @@ describe("load order", function()
 	it("a change reaches the row's onChange", function()
 		built.mode:SetValue(3)
 		assert(changed == 30, "a change reaches the row's onChange")
+	end)
+
+	-- Fails if the share's rows stay changeable while the player cannot chat, or give no reason: Blizzard greys a row it cannot
+	-- change (a modify predicate) and gives the reason in its tooltip, in its own words, and asks again when chat changes.
+	it("while chat is unavailable Share My Finds is unavailable with Blizzard's reason, the level row keeps its steps and says why, and both follow the change event", function()
+		local Foxtrot
+		local keptSocial, keptRed = C_SocialRestrictions, RED_FONT_COLOR
+		local function Has(list, value)
+			for _, item in ipairs(list) do if item == value then return true end end
+		end
+		RED_FONT_COLOR = { WrapTextInColorCode = function(_, text) return "<red>" .. text .. "</red>" end }
+		RESTRICT_CHAT_MESSAGE_SUPPRESSED = "You can't send or receive messages while chat is disabled."
+		ERR_PARENTAL_CONTROLS_CHAT_MUTED = "Chat is disabled due to parental controls"
+		OPTION_TOOLTIP_DISABLE_CHAT_AGE_RESTRICTED_MINOR, OPTION_TOOLTIP_DISABLE_CHAT_AGE_RESTRICTED_UNVERIFIED = "Minors", "Verify your age"
+		local state = {}
+		C_SocialRestrictions = { IsChatDisabled = function() return state.disabled == true end, IsMuted = function() return state.muted == true end,
+			IsAgeVerificationRestricted = function() return state.age ~= nil end, IsAgeVerificationRestrictedMinor = function() return state.age == "minor" end }
+		local mf = tk:RegisterModule("Foxtrot")
+		buttons = {}
+		local level, shareRow = tk:SourceRows(mf, {}, { self = "Alone.", friends = "Friends too.", label = "Track Things" })
+		Foxtrot = {}
+		tk:BuildOptions(mf, Foxtrot, { { heading = "Foxtrot Sources", place = "sources", rows = { level, shareRow } } })
+		local checkbox, slider = made.shareFinds, made.sourceLevel
+		local function Text(row) return type(row.tooltip) == "function" and row.tooltip() or row.tooltip end
+		local function Changeable(row)
+			for _, predicate in ipairs(row.predicates) do if not predicate() then return false end end
+			return true
+		end
+		assert(Changeable(checkbox) and not tostring(Text(checkbox)):find("chat is disabled", 1, true), "an open chat greyed the row")
+		for _, case in ipairs({ { "disabled", { disabled = true }, RESTRICT_CHAT_MESSAGE_SUPPRESSED },
+			{ "muted", { muted = true }, ERR_PARENTAL_CONTROLS_CHAT_MUTED }, { "age restricted minor", { age = "minor" }, "Minors" },
+			{ "age restricted unverified", { age = "adult" }, "Verify your age" } }) do
+			state = case[2]
+			assert(not Changeable(checkbox), case[1] .. ": Share My Finds stayed changeable")
+			assert(Text(checkbox):find("<red>" .. case[3] .. "</red>", 1, true), case[1] .. ": the tooltip lacks Blizzard's reason")
+			assert(Changeable(slider) and Text(slider):find(case[3], 1, true), case[1] .. ": the level row was greyed or gave no reason")
+		end
+		state = {}
+		assert(Changeable(checkbox) and not Text(checkbox):find("<red>", 1, true), "an open chat left the row unavailable")
+		-- Defaults ignores a modify predicate: while chat is unavailable it must leave the saved choice as it is.
+		local saved = registered.shareFinds
+		assert(saved:GetValue() == true, "an unsaved choice did not read as its default")
+		Foxtrot.shareFinds, state = false, { disabled = true }
+		saved:SetValueToDefault()
+		assert(Foxtrot.shareFinds == false, "Defaults turned sharing on while chat was unavailable")
+		state = {}
+		saved:SetValueToDefault()
+		assert(Foxtrot.shareFinds == true, "Defaults did not restore the default once chat was available")
+		for _, row in ipairs({ checkbox, slider }) do
+			assert(Has(row.frameEvents, "CHAT_DISABLED_CHANGED") and Has(row.frameEvents, "CHAT_DISABLED_CHANGE_FAILED"),
+				"a row does not follow the change event")
+		end
+		-- A client without the minor call reads an age restriction as unverified, not as an error.
+		C_SocialRestrictions.IsAgeVerificationRestrictedMinor, state = nil, { age = "adult" }
+		assert(tk.ChatBlock() == "Verify your age", "a missing minor call was not guarded")
+		C_SocialRestrictions, RED_FONT_COLOR = keptSocial, keptRed
 	end)
 
 	-- Fails if a command on the options page loses the note that explains it, or gets another row's note.
