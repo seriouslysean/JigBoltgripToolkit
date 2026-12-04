@@ -1036,17 +1036,19 @@ function work:BuildOptions(module, db, sections)
 			if row.kind == "choice" then store, default = ChoiceStore(store, row.values, row.default) end
 			if row.key and row.chat == "unavailable" then
 				-- A proxy setting, the one form that may take functions: the add-on setting's inbound call refuses them
-				-- (Blizzard_SettingsInbound.lua, ErrorIfFunctionArgs). Defaults ignores a modify predicate, so while chat is
-				-- unavailable the default is the saved value and Defaults leaves it alone, as Blizzard's Disable Chat row does
-				-- (Social.lua, setting.GetDefaultValueDerived).
-				setting = Settings.RegisterProxySetting(category, module.addon .. "_" .. row.key,
-					Settings.VarType[VAR_TYPES[type(default)]], row.label, default,
-					function() if store[row.key] == nil then return default end return store[row.key] end,
-					function(value) store[row.key] = value end)
-				setting.GetDefaultValueDerived = function()
-					if work.ChatBlock() then return setting:GetValue() end
-					return default
+				-- (Blizzard_SettingsInbound.lua, ErrorIfFunctionArgs). Defaults ignores a modify predicate, so the default is a
+				-- function that answers the saved value while chat is unavailable and Defaults leaves the choice alone, as
+				-- Blizzard's Disable Chat row does (Social.lua). The setting's own accessor calls it (GetOrCallDefaultValue).
+				local function Saved()
+					if store[row.key] == nil then return default end
+					return store[row.key]
 				end
+				setting = Settings.RegisterProxySetting(category, module.addon .. "_" .. row.key,
+					Settings.VarType[VAR_TYPES[type(default)]], row.label,
+					function()
+						if work.ChatBlock() then return Saved() end
+						return default
+					end, Saved, function(value) store[row.key] = value end)
 				settings[row.key] = setting
 			elseif row.key then
 				setting = Settings.RegisterAddOnSetting(category, module.addon .. "_" .. row.key, row.key, store,

@@ -550,7 +550,18 @@ describe("load order", function()
 		Settings.VarType = { Boolean = "boolean", Number = "number", String = "string" }
 		-- As Blizzard's settings do. The add-on setting's inbound call refuses a function in any argument, the proxy
 		-- setting's takes them (Blizzard_SettingsInbound.lua, ErrorIfFunctionArgs); a setting resets through
-		-- GetDefaultValueDerived, which a module may replace (Blizzard_Setting.lua). Same as tests/stubs.lua.
+		-- GetDefaultValueDerived, which calls a proxy setting's default when it is a function (Blizzard_Setting.lua). Same as tests/stubs.lua.
+		-- The returned setting is Blizzard's: a write of a field on it is refused, and methods run on the real one.
+		local function ReadOnly(setting)
+			return setmetatable({}, {
+				__index = function(_, field)
+					local value = setting[field]
+					if type(value) == "function" then return function(_, ...) return value(setting, ...) end end
+					return value
+				end,
+				__newindex = function(_, field) error("a field was written on a setting Blizzard owns: " .. tostring(field), 2) end,
+			})
+		end
 		local function Setting(kind, ...)
 			local setting
 			if kind == "addon" then
@@ -568,7 +579,7 @@ describe("load order", function()
 				setting = { variable = variable, key = variable:match("^[^_]*_(.*)$"), varType = varType }
 				function setting:GetValueDerived() return getValue() end
 				function setting:SetValueDerived(value) setValue(value) end
-				function setting:GetDefaultValueDerived() return default end
+				function setting:GetDefaultValueDerived() if type(default) == "function" then return default() end return default end -- GetOrCallDefaultValue
 			end
 			function setting:GetValue() return self:GetValueDerived() end
 			function setting:GetDefaultValue() return self:GetDefaultValueDerived() end
@@ -578,8 +589,9 @@ describe("load order", function()
 			end
 			function setting:SetValueToDefault() self:SetValue(self:GetDefaultValueDerived()) end -- Blizzard's ignores a modify predicate
 			function setting:SetValueChangedCallback(fn) self.callback = fn end
-			registered[setting.key] = setting
-			return setting
+			local view = ReadOnly(setting)
+			registered[setting.key] = view
+			return view
 		end
 		Settings.RegisterAddOnSetting = function(...) return Setting("addon", ...) end
 		Settings.RegisterProxySetting = function(...) return Setting("proxy", ...) end

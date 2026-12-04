@@ -237,9 +237,21 @@ end
 -- Settings: the add-on setting's inbound call refuses function values in any argument
 -- (Blizzard_SettingsInbound.lua, ErrorIfFunctionArgs); the proxy setting's takes them. A setting reads, writes and
 -- resets as Blizzard's SettingMixin does (Blizzard_Setting.lua): a write the derived setter ignores still announces
--- the value, and the default comes from GetDefaultValueDerived, which a module may replace on the setting.
+-- the value, and the default comes from GetDefaultValueDerived; a proxy setting's default may be a function, called then.
 -- client.settings holds each setting by its key (add-on) or variable (proxy).
 client.settings = {}
+-- The setting a registration returns belongs to Blizzard: a field written on it is a write into its object, so the
+-- stand-in hands back a view that refuses writes and runs each method on the real one.
+local function ReadOnly(setting)
+	return setmetatable({}, {
+		__index = function(_, field)
+			local value = setting[field]
+			if type(value) == "function" then return function(_, ...) return value(setting, ...) end end
+			return value
+		end,
+		__newindex = function(_, field) error("a field was written on a setting Blizzard owns: " .. tostring(field), 2) end,
+	})
+end
 function client.NewSetting(kind, _, ...)
 	local arguments, count = { ... }, select("#", ...)
 	if kind == "addon" then
@@ -255,15 +267,13 @@ function client.NewSetting(kind, _, ...)
 		function setting:GetValueDerived() if store[key] == nil then return default end return store[key] end
 		function setting:SetValueDerived(value) store[key] = value end
 		function setting:GetDefaultValueDerived() return default end
-		client.settings[key] = setting
 	else
 		-- Settings.RegisterProxySetting(category, variable, varType, name, default, getValue, setValue)
 		local variable, _, label, default, getValue, setValue = ...
 		setting = { variable = variable, key = variable, label = label }
 		function setting:GetValueDerived() return getValue() end
 		function setting:SetValueDerived(value) setValue(value) end
-		function setting:GetDefaultValueDerived() return default end
-		client.settings[variable] = setting
+		function setting:GetDefaultValueDerived() if type(default) == "function" then return default() end return default end -- GetOrCallDefaultValue
 	end
 	function setting:GetValue() return self:GetValueDerived() end
 	function setting:GetDefaultValue() return self:GetDefaultValueDerived() end
@@ -273,7 +283,9 @@ function client.NewSetting(kind, _, ...)
 	end
 	function setting:SetValueToDefault() self:SetValue(self:GetDefaultValueDerived()) end -- ignores a modify predicate
 	function setting:SetValueChangedCallback(callback) self.callback = callback end
-	return setting
+	local view = ReadOnly(setting)
+	client.settings[setting.key] = view
+	return view
 end
 
 -- Settings: every row the kit adds is recorded in order.

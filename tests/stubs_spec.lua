@@ -65,8 +65,10 @@ describe("stand-ins", function()
 		assert(not pcall(Settings.RegisterAddOnSetting, {}, "V_a", "a", store, "boolean", "A", function() return true end),
 			"an add-on setting took a function default")
 		local value = true
-		local setting = Settings.RegisterProxySetting({}, "V_b", "boolean", "B", true, function() return value end, function(v) value = v end)
-		setting.GetDefaultValueDerived = function() return setting:GetValue() end
+		local setting = Settings.RegisterProxySetting({}, "V_b", "boolean", "B", function() return value end,
+			function() return value end, function(v) value = v end)
+		assert(not pcall(function() setting.GetDefaultValueDerived = function() return true end end),
+			"a field was written on a setting Blizzard owns")
 		value = false
 		setting:SetValueToDefault()
 		assert(value == false and client.settings.V_b == setting, "a proxy setting did not keep its value on Defaults")
