@@ -50,6 +50,7 @@ A module shares its player's finds with other players of the module, and takes t
   - at most 64 replies taken for one request; a peer with more is asked again at its next probe;
   - the sender counts each requester's replies, and whispers an offer after every 64th once it has gone, so a first sync goes on.
   - one answer per channel after 3 seconds of quiet (our choice, not measured with more than one client);
+  - a hello after a change of group, guild or friends goes out once the changes have stopped for 3 seconds, and each further change restarts the wait. A party forms in a burst of roster events, and a hello sent before the other player is in it reaches no one. The number is common practice, not measured here;
   - no whisper to a name the game said is not playing until that name has been offline.
 - Limits before work:
   - an encoded reply over 6000 bytes is not decoded, nor a decompressed one over 65536 bytes read;
@@ -149,7 +150,7 @@ Calls on the share:
   - A row is one revision. Two entries holding one revision, as two saves merged by hand do, are renumbered the same way, once. Every receiver refuses a reply with more rows than revisions, and moves past it.
 - `Mark(entry, context)`: a found entry is new or changed. It gets the next revision. Peers are offered it, once per frame.
 - `Forget(entry)`: a found entry was removed. No later reply holds it. Peers that took it keep it.
-- `Update()`: a sharing setting changed. Connects or disconnects, drops pending requests when receiving stops, offers when sending starts, says hello while receiving is on.
+- `Update()`: a sharing setting changed. Connects or disconnects, drops pending requests when receiving stops, offers when sending starts, says hello when receiving starts. A call that changes nothing says no hello: the client calls a setting's changed callback on every set, the same value included (`Blizzard_Setting.lua`, `SettingMixin:ApplyValue`).
 - `Since(after, limit)`: rows after a revision, for an export.
 - `Merge(rows)`: the batch checks, then the module's merge. The receive path calls it, and a module's specs can.
 - `SelfTest(report, merge, summary)`: see "Working build".
@@ -199,8 +200,13 @@ Every step goes to the module's log through `lib:Trace`, as events starting `sha
 - Each batch received, with its collection, size and range, each row rejected with the module's `validate` reason, and the merge result.
 - Timeouts, retries, giving up and counter renumbering.
 - `connected`: the send and receive switches, again on each settings change.
+- `prefixes`: once a session, whether the client took each prefix (`C_ChatInfo.IsAddonMessagePrefixRegistered`). AceComm drops the result of registering one.
 - `lockdown`: one line with the messages dropped unread when chat lockdown lifts.
-- `session`: one line of counts at logout.
+- `session`: one line of counts at logout. It counts the messages the client delivered on each prefix before AceComm, any parse or any trust check, and the sends it refused.
+  - `probe_arrived` and `data_arrived`: messages from other players on the probe prefix and the data prefix. With `hellos_heard=0`, above 0 means they arrived and were refused, 0 means none arrived.
+  - `own_arrived`: our own messages coming back on a group channel, on either prefix. A client that hears its own hello but no other's is receiving on the channel.
+  - `sends_refused`: chunks the client did not send. AceComm hands on only a boolean (ChatThrottleLib passes the client's `SendAddonMessageResult` as a third argument), so the reason is not counted; each refused chunk's `send failed` line gives the rest.
+  - The count of arrivals is kept only while the log is on: a release does not listen to every addon's messages.
 - The kit writes the shared frame's events to every sharing module's log.
 
 ## Working build
@@ -215,6 +221,8 @@ Every step goes to the module's log through `lib:Trace`, as events starting `sha
 
 Each gap, who can reach it today, and what would make it worth fixing.
 
+- Two clients in a party of two sent one hello each in the second they joined and heard nothing. The 3 second hold-off, the arrival counts and the `prefixes` line are made to tell a timing cause from a receive-path one; none has been checked in game. A hello at the instant of joining may also be refused by the client (`NotInGroup` is a send result): `sends_refused` shows it.
+  - Reach: any two players forming a party. Fix on: the next two-client test's session lines.
 - AceComm buffers a multipart message before the kit checks its sender or size. The 64 KiB expanded limit is checked after decompression.
   - Reach: any player who can send addon messages to a module's prefix. Fix on: a measured memory or frame cost, or a report.
 - Rows are limited to what CBOR carries (numbers, strings, booleans, lists, tables).
