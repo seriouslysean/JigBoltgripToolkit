@@ -820,12 +820,34 @@ describe("sharing", function()
 		Settled()
 		PartyFormed()
 		share:OnEvent("GROUP_JOINED")
-		for second = 1, 20 do
+		for second = 1, 14 do
 			Advance(1)
 			if second % 2 == 0 then share:OnEvent("GROUP_ROSTER_UPDATE") end
-			if second <= 10 then assert(PartyHellos() == 0, "a hello went out at " .. second .. " s while the roster kept changing") end
+			assert(PartyHellos() == 0, "a hello went out at " .. second .. " s while the roster kept changing")
 		end
-		assert(PartyHellos() == 1, "the roster changing every 2 seconds sent " .. PartyHellos() .. " hellos in 20")
+		Advance(0.5)
+		assert(PartyHellos() == 0, "a hello went out before the longest wait of 15 seconds")
+		Advance(0.5)
+		assert(PartyHellos() == 1, "the roster changing every 2 seconds sent " .. PartyHellos() .. " hellos by 15 s")
+	end)
+
+	-- Fails if a disconnect leaves the burst's deadline running: a share that reconnected half a second after 14 seconds
+	-- of roster events sent its hello at once.
+	it("a reconnect starts a new hello wait", function()
+		Settled()
+		PartyFormed()
+		share:OnEvent("GROUP_JOINED")
+		for second = 1, 14 do
+			Advance(1)
+			if second % 2 == 0 then share:OnEvent("GROUP_ROSTER_UPDATE") end
+		end
+		share:Connect(false)
+		Advance(0.5)
+		share:Connect(true)
+		Advance(2.5)
+		assert(PartyHellos() == 0, "the new connection's hello went out on the old deadline")
+		Advance(1.5)
+		assert(PartyHellos() == 1, "the new connection sent " .. PartyHellos() .. " hellos")
 	end)
 
 	-- Fails if an Update that changed nothing says hello: Blizzard's settings call the changed callback on every SetValue,
@@ -994,6 +1016,24 @@ describe("sharing", function()
 			"Bob's batch moved Mallory's collection to " .. tostring(db.exchange.received[MALLORY_ID]))
 		GroupReply(0, 10, Rows(3))
 		assert(db.exchange.received[MALLORY_ID] == 10 and #merged == 3, "Mallory's own batch was not taken")
+	end)
+
+	-- Fails if a way announce owed to a channel is lost to a later refresh before the hello that carries it: peers kept the
+	-- old way.
+	it("an owed way announce survives a refresh before the hello goes out", function()
+		GroupSender(30, { "Mallory" })
+		C_ChatInfo.InChatMessagingLockdown = function() return true end
+		share:SetWay("whisper")
+		C_ChatInfo.InChatMessagingLockdown = function() return false end
+		share:OnEvent("GROUP_ROSTER_UPDATE")
+		share:Refresh()
+		receiving = false
+		share:Update()
+		receiving = true
+		share:Update()
+		Refreshed()
+		local announce = Sends("^W ")
+		assert(#announce == 2 and announce[2].text == ("W %s 1 whisper"):format(db.exchange.id), "the hello went without the announce")
 	end)
 
 	-- Fails if a switch made while sends are blocked is never announced: followers kept asking for group sends.

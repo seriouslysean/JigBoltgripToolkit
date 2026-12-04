@@ -785,10 +785,12 @@ end
 -- Any number of calls run fn once, with no arguments: on the next frame, as Blizzard's RunNextFrame does, or after
 -- delay seconds. A burst of events then costs one run. With maxWait set, each call restarts the wait, so fn runs once
 -- the calls have stopped for delay seconds, and never later than maxWait seconds after the first call of the burst. While
--- the module logs, each run is timed under name.
+-- the module logs, each run is timed under name. It returns the function to call and a second one that ends the burst
+-- waiting, with no run, so a later call starts a new burst with a new deadline.
 function work:Coalesce(module, fn, delay, name, maxWait)
-	local pending, first
-	local function Run()
+	local pending, first, epoch = nil, nil, 0
+	local function Run(mine)
+		if mine ~= epoch then return end
 		pending = nil
 		if not work:IsLogging(module) then return fn() end
 		local started = debugprofilestop()
@@ -796,7 +798,7 @@ function work:Coalesce(module, fn, delay, name, maxWait)
 		work:Time(module, name or "coalesced", started)
 		work:FrameWork(module, "coalesced:" .. (name or "unnamed"), debugprofilestop() - started)
 	end
-	return function()
+	local function Call()
 		if maxWait then
 			local now = GetTime()
 			if pending then
@@ -805,12 +807,20 @@ function work:Coalesce(module, fn, delay, name, maxWait)
 			else
 				first = now
 			end
-			pending = C_Timer.NewTimer(math.min(delay or 0, first + maxWait - now), Run)
+			local mine = epoch
+			pending = C_Timer.NewTimer(math.min(delay or 0, first + maxWait - now), function() Run(mine) end)
 		elseif not pending then
 			pending = true
-			C_Timer.After(delay or 0, Run)
+			local mine = epoch
+			C_Timer.After(delay or 0, function() Run(mine) end)
 		end
 	end
+	local function Cancel()
+		epoch = epoch + 1
+		if type(pending) == "table" then pending:Cancel() end
+		pending = nil
+	end
+	return Call, Cancel
 end
 
 -- Options pages are data built from Blizzard's controls, so every page matches. The data shape follows
@@ -2393,12 +2403,12 @@ local ARRIVAL_KEYS = {
 -- messages count by channel, since guild traffic must not stand for a silent party; data messages count together, and a
 -- split one counts each chunk.
 function Share:CountArrival(prefix, channel, sender)
-	if issecretvalue(prefix) or issecretvalue(channel) then return end
+	if issecretvalue(prefix) or (prefix ~= self.prefix and prefix ~= self.dataPrefix) or issecretvalue(channel) then return end
 	local own = not issecretvalue(sender) and Ambiguate(sender, "none") == UnitName("player")
 	local key
 	if prefix == self.prefix then
 		key = ARRIVAL_KEYS[channel] and ARRIVAL_KEYS[channel][own and 2 or 1]
-	elseif prefix == self.dataPrefix and not own then
+	elseif not own then
 		key = "data_arrived"
 	end
 	if key then Count(self, key) end
@@ -2440,8 +2450,10 @@ end
 -- A hello goes out once the group or guild has stopped changing (HELLO_HOLD_OFF), never later than HELLO_MAX_WAIT after
 -- the first change. Only events about the group or guild restart the wait; the channels and friends are read at once.
 function Share:HoldHello()
-	self.helloSoon = self.helloSoon or work:Coalesce(self.module, function() self:SendHellos() end, HELLO_HOLD_OFF,
-		"share hello", HELLO_MAX_WAIT)
+	if not self.helloSoon then
+		self.helloSoon, self.helloCancel = work:Coalesce(self.module, function() self:SendHellos() end, HELLO_HOLD_OFF,
+			"share hello", HELLO_MAX_WAIT)
+	end
 	self.helloSoon()
 end
 
@@ -2480,7 +2492,8 @@ function Share:RefreshChannels(force)
 	if guildReady and (not self.guild or force) then joined[#joined + 1] = "GUILD" end
 	if group and (group ~= self.home or force) then joined[#joined + 1] = group end
 	if instanced and (not self.instance or force) then joined[#joined + 1] = "INSTANCE_CHAT" end
-	for _, channel in ipairs(joined) do self.helloDue[channel] = announce and true or false end
+	-- An announce owed stays owed until the hello that carries it goes out.
+	for _, channel in ipairs(joined) do self.helloDue[channel] = announce or self.helloDue[channel] or false end
 	if #joined > 0 then self:HoldHello() end
 	self.home, self.instance, self.guild = group, instanced, guildReady
 	self:Prune()
@@ -2686,6 +2699,7 @@ function Share:Connect(value)
 		wipe(self.offeredBy)
 		wipe(self.groupSends)
 		wipe(self.helloDue)
+		if self.helloCancel then self.helloCancel() end
 		wipe(self.flights)
 		for sender, catchUp in pairs(self.catchUp) do
 			catchUp.timer:Cancel()
