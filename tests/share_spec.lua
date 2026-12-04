@@ -1022,6 +1022,7 @@ describe("sharing", function()
 	-- old way.
 	it("an owed way announce survives a refresh before the hello goes out", function()
 		GroupSender(30, { "Mallory" })
+		sent[#sent].delivered() -- the announce of group has gone out
 		C_ChatInfo.InChatMessagingLockdown = function() return true end
 		share:SetWay("whisper")
 		C_ChatInfo.InChatMessagingLockdown = function() return false end
@@ -1040,6 +1041,7 @@ describe("sharing", function()
 	-- carried none, and peers kept the old way.
 	it("an owed way announce survives a disconnect before the hello goes out", function()
 		GroupSender(30, { "Mallory" })
+		sent[#sent].delivered() -- the announce of group has gone out
 		C_ChatInfo.InChatMessagingLockdown = function() return true end
 		share:SetWay("whisper")
 		C_ChatInfo.InChatMessagingLockdown = function() return false end
@@ -1052,9 +1054,39 @@ describe("sharing", function()
 		assert(#announce == 2 and announce[2].text == ("W %s 1 whisper"):format(db.exchange.id), "the new hello went without the announce")
 	end)
 
+	-- Fails if an announce the client refused counts as announced: peers kept the old way, and the next hello did not say it.
+	it("a refused way announce is owed again at the next hello on the channel", function()
+		GroupSender(30, { "Mallory" })
+		sent[#sent].delivered()
+		for _ = 1, 2 do
+			C_ChatInfo.InChatMessagingLockdown = function() return true end
+			share:SetWay("whisper")
+			C_ChatInfo.InChatMessagingLockdown = function() return false end
+			share:OnEvent("GROUP_ROSTER_UPDATE")
+			Refreshed()
+			if _ == 1 then sent[#sent].failed() end
+		end
+		local announce = Sends("^W ")
+		assert(#announce == 3 and announce[3].text == ("W %s 1 whisper"):format(db.exchange.id),
+			"the refused announce was not sent again; " .. #announce .. " announces in all")
+	end)
+
+	-- Fails if a second announce of the same way is queued while the first is in flight, or a late success is recorded for a
+	-- channel the player has left.
+	it("an announce in flight is not queued again, and a late success after leaving the channel records nothing", function()
+		GroupSender(30, { "Mallory" })
+		share:Announce("PARTY", "group")
+		assert(#Sends("^W ") == 1, "a second announce of the same way was queued")
+		local announce = sent[#sent]
+		LeaveParty()
+		announce.delivered()
+		assert(share.announced.PARTY == nil and share.announcing.PARTY == nil, "a late success recorded a channel no longer joined")
+	end)
+
 	-- Fails if a switch made while sends are blocked is never announced: followers kept asking for group sends.
 	it("a switch back to whisper in chat lockdown is announced once lockdown lifts", function()
 		GroupSender(30, { "Mallory" })
+		sent[#sent].delivered() -- the announce of group has gone out
 		C_ChatInfo.InChatMessagingLockdown = function() return true end
 		share:SetWay("whisper")
 		C_ChatInfo.InChatMessagingLockdown = function() return false end

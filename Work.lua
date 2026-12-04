@@ -1426,7 +1426,7 @@ function work:NewShare(module, spec)
 		revisions = {}, ledger = {}, friends = {}, waiting = {}, replied = {}, cachedReplies = {}, whispered = {}, unreachable = {},
 		replyTimers = {}, replying = {}, bnetPresence = {}, changedFriends = {}, inWorld = IsLoggedIn() == true, peersSeen = {},
 		chains = {}, chunks = {}, catchUp = {}, follows = {}, groupPeers = {}, offeredBy = {}, groupSends = {}, flights = {},
-		validated = {}, helloDue = {}, announced = {},
+		validated = {}, helloDue = {}, announced = {}, announcing = {},
 		counts = { hellos_sent = 0, hellos_heard = 0, offers_sent = 0, offers_heard = 0, requests_answered = 0,
 			batches_received = 0, batches_changed = 0, rows_received = 0, rows_rejected = 0, gave_up = 0, dropped = 0,
 			group_sent = 0, group_joined = 0, passive_received = 0, group_ignored = 0,
@@ -1641,7 +1641,8 @@ function Share:Expose(text)
 	if not self.exchange.exposed and text:find(GENERATION, 1, true) then self.exchange.exposed = true end
 end
 
-function Share:Send(text, channel, target)
+-- done(allSent), if given, runs once the message's last chunk has gone.
+function Share:Send(text, channel, target, done)
 	if channel == "WHISPER" and self.unreachable[target] then
 		Trace(self, "not sent", "target", target, "reason", "unreachable")
 		return
@@ -1653,11 +1654,13 @@ function Share:Send(text, channel, target)
 	if channel == "WHISPER" then
 		self.comm:SendCommMessage(self.prefix, text, channel, target, "BULK", function(name, sent, total, didSend)
 			self:WhisperSent(name)
-			watch(sent, total, didSend)
+			local last, allSent = watch(sent, total, didSend)
+			if last and done then done(allSent) end
 		end, target)
 	else
 		self.comm:SendCommMessage(self.prefix, text, channel, target, "BULK", function(_, sent, total, didSend)
-			watch(sent, total, didSend)
+			local last, allSent = watch(sent, total, didSend)
+			if last and done then done(allSent) end
 		end)
 	end
 end
@@ -1813,10 +1816,19 @@ function Share:SetWay(way)
 	return way
 end
 
+-- The way is recorded as announced when the whole message was sent, not when it was queued: a refused send leaves it owed.
+-- One announce of a way waits in flight at a time; a later one of another way replaces it, and only the latest records.
 function Share:Announce(channel, way)
 	if not self.spec.sending() then return end
-	self:Send(("%s %s %d %s"):format(GROUP_KIND.WAY, self.exchange.id, GROUP_VERSION, way), channel)
-	self.announced[channel] = way
+	local inFlight = self.announcing[channel]
+	if inFlight and inFlight.way == way then return end
+	local mine = { way = way }
+	self.announcing[channel] = mine
+	self:Send(("%s %s %d %s"):format(GROUP_KIND.WAY, self.exchange.id, GROUP_VERSION, way), channel, nil, function(allSent)
+		if self.announcing[channel] ~= mine then return end
+		self.announcing[channel] = nil
+		if allSent and self:Joined(channel) then self.announced[channel] = way end
+	end)
 end
 
 -- Whether a hello to a channel carries the way: always for group, so a player who joined since hears it, and for whisper
@@ -1851,8 +1863,10 @@ function Share:Prune()
 		end
 	end
 	-- What was announced on a channel ends when this player leaves it.
-	for channel in pairs(self.announced) do
-		if not self:Joined(channel) then self.announced[channel] = nil end
+	for _, announced in ipairs({ self.announced, self.announcing }) do
+		for channel in pairs(announced) do
+			if not self:Joined(channel) then announced[channel] = nil end
+		end
 	end
 end
 
@@ -2707,6 +2721,7 @@ function Share:Connect(value)
 		wipe(self.offeredBy)
 		wipe(self.groupSends)
 		wipe(self.helloDue)
+		wipe(self.announcing)
 		if self.helloCancel then self.helloCancel() end
 		wipe(self.flights)
 		for sender, catchUp in pairs(self.catchUp) do
