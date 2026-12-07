@@ -418,6 +418,8 @@ Macro-run caveats:
 - D16. Never cache the interface style at load (`InputUtil.IsGamepadUIEnabled`): it switches on `INPUT_DEVICE_INTERFACE_TRANSITION` without a reload (client notes).
 - D17. Addon-inserted rows in a Blizzard `ScrollBox` or Settings list: `HandleScroll` reads each row's element data, and tainted rows break the whole list. DECK (client notes).
 - D18. Camelot has no `ProfessionsBookFrame`: the Professions micro button toggles `ProfessionsFrame` (SRC `Camelot/MainMenuBarMicroButtonsOverrides.lua:33`).
+- D19. A function as a proxy setting's default or name, from addon code: `ProxySettingMixin:Init` calls it unprotected, so `SettingsPanel:RegisterSetting` writes a tainted entry in `SettingsPanel.settings`. Every action button's click walks that table (`Settings.GetValue("lockActionBars")`) and is blocked when the walk passes the entry first. DECK, 71309, 2026-12-07 (`UseAction()` blocked from a gamepad press, 1 of 3 sessions).
+  - SRC `Blizzard_Settings_Shared/Blizzard_Setting.lua:3,32,46,340`, `Blizzard_SettingsInbound.lua:213-216`, `Blizzard_SettingsPanel.lua:760,778-786`, `Blizzard_ActionBar/Shared/ActionButton.lua:1409`. Getter and setter are called under `securecallfunction` and are safe ([decision 0107](decisions/0107-sharing-waits-while-chat-is-unavailable.md)).
 
 ## E. Smallest Deck tests for the unverified patterns
 

@@ -235,11 +235,14 @@ function client.Fire(event, ...)
 end
 
 -- Settings: the add-on setting's inbound call refuses function values in any argument
--- (Blizzard_SettingsInbound.lua, ErrorIfFunctionArgs); the proxy setting's takes them. A setting reads, writes and
--- resets as Blizzard's SettingMixin does (Blizzard_Setting.lua): a write the derived setter ignores still announces
--- the value, and the default comes from GetDefaultValueDerived; a proxy setting's default may be a function, called then.
+-- (Blizzard_SettingsInbound.lua, ErrorIfFunctionArgs). The proxy setting's takes them, but ProxySettingMixin:Init calls a
+-- function default or name unprotected (Blizzard_Setting.lua, ErrorIfInvalidSettingArguments), so one from addon code
+-- taints the SettingsPanel.settings entry that an action button's click walks; the stand-in refuses it. A setting reads,
+-- writes and resets as Blizzard's SettingMixin does: a write the derived setter ignores still announces the value.
 -- client.settings holds each setting by its key (add-on) or variable (proxy).
 client.settings = {}
+client.PROXY_FUNCTION = "a proxy setting's default or name is a function: Blizzard calls it unprotected at creation "
+	.. "(ProxySettingMixin:Init), tainting SettingsPanel.settings and with it every action button's click"
 -- The setting a registration returns belongs to Blizzard: a field written on it is a write into its object, so the
 -- stand-in hands back a view that refuses writes and runs each method on the real one.
 local function ReadOnly(setting)
@@ -258,6 +261,8 @@ function client.NewSetting(kind, _, ...)
 		for index = 1, count do
 			assert(type(arguments[index]) ~= "function", "Function values are not allowed for settings APIs")
 		end
+	else
+		assert(type(arguments[3]) ~= "function" and type(arguments[4]) ~= "function", client.PROXY_FUNCTION)
 	end
 	local setting
 	if kind == "addon" then
@@ -273,7 +278,7 @@ function client.NewSetting(kind, _, ...)
 		setting = { variable = variable, key = variable, label = label }
 		function setting:GetValueDerived() return getValue() end
 		function setting:SetValueDerived(value) setValue(value) end
-		function setting:GetDefaultValueDerived() if type(default) == "function" then return default() end return default end -- GetOrCallDefaultValue
+		function setting:GetDefaultValueDerived() return default end
 	end
 	function setting:GetValue() return self:GetValueDerived() end
 	function setting:GetDefaultValue() return self:GetDefaultValueDerived() end
