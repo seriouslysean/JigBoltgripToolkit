@@ -623,9 +623,10 @@ describe("load order", function()
 			function row:AddEvaluateStateFrameEvent(event) table.insert(self.frameEvents, event) end
 		end
 		Settings.VarType = { Boolean = "boolean", Number = "number", String = "string" }
-		-- As Blizzard's settings do. The add-on setting's inbound call refuses a function in any argument, the proxy
-		-- setting's takes them (Blizzard_SettingsInbound.lua, ErrorIfFunctionArgs); a setting resets through
-		-- GetDefaultValueDerived, which calls a proxy setting's default when it is a function (Blizzard_Setting.lua). Same as tests/stubs.lua.
+		-- As Blizzard's settings do. The add-on setting's inbound call refuses a function in any argument
+		-- (Blizzard_SettingsInbound.lua, ErrorIfFunctionArgs). The proxy setting's takes them, but its Init calls a function
+		-- default or name unprotected and taints SettingsPanel.settings (Blizzard_Setting.lua), so it is refused here too.
+		-- A setting resets through GetDefaultValueDerived. Same as tests/stubs.lua.
 		-- The returned setting is Blizzard's: a write of a field on it is refused, and methods run on the real one.
 		local function ReadOnly(setting)
 			return setmetatable({}, {
@@ -650,11 +651,13 @@ describe("load order", function()
 				function setting:SetValueDerived(value) store[key] = value end
 				function setting:GetDefaultValueDerived() return default end
 			else
-				local _, variable, varType, _, default, getValue, setValue = ...
+				local _, variable, varType, name, default, getValue, setValue = ...
+				assert(type(name) ~= "function" and type(default) ~= "function",
+					"a proxy setting's default or name is a function: Blizzard calls it unprotected at creation")
 				setting = { variable = variable, key = variable:match("^[^_]*_(.*)$"), varType = varType }
 				function setting:GetValueDerived() return getValue() end
 				function setting:SetValueDerived(value) setValue(value) end
-				function setting:GetDefaultValueDerived() if type(default) == "function" then return default() end return default end -- GetOrCallDefaultValue
+				function setting:GetDefaultValueDerived() return default end
 			end
 			function setting:GetValue() return self:GetValueDerived() end
 			function setting:GetDefaultValue() return self:GetDefaultValueDerived() end
@@ -836,15 +839,6 @@ describe("load order", function()
 		end
 		state = {}
 		assert(Changeable(checkbox) and not Text(checkbox):find("<red>", 1, true), "an open chat left the row unavailable")
-		-- Defaults ignores a modify predicate: while chat is unavailable it must leave the saved choice as it is.
-		local saved = registered.shareFinds
-		assert(saved:GetValue() == true, "an unsaved choice did not read as its default")
-		Foxtrot.shareFinds, state = false, { disabled = true }
-		saved:SetValueToDefault()
-		assert(Foxtrot.shareFinds == false, "Defaults turned sharing on while chat was unavailable")
-		state = {}
-		saved:SetValueToDefault()
-		assert(Foxtrot.shareFinds == true, "Defaults did not restore the default once chat was available")
 		for _, row in ipairs({ checkbox, slider }) do
 			assert(Has(row.frameEvents, "CHAT_DISABLED_CHANGED") and Has(row.frameEvents, "CHAT_DISABLED_CHANGE_FAILED"),
 				"a row does not follow the change event")
@@ -853,6 +847,26 @@ describe("load order", function()
 		C_SocialRestrictions.IsAgeVerificationRestrictedMinor, state = nil, { age = "adult" }
 		assert(tk.ChatBlock() == "Verify your age", "a missing minor call was not guarded")
 		C_SocialRestrictions, RED_FONT_COLOR = keptSocial, keptRed
+	end)
+
+	-- Fails if Defaults, which ignores a modify predicate, turns sharing on while the player cannot chat, or leaves it off
+	-- once chat is open; or if the row hands Blizzard a function default, which taints its settings table at creation.
+	it("Defaults leaves the saved Share My Finds while chat is unavailable, and applies when chat is open", function()
+		local keptSocial, disabled = C_SocialRestrictions, true
+		C_SocialRestrictions = { IsChatDisabled = function() return disabled end }
+		local mg = tk:RegisterModule("Golf")
+		local Golf = {}
+		tk:BuildOptions(mg, Golf, { { heading = "Golf Sources", place = "features",
+			rows = { tk:ShareRow(mg, { shareTooltip = "Sends." }) } } })
+		local setting = registered.shareFinds
+		assert(setting:GetValue() == true, "an unsaved choice did not read as its default")
+		Golf.shareFinds = false
+		setting:SetValueToDefault()
+		assert(Golf.shareFinds == false, "Defaults turned sharing on while chat was unavailable")
+		disabled = false
+		setting:SetValueToDefault()
+		assert(Golf.shareFinds == true, "Defaults did not restore the default once chat was available")
+		C_SocialRestrictions = keptSocial
 	end)
 
 	-- Fails if a command on the options page loses the note that explains it, or gets another row's note.

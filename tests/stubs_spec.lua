@@ -59,18 +59,26 @@ describe("stand-ins", function()
 	end
 
 	-- A function default passed the stand-in and threw in the game: the add-on setting's inbound call refuses function
-	-- values, the proxy setting's takes them.
-	it("refuse a function for an add-on setting and take one for a proxy setting", function()
-		local store = {}
-		assert(not pcall(Settings.RegisterAddOnSetting, {}, "V_a", "a", store, "boolean", "A", function() return true end),
+	-- values. A proxy setting took one, and in the game its creation called it unprotected, tainting Blizzard's settings
+	-- table until action buttons were blocked. Fails if either registration takes a function default or name, or the
+	-- refusal does not say why.
+	it("refuse a function default or name for a setting, saying why for a proxy setting", function()
+		local function Proxy(name, default)
+			return pcall(Settings.RegisterProxySetting, {}, "V_" .. tostring(name), "boolean", name, default,
+				function() return true end, function() end)
+		end
+		assert(not pcall(Settings.RegisterAddOnSetting, {}, "V_a", "a", {}, "boolean", "A", function() return true end),
 			"an add-on setting took a function default")
+		local ok, problem = Proxy("B", function() return true end)
+		assert(not ok and tostring(problem):find("unprotected", 1, true), "a proxy setting took a function default")
+		assert(not Proxy(function() return "C" end, true), "a proxy setting took a function name")
 		local value = true
-		local setting = Settings.RegisterProxySetting({}, "V_b", "boolean", "B", function() return value end,
+		local setting = Settings.RegisterProxySetting({}, "V_d", "boolean", "D", true,
 			function() return value end, function(v) value = v end)
 		assert(not pcall(function() setting.GetDefaultValueDerived = function() return true end end),
 			"a field was written on a setting Blizzard owns")
 		value = false
 		setting:SetValueToDefault()
-		assert(value == false and client.settings.V_b == setting, "a proxy setting did not keep its value on Defaults")
+		assert(value == true and client.settings.V_d == setting, "a proxy setting did not take its default on Defaults")
 	end)
 end)

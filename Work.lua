@@ -1035,20 +1035,19 @@ function work:BuildOptions(module, db, sections)
 			end
 			if row.kind == "choice" then store, default = ChoiceStore(store, row.values, row.default) end
 			if row.key and row.chat == "unavailable" then
-				-- A proxy setting, the one form that may take functions: the add-on setting's inbound call refuses them
-				-- (Blizzard_SettingsInbound.lua, ErrorIfFunctionArgs). Defaults ignores a modify predicate, so the default is a
-				-- function that answers the saved value while chat is unavailable and Defaults leaves the choice alone, as
-				-- Blizzard's Disable Chat row does (Social.lua). The setting's own accessor calls it (GetOrCallDefaultValue).
-				local function Saved()
-					if store[row.key] == nil then return default end
-					return store[row.key]
-				end
+				-- Defaults ignores a modify predicate, so the setter refuses it while chat is unavailable; Blizzard calls getter
+				-- and setter under securecallfunction (Blizzard_Setting.lua, SecureGetValueDerived). Trap: never a function as
+				-- default or name. ProxySettingMixin:Init calls it unprotected, tainting the SettingsPanel.settings entry that
+				-- every action button's click walks (Settings.GetValue("lockActionBars")): UseAction blocked, Deck, 71309.
 				setting = Settings.RegisterProxySetting(category, module.addon .. "_" .. row.key,
-					Settings.VarType[VAR_TYPES[type(default)]], row.label,
+					Settings.VarType[VAR_TYPES[type(default)]], row.label, default,
 					function()
-						if work.ChatBlock() then return Saved() end
-						return default
-					end, Saved, function(value) store[row.key] = value end)
+						if store[row.key] == nil then return default end
+						return store[row.key]
+					end,
+					function(value)
+						if not work.ChatBlock() then store[row.key] = value end
+					end)
 				settings[row.key] = setting
 			elseif row.key then
 				setting = Settings.RegisterAddOnSetting(category, module.addon .. "_" .. row.key, row.key, store,
