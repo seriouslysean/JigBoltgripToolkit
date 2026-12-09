@@ -426,6 +426,7 @@ Every module session follows these (decision 0071).
 - Write the rule the first time a correction costs a round.
 - Review every committed batch, release and Deck copy with the `module-review` skill, against this file and [game.md](game.md), "Clean paths"; `tools/review-collect.sh` collects the facts.
 - Build with the `module-build` skill.
+- Write or change any text a player reads with the `module-voice` skill; `tools/voice-check.sh` checks a draft with conformance's rules and prints the lines beside it.
 - Debug, profile or measure in game with the `module-profile` skill: one question per run, `tools/deck-session.sh` to read the log back.
 - Audit every client update and every move of Gethe's `forever` branch with the `client-audit` skill and `tools/client-audit.sh` (decision 0085).
 - The skills are in `.claude/skills/<name>/SKILL.md`.
