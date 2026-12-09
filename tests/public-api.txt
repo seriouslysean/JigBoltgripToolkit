@@ -2,6 +2,7 @@
 # line, sorted. The work file calls only these (the load-order spec scans it). A released call is never removed or renamed
 # (docs/rules.md, "Versions"); a new call is added here in the change that adds it.
 Debug
+DropContext
 IsGamepadUI
 IsLogging
 LINE_COLOR

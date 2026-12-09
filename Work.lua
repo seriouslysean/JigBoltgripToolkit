@@ -507,6 +507,8 @@ local function MemoryLine(addon)
 end
 
 local function WriteTimings(module)
+	-- A zone held at logout has nothing of the session after it.
+	core:DropContext(module)
 	core:UpdateMemory()
 	-- A release keeps the CPU and memory lines but no timings, which are the beta's to measure.
 	local lines = module.release and {} or work:TimingLines(module)
@@ -2903,6 +2905,8 @@ function Share:TraceConnection()
 end
 
 function Share:LogSession()
+	-- Logout: a held zone has nothing of the session after it, and the share's frame may hear logout first.
+	core:DropContext(self.module)
 	local counts, peers = self.counts, 0
 	for _ in pairs(self.peersSeen) do peers = peers + 1 end
 	Trace(self, "session", "hellos_sent", counts.hellos_sent, "hellos_heard", counts.hellos_heard,

@@ -564,7 +564,7 @@ A working build handed to other players: every beta and release. The release wor
 - No development commands: `RegisterCommands` leaves out every `troubleshooting` entry. `/boltgrip log` stays.
 - State: `module.state` (a function returning key, value pairs) and `module.stateCVars` name what a report needs. The kit writes one `state` line when the world loads and after a fault, when it differs. In every build.
 - `module.testerFacts` asks for `place` (map, areas and zone) and `position`. Say where the player stands only through `lib:Place(module)`.
-  - The `zone` line is held, and written only just before the next kept line that is not context: a zone change with nothing after it writes nothing (`core:LogContext`).
+  - The `zone` line is held, and written only just before the module's next line, an `input` line included, so lines stay in time order. A zone held at logout is dropped (`core:DropContext`): a zone change with nothing after it writes nothing (`core:LogContext`).
 - Of the handlers passed to `StartLog`, a tester build runs only the events in `module.testerWatch`.
 
 ## Versions

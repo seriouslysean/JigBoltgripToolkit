@@ -396,9 +396,9 @@ function lib:Log(module, line, dated)
 	Append(self, log, (dated or line == "") and line or date("%H:%M:%S ") .. line)
 end
 
--- A context line (zone, input). Held, it is stamped now and written only just before the module's next line that is not
--- context, in place of any held before it, so a zone change with nothing after it writes nothing; else it is written now and
--- leaves a held one waiting.
+-- A context line (zone, input). Held, it is stamped now and written only just before the module's next line, in place of
+-- any held before it, so a zone change with nothing after it writes nothing. Not held, it is written now, after a held one,
+-- so the lines stay in time order.
 function lib:LogContext(module, line, held)
 	local log = self.logs[module.addon]
 	if not log then return end
@@ -406,8 +406,14 @@ function lib:LogContext(module, line, held)
 	if held then
 		log.held = stamped
 	else
-		Append(self, log, stamped)
+		self:Log(module, stamped, true)
 	end
+end
+
+-- Drops a held context line that nothing followed: at logout, before the session's closing lines.
+function lib:DropContext(module)
+	local log = self.logs[module.addon]
+	if log then log.held = nil end
 end
 
 Append = function(self, log, text)

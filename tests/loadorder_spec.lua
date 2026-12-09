@@ -482,10 +482,11 @@ describe("load order", function()
 		end)
 	end
 
-	-- Fails if a tester build writes a zone change no kept line follows, or a kept line lacks the zone it happened in.
-	it("a tester build writes the latest zone only just before its next kept line", function()
+	-- A beta that takes the place, logging, with its watch frame; the map the player stands on is set through the returned
+	-- function, and its lines are read from `saved`.
+	local function PlacedBeta()
 		NewClient()
-		local frames, realMap = {}, C_Map
+		local frames = {}
 		C_AddOns.GetAddOnMetadata = function(_, field)
 			return field == "X-Toolkit-Build" and "tester" or field == "Version" and "0.1.0-beta.5" or nil
 		end
@@ -507,19 +508,47 @@ describe("load order", function()
 		tk:StartLog(module, saved, {})
 		local watch
 		for _, frame in ipairs(frames) do if frame.events and frame.events.PLAYER_LOGOUT then watch = frame end end
+		return tk, module, saved, function(event, ...) watch.script(watch, event, ...) end, function(value) map = value end
+	end
+	setfenv(PlacedBeta, G)
+
+	-- Fails if a tester build writes a zone change no kept line follows, or a kept line lacks the zone it happened in.
+	it("a tester build writes the latest zone only just before its next kept line", function()
+		local realMap = C_Map
+		local tk, module, saved, Fire, SetMap = PlacedBeta()
 		local before = #saved.devLog
-		map = 1430
-		watch.script(watch, "ZONE_CHANGED_NEW_AREA")
-		map = 1431
-		watch.script(watch, "ZONE_CHANGED")
+		SetMap(1430)
+		Fire("ZONE_CHANGED_NEW_AREA")
+		SetMap(1431)
+		Fire("ZONE_CHANGED")
 		local held = #saved.devLog - before
 		tk:Trace(module, "drop kept", "item", 5)
-		map = 1432
-		watch.script(watch, "ZONE_CHANGED")
+		SetMap(1432)
+		Fire("ZONE_CHANGED")
 		C_Map = realMap
 		local written = { unpack(saved.devLog, before + 1) }
 		assert(held == 0 and #written == 2 and written[1]:find("zone map=1431", 1, true) and written[2]:find("drop kept item=5", 1, true),
 			"zone changes then a kept line wrote: " .. table.concat(written, " | "))
+	end)
+
+	-- Fails if a held zone is written after a later input line, or a zone nothing followed is written by the logout lines,
+	-- outside its session.
+	it("a held zone goes before a later input line, and one held at logout is dropped", function()
+		local realMap = C_Map
+		local tk, module, saved, Fire, SetMap = PlacedBeta()
+		local before = #saved.devLog
+		SetMap(1430)
+		Fire("ZONE_CHANGED")
+		Fire("GAME_PAD_ACTIVE_CHANGED", true)
+		SetMap(1431)
+		Fire("ZONE_CHANGED")
+		tk:TimeMs(module, "build", 4)
+		Fire("PLAYER_LOGOUT")
+		C_Map = realMap
+		local written = { unpack(saved.devLog, before + 1) }
+		local text = table.concat(written, " | ")
+		assert(written[1]:find("zone map=1430", 1, true) and written[2]:find("input device=gamepad", 1, true), "zone then input: " .. text)
+		assert(not text:find("map=1431", 1, true) and text:find("timing name=build", 1, true), "the zone held at logout: " .. text)
 	end)
 
 	-- Fails if a clean move carries cursor= or tainted_by=, or a tainted move or a recipe is left out.
