@@ -248,6 +248,7 @@ Saved data loads through `lib:LoadSaved(module, globalName, { schema, migrations
 - A schema number and ordered migrations, one function per step. Only a step repairs saved data, never the live path (Blizzard's form: `Blizzard_CooldownViewer/CooldownViewerSettingsDataStoreSerialization.lua`, `ReadDataVersion1` to `ReadDataVersion5`).
 - A save from a newer build, or one that is not a table, is never rewritten: the module runs on an empty copy.
   - When either the account or the character save is newer, neither is written in that load.
+  - Either way the player gets the one line that the save was left unchanged, and the module's share does not connect: an empty copy's collection is new each session, so every peer would be asked for everything again (`module.savedHeld`, read by `Share:Wanted`).
 - Defaults fill nil keys, key by key inside a keyed table; a list is one value.
 - A character table has its own `schema` and `characterMigrations[step](characterDb)`; an unnumbered one is taken as current.
 - Write a step safe to run twice: one that errors has already changed the table and runs again.

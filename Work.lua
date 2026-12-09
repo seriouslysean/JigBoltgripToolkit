@@ -208,7 +208,7 @@ local function UsableSave(self, module, globalName, current)
 	end
 	local result = saved or {}
 	if type(result.schema) == "number" and result.schema > current then
-		return {}, false, true
+		return {}, false
 	end
 	return result, true
 end
@@ -224,18 +224,19 @@ local function Upgrade(target, steps, from, to, ...)
 end
 
 function work:LoadSaved(module, globalName, spec)
-	local db, usable, newer = UsableSave(self, module, globalName, spec.schema)
-	local characterDb, characterUsable, characterNewer
+	local db, usable = UsableSave(self, module, globalName, spec.schema)
+	local characterDb, characterUsable
 	if spec.character then
-		characterDb, characterUsable, characterNewer = UsableSave(self, module, spec.character, spec.schema)
-	end
-	if newer or characterNewer then
-		self:Print(spec.newer or L["Saved data is from a newer version of %s; it was left unchanged."]:format(module.title))
+		characterDb, characterUsable = UsableSave(self, module, spec.character, spec.schema)
 	end
 	-- Both saved variables are written together or not at all: a step, a stamp or a default written into one while the other
 	-- is left alone would pair data of two builds. Either one newer (or not a table) leaves both as they are, and the module
-	-- runs on empty copies.
-	if not (usable and (characterUsable ~= false)) then
+	-- runs on empty copies, which it does not share: their collection would be new each session, and every peer would be
+	-- asked for everything again.
+	local held = not (usable and (characterUsable ~= false))
+	module.savedHeld = held or nil
+	if held then
+		self:Print(spec.newer or L["Saved data is from a newer version of %s; it was left unchanged."]:format(module.title))
 		self:Trace(module, "saved kept", "name", globalName, "reason", "newer", "running", "empty_copies")
 		db, characterDb = {}, characterDb and {}
 		FillDefaults(db, spec.defaults)
@@ -1746,7 +1747,7 @@ function Share:Wanted()
 		self.chatOpen = open
 		Trace(self, "chat", "chat_available", open)
 	end
-	return open and (self.spec.sending() or self.spec.receiving())
+	return open and not self.module.savedHeld and (self.spec.sending() or self.spec.receiving())
 end
 
 -- The game turned chat on or off (or failed to): read it again, connect or disconnect, and say what the client reports.

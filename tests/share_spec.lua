@@ -22,7 +22,7 @@ describe("sharing", function()
 	-- The clock, the next frame's calls and timers (each with the time it is due), the prefixes the client took, the one prefix
 	-- ending it refuses, and the friends online.
 	local clock, afters, prefixes, refusing, friendsOnline, surname
-	local probe, data, share, db
+	local probe, data, share, db, toolkit
 
 	-- A fresh client with one share connected, Mallory in the party, and our own entries to send: `found` of them, or
 	-- the list given, each `{ s = bytes }` standing for a row of that encoded size.
@@ -112,7 +112,7 @@ describe("sharing", function()
 		assert(loadstring(assert(io.open(LIBRARY)):read("*a"), "JigBoltgripToolkit"))()
 		local ns = {}
 		assert(loadstring(assert(io.open(WORK)):read("*a"), "Work"))("Alpha", ns)
-		local toolkit = ns.toolkit
+		toolkit = ns.toolkit
 		-- A working build's log, which keeps every step; C_CVar takes the settings a working build turns on.
 		C_CVar = { GetCVar = function() end, SetTempCVar = function() end }
 		local module = { addon = "Alpha" }
@@ -666,6 +666,24 @@ describe("sharing", function()
 				"a tester build kept " .. tostring(event))
 		end
 	end)
+
+	-- Fails if a module running on empty copies of a save it cannot use (a newer build's, or one that is not a table) shares:
+	-- the copy's collection is new each session, so every peer would be asked for everything again.
+	for _, case in ipairs({ { what = "a newer build's", value = { schema = 9 } }, { what = "a damaged", value = "damaged" } }) do
+		it(("a module running on empty copies of %s save does not share"):format(case.what), function()
+			Connect(3)
+			_G.HeldDB, DEFAULT_CHAT_FRAME = case.value, { AddMessage = function() end }
+			local module = { addon = "Held", title = "Held" }
+			local copy = toolkit:LoadSaved(module, "HeldDB", { schema = 2 })
+			local held = toolkit:NewShare(module, { protocol = 1, kinds = { thing = true }, wire = function() end,
+				validate = function() return true end, merge = function() end,
+				sending = function() return true end, receiving = function() return true end })
+			held:Load(copy, function() end)
+			held:Update()
+			_G.HeldDB, DEFAULT_CHAT_FRAME = nil, nil
+			assert(not held.enabled, "a module on empty copies connected its share")
+		end)
+	end
 
 	-- Fails if our own echo is counted as another player's: the client's sender for it carries a second part after a hyphen,
 	-- and a comparison with the name alone missed it, so a party of two read as one hearing the other.

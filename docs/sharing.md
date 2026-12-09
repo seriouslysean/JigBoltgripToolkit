@@ -150,6 +150,7 @@ Calls on the share:
   - A row is one revision. Two entries holding one revision, as two saves merged by hand do, are renumbered the same way, once. Every receiver refuses a reply with more rows than revisions, and moves past it.
 - `Mark(entry, context)`: a found entry is new or changed. It gets the next revision. Peers are offered it, once per frame.
 - `Forget(entry)`: a found entry was removed. No later reply holds it. Peers that took it keep it.
+- A module running on empty copies of a save it cannot use (`LoadSaved`: a newer build's, or one that is not a table) never connects: `Share:Wanted()` answers false while `module.savedHeld` is set.
 - `Update()`: a sharing setting changed. Connects or disconnects, drops pending requests when receiving stops, offers when sending starts, says hello when receiving starts. A call that changes nothing says no hello: the client calls a setting's changed callback on every set, the same value included (`Blizzard_Setting.lua`, `SettingMixin:ApplyValue`).
 - `Since(after, limit)`: rows after a revision, for an export.
 - `Merge(rows)`: the batch checks, then the module's merge. The receive path calls it, and a module's specs can.

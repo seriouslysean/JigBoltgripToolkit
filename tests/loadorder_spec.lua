@@ -1249,6 +1249,19 @@ describe("load order", function()
 		assert(#steps == 0 and characterDb.schema == 3, "a current account does not change that")
 	end)
 
+	-- Fails if a player whose save the module cannot use, a newer build's or one that is not a table, is not told it was left
+	-- unchanged: a damaged save said nothing, its trace written before any log started.
+	for _, case in ipairs({ { what = "a newer build's", value = { schema = 9 } }, { what = "a damaged", value = "damaged" } }) do
+		it(("the player is told %s save was left unchanged"):format(case.what), function()
+			chat = {}
+			_G.TellDB = case.value
+			toolkit:LoadSaved({ title = "Tell" }, "TellDB", { schema = 2 })
+			assert(_G.TellDB == case.value and #chat == 1 and chat[1]:find("Saved data is from a newer version of Tell; it was left unchanged.", 1, true),
+				"the player was told: " .. table.concat(chat, " | "))
+			_G.TellDB = nil
+		end)
+	end
+
 	-- Fails if a newer character save is rewritten while the account save is older (stamp, defaults and an account step
 	-- given a stand-in character table), or the reverse.
 	it("when either save is newer, neither is written in that load", function()
