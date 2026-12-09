@@ -564,16 +564,22 @@ end
 -- lua conformance.lua --text voiced <noise> <report>, or --text <kind> <text>: one line not yet written, held to the
 -- rules the addon check holds its kind to (tools/voice-check.sh). Kinds: each TEXT_RULES key, command-<field> for each
 -- COMMAND_TEXT field. The options rules run on a row holding only this text, so a rule that reads the rest of the page
--- (stops, a default, a parent, a choice's tooltip) is not run.
+-- (stops, a default, a parent, a choice's tooltip) is not run. A wrong argument count or a part with no letter or digit
+-- is a usage error, exit 2: an unquoted draft would otherwise be checked as its first word.
 if arg[1] == "--text" then
 	local kind, text, report = arg[2], arg[3], arg[4]
 	local rules = TEXT_RULES[kind]
 	for _, field in ipairs(COMMAND_TEXT) do
 		if kind == "command-" .. field[1] then rules = field[2] end
 	end
-	assert(rules and text and (kind ~= "voiced" or report),
-		"usage: lua conformance.lua --text voiced <noise> <report> | --text <kind> <text>")
+	local parts = kind == "voiced" and 2 or 1
+	if not rules or #arg ~= 2 + parts or not text:find("%w") or (kind == "voiced" and not report:find("%w")) then
+		io.stderr:write("usage: lua conformance.lua --text voiced <noise> <report> | --text <kind> <text>\n",
+			"Quote each part; each holds a letter or digit.\n")
+		os.exit(2)
+	end
 	local line = kind == "voiced" and text .. ". " .. report or text
+	print("line: " .. line)
 	local problems = {}
 	for _, rule in ipairs(rules) do
 		local found = RULES[rule](line)
