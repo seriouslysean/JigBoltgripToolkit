@@ -126,7 +126,7 @@ The kit adds a row's `note` as the tooltip's last line, as Blizzard adds its own
    - It makes a one-line `/click` macro for bars and radials. Unproven on the Deck until one runs from a gamepad bar slot without taint.
 5. Buttons come last (`Frame/Social.lua:274-283`).
 6. No row for a taste few will change ([rules.md](rules.md), Part 4, "Does one job").
-7. The module's flavor chat lines get one checkbox, "Show Chat Alerts" (Blizzard's form: `DISPLAY_SPELL_ALERTS`), on by default, in its feature's section. A required line has none (decision 0109).
+7. A chat line that is not required gets one checkbox, "Show Chat Alerts" (Blizzard's form: `DISPLAY_SPELL_ALERTS`), on by default, in its feature's section. A required line needs none (decision 0109).
 8. A Blizzard heading may hold the module's own feature where the player would look: Tackletron's weapon swap under "Combat".
 
 ## Defaults

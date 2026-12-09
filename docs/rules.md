@@ -412,9 +412,8 @@ The library prints every chat line; an addon keeps no chat formatting.
 - Only the device's name has its own color: a `RAID_CLASS_COLORS` class color with a quarter of the line color mixed in, named once at `NewModule`.
   - Recipe Vacuum Druid, Tackletron Shaman, the sparkle tool Paladin, the buff tool Warlock. Never Mage: too close to the line color.
 - A failure is a voiced line, then the error's exact text on a plain line.
-- Every chat line, voiced or plain, is required or flavor (decision 0109). Which a line is gets settled per line with the owner.
-  - A required line always speaks. A fault said at load is required: a save that cannot be read, a save from a newer version.
-  - A flavor line can be turned off by the module's Show Chat Alerts checkbox, on by default ([options.md](options.md), "Order and grouping").
+- A required line always speaks; every other chat line can be turned off by the module's Show Chat Alerts checkbox ([options.md](options.md), "Order and grouping"; decision 0109).
+  - A fault said at load is required. Which other lines are required is not yet settled.
 - Help lists commands in Blizzard's shape (`CHAT_HELP_TEXT_LINE*`): "/command <arguments> - What it does", one line each, help itself unlisted.
   - Each description says exactly what happens and what each argument does. An entry's `usage` holds its arguments ("on|off").
 - Settings labels and tooltips are not in this voice ("Options").
@@ -690,7 +689,7 @@ Check every line before a release.
 
 ## Quiet
 
-- [ ] It speaks only when it did something the player wants to know: one line. A flavor line can be turned off; a required line always speaks (decision 0109).
+- [ ] It speaks only when it did something the player wants to know: one line. A line that is not required can be turned off (decision 0109).
 - [ ] The first time it changes something the player did not set, one line says what, once ever.
 - [ ] No window opens by itself.
 - [ ] Diagnostics go to a log, not to chat.
