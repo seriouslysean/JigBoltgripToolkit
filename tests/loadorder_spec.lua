@@ -1133,13 +1133,13 @@ describe("load order", function()
 		assert(toolkit:IsLogging(other) and seen[1] == 7,
 			"every module that starts a log is logging, and gets its own events")
 	end)
-	-- Fails if a log an older build left off (watch = false in its saved table) stays off: the run starts and the flag reads true.
+	-- Fails if a log an older build left off (watch = false in its saved table) stays off, or the unread flag is kept or written.
 	it("a working build always logs, even after an older build turned it off", function()
 		freshSaved = { watch = false }
 		fresh = { addon = "Fresh", title = "Fresh" }
 		toolkit:StartLog(fresh, freshSaved)
 		toolkit:Trace(fresh, "offer sent")
-		assert(freshSaved.watch == true and toolkit:IsLogging(fresh) and freshSaved.devLog[#freshSaved.devLog]:find("offer sent", 1, true) ~= nil,
+		assert(freshSaved.watch == nil and toolkit:IsLogging(fresh) and freshSaved.devLog[#freshSaved.devLog]:find("offer sent", 1, true) ~= nil,
 			"a working build always logs, even after an older build turned it off")
 	end)
 	-- Fails if a hand-edited or damaged log stops the working build at load: StartLog indexed a devLog that was not a

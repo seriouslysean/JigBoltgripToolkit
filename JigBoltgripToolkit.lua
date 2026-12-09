@@ -562,7 +562,7 @@ function lib:StartLog(module, saved)
 	-- was a working build's.
 	if tester and saved.devLogKind ~= "tester" then saved.devLog, saved.devLogRun = {}, nil end
 	saved.devLogKind = tester and "tester" or "working"
-	-- A working build always logs: there is no switch to turn it off.
+	-- A log is never switched off, so the switch an older build saved is cleared and nothing reads or writes it again.
 	saved.watch = nil
 	return fresh
 end
@@ -570,7 +570,7 @@ end
 function lib:StartRun(module)
 	local log = self.logs[module.addon]
 	if not log then return end
-	log.saved.devLogRun, log.saved.watch = #log.saved.devLog + 1, true
+	log.saved.devLogRun = #log.saved.devLog + 1
 end
 
 -- Every once-ever flag a module keeps is listed in its saved table (module.once is that table), so a working build can clear

@@ -603,7 +603,7 @@ function work:StartLog(module, saved, handlers)
 	end
 end
 
--- A line for the module's log while it is logging, built only then; a release starts no log, so there it costs nothing.
+-- A line for the module's log while it is logging, built only then, and in a tester build only when its list keeps it.
 function work:Trace(module, event, ...)
 	if not (core:IsLogging(module) and Kept(module, event)) then return end
 	if module.tester then return core:Log(module, core.LogLine(event, Labelled(...))) end
