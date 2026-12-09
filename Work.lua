@@ -621,6 +621,16 @@ function work:Trace(module, event, ...)
 	core:Log(module, core.LogLine(event, ...))
 end
 
+-- Counts by name in one value, sorted, as name:count,... (the form of slow frame's ran=); nil for none.
+local function CountList(counts)
+	local list = {}
+	for name in pairs(counts) do list[#list + 1] = name end
+	if #list == 0 then return nil end
+	table.sort(list)
+	for index, name in ipairs(list) do list[index] = name .. ":" .. counts[name] end
+	return table.concat(list, ",")
+end
+
 -- Every event a module's frames receive, counted and written once a second as one line, so the log shows what fired
 -- around a problem without each handler tracing it.
 work.eventCounts = {}
@@ -636,11 +646,7 @@ function work:CountEvent(module, event)
 		state.flushing = true
 		C_Timer.After(1, function()
 			state.flushing = false
-			local names = {}
-			for name in pairs(state.counts) do names[#names + 1] = name end
-			table.sort(names)
-			for index, name in ipairs(names) do names[index] = name .. ":" .. state.counts[name] end
-			work:Trace(module, "events", "names", table.concat(names, ","))
+			work:Trace(module, "events", "names", CountList(state.counts))
 			state.counts = {}
 		end)
 	end
@@ -1408,18 +1414,9 @@ end
 local function Ignored(share, event, reason, ...)
 	local reasons = share.ignored[event]
 	reasons[reason] = (reasons[reason] or 0) + 1
-	if not share.module.tester then Trace(share, event, ...) end
+	if not share.module.tester then Trace(share, event, "reason", reason, ...) end
 end
 
--- Counts by reason in one value, sorted, as reason:count,...; nil for none.
-local function Reasons(reasons)
-	local list = {}
-	for reason in pairs(reasons) do list[#list + 1] = reason end
-	if #list == 0 then return nil end
-	table.sort(list)
-	for index, reason in ipairs(list) do list[index] = reason .. ":" .. reasons[reason] end
-	return table.concat(list, ",")
-end
 
 -- The messages AceComm makes of a text (SendCommMessage).
 local function Chunks(bytes)
@@ -1735,7 +1732,7 @@ function Share:Merge(rows, maxRows)
 				known[#known + 1] = row
 			else
 				skipped = skipped + 1
-				Ignored(self, "row rejected", reason or "failed_checks", "index", index, "kind", row.k, "reason", reason or "failed_checks")
+				Ignored(self, "row rejected", reason or "failed_checks", "index", index, "kind", row.k)
 			end
 		else
 			-- A kind a newer version added: skipped, not a reason to refuse the batch.
@@ -2078,7 +2075,7 @@ function Share:OnWay(kind, id, version, rest, channel, sender)
 	local way, on = rest:match("^ (%l+) ?([%u_]*)$")
 	if kind == GROUP_KIND.WAY then
 		if channel == "WHISPER" or not way or on ~= "" then
-			Ignored(self, "probe ignored", "bad_header", "name", sender, "reason", "bad_header")
+			Ignored(self, "probe ignored", "bad_header", "name", sender)
 			return
 		end
 		if id == self.exchange.id or IsOwnSender(sender) then return end
@@ -2090,7 +2087,7 @@ function Share:OnWay(kind, id, version, rest, channel, sender)
 		return
 	end
 	if channel ~= "WHISPER" or not way or not DISCOVERY_CHANNELS[on] then
-		Ignored(self, "probe ignored", "bad_header", "name", sender, "reason", "bad_header")
+		Ignored(self, "probe ignored", "bad_header", "name", sender)
 		return
 	end
 	local refused = id ~= self.exchange.id and "other_collection" or not self:Shares(on, sender) and "channel_not_shared"
@@ -2158,7 +2155,7 @@ function Share:AnswerValidation(sender, id, target, saved, cursor, rest)
 		or id ~= exchange.id and "other_collection" or target ~= GENERATION and "other_generation"
 		or inFlight and GetTime() - inFlight < REQUEST_TIMEOUT and "reply_in_flight"
 	if refused then
-		Ignored(self, "validation ignored", refused, "name", sender, "reason", refused)
+		Ignored(self, "validation ignored", refused, "name", sender)
 		return
 	end
 	local tip = self.ledger[saved]
@@ -2324,17 +2321,17 @@ function Share:OnProbe(message, channel, sender)
 	if not self:Ready() or issecretvalue(sender) or issecretvalue(message) then return self:Dropped() end
 	if channel == "WHISPER" then
 		if not self:IsTrusted(sender) then
-			Ignored(self, "probe ignored", "not_friend_guild_or_group", "name", sender, "reason", "not_friend_guild_or_group")
+			Ignored(self, "probe ignored", "not_friend_guild_or_group", "name", sender)
 			return
 		end
 	elseif not DISCOVERY_CHANNELS[channel] then
-		Ignored(self, "probe ignored", "channel", "name", sender, "reason", "channel", "channel", channel)
+		Ignored(self, "probe ignored", "channel", "name", sender, "channel", channel)
 		return
 	end
 	local kind, id, generation, revision, rest = ParseHeader(message)
 	if kind == GROUP_KIND.WAY or kind == GROUP_KIND.FOLLOW then return self:OnWay(kind, id, revision, rest, channel, sender) end
 	if not kind or rest ~= "" then
-		Ignored(self, "probe ignored", "bad_header", "name", sender, "reason", "bad_header")
+		Ignored(self, "probe ignored", "bad_header", "name", sender)
 		return
 	end
 	-- Our own probe comes back on a group or guild channel; with sharing off it carries no ID to know it by.
@@ -2360,7 +2357,7 @@ function Share:OnProbe(message, channel, sender)
 	elseif kind == KIND.ANSWER then
 		self.replied[sender] = GetTime()
 	elseif kind ~= KIND.OFFER then
-		Ignored(self, "probe ignored", "unknown_kind", "name", sender, "reason", "unknown_kind", "kind", kind)
+		Ignored(self, "probe ignored", "unknown_kind", "name", sender, "kind", kind)
 		return
 	end
 	if self.spec.receiving() then
@@ -2382,11 +2379,11 @@ function Share:HandleData(message, channel, sender)
 		if message:sub(1, 1) == GROUP_KIND.DATA and DISCOVERY_CHANNELS[channel] then
 			return self:HandleGroupData(message, channel, sender)
 		end
-		Ignored(self, "data ignored", "not_whisper", "name", sender, "reason", "not_whisper", "channel", channel)
+		Ignored(self, "data ignored", "not_whisper", "name", sender, "channel", channel)
 		return
 	end
 	if not self:IsTrusted(sender) then
-		Ignored(self, "data ignored", "not_friend_guild_or_group", "name", sender, "reason", "not_friend_guild_or_group")
+		Ignored(self, "data ignored", "not_friend_guild_or_group", "name", sender)
 		return
 	end
 	local kind, id, generation, after, rest, saved = ParseHeader(message)
@@ -2398,14 +2395,14 @@ function Share:HandleData(message, channel, sender)
 			or id ~= exchange.id and "other_collection" or generation ~= GENERATION and "other_generation"
 			or after >= exchange.revision and "nothing_newer"
 		if refused then
-			Ignored(self, "request ignored", refused, "name", sender, "after", after or -1, "reason", refused)
+			Ignored(self, "request ignored", refused, "name", sender, "after", after or -1)
 			return
 		end
 		-- One reply in flight per sender: each costs a few encodes and a place in the send queue, so a peer that
 		-- asks faster than replies leave is not answered. A reply that never reports back stops counting after REQUEST_TIMEOUT.
 		local inFlight = self.replying[sender]
 		if inFlight and GetTime() - inFlight < REQUEST_TIMEOUT then
-			Ignored(self, "request ignored", "reply_in_flight", "name", sender, "after", after, "reason", "reply_in_flight")
+			Ignored(self, "request ignored", "reply_in_flight", "name", sender, "after", after)
 			return
 		end
 		local reply = self:Reply(after)
@@ -2429,7 +2426,7 @@ function Share:HandleData(message, channel, sender)
 		if not peer or peer.sender ~= sender or peer.id ~= id or peer.generation ~= generation
 			or (kind == KIND.RESULT) ~= (peer.validate or false) or (kind == KIND.DATA and peer.after ~= after)
 			or (kind == KIND.RESULT and rest ~= "") then
-			Ignored(self, "data ignored", "not_our_request", "name", sender, "kind", kind, "generation", generation, "reason", "not_our_request")
+			Ignored(self, "data ignored", "not_our_request", "name", sender, "kind", kind, "generation", generation)
 			return
 		end
 		if kind == KIND.RESULT then return self:Validated(peer, after) end
@@ -2458,7 +2455,7 @@ function Share:HandleGroupData(message, channel, sender)
 		or after ~= position and "other_position"
 	if refused then
 		Count(self, "group_ignored")
-		Ignored(self, "data ignored", refused, "way", WAY_GROUP, "channel", channel, "name", sender, "reason", refused,
+		Ignored(self, "data ignored", refused, "way", WAY_GROUP, "channel", channel, "name", sender,
 			"collection", id, "from", after, "have", kind and position or nil)
 		if refused == "other_position" and not own then self:CatchUp(sender, id, generation, tonumber(rest:match("^ (%d+)")) or 0) end
 		return
@@ -2474,7 +2471,7 @@ function Share:ReadBatch(sender, way, channel, id, after, rest, passive)
 	local through, encoded = rest:match("^ (%d+) (%S+)$")
 	through = tonumber(through)
 	if not through or through <= after or through >= MAX_WIRE_NUMBER then
-		Ignored(self, "data ignored", "bad_header", "name", sender, "reason", "bad_header", "way", way, "channel", channel)
+		Ignored(self, "data ignored", "bad_header", "name", sender, "way", way, "channel", channel)
 		return nil
 	end
 	local ok, rows = pcall(Decode, encoded)
@@ -2920,9 +2917,9 @@ function Share:LogSession()
 		"probe_guild", counts.probe_guild, "probe_whisper", counts.probe_whisper, "own_party", counts.own_party,
 		"own_raid", counts.own_raid, "own_instance", counts.own_instance, "own_guild", counts.own_guild,
 		"data_arrived", counts.data_arrived, "sends_refused", counts.sends_refused,
-		"probe_ignored", Reasons(self.ignored["probe ignored"]), "data_ignored", Reasons(self.ignored["data ignored"]),
-		"request_ignored", Reasons(self.ignored["request ignored"]), "validation_ignored", Reasons(self.ignored["validation ignored"]),
-		"row_rejected", Reasons(self.ignored["row rejected"]))
+		"probe_ignored", CountList(self.ignored["probe ignored"]), "data_ignored", CountList(self.ignored["data ignored"]),
+		"request_ignored", CountList(self.ignored["request ignored"]), "validation_ignored", CountList(self.ignored["validation ignored"]),
+		"row_rejected", CountList(self.ignored["row rejected"]))
 end
 
 -- Once a session, and again each time chat changes, what the client says about restrictions that could stop a message.
