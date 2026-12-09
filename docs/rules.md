@@ -365,19 +365,21 @@ Chat lines show a gnomish machine at work: its noise, then its report. The model
 8. Each device has its own shape on the shared theme and structure. Enforced by: review.
    - A device uses one noise of its own on its routine lines.
    - An alert or a fault keeps its own noise ("clicks rapidly", "sputters").
-   - No noise is shared between devices, and none is picked at random (decision 0111).
+   - No noise is shared between devices (decision 0111).
    - A report says what is done ("siphoned", "calibrated"), and a monitoring line may say what goes on.
 
 Each device's noises (decision 0111):
 
 | Device | Routine | Alert | Fault | Other |
 |---|---|---|---|---|
-| Recipe Vacuum | whirs and rattles | none of its own yet | none yet | |
-| Bindarang | whirs and ratchets | grinds to a halt | clunks | |
-| Buffulator | none yet | buzzes | none yet | beeps twice (first use) |
-| Omniadjustor | clicks and whirs | none yet | none yet | |
-| Tackletron | whirs and clicks | clicks rapidly, starts whirring and beeping | none yet | pings twice (monitoring) |
-| Sparklescope 6000 | flickers | none yet | sputters | |
+| Recipe Vacuum | whirs and rattles | none | none | none |
+| Bindarang | whirs and ratchets | grinds to a halt | clunks | none |
+| Buffulator | none | buzzes | none | beeps twice (said once while nameplates are off; asks for a setting) |
+| Omniadjustor | clicks and whirs | none | none | none |
+| Tackletron | whirs and clicks | clicks rapidly, starts whirring and beeping | none | pings twice (the zone reading) |
+| Sparklescope 6000 | flickers | none | sputters | none |
+
+"Other" holds noises on lines that "Voice", 8 does not give a noise of their own (decision 0111, "Known gaps").
 
 ### Plain text
 
