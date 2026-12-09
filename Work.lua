@@ -290,9 +290,10 @@ end
 local RELEASE_KEEP = { input = true, ["handler error"] = true, state = true, character = true }
 -- The share's session counts, its failures (what went wrong, rare in a working sync) and the lines that say why sharing did
 -- nothing: the switches, chat, the client's restrictions and the prefixes it took.
-local SHARE_RELEASE = { "session", "request ignored", "request dropped", "request capped", "no answer", "gave up", "send failed",
-	"not sent", "batch rejected", "row rejected", "rows skipped", "reply missing", "chunks dropped", "wait dropped",
-	"validation ignored", "whisper paused", "lockdown", "disconnected", "connected", "chat", "restrictions", "prefixes" }
+-- A failure a peer can repeat at will (a row, a whisper) is counted on the session line instead (Ignored).
+local SHARE_RELEASE = { "session", "request dropped", "request capped", "no answer", "gave up", "send failed", "not sent",
+	"batch rejected", "rows skipped", "reply missing", "chunks dropped", "wait dropped", "whisper paused", "lockdown",
+	"disconnected", "connected", "chat", "restrictions", "prefixes" }
 -- A beta's too: each request answered, a send that took more than one message or failed, and the other lines written once a
 -- session.
 local SHARE_BETA = { "request", "data sent", "loaded", "generation kept", "counter reset", "way kept", "arrival shape", "own id",
@@ -1400,8 +1401,8 @@ local function Count(share, key, amount)
 	share.counts[key] = share.counts[key] + (amount or 1)
 end
 
--- A message ignored, counted by reason for the session line. Any sender on a channel can send one, so only a working build
--- writes each.
+-- A message ignored or a row refused, counted by reason for the session line. A sender can repeat one at will, enough to fill a
+-- tester build's 4,000 lines, so only a working build writes each.
 local function Ignored(share, event, reason, ...)
 	local reasons = share.ignored[event]
 	reasons[reason] = (reasons[reason] or 0) + 1
@@ -1586,7 +1587,8 @@ function work:NewShare(module, spec)
 			data_arrived = 0, sends_refused = 0,
 			probe_party = 0, probe_raid = 0, probe_instance = 0, probe_guild = 0, probe_whisper = 0,
 			own_party = 0, own_raid = 0, own_instance = 0, own_guild = 0 },
-		ignored = { ["probe ignored"] = {}, ["data ignored"] = {} },
+		ignored = { ["probe ignored"] = {}, ["data ignored"] = {}, ["request ignored"] = {}, ["validation ignored"] = {},
+			["row rejected"] = {} },
 	}, { __index = Share })
 	self.shares[module.addon] = share
 	-- The connection events are registered while the share is connected (Share:UpdateEvents).
@@ -1731,7 +1733,7 @@ function Share:Merge(rows, maxRows)
 				known[#known + 1] = row
 			else
 				skipped = skipped + 1
-				Trace(self, "row rejected", "index", index, "kind", row.k, "reason", reason or "failed_checks")
+				Ignored(self, "row rejected", reason or "failed_checks", "index", index, "kind", row.k, "reason", reason or "failed_checks")
 			end
 		else
 			-- A kind a newer version added: skipped, not a reason to refuse the batch.
@@ -2153,7 +2155,7 @@ function Share:AnswerValidation(sender, id, target, saved, cursor, rest)
 		or id ~= exchange.id and "other_collection" or target ~= GENERATION and "other_generation"
 		or inFlight and GetTime() - inFlight < REQUEST_TIMEOUT and "reply_in_flight"
 	if refused then
-		Trace(self, "validation ignored", "name", sender, "reason", refused)
+		Ignored(self, "validation ignored", refused, "name", sender, "reason", refused)
 		return
 	end
 	local tip = self.ledger[saved]
@@ -2393,14 +2395,14 @@ function Share:HandleData(message, channel, sender)
 			or id ~= exchange.id and "other_collection" or generation ~= GENERATION and "other_generation"
 			or after >= exchange.revision and "nothing_newer"
 		if refused then
-			Trace(self, "request ignored", "name", sender, "after", after or -1, "reason", refused)
+			Ignored(self, "request ignored", refused, "name", sender, "after", after or -1, "reason", refused)
 			return
 		end
 		-- One reply in flight per sender: each costs a few encodes and a place in the send queue, so a peer that
 		-- asks faster than replies leave is not answered. A reply that never reports back stops counting after REQUEST_TIMEOUT.
 		local inFlight = self.replying[sender]
 		if inFlight and GetTime() - inFlight < REQUEST_TIMEOUT then
-			Trace(self, "request ignored", "name", sender, "after", after, "reason", "reply_in_flight")
+			Ignored(self, "request ignored", "reply_in_flight", "name", sender, "after", after, "reason", "reply_in_flight")
 			return
 		end
 		local reply = self:Reply(after)
@@ -2913,7 +2915,9 @@ function Share:LogSession()
 		"probe_guild", counts.probe_guild, "probe_whisper", counts.probe_whisper, "own_party", counts.own_party,
 		"own_raid", counts.own_raid, "own_instance", counts.own_instance, "own_guild", counts.own_guild,
 		"data_arrived", counts.data_arrived, "sends_refused", counts.sends_refused,
-		"probe_ignored", Reasons(self.ignored["probe ignored"]), "data_ignored", Reasons(self.ignored["data ignored"]))
+		"probe_ignored", Reasons(self.ignored["probe ignored"]), "data_ignored", Reasons(self.ignored["data ignored"]),
+		"request_ignored", Reasons(self.ignored["request ignored"]), "validation_ignored", Reasons(self.ignored["validation ignored"]),
+		"row_rejected", Reasons(self.ignored["row rejected"]))
 end
 
 -- Once a session, and again each time chat changes, what the client says about restrictions that could stop a message.

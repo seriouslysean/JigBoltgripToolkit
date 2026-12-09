@@ -680,6 +680,25 @@ describe("sharing", function()
 		end
 	end)
 
+	-- Fails if a trusted peer can fill a tester build's log with one failure line per whisper or per row: refused requests,
+	-- refused validations and rejected rows are counted by reason on the session line instead.
+	it("a tester build counts refused requests, validations and rows on the session line", function()
+		Connect(3)
+		share.module.tester = true
+		for _ = 1, 3 do data(nil, ("G 1700000000-7 %s 0"):format(db.exchange.generation), "WHISPER", "Mallory") end
+		data(nil, ("V 1700000000-7 %s PeerGeneration01 2"):format(db.exchange.generation), "WHISPER", "Mallory")
+		probe(nil, "O 1700000000-1 PeerGeneration01 2", "PARTY", "Mallory")
+		local rows = Rows(2)
+		rows[1].n = 0
+		Reply("1700000000-1", 0, 2, rows)
+		share.frame:OnEvent("PLAYER_LOGOUT")
+		local session = Logged("session")[1]
+		assert(#Logged("request ignored") + #Logged("validation ignored") + #Logged("row rejected") == 0
+			and Field(session, "request_ignored") == "other_collection:3" and Field(session, "validation_ignored") == "other_collection:1"
+			and Field(session, "row_rejected") == "failed_checks:1" and Field(session, "data_ignored") == "-",
+			"the session line: " .. tostring(session))
+	end)
+
 	-- Fails if a module running on empty copies of a save it cannot use (a newer build's, or one that is not a table) shares:
 	-- the copy's collection is new each session, so every peer would be asked for everything again.
 	for _, case in ipairs({ { what = "a newer build's", value = { schema = 9 } }, { what = "a damaged", value = "damaged" } }) do
