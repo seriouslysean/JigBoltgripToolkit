@@ -323,7 +323,7 @@ end
 -- module.releaseKeep, which a beta keeps too. A share line not listed is left out, so a new one cannot fill a player's log
 -- unasked: one sync's routine lines filled the 4,000 (2,212 in 24 minutes from 3 peers; decision 0101 names the logs).
 local RELEASE_KEEP = { input = true, ["handler error"] = true, state = true, character = true, ["saved held"] = true,
-	["saved repaired"] = true }
+	["saved repaired"] = true, ["watch on"] = true }
 -- The share's session counts, its failures (what went wrong, rare in a working sync) and the lines that say why sharing did
 -- nothing: the switches, chat, the client's restrictions and the prefixes it took. And each validation, on both sides: one a
 -- sender's session, and the only line that says a receiver's cursor went back to 0.
@@ -647,7 +647,9 @@ function work:StartLog(module, saved, handlers)
 	if cpu then core:Log(module, cpu) end
 	if fresh then
 		core:StartRun(module)
-		core:Log(module, date("%Y-%m-%d %H:%M:%S ") .. core.LogLine("watch on", LinePlace(module)), true)
+		if Kept(module, "watch on") then
+			core:Log(module, date("%Y-%m-%d %H:%M:%S ") .. core.LogLine("watch on", LinePlace(module)), true)
+		end
 	end
 	-- A save held at load, and so a share that stays off, shows in every build's log.
 	if module.savedHeld then self:Trace(module, "saved held", "reason", module.savedHeld, "sharing", false) end
