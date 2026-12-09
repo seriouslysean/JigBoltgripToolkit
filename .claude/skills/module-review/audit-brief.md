@@ -1,6 +1,6 @@
 Read-only analysis, do not modify any file.
 
-Audit <Module>, a World of Warcraft Forever addon (client <version>, build <build>, Lua 5.1), before its next release. The repository root is the current directory, at the commit `git log -1` shows. Treat every finding of your own as wrong until the source proves it.
+Audit <Module>, a World of Warcraft Forever addon (client <version>, build <build>, Lua 5.1), at commit <commit>. The current directory holds the module's tracked files at that commit. Treat every finding of your own as wrong until the source proves it.
 
 Read first:
 - `AGENTS.md`, `docs/design.md`, `docs/data.md` and `docs/voice.md`: the module's own rules, its choices with their evidence, its departures from Blizzard and its known gaps.
@@ -9,7 +9,7 @@ Read first:
 - `Libs/` is the toolkit's code and third-party libraries. Use it as reference and do not audit it.
 - Blizzard's UI source is not here. Mark any claim about Blizzard's code or the client's behavior UNVERIFIED, and name the file you believe holds it.
 
-Audit every module file in full: <the module's files, tests and tools, listed by name>.
+Audit <the scope: every module file in full, with the module's files, tests and tools listed by name; or the change in `.audit/change.diff` and every file it touches, read in full>.
 
 Judge every line against each of these, and cite the rule:
 1. Correctness: wrong behavior in some state (none, one, several, in combat, gamepad or mouse and keyboard, after a reload, no data, <the module's own states>).
@@ -18,7 +18,7 @@ Judge every line against each of these, and cite the rule:
 4. Quality bar: `rules.md`, Part 4, line by line; saved data against `docs/data.md`; only the globals `AGENTS.md` lists; the voice rules.
 5. Lua: `rules.md`, Part 2 (comments, code, tests), PUC Lua 5.1, locals, naming, nil handling, closures in hot paths, table churn.
 6. Readability: does a first reader follow it? Names say what a thing is, a function does one job, a comment gives the why or a measurement and never history, the same job is written one way everywhere, nothing is clever where plain would do (`rules.md`, Part 1, rules 5 and 7).
-7. Performance: per-frame or per-event work not cached, a timer where an event exists, work repeated whose inputs did not change (`rules.md`, "Performance").
+7. Performance and resilience: per-frame or per-event work not cached, a timer where an event exists, work repeated whose inputs did not change; a fact read or saved before its data loaded, a loop over game data with no cap, a value the client may hide read bare (`rules.md`, "Performance", "Resilience").
 8. Simplicity: duplication, needless machinery, dead code, a guard for a failure nobody has seen, a one-caller helper whose name carries no idea, a parameter nobody passes (`rules.md`, Part 1, rules 5 and 14).
 9. Tests: a spec that cannot fail, restates the code, or only checks that a stand-in was called (`rules.md`, "Tests").
 
