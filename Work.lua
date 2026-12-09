@@ -285,8 +285,8 @@ function work:OpenOptions(module)
 end
 
 -- A tester build's log keeps only these and the module's own lines: a beta's listed in module.testerKeep, a release's in
--- module.releaseKeep. A share line not listed is left out, so a new one cannot fill a player's log unasked: one sync's routine
--- lines filled the 4,000 (2,212 in 24 minutes, 3 peers).
+-- module.releaseKeep, which a beta keeps too. A share line not listed is left out, so a new one cannot fill a player's log
+-- unasked: one sync's routine lines filled the 4,000 (2,212 in 24 minutes from 3 peers; decision 0101 names the logs).
 local RELEASE_KEEP = { input = true, ["handler error"] = true, state = true, character = true }
 -- The share's session counts, its failures (what went wrong, rare in a working sync) and the lines that say why sharing did
 -- nothing: the switches, chat, the client's restrictions and the prefixes it took.

@@ -441,7 +441,7 @@ Calls are on the module's toolkit (`ns.toolkit`); `core:` names the core's own. 
 - `lib:Time(module, name, started)`, `lib:TimeMs(module, name, ms)`: record a timing. `lib:TimingLines(module)` returns them.
 - `lib:Coalesce(module, fn[, delay[, name[, maxWait]]])`: any number of calls run `fn` once, on the next frame or after `delay` seconds; with `maxWait`, each call restarts the wait, so `fn` runs once the calls have stopped for `delay` seconds, and never more than `maxWait` seconds after the burst's first call; it also returns a second function that ends the burst waiting with no run ([decision 0089](decisions/0089-a-burst-of-calls-shares-one-run-through-the-kit.md)).
   - Every refresh a burst of events can ask for goes through it, never a hand-written flag and timer. Enforced by: review.
-- `lib:StartLog(module, saved, handlers)`: once saved data is loaded. The log lives in the module's saved table (`devLog`, `devLogRun`, `devLogKind`; an older build's `watch` is cleared); `handlers` run while the watch is on.
+- `lib:StartLog(module, saved, handlers)`: once saved data is loaded. The log lives in the module's saved table (`devLog`, `devLogRun`, `devLogKind`; an older build's `watch` is cleared); `handlers` run while it logs (a tester build's only those its lists name).
   - A working build always logs: at most 20,000 lines per module (about 1.1 MB, 17 ms per load), trimmed back to 19,000.
   - Each session's timings and the `cpu` line are logged at logout; the `cpu` line again under each session header and 10 seconds in.
 - `lib:Trace(module, "event", key, value, ...)`: writes a line only while logging. `lib:IsLogging(module)` lets a caller skip building one.
@@ -550,7 +550,7 @@ A working build handed to other players: every beta and release. The release wor
 - Beta or release, by the TOC's `Version`, the tag the packager filled in: one holding `alpha` or `beta`, in any case, is a beta; any other, a missing one included, is a release, which keeps less (`work.IsRelease`). It is the rule the release publishes by: `module-release.yml` runs the BigWigs packager, whose `release.sh` sets `file_type` to alpha or beta for a tag holding either word. The tester stamp is the gate, so a working build's stamp is never read as either.
   - A beta keeps what this section lists for a tester build: `testerKeep`, `testerWatch`, `testerFacts` and the timings at logout, and everything a release keeps, `releaseKeep` and `releaseWatch` included. A release keeps less, never something a beta lacks.
   - A release keeps only the kit's own lines: session, device, `character`, `state`, `cpu`, `memory`, `perf session`, `input`, its own errors and blocks, and the share's `session`, failure, `connected`, `chat`, `restrictions` and `prefixes` lines. It adds only the module's lines in `module.releaseKeep` and runs only the handlers in `module.releaseWatch`, the same shapes as the tester pair; absent, a release adds nothing. It takes no `testerFacts` and writes no timings.
-- Its log keeps the kit's session, device, performance and handler-error lines, the share lines the kit lists (sharing.md, "Logging"), and the module's lines named in `module.testerKeep`. At most 4,000 lines.
+- A beta's log keeps the kit's session, device, performance and handler-error lines, the share lines the kit lists (sharing.md, "Logging"), and the module's lines named in `module.testerKeep` and `module.releaseKeep`; a release's keeps what its bullet above says. At most 4,000 lines.
 - Add a line to `testerKeep` only for a question someone will answer with it.
 - `devLogKind` records which kind of build wrote the log; a tester build empties a log it did not write (MINOR 116).
 - Privacy: the player's characters are written `me-1`, `me-2`, other players `peer-1`, for that session only.
@@ -577,7 +577,7 @@ The kit is two files. Enforced by: the load-order, split and wire specs.
 - A call of the core is never removed and never changes what it takes or returns; new behavior is a new call. A new major is the last resort.
   - `tests/public-api.txt` lists every core call. The load-order spec fails on a listed call gone, a declared call unlisted, or `Work.lua` calling an unlisted one.
 - Fields the core reads on a module's record (`addon`, `title`, `short`, `workingSection`, `tester`, `once`, `state`, `stateCVars`) and writes (`category`, `layout`) are part of the promise. A new need is a new field.
-- Saved-table fields both generations share are never renamed or reshaped: `devLog`, `devLogRun`, `watch`, `onceKeys`, `exchange`, `characters`.
+- Saved-table fields both generations share are never renamed or reshaped: `devLog`, `devLogRun`, `onceKeys`, `exchange`, `characters`.
 - `tests/released.txt` lists each kit commit a release has put in players' hands. The load-order spec loads each beside the current kit, in both orders.
   - The wire spec has a released share on other prefixes and the current one take nothing from each other, and holds a released share on the same prefixes to the same wire-format source.
 - Known gap, mixed generations: an addon on `JigBoltgripToolkit-1.0` (MINOR 110) beside one on the 2.0 core.
