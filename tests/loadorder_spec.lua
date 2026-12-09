@@ -436,6 +436,10 @@ describe("load order", function()
 		{ version = "0.2.0", release = true },
 		{ version = "827c1ef@08 827c1ef0 2026-12-09T12:00:00Z", release = true },
 		{ release = true },
+		-- Not semver words: a numeric pre-release part and a fourth number are releases; only alpha or beta makes a beta.
+		{ version = "1.0.0-1", release = true },
+		{ version = "1.2.3.4", release = true },
+		{ version = "1.2.3.4-beta1", release = false },
 	}) do
 		it(("a tester build versioned %s keeps %s lines"):format(tostring(case.version), case.release and "a release's" or "a beta's"), function()
 			NewClient()
