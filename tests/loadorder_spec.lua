@@ -461,6 +461,9 @@ describe("load order", function()
 			tk:Trace(module, "release line")
 			tk:Trace(module, "share request", "after", 0)
 			tk:Trace(module, "share gave up")
+			for _, event in ipairs({ "share connected", "share chat", "share restrictions", "share prefixes", "share session" }) do
+				tk:Trace(module, event, "kept", true)
+			end
 			tk:TimeMs(module, "build", 4)
 			local watch
 			for _, frame in ipairs(frames) do if frame.events and frame.events.PLAYER_LOGOUT then watch = frame end end
@@ -472,7 +475,9 @@ describe("load order", function()
 			local beta = not case.release
 			assert(Has("beta line") == beta and Has("share request") == beta and Has("zone ") == beta and Has("timing name=build") == beta,
 				"the beta's lines: " .. text)
-			assert(Has("release line") and Has("share gave up"), "the release's lines, which a beta keeps too: " .. text)
+			assert(Has("release line") and Has("share gave up") and Has("share connected kept") and Has("share chat kept")
+				and Has("share restrictions kept") and Has("share prefixes kept") and Has("share session kept"),
+				"the release's lines, which a beta keeps too: " .. text)
 			assert(watched.LOOT_READY == (beta or nil) and watched.BAG_UPDATE, "the handlers run")
 		end)
 	end

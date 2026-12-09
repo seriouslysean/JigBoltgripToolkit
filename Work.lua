@@ -288,14 +288,15 @@ end
 -- module.releaseKeep. A share line not listed is left out, so a new one cannot fill a player's log unasked: one sync's routine
 -- lines filled the 4,000 (2,212 in 24 minutes, 3 peers).
 local RELEASE_KEEP = { input = true, ["handler error"] = true, state = true, character = true }
--- The share's session counts and its failures: what went wrong, rare in a working sync.
+-- The share's session counts, its failures (what went wrong, rare in a working sync) and the lines that say why sharing did
+-- nothing: the switches, chat, the client's restrictions and the prefixes it took.
 local SHARE_RELEASE = { "session", "request ignored", "request dropped", "request capped", "no answer", "gave up", "send failed",
 	"not sent", "batch rejected", "row rejected", "rows skipped", "reply missing", "chunks dropped", "wait dropped",
-	"validation ignored", "whisper paused", "lockdown", "disconnected" }
--- A beta's too: each request answered, a send that took more than one message or failed, and the lines written once a
--- session or on a settings change.
-local SHARE_BETA = { "request", "data sent", "connected", "chat", "restrictions", "prefixes", "loaded", "generation kept",
-	"counter reset", "way kept", "arrival shape", "own id", "arrival lookups" }
+	"validation ignored", "whisper paused", "lockdown", "disconnected", "connected", "chat", "restrictions", "prefixes" }
+-- A beta's too: each request answered, a send that took more than one message or failed, and the other lines written once a
+-- session.
+local SHARE_BETA = { "request", "data sent", "loaded", "generation kept", "counter reset", "way kept", "arrival shape", "own id",
+	"arrival lookups" }
 local TESTER_KEEP = {}
 for event in pairs(RELEASE_KEEP) do TESTER_KEEP[event] = true end
 for _, event in ipairs(SHARE_RELEASE) do RELEASE_KEEP["share " .. event], TESTER_KEEP["share " .. event] = true, true end
