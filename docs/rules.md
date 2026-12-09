@@ -243,12 +243,14 @@ Each kind of data has one home; none is copied into another.
 - A generator refuses to remove or change entries without an explicit flag.
 - Received data is validated field by field and never executed.
 
-Saved data loads through `lib:LoadSaved(module, globalName, { schema, migrations, defaults, legacy, character, characterDefaults })`. Enforced by: the kit.
+Saved data loads through `lib:LoadSaved(module, globalName, { schema, migrations, defaults, legacy, character, characterDefaults, newer, unreadable })`. Enforced by: the kit.
 
 - A schema number and ordered migrations, one function per step. Only a step repairs saved data, never the live path (Blizzard's form: `Blizzard_CooldownViewer/CooldownViewerSettingsDataStoreSerialization.lua`, `ReadDataVersion1` to `ReadDataVersion5`).
 - A save from a newer build, or one that is not a table, is never rewritten: the module runs on an empty copy.
   - When either the account or the character save is newer, neither is written in that load.
-  - Either way the player gets the one line that the save was left unchanged, and the module's share does not connect: an empty copy's collection is new each session, so every peer would be asked for everything again (`module.savedHeld`, read by `Share:Wanted`).
+  - The player gets one line for the cause. A module gives its own in its voice: `newer` for a newer save, `unreadable` for one that is not a table, each a voiced line (`{ noise = ..., report = ... }`, a `Voice.lua` entry) said through `lib:Say`. Without one the kit says its plain line naming the module: "Saved data is from a newer version of %s; it was left unchanged." or "Saved data for %s could not be read; it was left unchanged."
+  - The module's share does not connect: an empty copy's collection is new each session, so every peer would be asked for everything again (`module.savedHeld`, the reason, read by `Share:Wanted`).
+  - Once the log starts it writes `saved held reason=<newer|unreadable> sharing=false`, which every build keeps, a release included.
 - Defaults fill nil keys, key by key inside a keyed table; a list is one value.
 - A character table has its own `schema` and `characterMigrations[step](characterDb)`; an unnumbered one is taken as current.
 - Write a step safe to run twice: one that errors has already changed the table and runs again.

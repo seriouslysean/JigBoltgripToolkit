@@ -18,6 +18,7 @@ do
 		"Commands", "Type these in chat, or run them here. /%s help lists them all.", "Run", "Working Build",
 		"Links", "Copy link", "Website", "CurseForge", "Find it in Options, then %s, %s, %s.",
 		"Open the options", "Saved data is from a newer version of %s; it was left unchanged.",
+		"Saved data for %s could not be read; it was left unchanged.",
 		"Self Found", "Public", "Short range.", "Medium range.", "Long range.", "Solo Self Found", "Close range.", "Share My Finds",
 		"Also tracks what your party, guild and friends find.", "Boltgrip's %s %s.",
 	}) do
@@ -198,19 +199,14 @@ local function FillDefaults(db, defaults)
 	end
 end
 
--- The saved variable as a table to use, and whether it is the saved one: a value that is not a table, or from a newer build, is
--- left as it is and the module runs on an empty copy.
-local function UsableSave(self, module, globalName, current)
+-- The saved variable as a table to use, and nil or why it is held: a value that is not a table ("unreadable"), or from a newer
+-- build ("newer"), is left as it is and the module runs on an empty copy.
+local function UsableSave(globalName, current)
 	local saved = _G[globalName]
-	if saved ~= nil and type(saved) ~= "table" then
-		self:Trace(module, "saved kept", "name", globalName, "type", type(saved), "running", "empty_copy")
-		return {}, false
-	end
+	if saved ~= nil and type(saved) ~= "table" then return {}, "unreadable" end
 	local result = saved or {}
-	if type(result.schema) == "number" and result.schema > current then
-		return {}, false
-	end
-	return result, true
+	if type(result.schema) == "number" and result.schema > current then return {}, "newer" end
+	return result, nil
 end
 
 -- Each table runs the steps above its own schema number, so a character table is brought up on its own login, whatever the
@@ -224,20 +220,28 @@ local function Upgrade(target, steps, from, to, ...)
 end
 
 function work:LoadSaved(module, globalName, spec)
-	local db, usable = UsableSave(self, module, globalName, spec.schema)
-	local characterDb, characterUsable
+	local db, held = UsableSave(globalName, spec.schema)
+	local characterDb, characterHeld
 	if spec.character then
-		characterDb, characterUsable = UsableSave(self, module, spec.character, spec.schema)
+		characterDb, characterHeld = UsableSave(spec.character, spec.schema)
 	end
 	-- Both saved variables are written together or not at all: a step, a stamp or a default written into one while the other
 	-- is left alone would pair data of two builds. Either one newer (or not a table) leaves both as they are, and the module
 	-- runs on empty copies, which it does not share: their collection would be new each session, and every peer would be
 	-- asked for everything again.
-	local held = not (usable and (characterUsable ~= false))
-	module.savedHeld = held or nil
+	-- An unreadable save is named before a newer one: it is the one the player can lose.
+	held = (held == "unreadable" or characterHeld == "unreadable") and "unreadable" or held or characterHeld
+	-- The log has not started yet; StartLog writes the held line.
+	module.savedHeld = held
+	-- The module's own voiced line for the cause (spec.newer, spec.unreadable: { noise, report }), else the kit's plain one.
+	if held and spec[held] then
+		self:Say(module, spec[held])
+	elseif held == "newer" then
+		self:Print(L["Saved data is from a newer version of %s; it was left unchanged."]:format(module.title))
+	elseif held then
+		self:Print(L["Saved data for %s could not be read; it was left unchanged."]:format(module.title))
+	end
 	if held then
-		self:Print(spec.newer or L["Saved data is from a newer version of %s; it was left unchanged."]:format(module.title))
-		self:Trace(module, "saved kept", "name", globalName, "reason", "newer", "running", "empty_copies")
 		db, characterDb = {}, characterDb and {}
 		FillDefaults(db, spec.defaults)
 		db.schema = spec.schema
@@ -287,7 +291,7 @@ end
 -- A tester build's log keeps only these and the module's own lines: a beta's listed in module.testerKeep, a release's in
 -- module.releaseKeep, which a beta keeps too. A share line not listed is left out, so a new one cannot fill a player's log
 -- unasked: one sync's routine lines filled the 4,000 (2,212 in 24 minutes from 3 peers; decision 0101 names the logs).
-local RELEASE_KEEP = { input = true, ["handler error"] = true, state = true, character = true }
+local RELEASE_KEEP = { input = true, ["handler error"] = true, state = true, character = true, ["saved held"] = true }
 -- The share's session counts, its failures (what went wrong, rare in a working sync) and the lines that say why sharing did
 -- nothing: the switches, chat, the client's restrictions and the prefixes it took.
 -- A failure a peer can repeat at will (a row, a whisper) is counted on the session line instead (Ignored).
@@ -612,6 +616,8 @@ function work:StartLog(module, saved, handlers)
 		core:StartRun(module)
 		core:Log(module, date("%Y-%m-%d %H:%M:%S ") .. core.LogLine("watch on", LinePlace(module)), true)
 	end
+	-- A save held at load, and so a share that stays off, shows in every build's log.
+	if module.savedHeld then self:Trace(module, "saved held", "reason", module.savedHeld, "sharing", false) end
 end
 
 -- A line for the module's log while it is logging, built only then, and in a tester build only when its list keeps it.
