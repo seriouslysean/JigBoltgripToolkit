@@ -228,6 +228,19 @@ describe("sharing", function()
 		end
 	end)
 
+	-- Fails if a tester build keeps no line for a reply that does not decode: its only line was the routine "received".
+	for _, release in ipairs({ false, true }) do
+		it(("a %s logs an unreadable reply as a rejected batch with its step"):format(release and "release" or "beta"), function()
+			Connect()
+			share.module.tester, share.module.release = true, release or nil
+			probe(nil, "O 1700000000-1 PeerGeneration01 10", "PARTY", "Mallory")
+			data(nil, "D 1700000000-1 PeerGeneration01 0 10 X", "WHISPER", "Mallory")
+			local lines = Logged("batch rejected")
+			assert(#lines == 1 and Field(lines[1], "reason") == "unreadable" and Field(lines[1], "step") == "cbor"
+				and #Logged("received") == 0, "the unreadable reply was logged as " .. tostring(lines[1]))
+		end)
+	end
+
 	-- Fails if an unreadable reply is asked for without end, or if giving up moves the cursor so the next probe skips it.
 	it("an unreadable reply is given up after its tries, and the next probe asks from the same place", function()
 		Connect()

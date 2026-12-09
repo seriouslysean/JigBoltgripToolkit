@@ -2467,9 +2467,12 @@ function Share:ReadBatch(sender, way, channel, id, after, rest, passive)
 	local count = not step and #rows or nil
 	local changed, skipped
 	-- A row is one revision, so a reply never holds more rows than the revisions it covers; one that does is refused.
-	if count and count > through - after then
+	if step then
+		-- A failure every build keeps; "received" below is the routine line.
+		Trace(self, "batch rejected", "reason", "unreadable", "step", step, "name", sender, "collection", id, "from", after, "to", through)
+	elseif count > through - after then
 		Trace(self, "batch rejected", "rows", count, "revisions", through - after)
-	elseif not step then
+	else
 		changed, skipped = self:Merge(rows)
 	end
 	Trace(self, "received", "bytes", #encoded, "name", sender, "collection", id, "from", after, "to", through,
