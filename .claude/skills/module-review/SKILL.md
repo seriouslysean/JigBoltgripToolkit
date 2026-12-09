@@ -38,7 +38,7 @@ From the kit repository (`~/Developer/JigBoltgripToolkit`), the current versions
 
 3. Run the antagonists (below) on the change. A release runs them once, in the code audit.
 
-4. For a release, also walk `docs/rules.md`, Part 4 line by line, marking each met, not met, or untested in game, and run the code audit below.
+4. For a release, also walk `docs/rules.md`, Part 4 line by line, marking each met, not met, or untested in game, and run the code audit below. Judge Part 4's line on sibling addons by Alignment, below.
 
 ## Full pass
 
@@ -62,7 +62,7 @@ Where each standard is judged:
 | Standard | Judged by |
 |---|---|
 | Code a first reader follows: plain, one place for each thing, standard practice | Questions Why and Needed; audit lenses 5, 6 and 8; rules.md, Part 1, rules 5 and 7, Part 2, "Code" |
-| Performance and resilience to the kit's and Blizzard's standards | Question Fast; audit lens 7; rules.md, "Performance", "Resilience", Part 4, "Fast", "Resilient" |
+| Performance and resilience to the kit's and Blizzard's standards | Question Fast and audit lens 7 for performance; audit lens 7 for resilience; rules.md, "Performance", "Resilience", Part 4, "Fast", "Resilient" |
 | Blizzard's way unless a departure is approved with its reason | Question Preferred; audit lens 3; rules.md, Part 1, rule 8, Part 3, "Blizzard's form" |
 | Work from data: a measurement, the game's data or Blizzard's source behind each choice | rules.md, Part 1, rules 6 and 8, "Look before designing", "Comments", Part 4, "Correct and honest", "Proven"; audit lens 4; the report's evidence rule |
 | No other addon copied, or named as a source, model or comparison | rules.md, Part 1, rule 8, "Look before designing"; decision 0086; conformance; question Preferred |
@@ -94,7 +94,7 @@ Two runners attack every change and every full pass, in parallel and read-only: 
    git -C <module-root> diff <base> <commit> -- . ':!Libs' >"<copy>/.audit/change.diff"   # a change only
    ```
 
-2. Fill the placeholders of [audit-brief.md](audit-brief.md). The scope is every module file for a full pass or a release; for a change, `.audit/change.diff` and every file it touches. Send the same brief to both runners, each with the copy as its folder.
+2. Fill the placeholders of [audit-brief.md](audit-brief.md): the client version and build from `docs/game.md`, "Audited source"; the module's own states from its `docs/design.md`. The scope is every module file for a full pass or a release; for a change, `.audit/change.diff` and every file it touches. Send the same brief to both runners, each with the copy as its folder.
 3. Merge their findings into the code audit's pick list or the review's table, each marked with its runner. Verify every one against the source before reporting it: two models agreeing is not a check.
 4. Remove the copy: `rm -rf <copy>`.
 
@@ -108,7 +108,7 @@ The modules read as if one person wrote them (rules.md, Part 1, rules 2 and 7; P
    - **Files:** a job the siblings share (settings, troubleshooting, a seed, its tool) lives in a file of the same name; each extra doc has a reader (rules.md, "Repository").
    - **Docs:** `AGENTS.md` and each doc in `docs/` have the same sections in the same order where their jobs are alike.
    - **Module record:** made the same way (rules.md, "Code", "Module record"); tester fields and commands set in the same files.
-   - **Names:** functions in PascalCase and constants in UPPER_CASE (rules.md, Part 2); every other kind of name written one way across modules.
+   - **Names:** functions in PascalCase and constants in UPPER_CASE (rules.md, Part 2), except names the client or the kit calls; every other kind of name written one way across modules.
    - **Comments:** the opening comments, and the comments of a sample of files read in full, say why in one voice (rules.md, "Comments").
    - **Specs:** named, laid out and titled one way (rules.md, "Tests", "Checks").
 4. Two shapes for one job is a finding (Part 1, rule 7). Where rules.md names the shape, the other shape is the fix. Where it does not, list each shape with the modules that use it, and leave the pick to the owner; a count of modules decides nothing.

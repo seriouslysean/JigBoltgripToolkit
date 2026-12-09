@@ -74,7 +74,7 @@ echo
 echo "## Headings"
 # Headings outside code fences, levels 1 to 3, in order; the decisions folder is the kit's.
 headings() { show "$1" "$2" 2>/dev/null | awk '/^[[:space:]]*(```|~~~)/ { fenced = !fenced } !fenced && /^#{1,3} / { printf "%s%s", sep, $0; sep = " | " }'; }
-for doc in $(for dir in "${modules[@]}"; do files "$dir"; done | grep -E '^(AGENTS\.md|docs/[^/]+\.md)$' | sort -u); do
+for dir in "${modules[@]}"; do files "$dir"; done | grep -E '^(AGENTS\.md|docs/.+\.md)$' | grep -v '^docs/decisions/' | sort -u | while IFS= read -r doc; do
 	echo
 	echo "### $doc"
 	for dir in "${modules[@]}"; do
@@ -105,7 +105,7 @@ names() {
 	local file
 	sources "$1" | while read -r file; do show "$1" "$file"; done | awk '
 		function form(name) {
-			if (name ~ /^[A-Z][A-Z0-9_]*$/ && name ~ /[A-Z].*[A-Z]|_/) return "UPPER"
+			if (name ~ /^[A-Z][A-Z0-9_]*$/) return "UPPER"
 			if (name ~ /_/) return "snake"
 			if (name ~ /^[A-Z]/) return "Pascal"
 			if (name ~ /[A-Z]/) return "camel"
