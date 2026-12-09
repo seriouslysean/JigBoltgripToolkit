@@ -1308,13 +1308,6 @@ describe("load order", function()
 		assert(_G.OlderDB.schema == 3 and #steps == 2, "an older save runs each later step in order")
 	end)
 
-	-- Fails if a saved variable that is not a table errors the load (Lua error on "string".schema), or is overwritten.
-	it("a saved variable that is not a table is left alone and the module runs on an empty copy", function()
-		_G.OddDB = "corrupt"
-		local db = toolkit:LoadSaved({ addon = "Odd", title = "Odd" }, "OddDB", { schema = 1, defaults = { shown = true } })
-		assert(_G.OddDB == "corrupt" and db.shown and db.schema == 1, "a non-table save is kept and an empty copy runs")
-	end)
-
 	-- Fails if a per-character table is migrated only when the account's own schema moves: the first character to log
 	-- in raised the account's number and every other character's table was read as current.
 	it("a character table runs the steps above its own schema number", function()
@@ -1339,32 +1332,70 @@ describe("load order", function()
 		assert(#steps == 0 and characterDb.schema == 3, "a current account does not change that")
 	end)
 
-	-- Fails if a player whose save the module cannot use is not told it was left unchanged, or is told the wrong cause: a
-	-- damaged save said nothing, and a save that is not a table is not from a newer version. Fails too if the log, once it
-	-- starts, does not say the save was held and why, in a release's log as in every build's.
+	-- A release's log after LoadSaved and StartLog for the module, with what the player was told.
+	local function LoadAndLog(tell, spec)
+		chat = {}
+		toolkit:LoadSaved(tell, "TellDB", spec)
+		local told = table.concat(chat, " | ")
+		local realMetadata = C_AddOns.GetAddOnMetadata
+		C_AddOns.GetAddOnMetadata = function(_, field) return field == "X-Toolkit-Build" and "tester" or nil end
+		local log = {}
+		toolkit:StartLog(tell, log)
+		C_AddOns.GetAddOnMetadata = realMetadata
+		return told, log.devLog[#log.devLog]
+	end
+	setfenv(LoadAndLog, G)
+
+	-- Fails if a newer build's save is touched or shared, or the player and the log are not told it was held.
+	it("a newer build's save is left unchanged and held, and the log says why", function()
+		_G.TellDB = { schema = 9 }
+		local tell = { addon = "Tell", title = "Tell" }
+		local told, last = LoadAndLog(tell, { schema = 2 })
+		local schema = _G.TellDB.schema
+		_G.TellDB = nil
+		assert(schema == 9 and tell.savedHeld == "newer" and told:find("Saved data is from a newer version of Tell; it was left unchanged.", 1, true),
+			"the player was told: " .. told)
+		assert(tell.release and last:find("saved held reason=newer sharing=false", 1, true), "the release's log ends: " .. tostring(last))
+	end)
+
+	-- Fails if a saved variable that is not a table is left as it is (the module then ran on an empty copy every session and
+	-- did not share), loses the old value, keeps a value it cannot bound, or tells the player again once it is a table.
 	for _, case in ipairs({
-		{ what = "a newer build's", value = { schema = 9 }, said = "Saved data is from a newer version of Tell; it was left unchanged.", reason = "newer" },
-		{ what = "a damaged", value = "damaged", said = "Saved data for Tell could not be read; it was left unchanged.", reason = "unreadable" },
+		{ value = "damaged", kept = "damaged" },
+		{ value = ("x"):rep(70000), kept = ("x"):rep(65536) },
+		{ value = 7, kept = 7 },
+		{ value = false, kept = false },
 	}) do
-		it(("the player is told %s save was left unchanged, and the log says why"):format(case.what), function()
-			chat = {}
+		it(("a saved variable that is %s is set aside and started again, told once"):format(type(case.value) .. " " .. #tostring(case.value)), function()
 			_G.TellDB = case.value
 			local tell = { addon = "Tell", title = "Tell" }
-			toolkit:LoadSaved(tell, "TellDB", { schema = 2 })
-			local told = table.concat(chat, " | ")
-			local realMetadata = C_AddOns.GetAddOnMetadata
-			C_AddOns.GetAddOnMetadata = function(_, field) return field == "X-Toolkit-Build" and "tester" or nil end
-			local log = {}
-			toolkit:StartLog(tell, log)
-			C_AddOns.GetAddOnMetadata = realMetadata
+			local told, last = LoadAndLog(tell, { schema = 2, defaults = { shown = true } })
+			local repaired = _G.TellDB
+			chat = {}
+			toolkit:LoadSaved({ addon = "Tell", title = "Tell" }, "TellDB", { schema = 2, defaults = { shown = true } })
+			local again = #chat
 			_G.TellDB = nil
-			assert(case.value ~= nil and #chat == 1 and told:find(case.said, 1, true), "the player was told: " .. told)
-			assert(tell.release and log.devLog[#log.devLog]:find("saved held reason=" .. case.reason .. " sharing=false", 1, true),
-				"the release's log ends: " .. tostring(log.devLog[#log.devLog]))
+			assert(type(repaired) == "table" and repaired.setAside == case.kept and repaired.schema == 2 and repaired.shown == true
+				and tell.saved == repaired and tell.savedHeld == nil, "the repaired save")
+			assert(told:find("Saved data for Tell could not be read; it was set aside and started again.", 1, true) and again == 0,
+				"the player was told: " .. told .. ", then " .. again .. " lines")
+			assert(last:find("saved repaired which=account", 1, true), "the release's log ends: " .. tostring(last))
 		end)
 	end
 
-	-- Fails if a module's own line for a held save is not said in its voice, or is said for the other cause.
+	-- Fails if a character save that is not a table is repaired beside a newer account save: the two would pair data of two
+	-- builds. The newer rule holds both, untouched.
+	it("a newer save beside one that is not a table holds both and touches neither", function()
+		_G.TellDB, _G.TellChar = { schema = 9 }, "damaged"
+		local tell = { addon = "Tell", title = "Tell" }
+		local told = LoadAndLog(tell, { schema = 2, character = "TellChar" })
+		local account, character = _G.TellDB, _G.TellChar
+		_G.TellDB, _G.TellChar = nil, nil
+		assert(account.schema == 9 and account.setAside == nil and character == "damaged" and tell.savedHeld == "newer"
+			and told:find("from a newer version", 1, true), "held: " .. told)
+	end)
+
+	-- Fails if a module's own line for a held or repaired save is not said in its voice, or is said for the other cause.
 	for _, case in ipairs({ { what = "a newer build's", value = { schema = 9 }, said = "whirs. Newer." },
 		{ what = "a damaged", value = "damaged", said = "clanks. Unreadable." } }) do
 		it(("a module's voiced line is said for %s save"):format(case.what), function()

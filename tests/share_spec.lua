@@ -712,10 +712,9 @@ describe("sharing", function()
 			"the session line: " .. tostring(session))
 	end)
 
-	-- Fails if a module running on empty copies of a save it cannot use (a newer build's, or one that is not a table) shares:
-	-- the copy's collection is new each session, so every peer would be asked for everything again.
-	-- A first run, with no saved variable yet, is not held: it shares.
-	for _, case in ipairs({ { what = "a newer build's", value = { schema = 9 } }, { what = "a damaged", value = "damaged" },
+	-- Fails if a module running on empty copies of a newer build's save shares: the copy's collection is new each session,
+	-- so every peer would be asked for everything again. A first run, and a save that was not a table and is repaired, share.
+	for _, case in ipairs({ { what = "a newer build's", value = { schema = 9 } }, { what = "a damaged", value = "damaged", shares = true },
 		{ what = "no", shares = true } }) do
 		it(("a module running on %s save shares only when it can use it"):format(case.what), function()
 			Connect(3)

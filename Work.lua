@@ -18,7 +18,7 @@ do
 		"Commands", "Type these in chat, or run them here. /%s help lists them all.", "Run", "Working Build",
 		"Links", "Copy link", "Website", "CurseForge", "Find it in Options, then %s, %s, %s.",
 		"Open the options", "Saved data is from a newer version of %s; it was left unchanged.",
-		"Saved data for %s could not be read; it was left unchanged.",
+		"Saved data for %s could not be read; it was set aside and started again.",
 		"Self Found", "Public", "Short range.", "Medium range.", "Long range.", "Solo Self Found", "Close range.", "Share My Finds",
 		"Also tracks what your party, guild and friends find.", "Boltgrip's %s %s.",
 	}) do
@@ -199,14 +199,29 @@ local function FillDefaults(db, defaults)
 	end
 end
 
--- The saved variable as a table to use, and nil or why it is held: a value that is not a table ("unreadable"), or from a newer
--- build ("newer"), is left as it is and the module runs on an empty copy.
+-- The most the kit takes in one piece: decompressed bytes accepted before CBOR decoding, and the longest string a repaired save
+-- keeps of what it held.
+local EXPANDED_LIMIT = 65536
+
+-- The saved variable as a table to use, and nil or why it is not the saved one as it stands: a newer build's ("newer") is left
+-- as it is and the module runs on an empty copy; a value that is not a table ("unreadable") is repaired by LoadSaved.
 local function UsableSave(globalName, current)
 	local saved = _G[globalName]
 	if saved ~= nil and type(saved) ~= "table" then return {}, "unreadable" end
 	local result = saved or {}
 	if type(result.schema) == "number" and result.schema > current then return {}, "newer" end
 	return result, nil
+end
+
+-- A fresh table for a saved variable that was not a table, holding what it was under setAside, so the module runs as on a first
+-- run and the old value can still be read from the file. Only a plain value is kept, a string up to EXPANDED_LIMIT bytes.
+local function Repaired(globalName)
+	local old, kept = _G[globalName], nil
+	if type(old) == "number" or type(old) == "boolean" then kept = old end
+	if type(old) == "string" then kept = old:sub(1, EXPANDED_LIMIT) end
+	local repaired = { setAside = kept }
+	_G[globalName] = repaired
+	return repaired
 end
 
 -- Each table runs the steps above its own schema number, so a character table is brought up on its own login, whatever the
@@ -226,22 +241,16 @@ function work:LoadSaved(module, globalName, spec)
 		characterDb, characterHeld = UsableSave(spec.character, spec.schema)
 	end
 	-- Both saved variables are written together or not at all: a step, a stamp or a default written into one while the other
-	-- is left alone would pair data of two builds. Either one newer (or not a table) leaves both as they are, and the module
-	-- runs on empty copies, which it does not share: their collection would be new each session, and every peer would be
-	-- asked for everything again.
-	-- An unreadable save is named before a newer one: it is the one the player can lose.
-	held = (held == "unreadable" or characterHeld == "unreadable") and "unreadable" or held or characterHeld
-	-- The log has not started yet; StartLog writes the held line.
-	module.savedHeld = held
-	-- The module's own voiced line for the cause (spec.newer, spec.unreadable: { noise, report }), else the kit's plain one.
-	if held and spec[held] then
-		self:Say(module, spec[held])
-	elseif held == "newer" then
-		self:Print(L["Saved data is from a newer version of %s; it was left unchanged."]:format(module.title))
-	elseif held then
-		self:Print(L["Saved data for %s could not be read; it was left unchanged."]:format(module.title))
-	end
-	if held then
+	-- is left alone would pair data of two builds. Either one newer leaves both as they are, the other even when it is not a
+	-- table, and the module runs on empty copies, which it does not share: their collection would be new each session, and
+	-- every peer would be asked for everything again. The log has not started yet; StartLog writes the held line.
+	if held == "newer" or characterHeld == "newer" then
+		module.savedHeld, module.savedRepaired = "newer", nil
+		if spec.newer then
+			self:Say(module, spec.newer)
+		else
+			self:Print(L["Saved data is from a newer version of %s; it was left unchanged."]:format(module.title))
+		end
 		db, characterDb = {}, characterDb and {}
 		FillDefaults(db, spec.defaults)
 		db.schema = spec.schema
@@ -251,6 +260,28 @@ function work:LoadSaved(module, globalName, spec)
 		end
 		module.saved, module.characterSaved = db, characterDb
 		return db, characterDb
+	end
+	module.savedHeld = nil
+	-- A value that is not a table is set aside in a fresh table, which then loads as a first run's does, stamped current so
+	-- no step runs on it; the player is told at this login only, as the next finds a table.
+	local repaired = {}
+	if held == "unreadable" then
+		db = Repaired(globalName)
+		db.schema = spec.schema
+		repaired[#repaired + 1] = "account"
+	end
+	if characterHeld == "unreadable" then
+		characterDb = Repaired(spec.character)
+		characterDb.schema = spec.schema
+		repaired[#repaired + 1] = "character"
+	end
+	module.savedRepaired = #repaired > 0 and table.concat(repaired, ",") or nil
+	if module.savedRepaired then
+		if spec.unreadable then
+			self:Say(module, spec.unreadable)
+		else
+			self:Print(L["Saved data for %s could not be read; it was set aside and started again."]:format(module.title))
+		end
 	end
 	module.saved, module.characterSaved = db, characterDb
 	_G[globalName] = db
@@ -291,7 +322,8 @@ end
 -- A tester build's log keeps only these and the module's own lines: a beta's listed in module.testerKeep, a release's in
 -- module.releaseKeep, which a beta keeps too. A share line not listed is left out, so a new one cannot fill a player's log
 -- unasked: one sync's routine lines filled the 4,000 (2,212 in 24 minutes from 3 peers; decision 0101 names the logs).
-local RELEASE_KEEP = { input = true, ["handler error"] = true, state = true, character = true, ["saved held"] = true }
+local RELEASE_KEEP = { input = true, ["handler error"] = true, state = true, character = true, ["saved held"] = true,
+	["saved repaired"] = true }
 -- The share's session counts, its failures (what went wrong, rare in a working sync) and the lines that say why sharing did
 -- nothing: the switches, chat, the client's restrictions and the prefixes it took.
 -- A failure a peer can repeat at will (a row, a whisper) is counted on the session line instead (Ignored).
@@ -618,6 +650,7 @@ function work:StartLog(module, saved, handlers)
 	end
 	-- A save held at load, and so a share that stays off, shows in every build's log.
 	if module.savedHeld then self:Trace(module, "saved held", "reason", module.savedHeld, "sharing", false) end
+	if module.savedRepaired then self:Trace(module, "saved repaired", "which", module.savedRepaired) end
 end
 
 -- A line for the module's log while it is logging, built only then, and in a tester build only when its list keeps it.
@@ -1316,7 +1349,6 @@ end
 -- batch checks and the log lines; a module supplies its row shape. Each share has its own frame and its own AceComm object.
 local MAX_WIRE_NUMBER = 2 ^ 32 -- IDs, revisions and times on the wire are unsigned 32 bit
 local RECEIVE_LIMIT = 6000 -- larger replies are rejected before decoding
-local EXPANDED_LIMIT = 65536 -- decompressed bytes accepted before CBOR decoding
 local MAX_ROWS = 64
 local REQUEST_TIMEOUT = 30
 local REQUEST_RETRIES = 2 -- re-asks after a timeout

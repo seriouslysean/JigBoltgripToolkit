@@ -246,11 +246,15 @@ Each kind of data has one home; none is copied into another.
 Saved data loads through `lib:LoadSaved(module, globalName, { schema, migrations, defaults, legacy, character, characterDefaults, newer, unreadable })`. Enforced by: the kit.
 
 - A schema number and ordered migrations, one function per step. Only a step repairs saved data, never the live path (Blizzard's form: `Blizzard_CooldownViewer/CooldownViewerSettingsDataStoreSerialization.lua`, `ReadDataVersion1` to `ReadDataVersion5`).
-- A save from a newer build, or one that is not a table, is never rewritten: the module runs on an empty copy.
-  - When either the account or the character save is newer, neither is written in that load.
-  - The player gets one line for the cause. A module gives its own in its voice: `newer` for a newer save, `unreadable` for one that is not a table, each a voiced line (`{ noise = ..., report = ... }`, a `Voice.lua` entry) said through `lib:Say`. Without one the kit says its plain line naming the module: "Saved data is from a newer version of %s; it was left unchanged." or "Saved data for %s could not be read; it was left unchanged."
-  - The module's share does not connect: an empty copy's collection is new each session, so every peer would be asked for everything again (`module.savedHeld`, the reason, read by `Share:Wanted`).
-  - Once the log starts it writes `saved held reason=<newer|unreadable> sharing=false`, which every build keeps, a release included.
+- A save from a newer build is never rewritten: the module runs on an empty copy.
+  - When either the account or the character save is newer, neither is written in that load, the other not even when it is not a table: a repaired table beside a newer one would pair data of two builds.
+  - The player is told at every login: the module's voiced `newer` line when it gives one, else the kit's plain "Saved data is from a newer version of %s; it was left unchanged."
+  - The module's share does not connect: an empty copy's collection is new each session, so every peer would be asked for everything again (`module.savedHeld`, read by `Share:Wanted`).
+  - Once the log starts it writes `saved held reason=newer sharing=false`, which every build keeps, a release included.
+- A saved variable that is not a table is repaired: a fresh table takes its place, holding the old value under `setAside` (a string, number or boolean; a string up to 65,536 bytes, the kit's `EXPANDED_LIMIT`; anything else dropped). It then loads as a first run does, stamped current, and the module shares.
+  - The player is told once, at the login that repairs it: the module's voiced `unreadable` line when it gives one, else the kit's plain "Saved data for %s could not be read; it was set aside and started again."
+  - Once the log starts it writes `saved repaired which=<account|character|account,character>`, kept in every build.
+- A module's voiced line for either cause is `{ noise = ..., report = ... }`, a `Voice.lua` entry, said through `lib:Say`.
 - Defaults fill nil keys, key by key inside a keyed table; a list is one value.
 - A character table has its own `schema` and `characterMigrations[step](characterDb)`; an unnumbered one is taken as current.
 - Write a step safe to run twice: one that errors has already changed the table and runs again.
@@ -579,7 +583,7 @@ The kit is two files. Enforced by: the load-order, split and wire specs.
 - A call of the core is never removed and never changes what it takes or returns; new behavior is a new call. A new major is the last resort.
   - `tests/public-api.txt` lists every core call. The load-order spec fails on a listed call gone, a declared call unlisted, or `Work.lua` calling an unlisted one.
 - Fields the core reads on a module's record (`addon`, `title`, `short`, `workingSection`, `tester`, `once`, `state`, `stateCVars`) and writes (`category`, `layout`) are part of the promise. A new need is a new field.
-- Saved-table fields both generations share are never renamed or reshaped: `devLog`, `devLogRun`, `onceKeys`, `exchange`, `characters`.
+- Saved-table fields both generations share are never renamed or reshaped: `devLog`, `devLogRun`, `onceKeys`, `exchange`, `characters`, `setAside`.
 - `tests/released.txt` lists each kit commit a release has put in players' hands. The load-order spec loads each beside the current kit, in both orders.
   - The wire spec has a released share on other prefixes and the current one take nothing from each other, and holds a released share on the same prefixes to the same wire-format source.
 - Known gap, mixed generations: an addon on `JigBoltgripToolkit-1.0` (MINOR 110) beside one on the 2.0 core.
