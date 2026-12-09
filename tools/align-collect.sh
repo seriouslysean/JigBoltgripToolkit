@@ -4,7 +4,8 @@
 # locals are named, each Lua file's opening comment, and the specs. Siblings are the folders beside the module whose TOC
 # loads the kit's work file. Everything is read from each repository's HEAD; nothing is written.
 #   tools/align-collect.sh <module-root>
-# Limits: a command whose action is computed at run time is not listed; names are read by pattern, not parsed.
+# Limits: a command whose action is computed at run time is not listed; names are read by pattern, not parsed; a path
+# with a space is cut at it; only top-level describe blocks are listed.
 set -uo pipefail
 
 LISTED=12 # names shown for each naming form a module departs on
@@ -21,6 +22,8 @@ modules=("$root")
 for dir in "$(dirname "$root")"/*/; do
 	dir=${dir%/}
 	[[ $dir == "$root" || ! -d $dir/.git && ! -f $dir/.git ]] && continue
+	# A linked worktree is a second copy of a module already listed.
+	[[ $(git -C "$dir" rev-parse --git-dir) == "$(git -C "$dir" rev-parse --git-common-dir)" ]] || continue
 	[[ $(embeds "$dir") == yes ]] && modules+=("$dir")
 done
 
@@ -70,7 +73,7 @@ done
 echo
 echo "## Headings"
 # Headings outside code fences, levels 1 to 3, in order; the decisions folder is the kit's.
-headings() { show "$1" "$2" 2>/dev/null | awk '/^```/ { fenced = !fenced } !fenced && /^#{1,3} / { printf "%s%s", sep, $0; sep = " | " }'; }
+headings() { show "$1" "$2" 2>/dev/null | awk '/^[[:space:]]*(```|~~~)/ { fenced = !fenced } !fenced && /^#{1,3} / { printf "%s%s", sep, $0; sep = " | " }'; }
 for doc in $(for dir in "${modules[@]}"; do files "$dir"; done | grep -E '^(AGENTS\.md|docs/[^/]+\.md)$' | sort -u); do
 	echo
 	echo "### $doc"
@@ -84,7 +87,8 @@ echo
 echo "## Module record and commands"
 for dir in "${modules[@]}"; do
 	made=$(sources "$dir" | while read -r file; do show "$dir" "$file" | grep -h 'NewModule(' | sed 's/^[[:space:]]*//'; done)
-	fields=$(sources "$dir" | while read -r file; do show "$dir" "$file" | grep -oE '(ns\.)?module\.[A-Za-z_]+[[:space:]]*=[^=]' | sed -E 's/^(ns\.)?module\.([A-Za-z_]+).*/\2/'; done | sort -u | tr '\n' ' ')
+	fields=$(sources "$dir" | while read -r file; do show "$dir" "$file" | grep -oE '(function[[:space:]]+)?(ns\.)?module\.[A-Za-z_]+[[:space:]]*(=[^=]|\()' |
+		sed -E 's/^(function[[:space:]]+)?(ns\.)?module\.([A-Za-z_]+).*/\3/'; done | sort -u | tr '\n' ' ')
 	# A command entry carries its action beside a label, usage or description; a wire table's `action` does not.
 	actions=$(sources "$dir" | while read -r file; do show "$dir" "$file" | grep -E 'action = "' | grep -E '(label|usage|description) =' |
 		grep -oE 'action = "[^"]*"' | sed -E "s|action = \"([^\"]*)\"|\1 ($file)|"; done | tr '\n' ',' | sed 's/,$//; s/,/, /g')
@@ -127,9 +131,10 @@ for key in "f Pascal" "f camel" "f lower" "f snake" "f UPPER" "l lower" "l camel
 	row "$key" "${cells[@]}"
 done
 echo
-echo "Functions not in PascalCase and locals in snake_case, up to $LISTED each:"
+echo "Functions not in PascalCase and locals in snake_case, up to $LISTED each, leaving out names the game or the kit fixes:"
+echo "event handlers, the module's \`state\` and the addon menu's \`<Addon>_OnAddonCompartment*\` globals."
 for dir in "${modules[@]}"; do
-	odd=$(names "$dir" | awk -v max="$LISTED" '($1 == "f" && $2 != "Pascal") || ($1 == "l" && $2 == "snake") { key = $1 " " $2; if (++n[key] <= max) list[key] = list[key] " " $3 }
+	odd=$(names "$dir" | awk -v max="$LISTED" '($1 == "f" && $2 != "Pascal" && $2 != "UPPER" && $3 != "state" && $3 !~ /_OnAddonCompartment/) || ($1 == "l" && $2 == "snake") { key = $1 " " $2; if (++n[key] <= max) list[key] = list[key] " " $3 }
 		END { for (k in list) printf "%s:%s; ", k, list[k] }')
 	echo "- $(basename "$dir"): ${odd:-none}"
 done
@@ -137,12 +142,12 @@ done
 echo
 echo "## Opening comments"
 echo
-echo "The first comment line after each Lua file's license line, before any code, or none."
+echo "The first comment line after each Lua file's license and namespace lines, before any other code, or none."
 for dir in "${modules[@]}"; do
 	echo
 	echo "### $(basename "$dir")"
 	sources "$dir" | while read -r file; do
-		first=$(show "$dir" "$file" | awk 'NR == 1 && /^-- GPL/ { next } /^[[:space:]]*$/ { next } { if (/^--/) print; exit }')
+		first=$(show "$dir" "$file" | awk 'NR == 1 && /^-- GPL/ { next } /^[[:space:]]*$/ || /^local [A-Za-z_]+(, *[A-Za-z_]+)? = \.\.\./ { next } { if (/^--/) print; exit }')
 		echo "- \`$file\`: ${first:-none}"
 	done
 done
@@ -152,9 +157,7 @@ echo "## Specs"
 for dir in "${modules[@]}"; do
 	specs=$(files "$dir" | grep '^tests/' | while read -r file; do
 		if [[ $file == *_spec.lua ]]; then
-			text=$(show "$dir" "$file")
-			printf '%s (describe: %s; it: %s); ' "$file" "$(grep -oE '^describe\("[^"]*"' <<<"$text" | sed 's/^describe(//' | tr '\n' ' ' | sed 's/ $//')" \
-				"$(grep -cE '(^|[^A-Za-z_.:])it\(' <<<"$text")"
+			printf '%s (top-level describe: %s); ' "$file" "$(show "$dir" "$file" | grep -oE '^describe\("[^"]*"' | sed 's/^describe(//' | tr '\n' ' ' | sed 's/ $//')"
 		else
 			printf '%s; ' "$file"
 		fi
