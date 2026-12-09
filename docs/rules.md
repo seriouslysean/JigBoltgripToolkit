@@ -349,6 +349,7 @@ Chat lines show a gnomish machine at work: its noise, then its report. The model
 2. The noise never repeats the device's name. No doubled words, no questions, no jokes.
 3. Facts stay exact: real counts, names and places. An invented reading is flavor, never with a number (decision 0093).
    - A line that changes a setting ends with the plain effect ("A lure for every cast!"); no other line explains what the addon will do.
+   - A line may tell the player to change a setting when it reads as something plausible on the device, or as a setting of it. Name the setting by its options label, Blizzard's global string where the setting is Blizzard's (decision 0108).
 4. Read real in-game gnome text first and model on it without copying: Homing Robot OOX-17/TN ([Rescue OOX-17/TN!](https://warcraft.wiki.gg/wiki/Rescue_OOX-17/TN!)), the Mobile Alert System, Tinkmaster Overspark.
 5. Each device speaks in the terms of what it does, from the game's own machines (the OOX homing robots, Gnomeregan's Target Acquisition Device copters). Game terms first; on-brand invented words fit too (decisions 0084, 0093).
 6. Word bank for a new monitoring line; the line is still chosen before it ships.
@@ -358,13 +359,25 @@ Chat lines show a gnomish machine at work: its noise, then its report. The model
    - Recipe Vacuum: flow gauge, collectronic, gizmonitor, triangulated.
    - Sparklescope 6000: hyper-radiant, telescopic lens, spatial lock, residue.
    - Buffulator and Omniadjustor: recalibrating, calibrate, supercharge, overcharge, servo-balancers, combobule rating.
-   - Noises: Recipe Vacuum "whirs and rattles", Sparklescope 6000 "flickers", Tackletron "whirs and clicks", Omniadjustor "clicks and whirs".
+   - Noises: each device's own, in the table below (decision 0111).
    - Sources: a Classic 1.12.1 database dump and build 1.60.1.71091's item and spell names. A word there is not proof a Forever player meets it.
 7. Never borrow one of the game's chat colors (whisper, emote, system announcement).
 8. Each device has its own shape on the shared theme and structure. Enforced by: review.
    - A device uses one noise of its own on its routine lines.
    - An alert or a fault keeps its own noise ("clicks rapidly", "sputters").
+   - No noise is shared between devices, and none is picked at random (decision 0111).
    - A report says what is done ("siphoned", "calibrated"), and a monitoring line may say what goes on.
+
+Each device's noises (decision 0111):
+
+| Device | Routine | Alert | Fault | Other |
+|---|---|---|---|---|
+| Recipe Vacuum | whirs and rattles | none of its own yet | none yet | |
+| Bindarang | whirs and ratchets | grinds to a halt | clunks | |
+| Buffulator | none yet | buzzes | none yet | beeps twice (first use) |
+| Omniadjustor | clicks and whirs | none yet | none yet | |
+| Tackletron | whirs and clicks | clicks rapidly, starts whirring and beeping | none yet | pings twice (monitoring) |
+| Sparklescope 6000 | flickers | none yet | sputters | |
 
 ### Plain text
 
@@ -391,6 +404,7 @@ The library prints every chat line; an addon keeps no chat formatting.
 - `lib:Say(module, line, ...)`: a voiced line. `line` is a `Voice.lua` entry `{ noise, report, reportOne }`; the arguments format the report; a first argument of 1 picks `reportOne`.
   - Prints the gear mark, "Boltgrip's", the device's name, the noise and a period, the report.
 - `lib:Print(text)`: a plain notice in Blizzard's light grey, with the mark and no device voice (decision 0091).
+  - It names its addon inside the sentence, from the module's title (`module.title`); never typed into the string, never the folder name (decision 0110).
   - Short and dry, like the game's system text (`ERR_NOT_IN_COMBAT`); use a Blizzard global string when one says it.
 - `lib:PrintBlock(header, rows)`: lines that belong together, such as help.
 - The mark is the world map's gear. The line color is a teal (5BD9DE) that matches none of the game's chat colors.
@@ -398,6 +412,9 @@ The library prints every chat line; an addon keeps no chat formatting.
 - Only the device's name has its own color: a `RAID_CLASS_COLORS` class color with a quarter of the line color mixed in, named once at `NewModule`.
   - Recipe Vacuum Druid, Tackletron Shaman, the sparkle tool Paladin, the buff tool Warlock. Never Mage: too close to the line color.
 - A failure is a voiced line, then the error's exact text on a plain line.
+- Every chat line, voiced or plain, is required or flavor (decision 0109). Which a line is gets settled per line with the owner.
+  - A required line always speaks. A fault said at load is required: a save that cannot be read, a save from a newer version.
+  - A flavor line can be turned off by the module's Show Chat Alerts checkbox, on by default ([options.md](options.md), "Order and grouping").
 - Help lists commands in Blizzard's shape (`CHAT_HELP_TEXT_LINE*`): "/command <arguments> - What it does", one line each, help itself unlisted.
   - Each description says exactly what happens and what each argument does. An entry's `usage` holds its arguments ("on|off").
 - Settings labels and tooltips are not in this voice ("Options").
@@ -673,7 +690,7 @@ Check every line before a release.
 
 ## Quiet
 
-- [ ] It speaks only when it did something the player wants to know: one line, which can be turned off.
+- [ ] It speaks only when it did something the player wants to know: one line. A flavor line can be turned off; a required line always speaks (decision 0109).
 - [ ] The first time it changes something the player did not set, one line says what, once ever.
 - [ ] No window opens by itself.
 - [ ] Diagnostics go to a log, not to chat.
