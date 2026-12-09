@@ -15,6 +15,7 @@ LogValue
 OnBlocked
 OnInterfaceBlocked
 OnLuaError
+PadMove
 Print
 PrintBlock
 Readable

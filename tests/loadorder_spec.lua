@@ -586,6 +586,28 @@ describe("load order", function()
 		assert(bad == "pad move dir=UP to=Row cursor=tainted tainted_by=Tackletron", "a tainted move: " .. tostring(bad))
 	end)
 
+	-- Fails if the d-pad hook builds its line itself: a copy that hooked first would keep its own line shape, and no newer
+	-- copy's change could reach it. The hook must call the method, which the newest copy replaces.
+	it("the d-pad hook calls the core's method, so the newest copy's line reaches an older copy's hook", function()
+		NewClient()
+		local hooked
+		EventUtil.ContinueOnAddOnLoaded = function(addon, callback) if addon == "Blizzard_GamepadSmartNavigation" then callback() end end
+		hooksecurefunc = function(t, name, fn) if t == SmartNavigation and name == "HandleNavigationInput" then hooked = fn end end
+		SmartNavigation = {}
+		C_CVar = C_CVar or { GetCVar = function() end, SetTempCVar = function() end }
+		CreateFrame = function()
+			return { SetScript = function() end, RegisterEvent = function() end, UnregisterAllEvents = function() end }
+		end
+		Load(CURRENT)
+		local core = LibStub("JigBoltgripToolkit-2.0")
+		core:StartLog({ addon = "Alpha", title = "Alpha" }, {})
+		local got
+		core.PadMove = function(_, nav, isDown, direction) got = { nav, isDown, direction } end
+		hooked("nav", false, 3)
+		hooksecurefunc, SmartNavigation = nil, nil
+		assert(got and got[1] == "nav" and got[2] == false and got[3] == 3, "the hook did not call the method")
+	end)
+
 	-- Fails if a working-build line reads like a player's line: it must be grey and tagged.
 	it("a debug line is grey and tagged [Debug]", function()
 		NewClient()
