@@ -564,8 +564,10 @@ end
 -- lua conformance.lua --text voiced <noise> <report>, or --text <kind> <text>: one line not yet written, held to the
 -- rules the addon check holds its kind to (tools/voice-check.sh). Kinds: each TEXT_RULES key, command-<field> for each
 -- COMMAND_TEXT field. The options rules run on a row holding only this text, so a rule that reads the rest of the page
--- (stops, a default, a parent, a choice's tooltip) is not run. A wrong argument count or a part with no letter or digit
--- is a usage error, exit 2: an unquoted draft would otherwise be checked as its first word.
+-- (PAGE_RULES: the count of stops, a default, a tooltip beside the stops; and a parent) is not run. A wrong argument
+-- count or a part with no letter or digit is a usage error, exit 2: an unquoted draft would otherwise be checked as its
+-- first word.
+local PAGE_RULES = { ["Allowed controls"] = true, ["Tooltips 1"] = true, ["Defaults 1"] = true }
 if arg[1] == "--text" then
 	local kind, text, report = arg[2], arg[3], arg[4]
 	local rules = TEXT_RULES[kind]
@@ -588,13 +590,15 @@ if arg[1] == "--text" then
 	if kind == "voiced" and not VoicedShape(text, report) then problems[#problems + 1] = "voiced: " .. VOICED_SHAPE end
 	for _, found in ipairs(NameProblems("text", line)) do problems[#problems + 1] = found end
 	local checked = table.concat(rules, ", ")
-	if kind == "label" or kind == "tooltip" or kind == "note" or kind == "heading" then
-		local row = {}
+	local row = ({ label = { label = text }, tooltip = { tooltip = text }, note = { note = text }, heading = {},
+		choice = { kind = "choice", values = { { label = text } } },
+		choiceDescription = { kind = "choice", values = { { description = text } } },
+		sourceDescription = { kind = "choice", values = { { description = text } } } })[kind]
+	if row then
 		local section = { rows = { row }, heading = kind == "heading" and text or nil }
-		row[kind] = kind ~= "heading" and text or nil
 		for _, rule in ipairs(OPTION_RULES) do
 			local found = {}
-			rule[2](row, section, 1, found, text)
+			if not PAGE_RULES[rule[1]:match("^[^:]*")] then rule[2](row, section, 1, found, text) end
 			for _, flagged in ipairs(found) do problems[#problems + 1] = rule[1] .. ": " .. flagged end
 		end
 		checked = checked .. ", the options rules (docs/options.md)"
