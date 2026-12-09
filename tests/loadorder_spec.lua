@@ -428,7 +428,7 @@ describe("load order", function()
 	end)
 
 	-- Fails if a release keeps a beta's lines (the module's testerKeep, a routine share step, the zone, timings) or runs a
-	-- handler it does not list, or if a beta is read as a release and loses them.
+	-- handler it does not list, if a beta is read as a release and loses them, or if a beta lacks what a release keeps.
 	for _, case in ipairs({
 		{ version = "0.1.0-beta.5", release = false },
 		{ version = "v1.0.0-ALPHA2", release = false },
@@ -472,8 +472,8 @@ describe("load order", function()
 			local beta = not case.release
 			assert(Has("beta line") == beta and Has("share request") == beta and Has("zone ") == beta and Has("timing name=build") == beta,
 				"the beta's lines: " .. text)
-			assert(Has("release line") == case.release and Has("share gave up"), "the release's lines: " .. text)
-			assert(watched.LOOT_READY == (beta or nil) and watched.BAG_UPDATE == (case.release or nil), "the handlers run")
+			assert(Has("release line") and Has("share gave up"), "the release's lines, which a beta keeps too: " .. text)
+			assert(watched.LOOT_READY == (beta or nil) and watched.BAG_UPDATE, "the handlers run")
 		end)
 	end
 

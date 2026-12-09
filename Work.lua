@@ -322,11 +322,17 @@ function work.IsRelease(module)
 	return not (version:find("alpha", 1, true) or version:find("beta", 1, true))
 end
 
+-- Whether a list a module may leave out names the event.
+local function Listed(list, event)
+	return list ~= nil and list[event] ~= nil and list[event] ~= false
+end
+
+-- A release keeps less than a beta, never something a beta lacks: a beta keeps the release's lists too.
 local function Kept(module, event)
 	if not module.tester then return true end
-	if module.release then return RELEASE_KEEP[event] or (module.releaseKeep and module.releaseKeep[event]) or false end
-	return TESTER_KEEP[event] or (event == "zone" and Fact(module, "place"))
-		or (module.testerKeep and module.testerKeep[event]) or false
+	if Listed(RELEASE_KEEP, event) or Listed(module.releaseKeep, event) then return true end
+	if module.release then return false end
+	return Listed(TESTER_KEEP, event) or (event == "zone" and Fact(module, "place")) or Listed(module.testerKeep, event)
 end
 
 -- This character's number on the account. The number is kept in the character's own saved table and the account's keeps
@@ -570,11 +576,12 @@ function work:StartLog(module, saved, handlers)
 	if not core:IsLogging(module) then return end
 	handlers = handlers or {}
 	if tester then
-		-- A tester build runs only the handlers the module lists (module.testerWatch, a release's module.releaseWatch), so
-		-- nothing is read for a line that is dropped.
-		local listed, watch = {}, module.release and module.releaseWatch or not module.release and module.testerWatch
+		-- A tester build runs only the handlers the module lists, so nothing is read for a line that is dropped: a release
+		-- those in module.releaseWatch, a beta those and module.testerWatch's.
+		local listed = {}
 		for event, handler in pairs(handlers) do
-			if watch and watch[event] then listed[event] = handler end
+			local beta = not module.release and Listed(module.testerWatch, event)
+			if beta or Listed(module.releaseWatch, event) then listed[event] = handler end
 		end
 		handlers = listed
 	else

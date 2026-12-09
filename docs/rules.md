@@ -548,7 +548,7 @@ A working build handed to other players: every beta and release. The release wor
 
 - It changes no setting, logs no d-pad, counts no events, shows no corner label or working rows, and has no switch.
 - Beta or release, by the TOC's `Version`, the tag the packager filled in: one holding `alpha` or `beta`, in any case, is a beta; any other, a missing one included, is a release, which keeps less (`work.IsRelease`). It is the rule the release publishes by: `module-release.yml` runs the BigWigs packager, whose `release.sh` sets `file_type` to alpha or beta for a tag holding either word. The tester stamp is the gate, so a working build's stamp is never read as either.
-  - A beta keeps what this section lists for a tester build: `testerKeep`, `testerWatch`, `testerFacts` and the timings at logout.
+  - A beta keeps what this section lists for a tester build: `testerKeep`, `testerWatch`, `testerFacts` and the timings at logout, and everything a release keeps, `releaseKeep` and `releaseWatch` included. A release keeps less, never something a beta lacks.
   - A release keeps only the kit's own lines: session, device, `character`, `state`, `cpu`, `memory`, `perf session`, `input`, its own errors and blocks, and the share's `session` and failure lines. It adds only the module's lines in `module.releaseKeep` and runs only the handlers in `module.releaseWatch`, the same shapes as the tester pair; absent, a release adds nothing. It takes no `testerFacts` and writes no timings.
 - Its log keeps the kit's session, device, performance and handler-error lines, the share lines the kit lists (sharing.md, "Logging"), and the module's lines named in `module.testerKeep`. At most 4,000 lines.
 - Add a line to `testerKeep` only for a question someone will answer with it.
