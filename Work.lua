@@ -312,12 +312,14 @@ function work.IsTester(module)
 	return C_AddOns.GetAddOnMetadata(module.addon, "X-Toolkit-Build") == "tester"
 end
 
--- A tester build is a beta when its TOC Version has a semver prerelease part (0.1.0-beta.5), else a release. Any other form
--- reads as a release, which keeps less. A working build's stamp is never read here: the tester stamp is the gate.
+-- A tester build is a beta when its version, the tag, holds "alpha" or "beta" in any case: the packager's rule for a
+-- pre-release (BigWigsMods/packager release.sh, file_type). Any other, a missing version included, is a release, which keeps
+-- less. A working build's stamp is never read here: the tester stamp is the gate.
 function work.IsRelease(module)
 	if not work.IsTester(module) then return false end
 	local version = C_AddOns.GetAddOnMetadata(module.addon, "Version")
-	return not (type(version) == "string" and version:match("^v?%d+%.%d+%.%d+%-%w"))
+	version = type(version) == "string" and version:lower() or ""
+	return not (version:find("alpha", 1, true) or version:find("beta", 1, true))
 end
 
 local function Kept(module, event)

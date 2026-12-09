@@ -431,11 +431,13 @@ describe("load order", function()
 	-- handler it does not list, or if a beta is read as a release and loses them.
 	for _, case in ipairs({
 		{ version = "0.1.0-beta.5", release = false },
-		{ version = "v0.2.0-rc1", release = false },
+		{ version = "v1.0.0-ALPHA2", release = false },
+		{ version = "v0.2.0-rc1", release = true },
 		{ version = "0.2.0", release = true },
-		{ version = "v0.2.0", release = true },
+		{ version = "827c1ef@08 827c1ef0 2026-12-09T12:00:00Z", release = true },
+		{ release = true },
 	}) do
-		it(("a tester build versioned %s keeps %s lines"):format(case.version, case.release and "a release's" or "a beta's"), function()
+		it(("a tester build versioned %s keeps %s lines"):format(tostring(case.version), case.release and "a release's" or "a beta's"), function()
 			NewClient()
 			local frames, watched = {}, {}
 			C_AddOns.GetAddOnMetadata = function(_, field)
