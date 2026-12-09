@@ -177,7 +177,14 @@ Batch rules:
 
 ## Logging
 
-Every step goes to the module's log through `lib:Trace`, as events starting `share `, which a tester build keeps. Both directions are logged. Two players' files line up on the responder's `collection` and the revision range. Nothing is built unless the log is on.
+Every step goes to a working build's log through `lib:Trace`, as events starting `share `. Both directions are logged. Two players' files line up on the responder's `collection` and the revision range. Nothing is built unless the log is on.
+
+A tester build keeps only the share lines the kit lists (`SHARE_FAULTS` and `SHARE_TESTER` in `Work.lua`); a share line not listed is left out (decision 0101):
+
+- `session`, each `request` answered, and `data sent` only when `all_sent=false` or `chunks` is over 1.
+- The failures: `request ignored`, `request dropped`, `request capped`, `no answer`, `gave up`, `send failed`, `not sent`, `batch rejected`, `row rejected`, `rows skipped`, `reply missing`, `chunks dropped`, `wait dropped`, `validation ignored`, `whisper paused`, `lockdown`, `disconnected`.
+- The lines written once a session or on a settings change: `connected`, `chat`, `restrictions`, `prefixes`, `loaded`, `generation kept`, `counter reset`, `way kept`, `arrival shape`, `own id`, `arrival lookups`.
+- `probe ignored` and `data ignored` are not written: the `session` line counts them by reason, `probe_ignored` and `data_ignored` (`bad_header:2,not_friend_guild_or_group:1`), in every build.
 
 - Each message sent, and each not sent with why.
 - `send failed`: kind, channel, target, which chunk of how many, one line per chunk not sent.
@@ -241,7 +248,7 @@ Each gap, who can reach it today, and what would make it worth fixing.
   - Reach: any player who can send addon messages to a module's prefix. Fix on: a measured memory or frame cost, or a report.
 - Rows are limited to what CBOR carries (numbers, strings, booleans, lists, tables).
   - Reach: module authors. Fix on: a module that needs more.
-- An ignored-message log line is written for every message that reaches the prefix, trusted or not.
+- A working build writes an ignored-message line for every message that reaches the prefix, trusted or not; a tester build only counts them in the `session` line.
   - Reach: working builds only. Fix on: a log filling with strangers' traffic.
 - Any group member is trusted, random dungeon groups included, and no row's source can be checked against game data: a modified client can add made-up sources.
   - One request takes at most 64 replies of 64 rows, and a module caps what one entry keeps. A peer can still fill many entries over many probes.

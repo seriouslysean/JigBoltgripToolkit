@@ -113,7 +113,9 @@ describe("sharing", function()
 		local ns = {}
 		assert(loadstring(assert(io.open(WORK)):read("*a"), "Work"))("Alpha", ns)
 		local toolkit = ns.toolkit
-		local module = { addon = "Alpha", tester = true }
+		-- A working build's log, which keeps every step; C_CVar takes the settings a working build turns on.
+		C_CVar = { GetCVar = function() end, SetTempCVar = function() end }
+		local module = { addon = "Alpha" }
 		saved = {}
 		LibStub("JigBoltgripToolkit-2.0"):StartLog(module, saved)
 		share = toolkit:NewShare(module, { protocol = 1, kinds = { thing = true },
@@ -635,6 +637,33 @@ describe("sharing", function()
 			own_party = "1", own_guild = "1", own_raid = "0", own_instance = "0", data_arrived = "2", sends_refused = "1",
 			hellos_heard = "0", offers_heard = "1" }) do
 			assert(Field(line, key) == value, key .. " is " .. tostring(Field(line, key)) .. ", not " .. value)
+		end
+	end)
+
+	-- Fails if a tester build keeps the share's routine lines (one sync filled its 4,000 lines), drops a request or a failed
+	-- send, writes a line for each ignored message any sender can cause, or keeps a share line no list names.
+	it("a tester build keeps requests and failures, drops routine lines and counts ignored messages", function()
+		Connect(3)
+		share.module.tester = true
+		probe(nil, "H 1700000000-9 PeerGeneration01 3", "WHISPER", "Stranger")
+		probe(nil, "not a header", "PARTY", "Mallory")
+		data(nil, ("G %s %s 0"):format(db.exchange.id, db.exchange.generation), "WHISPER", "Mallory")
+		sent[#sent].delivered()
+		data(nil, ("G %s %s 0"):format(db.exchange.id, db.exchange.generation), "WHISPER", "Mallory")
+		sent[#sent].failed()
+		share.frame:OnEvent("PLAYER_LOGOUT")
+		local session = Logged("session")[1]
+		assert(#Logged("probe ignored") == 0 and Field(session, "probe_ignored") == "bad_header:1,not_friend_guild_or_group:1",
+			"ignored probes: " .. #Logged("probe ignored") .. " lines, session " .. tostring(session))
+		assert(#Logged("request") == 2 and #Logged("data queued") == 0 and #Logged("heard") == 0, "a routine line was kept")
+		local finished = Logged("data sent")
+		assert(#finished == 1 and Field(finished[1], "all_sent") == "false", #finished .. " data sent lines, not the failed one alone")
+		for _, line in ipairs(saved.devLog) do
+			local event = line:match("^%S+ (share [a-z ]-) %l[%l_]*=")
+			assert(not event or event == "share session" or event == "share request" or event == "share data sent"
+				or event == "share send failed" or event == "share loaded" or event == "share connected"
+				or event == "share chat" or event == "share restrictions" or event == "share prefixes",
+				"a tester build kept " .. tostring(event))
 		end
 	end)
 

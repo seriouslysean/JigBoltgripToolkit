@@ -465,7 +465,7 @@ Calls are on the module's toolkit (`ns.toolkit`); `core:` names the core's own. 
 
 - A module that shares uses the kit's share, never its own transport: [sharing.md](sharing.md).
 - The module's part: the row shape, validation against game data, the merge, and the two layers (found and shared), kept apart.
-- Both directions of every step are logged under events starting `share `, which a tester build keeps (sharing.md, "Logging").
+- Both directions of every step are logged under events starting `share `; a tester build keeps only the ones the kit lists (sharing.md, "Logging").
 - Enforced by: review.
 
 ## Options
@@ -546,7 +546,7 @@ The library builds every options page from data: `lib:BuildOptions(module, db, s
 A working build handed to other players: every beta and release. The release workflow stamps the copy's TOC with `## X-Toolkit-Build: tester` and keeps the debug blocks. Enforced by: the kit's specs.
 
 - It changes no setting, logs no d-pad, counts no events, shows no corner label or working rows, and has no switch.
-- Its log keeps the kit's session, device, performance, sharing and handler-error lines, and the module's lines named in `module.testerKeep`. At most 4,000 lines.
+- Its log keeps the kit's session, device, performance and handler-error lines, the share lines the kit lists (sharing.md, "Logging"), and the module's lines named in `module.testerKeep`. At most 4,000 lines.
 - Add a line to `testerKeep` only for a question someone will answer with it.
 - `devLogKind` records which kind of build wrote the log; a tester build empties a log it did not write (MINOR 116).
 - Privacy: the player's characters are written `me-1`, `me-2`, other players `peer-1`, for that session only.

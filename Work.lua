@@ -283,8 +283,20 @@ function work:OpenOptions(module)
 	end
 end
 
--- A tester build's log keeps only these, the share's lines and the module's own (module.testerKeep).
+-- A tester build's log keeps only these and the module's own (module.testerKeep). A share line not listed is left out, so a
+-- new one cannot fill a player's log unasked: one sync's routine lines filled the 4,000 (2,212 in 24 minutes, 3 peers).
 local TESTER_KEEP = { input = true, ["handler error"] = true, state = true, character = true }
+-- The share's failures: what went wrong, rare in a working sync.
+local SHARE_FAULTS = { "request ignored", "request dropped", "request capped", "no answer", "gave up", "send failed", "not sent",
+	"batch rejected", "row rejected", "rows skipped", "reply missing", "chunks dropped", "wait dropped", "validation ignored",
+	"whisper paused", "lockdown", "disconnected" }
+-- Each request answered, a send that took more than one message or failed, and the lines written once a session or on a
+-- settings change.
+local SHARE_TESTER = { "session", "request", "data sent", "connected", "chat", "restrictions", "prefixes", "loaded",
+	"generation kept", "counter reset", "way kept", "arrival shape", "own id", "arrival lookups" }
+for _, list in ipairs({ SHARE_FAULTS, SHARE_TESTER }) do
+	for _, event in ipairs(list) do TESTER_KEEP["share " .. event] = true end
+end
 
 -- A fact a tester build's log takes only when the module asks for it (module.testerFacts): "place", the map and area on the
 -- session and zone lines; "position", the spot on the module's own lines.
@@ -298,7 +310,7 @@ end
 
 local function Kept(module, event)
 	if not module.tester then return true end
-	return TESTER_KEEP[event] or event:sub(1, 6) == "share " or (event == "zone" and Fact(module, "place"))
+	return TESTER_KEEP[event] or (event == "zone" and Fact(module, "place"))
 		or (module.testerKeep and module.testerKeep[event]) or false
 end
 
@@ -1360,6 +1372,24 @@ local function Count(share, key, amount)
 	share.counts[key] = share.counts[key] + (amount or 1)
 end
 
+-- A message ignored, counted by reason for the session line. Any sender on a channel can send one, so only a working build
+-- writes each.
+local function Ignored(share, event, reason, ...)
+	local reasons = share.ignored[event]
+	reasons[reason] = (reasons[reason] or 0) + 1
+	if not share.module.tester then Trace(share, event, ...) end
+end
+
+-- Counts by reason in one value, sorted, as reason:count,...; nil for none.
+local function Reasons(reasons)
+	local list = {}
+	for reason in pairs(reasons) do list[#list + 1] = reason end
+	if #list == 0 then return nil end
+	table.sort(list)
+	for index, reason in ipairs(list) do list[index] = reason .. ":" .. reasons[reason] end
+	return table.concat(list, ",")
+end
+
 -- The messages AceComm makes of a text (SendCommMessage).
 local function Chunks(bytes)
 	return bytes <= ONE_MESSAGE and 1 or math.ceil(bytes / CHUNK_BYTES)
@@ -1528,6 +1558,7 @@ function work:NewShare(module, spec)
 			data_arrived = 0, sends_refused = 0,
 			probe_party = 0, probe_raid = 0, probe_instance = 0, probe_guild = 0, probe_whisper = 0,
 			own_party = 0, own_raid = 0, own_instance = 0, own_guild = 0 },
+		ignored = { ["probe ignored"] = {}, ["data ignored"] = {} },
 	}, { __index = Share })
 	self.shares[module.addon] = share
 	-- The connection events are registered while the share is connected (Share:UpdateEvents).
@@ -1794,7 +1825,8 @@ function Share:Transmit(text, channel, target, done)
 		if target then self:WhisperSent(name) end
 		local last, allSent, chunks = watch(sent, total, didSend)
 		if not last then return end
-		if logging then
+		-- A tester build keeps only a send that failed or took more than one message: the rest are its routine.
+		if logging and not (self.module.tester and allSent and chunks <= 1) then
 			Trace(self, "data sent", "kind", text:sub(1, 1), "way", way, "channel", channel, "name", target, "collection", id,
 				"generation", generation, "from", tonumber(after), "to", tonumber(through), "bytes", total, "chunks", chunks, "all_sent", allSent,
 				"wait_ms", (GetTime() - started) * 1000)
@@ -2013,7 +2045,7 @@ function Share:OnWay(kind, id, version, rest, channel, sender)
 	local way, on = rest:match("^ (%l+) ?([%u_]*)$")
 	if kind == GROUP_KIND.WAY then
 		if channel == "WHISPER" or not way or on ~= "" then
-			Trace(self, "probe ignored", "name", sender, "reason", "bad_header")
+			Ignored(self, "probe ignored", "bad_header", "name", sender, "reason", "bad_header")
 			return
 		end
 		if id == self.exchange.id or IsOwnSender(sender) then return end
@@ -2025,7 +2057,7 @@ function Share:OnWay(kind, id, version, rest, channel, sender)
 		return
 	end
 	if channel ~= "WHISPER" or not way or not DISCOVERY_CHANNELS[on] then
-		Trace(self, "probe ignored", "name", sender, "reason", "bad_header")
+		Ignored(self, "probe ignored", "bad_header", "name", sender, "reason", "bad_header")
 		return
 	end
 	local refused = id ~= self.exchange.id and "other_collection" or not self:Shares(on, sender) and "channel_not_shared"
@@ -2259,17 +2291,17 @@ function Share:OnProbe(message, channel, sender)
 	if not self:Ready() or issecretvalue(sender) or issecretvalue(message) then return self:Dropped() end
 	if channel == "WHISPER" then
 		if not self:IsTrusted(sender) then
-			Trace(self, "probe ignored", "name", sender, "reason", "not_friend_guild_or_group")
+			Ignored(self, "probe ignored", "not_friend_guild_or_group", "name", sender, "reason", "not_friend_guild_or_group")
 			return
 		end
 	elseif not DISCOVERY_CHANNELS[channel] then
-		Trace(self, "probe ignored", "name", sender, "reason", "channel", "channel", channel)
+		Ignored(self, "probe ignored", "channel", "name", sender, "reason", "channel", "channel", channel)
 		return
 	end
 	local kind, id, generation, revision, rest = ParseHeader(message)
 	if kind == GROUP_KIND.WAY or kind == GROUP_KIND.FOLLOW then return self:OnWay(kind, id, revision, rest, channel, sender) end
 	if not kind or rest ~= "" then
-		Trace(self, "probe ignored", "name", sender, "reason", "bad_header")
+		Ignored(self, "probe ignored", "bad_header", "name", sender, "reason", "bad_header")
 		return
 	end
 	-- Our own probe comes back on a group or guild channel; with sharing off it carries no ID to know it by.
@@ -2295,7 +2327,7 @@ function Share:OnProbe(message, channel, sender)
 	elseif kind == KIND.ANSWER then
 		self.replied[sender] = GetTime()
 	elseif kind ~= KIND.OFFER then
-		Trace(self, "probe ignored", "name", sender, "reason", "unknown_kind", "kind", kind)
+		Ignored(self, "probe ignored", "unknown_kind", "name", sender, "reason", "unknown_kind", "kind", kind)
 		return
 	end
 	if self.spec.receiving() then
@@ -2317,11 +2349,11 @@ function Share:HandleData(message, channel, sender)
 		if message:sub(1, 1) == GROUP_KIND.DATA and DISCOVERY_CHANNELS[channel] then
 			return self:HandleGroupData(message, channel, sender)
 		end
-		Trace(self, "data ignored", "name", sender, "reason", "not_whisper", "channel", channel)
+		Ignored(self, "data ignored", "not_whisper", "name", sender, "reason", "not_whisper", "channel", channel)
 		return
 	end
 	if not self:IsTrusted(sender) then
-		Trace(self, "data ignored", "name", sender, "reason", "not_friend_guild_or_group")
+		Ignored(self, "data ignored", "not_friend_guild_or_group", "name", sender, "reason", "not_friend_guild_or_group")
 		return
 	end
 	local kind, id, generation, after, rest, saved = ParseHeader(message)
@@ -2364,13 +2396,14 @@ function Share:HandleData(message, channel, sender)
 		if not peer or peer.sender ~= sender or peer.id ~= id or peer.generation ~= generation
 			or (kind == KIND.RESULT) ~= (peer.validate or false) or (kind == KIND.DATA and peer.after ~= after)
 			or (kind == KIND.RESULT and rest ~= "") then
-			Trace(self, "data ignored", "name", sender, "kind", kind, "generation", generation, "reason", "not_our_request")
+			Ignored(self, "data ignored", "not_our_request", "name", sender, "kind", kind, "generation", generation, "reason", "not_our_request")
 			return
 		end
 		if kind == KIND.RESULT then return self:Validated(peer, after) end
 		self:TakeReply(peer, sender, WAY_WHISPER, channel, id, after, rest)
 	else
-		Trace(self, "data ignored", "name", sender, "kind", kind, "receiving", self.spec.receiving() and true or false)
+		Ignored(self, "data ignored", self.spec.receiving() and "other_kind" or "receiving_off", "name", sender, "kind", kind,
+			"receiving", self.spec.receiving() and true or false)
 	end
 end
 
@@ -2392,7 +2425,7 @@ function Share:HandleGroupData(message, channel, sender)
 		or after ~= position and "other_position"
 	if refused then
 		Count(self, "group_ignored")
-		Trace(self, "data ignored", "way", WAY_GROUP, "channel", channel, "name", sender, "reason", refused,
+		Ignored(self, "data ignored", refused, "way", WAY_GROUP, "channel", channel, "name", sender, "reason", refused,
 			"collection", id, "from", after, "have", kind and position or nil)
 		if refused == "other_position" and not own then self:CatchUp(sender, id, generation, tonumber(rest:match("^ (%d+)")) or 0) end
 		return
@@ -2408,7 +2441,7 @@ function Share:ReadBatch(sender, way, channel, id, after, rest, passive)
 	local through, encoded = rest:match("^ (%d+) (%S+)$")
 	through = tonumber(through)
 	if not through or through <= after or through >= MAX_WIRE_NUMBER then
-		Trace(self, "data ignored", "name", sender, "reason", "bad_header", "way", way, "channel", channel)
+		Ignored(self, "data ignored", "bad_header", "name", sender, "reason", "bad_header", "way", way, "channel", channel)
 		return nil
 	end
 	local ok, rows = pcall(Decode, encoded)
@@ -2848,7 +2881,8 @@ function Share:LogSession()
 		"probe_party", counts.probe_party, "probe_raid", counts.probe_raid, "probe_instance", counts.probe_instance,
 		"probe_guild", counts.probe_guild, "probe_whisper", counts.probe_whisper, "own_party", counts.own_party,
 		"own_raid", counts.own_raid, "own_instance", counts.own_instance, "own_guild", counts.own_guild,
-		"data_arrived", counts.data_arrived, "sends_refused", counts.sends_refused)
+		"data_arrived", counts.data_arrived, "sends_refused", counts.sends_refused,
+		"probe_ignored", Reasons(self.ignored["probe ignored"]), "data_ignored", Reasons(self.ignored["data ignored"]))
 end
 
 -- Once a session, and again each time chat changes, what the client says about restrictions that could stop a message.
