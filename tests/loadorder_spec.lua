@@ -461,7 +461,8 @@ describe("load order", function()
 			tk:Trace(module, "release line")
 			tk:Trace(module, "share request", "after", 0)
 			tk:Trace(module, "share gave up")
-			for _, event in ipairs({ "share connected", "share chat", "share restrictions", "share prefixes", "share session" }) do
+			for _, event in ipairs({ "share connected", "share chat", "share restrictions", "share prefixes", "share session",
+				"share validation", "share validated" }) do
 				tk:Trace(module, event, "kept", true)
 			end
 			tk:TimeMs(module, "build", 4)
@@ -480,6 +481,7 @@ describe("load order", function()
 				"the beta's lines: " .. text)
 			assert(Has("release line") and Has("share gave up") and Has("share connected kept") and Has("share chat kept")
 				and Has("share restrictions kept") and Has("share prefixes kept") and Has("share session kept")
+				and Has("share validation kept") and Has("share validated kept")
 				and Has("input device=gamepad") and Has("handler error event=BAG_UPDATE"),
 				"the release's lines, which a beta keeps too: " .. text)
 			assert(watched.LOOT_READY == (beta or nil) and watched.BAG_UPDATE, "the handlers run")

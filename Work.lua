@@ -325,11 +325,12 @@ end
 local RELEASE_KEEP = { input = true, ["handler error"] = true, state = true, character = true, ["saved held"] = true,
 	["saved repaired"] = true }
 -- The share's session counts, its failures (what went wrong, rare in a working sync) and the lines that say why sharing did
--- nothing: the switches, chat, the client's restrictions and the prefixes it took.
+-- nothing: the switches, chat, the client's restrictions and the prefixes it took. And each validation, on both sides: one a
+-- sender's session, and the only line that says a receiver's cursor went back to 0.
 -- A failure a peer can repeat at will (a row, a whisper) is counted on the session line instead (Ignored).
 local SHARE_RELEASE = { "session", "request dropped", "request capped", "no answer", "gave up", "send failed", "not sent",
 	"batch rejected", "rows skipped", "reply missing", "chunks dropped", "wait dropped", "whisper paused", "lockdown",
-	"disconnected", "connected", "chat", "restrictions", "prefixes" }
+	"disconnected", "connected", "chat", "restrictions", "prefixes", "validation", "validated" }
 -- A beta's too: each request answered, a send that took more than one message or failed, and the other lines written once a
 -- session.
 local SHARE_BETA = { "request", "data sent", "loaded", "generation kept", "counter reset", "way kept", "arrival shape", "own id",

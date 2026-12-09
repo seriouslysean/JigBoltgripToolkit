@@ -180,7 +180,7 @@ Batch rules:
 
 Every step goes to a working build's log through `lib:Trace`, as events starting `share `. Both directions are logged. Two players' files line up on the responder's `collection` and the revision range. Nothing is built unless the log is on.
 
-A tester build keeps only the share lines the kit lists (`SHARE_RELEASE` and `SHARE_BETA` in `Work.lua`); a share line not listed is left out (decision 0101). A release keeps `session`, the failures and the lines that say why sharing did nothing (`connected`, `chat`, `restrictions`, `prefixes`); a beta keeps all of these:
+A tester build keeps only the share lines the kit lists (`SHARE_RELEASE` and `SHARE_BETA` in `Work.lua`); a share line not listed is left out (decision 0101). A release keeps `session`, the failures, the lines that say why sharing did nothing (`connected`, `chat`, `restrictions`, `prefixes`) and each `validation` and `validated`, the only lines that say a cursor went back to 0; a beta keeps all of these:
 
 - `session`, each `request` answered, and `data sent` only when `all_sent=false` or `chunks` is over 1.
 - The failures: `request dropped`, `request capped`, `no answer`, `gave up`, `send failed`, `not sent`, `batch rejected`, `rows skipped`, `reply missing`, `chunks dropped`, `wait dropped`, `whisper paused`, `lockdown`, `disconnected`.
