@@ -1,8 +1,9 @@
 -- Prints the player lines of the modules named, so a new line is drafted against the register they already use
 -- (tools/voice-check.sh runs it): every voiced line in Voice.lua, grouped by noise, then every plain notice.
 --   lua tools/voice-lines.lua <module dir>...
--- Voice.lua runs with L returning its key, the English, and Blizzard's global strings from tests/globalstrings.lua.
--- A notice is found only where its text is written in the call, `:Print(L["..."])` or `:Print(NAME)`.
+-- Voice.lua runs as the release build ships it, with L returning its key, the English, and Blizzard's global strings
+-- from tests/globalstrings.lua. A notice is found only where its text is written in the call, `:Print(L["..."])` or
+-- `:Print(NAME)`, outside comments and debug blocks.
 local here = arg[0]:match("^(.*)/[^/]*$") or "."
 local strings = dofile(here .. "/../tests/globalstrings.lua")
 local ENGLISH = setmetatable({}, { __index = function(_, key) return key end })
@@ -23,15 +24,40 @@ local function Collect(t, path, seen, found)
 	end
 end
 
-local byNoise, noises, notices = {}, {}, {}
+-- A file's code as the release build ships it: lines between --@debug@ markers blanked, so line numbers hold. With
+-- comments set, each comment is cut too (a "--" inside a string cuts the line short; enough to find a Print call).
+local function Released(text, comments)
+	local kept, open = {}, false
+	for line in (text .. "\n"):gmatch("(.-)\n") do
+		local marker = line:match("^%s*%-%-@([%a%-]+)@%s*$")
+		if marker == "debug" then open = true elseif marker == "end-debug" then open = false end
+		kept[#kept + 1] = (open or marker) and "" or (comments and line:gsub("%-%-.*$", "") or line)
+	end
+	return table.concat(kept, "\n")
+end
+local function Read(path)
+	local file = io.open(path)
+	if not file then return nil end
+	local text = file:read("*a")
+	file:close()
+	return text
+end
+-- One shell word, so no folder name is read as shell syntax.
+local function Quote(text) return "'" .. text:gsub("'", "'\\''") .. "'" end
+
+local byNoise, noises, notices, failed = {}, {}, {}, {}
 for _, dir in ipairs(arg) do
 	local module = dir:match("([^/]+)/*$")
-	local chunk = loadfile(dir .. "/Voice.lua")
-	if chunk then
+	local text = Read(dir .. "/Voice.lua")
+	if text then
+		local chunk, problem = loadstring(Released(text), "@" .. dir .. "/Voice.lua")
 		local ns = { L = ENGLISH }
-		setfenv(chunk, setmetatable({}, { __index = function(_, name) return strings[name] or _G[name] end }))
-		local ok, problem = pcall(chunk, module, ns)
-		if not ok then say("- ", module, ": Voice.lua did not load: ", tostring(problem)) end
+		if chunk then
+			setfenv(chunk, setmetatable({}, { __index = function(_, name) return strings[name] or _G[name] end }))
+			local ok, err = pcall(chunk, module, ns)
+			problem = not ok and tostring(err) or nil
+		end
+		if problem then failed[#failed + 1] = module .. ": Voice.lua did not load: " .. problem end
 		local found = {}
 		Collect(ns.voice or {}, "", {}, found)
 		for _, line in ipairs(found) do
@@ -43,21 +69,22 @@ for _, dir in ipairs(arg) do
 			table.insert(byNoise[line.noise], line)
 		end
 	end
-	for path in assert(io.popen('git -C "' .. dir .. '" ls-files -- "*.lua" 2>/dev/null')):lines() do
+	for path in assert(io.popen("git -C " .. Quote(dir) .. " ls-files -- '*.lua' 2>/dev/null")):lines() do
 		if not path:find("^Libs/") and not path:find("^tests/") then
-			local file = io.open(dir .. "/" .. path)
-			local text = file and file:read("*a") or ""
-			if file then file:close() end
-			for key in text:gmatch(':Print%(%s*L%["(.-)"%]') do notices[#notices + 1] = module .. ": " .. key end
-			for name in text:gmatch(":Print%(%s*([%u_]+)%s*%)") do
+			local code = Released(Read(dir .. "/" .. path) or "", true)
+			for key in code:gmatch(':Print%(%s*L%["(.-)"%]') do notices[#notices + 1] = module .. ": " .. key end
+			for name in code:gmatch(":Print%(%s*([%u_]+)%s*%)") do
 				notices[#notices + 1] = ("%s: %s (%s)"):format(module, strings[name] or "?", name)
 			end
 		end
 	end
 end
 
+say(#arg > 0 and ("Modules read: " .. table.concat(arg, ", ")) or "No modules found.")
+say("")
 table.sort(noises, function(a, b) return #byNoise[a] > #byNoise[b] or (#byNoise[a] == #byNoise[b] and a < b) end)
 say("## Voiced lines beside the kit, by noise")
+for _, problem in ipairs(failed) do say("- ", problem) end
 for _, noise in ipairs(noises) do
 	say("")
 	say("### ", noise, " (", #byNoise[noise], ")")
