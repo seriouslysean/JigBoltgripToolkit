@@ -349,7 +349,7 @@ Chat lines show a gnomish machine at work: its noise, then its report. The model
 2. The noise never repeats the device's name. No doubled words, no questions, no jokes.
 3. Facts stay exact: real counts, names and places. An invented reading is flavor, never with a number (decision 0093).
    - A line that changes a setting ends with the plain effect ("A lure for every cast!"); no other line explains what the addon will do.
-   - A line may tell the player to change a setting when it reads as something plausible on the device, or as a setting of it. Name the setting by its options label, Blizzard's global string where the setting is Blizzard's (decision 0108).
+   - A line may tell the player to change a setting, when it sounds like a plausible thing in game, or like a toggle or setting on the device (decision 0108).
 4. Read real in-game gnome text first and model on it without copying: Homing Robot OOX-17/TN ([Rescue OOX-17/TN!](https://warcraft.wiki.gg/wiki/Rescue_OOX-17/TN!)), the Mobile Alert System, Tinkmaster Overspark.
 5. Each device speaks in the terms of what it does, from the game's own machines (the OOX homing robots, Gnomeregan's Target Acquisition Device copters). Game terms first; on-brand invented words fit too (decisions 0084, 0093).
 6. Word bank for a new monitoring line; the line is still chosen before it ships.

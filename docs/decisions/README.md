@@ -157,7 +157,7 @@ One file per decision across the toolkit and its modules, in the MADR shape (adr
 | 0084 | [Devices speak in the terms of their work](0084-devices-speak-in-the-terms-of-their-work.md) | all modules | accepted |
 | 0091 | [Plain notices are grey and dry, in the game's own words](0091-plain-notices-are-grey-and-dry-in-the-game-s-own-words.md) | all modules | accepted |
 | 0093 | [A monitoring line is one fuller diagnostic sentence](0093-a-monitoring-line-is-one-fuller-diagnostic-sentence.md) | all modules | accepted |
-| 0108 | [A voiced line may ask for a setting, in the device's terms](0108-a-voiced-line-may-ask-for-a-setting-in-the-device-s-terms.md) | all modules | accepted |
+| 0108 | [A voiced line may ask for a setting](0108-a-voiced-line-may-ask-for-a-setting.md) | all modules | accepted |
 | 0109 | [A chat line is required or flavor](0109-a-chat-line-is-required-or-flavor.md) | all modules | accepted; the table of lines follows |
 | 0110 | [A plain notice names its addon by the module's title](0110-a-plain-notice-names-its-addon-by-the-module-s-title.md) | all modules | accepted |
 | 0111 | [Each device keeps noises of its own](0111-each-device-keeps-noises-of-its-own.md) | all modules | accepted |
