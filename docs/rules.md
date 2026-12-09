@@ -557,12 +557,12 @@ A working build handed to other players: every beta and release. The release wor
   - A beta keeps what this section lists for a tester build: `testerKeep`, `testerWatch`, `testerFacts` and the timings at logout, and everything a release keeps, `releaseKeep` and `releaseWatch` included. A release keeps less, never something a beta lacks.
   - A release keeps only the kit's own lines: session, `watch on` (the run's start), device, `character`, `state`, `cpu`, `memory`, `perf session`, `input`, its own errors and blocks, and the share's `session`, failure, `connected`, `chat`, `restrictions` and `prefixes` lines. It adds only the module's lines in `module.releaseKeep` and runs only the handlers in `module.releaseWatch`, the same shapes as the tester pair; absent, a release adds nothing. It takes no `testerFacts` and writes no timings.
 - A beta's log keeps the kit's session, device, performance and handler-error lines, the share lines the kit lists (sharing.md, "Logging"), and the module's lines named in `module.testerKeep` and `module.releaseKeep`; a release's keeps what its bullet above says. At most 4,000 lines.
-- Add a line to `testerKeep` only for a question someone will answer with it.
+- Add a line to `testerKeep` or `releaseKeep` only for a question someone will answer with it.
 - `devLogKind` records which kind of build wrote the log; a tester build empties a log it did not write (MINOR 116).
 - Privacy: the player's characters are written `me-1`, `me-2`, other players `peer-1`, for that session only.
   - An error line keeps only our own frames, with the player's name taken out. Other names inside free error text cannot be known.
   - A character's number is kept in its own saved table (`Character`); the account's file holds no character ID. Mark data by that number, never a GUID.
-  - Write another player's name only under the key `name` or `target`. Never list free game text (an error message, a macro) in `testerKeep`.
+  - Write another player's name only under the key `name` or `target`. Never list free game text (an error message, a macro) in `testerKeep` or `releaseKeep`.
 - The session line says class, race and level (`CharacterFacts`); a `character` line gives level and profession ranks once the world has loaded, and when they change.
 - Nothing leaves the player's disk until they send the file. `docs/using.md` ends with "Bugs, Suggestions?", two lines and nothing else:
   - "Open an issue on GitHub and attach your log.", GitHub linking the module's issues.
@@ -571,7 +571,7 @@ A working build handed to other players: every beta and release. The release wor
 - State: `module.state` (a function returning key, value pairs) and `module.stateCVars` name what a report needs. The kit writes one `state` line when the world loads and after a fault, when it differs. In every build.
 - `module.testerFacts` asks for `place` (map, areas and zone) and `position`. Say where the player stands only through `lib:Place(module)`.
   - The `zone` line is held, and written only just before the module's next line, an `input` line included, so lines stay in time order. A zone held at logout is dropped (`core:DropContext`): a zone change with nothing after it writes nothing (`core:LogContext`).
-- Of the handlers passed to `StartLog`, a tester build runs only the events in `module.testerWatch`.
+- Of the handlers passed to `StartLog`, a beta runs only the events in `module.testerWatch` and `module.releaseWatch`, a release only those in `module.releaseWatch`.
 
 ## Versions
 
