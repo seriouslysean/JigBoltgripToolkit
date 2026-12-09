@@ -561,34 +561,50 @@ if arg[1] == "--commands" then
 	os.exit(count == 0 and 0 or 1)
 end
 
--- lua conformance.lua --text voiced <noise> <report>, or --text <kind> <text>: one line not yet written, held to the
--- rules the addon check holds its kind to (tools/voice-check.sh). Kinds: each TEXT_RULES key, command-<field> for each
--- COMMAND_TEXT field. The options rules run on a row holding only this text, so a rule that reads the rest of the page
--- (PAGE_RULES: the count of stops, a default, a tooltip beside the stops; and a parent) is not run. A wrong argument
--- count or a part with no letter or digit is a usage error, exit 2: an unquoted draft would otherwise be checked as its
--- first word.
+-- lua conformance.lua --text voiced <noise> <report> [<reportOne>], or --text <kind> <text>: one line not yet written,
+-- held to the rules the addon check holds its kind to (tools/voice-check.sh). Kinds: each TEXT_RULES key, command-<field>
+-- for each COMMAND_TEXT field. A reportOne is held to a report's rules. A Blizzard global string's name as the text is
+-- Blizzard's own words, exempt as Text() exempts it. The options rules run on a row holding only this text, so a rule
+-- that reads the rest of the page (PAGE_RULES: the count of stops, a default, a tooltip beside the stops; and the label,
+-- heading or kind beside the text) is not run. A wrong argument count or a part with no letter or digit is a usage
+-- error, exit 2: an unquoted draft would otherwise be checked as its first word.
 local PAGE_RULES = { ["Allowed controls"] = true, ["Tooltips 1"] = true, ["Defaults 1"] = true }
 if arg[1] == "--text" then
-	local kind, text, report = arg[2], arg[3], arg[4]
+	local kind, text = arg[2], arg[3]
 	local rules = TEXT_RULES[kind]
 	for _, field in ipairs(COMMAND_TEXT) do
 		if kind == "command-" .. field[1] then rules = field[2] end
 	end
-	local parts = kind == "voiced" and 2 or 1
-	if not rules or #arg ~= 2 + parts or not text:find("%w") or (kind == "voiced" and not report:find("%w")) then
-		io.stderr:write("usage: lua conformance.lua --text voiced <noise> <report> | --text <kind> <text>\n",
+	local reports = { select(4, unpack(arg)) }
+	local voiced = kind == "voiced"
+	local usable = rules and text and text:find("%w")
+		and (voiced and (#reports == 1 or #reports == 2) or (not voiced and #reports == 0))
+	for _, report in ipairs(reports) do usable = usable and report:find("%w") end
+	if not usable then
+		io.stderr:write("usage: lua conformance.lua --text voiced <noise> <report> [<reportOne>] | --text <kind> <text>\n",
 			"Quote each part; each holds a letter or digit.\n")
 		os.exit(2)
 	end
-	local line = kind == "voiced" and text .. ". " .. report or text
-	print("line: " .. line)
-	local problems = {}
-	for _, rule in ipairs(rules) do
-		local found = RULES[rule](line)
-		if found then problems[#problems + 1] = rule .. ": " .. found end
+	local blizzard = not voiced and text:find("^[%u_][%u%d_]*$")
+		and dofile((arg[0]:match("^(.*)/[^/]*$") or ".") .. "/globalstrings.lua")[text]
+	if blizzard then
+		print("line: " .. text .. " = " .. ("%q"):format(blizzard))
+		print("EXEMPT Blizzard's own words (" .. text .. "): use them as they are")
+		os.exit(0)
 	end
-	if kind == "voiced" and not VoicedShape(text, report) then problems[#problems + 1] = "voiced: " .. VOICED_SHAPE end
-	for _, found in ipairs(NameProblems("text", line)) do problems[#problems + 1] = found end
+	local lines = {}
+	for _, report in ipairs(reports) do lines[#lines + 1] = text .. ". " .. report end
+	if not voiced then lines[1] = text end
+	local problems = {}
+	for index, line in ipairs(lines) do
+		print("line: " .. line)
+		for _, rule in ipairs(rules) do
+			local found = RULES[rule](line)
+			if found then problems[#problems + 1] = rule .. ": " .. found end
+		end
+		if voiced and not VoicedShape(text, reports[index]) then problems[#problems + 1] = "voiced: " .. VOICED_SHAPE end
+		for _, found in ipairs(NameProblems("text", line)) do problems[#problems + 1] = found end
+	end
 	local checked = table.concat(rules, ", ")
 	local row = ({ label = { label = text }, tooltip = { tooltip = text }, note = { note = text }, heading = {},
 		choice = { kind = "choice", values = { { label = text } } },
@@ -603,7 +619,7 @@ if arg[1] == "--text" then
 		end
 		checked = checked .. ", the options rules (docs/options.md)"
 	end
-	print("rules: " .. checked .. ", other addons' names" .. (kind == "voiced" and ", the voiced shape" or ""))
+	print("rules: " .. checked .. ", other addons' names" .. (voiced and ", the voiced shape" or ""))
 	for _, problem in ipairs(problems) do print("FAIL " .. problem) end
 	print(#problems == 0 and "TEXT PASS" or (#problems .. " TEXT PROBLEMS"))
 	os.exit(#problems == 0 and 0 or 1)
