@@ -8,7 +8,8 @@
 # command-<field> (description, note, label, button, usage). TOOLKIT_MODULES lists module roots split on spaces, as
 # tools/client-audit.sh reads it, so a root whose path holds a space cannot be named there. By default: each folder
 # beside the kit that is a repository's own checkout and embeds the kit; a linked worktree or a copy without .git
-# would list a module twice. The exit is the check's: 0 when the line passes, 1 when a rule fails, 2 on a usage error.
+# would list a module twice. Exit: 0 when the line passes, 1 when a rule fails, 2 on a usage error or no module found,
+# 3 when a module's Voice.lua does not load.
 # Limits:
 # - Only what conformance checks: the word list, sentence length, colons, end marks, Title Case, the options rules that
 #   read one row's own text, other addons' names. The rest of "Voice" (beats, no subject, the noise for the line's
@@ -45,4 +46,8 @@ status=$?
 echo
 # Bash 3.2, macOS's own, takes an empty array as unset under set -u.
 "$lua" "$kit/tools/voice-lines.lua" ${modules[@]+"${modules[@]}"}
+listing=$?
+# A usage error first, then a listing that is missing or incomplete, then the rules' result.
+((status == 2)) && exit 2
+((listing != 0)) && exit "$listing"
 exit "$status"

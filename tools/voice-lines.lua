@@ -1,6 +1,7 @@
 -- Prints the player lines of the modules named, so a new line is drafted against the register they already use
 -- (tools/voice-check.sh runs it): every voiced line in Voice.lua, grouped by noise, then every plain notice.
 --   lua tools/voice-lines.lua <module dir>...
+-- Exit 2 when no module is named, 3 when a Voice.lua does not load, so an empty register never reads as complete.
 -- Voice.lua runs as the release build ships it, with L returning its key, the English, and Blizzard's global strings
 -- from tests/globalstrings.lua. A notice is found only where its text is written in the call, `:Print(L["..."])` or
 -- `:Print(NAME)`, outside comments and debug blocks.
@@ -15,7 +16,7 @@ local function Collect(t, path, seen, found)
 	if seen[t] then return end
 	seen[t] = true
 	if type(t.noise) == "string" and type(t.report) == "string" then
-		found[#found + 1] = { path = path, noise = t.noise, report = t.report }
+		found[#found + 1] = { path = path, noise = t.noise, report = t.report, reportOne = t.reportOne }
 	end
 	for key, value in pairs(t) do
 		if type(value) == "table" and getmetatable(value) == nil then
@@ -59,7 +60,7 @@ for _, dir in ipairs(arg) do
 		end
 		if problem then failed[#failed + 1] = module .. ": Voice.lua did not load: " .. problem end
 		local found = {}
-		Collect(ns.voice or {}, "", {}, found)
+		Collect(ns, "", {}, found)
 		for _, line in ipairs(found) do
 			if not byNoise[line.noise] then
 				byNoise[line.noise] = {}
@@ -80,7 +81,11 @@ for _, dir in ipairs(arg) do
 	end
 end
 
-say(#arg > 0 and ("Modules read: " .. table.concat(arg, ", ")) or "No modules found.")
+if #arg == 0 then
+	io.stderr:write("No modules found: name their roots in TOOLKIT_MODULES, or clone them beside the kit.\n")
+	os.exit(2)
+end
+say("Modules read: ", table.concat(arg, ", "))
 say("")
 table.sort(noises, function(a, b) return #byNoise[a] > #byNoise[b] or (#byNoise[a] == #byNoise[b] and a < b) end)
 say("## Voiced lines beside the kit, by noise")
@@ -90,10 +95,15 @@ for _, noise in ipairs(noises) do
 	say("### ", noise, " (", #byNoise[noise], ")")
 	table.sort(byNoise[noise], function(a, b) return a.module .. a.path < b.module .. b.path end)
 	for _, line in ipairs(byNoise[noise]) do
-		say("- ", line.module, " ", line.path, ": ", line.report)
+		say("- ", line.module, " ", line.path, ": ", line.report, line.reportOne and (" | one: " .. line.reportOne) or "")
 	end
 end
 say("")
 say("## Plain notices beside the kit")
 say("")
 for _, notice in ipairs(notices) do say("- ", notice) end
+if #failed > 0 then
+	say("")
+	say(#failed, " Voice.lua did not load: the register above is incomplete")
+	os.exit(3)
+end
