@@ -4,7 +4,8 @@
 -- Style is checked here, at commit time; the library itself refuses only what would break the page or
 -- the line at runtime (docs/rules.md, "Conformance").
 -- Also: lua conformance.lua --comments <file.lua>..., the comment rule alone, and --client, the client check alone (the
--- kit's own checks use both); --commands <file.lua>, the command text rules alone (the kit's specs use it).
+-- kit's own checks use both); --commands <file.lua>, the command text rules alone (the kit's specs use it); --text, one
+-- line not yet written held to its kind's rules (tools/voice-check.sh uses it).
 
 -- Lua's own library, read before anything here sets a global.
 local LUA_NAMES = {}
@@ -354,6 +355,26 @@ local function TextProblems(text, rules)
 	return #problems > 0 and table.concat(problems, "; ") or nil
 end
 
+-- The rules each kind of player text is held to, read by the addon check below and by --text. A voiced line's are
+-- checked on "noise. report", as the player reads it, and its end marks by VoicedShape.
+local TEXT_RULES = {
+	heading = { "titleCase", "gameTerms" },
+	headingTooltip = { "gameTerms" },
+	choice = { "gameTerms" },
+	choiceDescription = { "gameTerms", "plain" },
+	sourceDescription = { "gameTerms", "plain", "choice" },
+	label = { "titleCase", "gameTerms", "plain" },
+	tooltip = { "oneSentence", "gameTerms", "plain" },
+	note = { "gameTerms", "plain", "note" },
+	voiced = { "gameTerms" },
+	-- --text alone: the addon check never reaches a notice, since lib:Print takes a built string (rules.md, "Plain text").
+	notice = { "gameTerms", "plain" },
+}
+local VOICED_SHAPE = "noise without an end mark, report in beats ending \"!\""
+local function VoicedShape(noise, report)
+	return not noise:find("[%.!?]$") and report:find("!$") ~= nil
+end
+
 -- A command's player text: chat help shows its usage, description and note, its options row its label, button and
 -- description. A troubleshooting entry is the working build's and is held to the description rule alone.
 local COMMAND_TEXT = {
@@ -368,6 +389,112 @@ local TROUBLESHOOTING_TEXT = { { "description", { "description" } } }
 local function CommandText(entry)
 	return entry.troubleshooting and TROUBLESHOOTING_TEXT or COMMAND_TEXT
 end
+
+-- docs/options.md, "Checks": one line per rule, naming the rule and each page row that breaks it.
+local function Str(value) return type(value) == "string" and value or nil end
+local function Words(text) return select(2, text:gsub("%S+", "")) end
+local function Flag(list, row, why) list[#list + 1] = ("%q %s"):format(row, why) end
+local OPENINGS = { "Check this", "If enabled", "When checked", "Enable this option" }
+-- Each test gets (row, section, index of the row, list of problems, row name) and adds to the list.
+local OPTION_RULES = {
+	{ "Labels 2: a label has five words or fewer", function(row, _, _, found, name)
+		local label = Str(row.label)
+		if label and Words(label) > 5 then Flag(found, name, "has " .. Words(label) .. " words") end
+	end },
+	{ "Labels 4: a label has no colon and no end punctuation", function(row, _, _, found, name)
+		local label = Str(row.label)
+		if label and (label:find("[:;]") or label:find("[%.!?,]$")) then Flag(found, name, "has a colon or end punctuation") end
+	end },
+	{ "Labels 8: a label differs from its heading", function(row, section, _, found, name)
+		if Str(row.label) and row.label == Str(section.heading) then Flag(found, name, "is its heading's name") end
+	end },
+	{ "Headings 1: a heading has three words or fewer", function(_, section, index, found)
+		local heading = Str(section.heading)
+		if index == 1 and heading and Words(heading) > 3 then Flag(found, heading, "has " .. Words(heading) .. " words") end
+	end },
+	{ "Labels 10: a stop name has four words or fewer, in Title Case", function(row, _, _, found, name)
+		for _, stop in ipairs(row.kind == "choice" and row.values or {}) do
+			local label = Str(stop.label)
+			if label and (Words(label) > 4 or RULES.titleCase(label)) then Flag(found, name, ("stop %q is over 4 words or not Title Case"):format(label)) end
+		end
+	end },
+	{ "Allowed controls: a choice has 2 to 5 stops", function(row, _, _, found, name)
+		if row.kind == "choice" and (#row.values < 2 or #row.values > 5) then Flag(found, name, "has " .. #row.values .. " stops") end
+	end },
+	{ "Tooltips 10: on one choice every stop has a description or none does", function(row, _, _, found, name)
+		local described = 0
+		for _, stop in ipairs(row.kind == "choice" and row.values or {}) do
+			if stop.description then described = described + 1 end
+		end
+		if described > 0 and described < #row.values then Flag(found, name, "describes only some stops") end
+	end },
+	{ "Tooltips 1: a checkbox has a tooltip; a choice has a tooltip or a description on every stop", function(row, _, _, found, name)
+		if row.kind == "checkbox" and not row.tooltip then Flag(found, name, "has no tooltip") end
+		if row.kind == "choice" and not row.tooltip then
+			for _, stop in ipairs(row.values) do
+				if not stop.description then Flag(found, name, "has no tooltip and a stop without a description") return end
+			end
+		end
+	end },
+	{ "Tooltips 3, 4: a tooltip is 120 characters or fewer, starts with a capital and ends with a period", function(row, _, _, found, name)
+		local tooltip = Str(row.tooltip)
+		if tooltip and (#tooltip > 120 or not tooltip:find("^%u") or not tooltip:find("%.$")) then
+			Flag(found, name, "is over 120 characters, or does not start with a capital and end with a period")
+		end
+	end },
+	{ "Tooltips 6: a choice tooltip starts with \"Choose\"", function(row, _, _, found, name)
+		local tooltip = Str(row.tooltip)
+		if row.kind == "choice" and tooltip and not tooltip:find("^Choose%f[%A]") then Flag(found, name, "does not start with \"Choose\"") end
+	end },
+	{ "Tooltips 7: a tooltip does not open with \"Check this\", \"If enabled\", \"When checked\" or \"Enable this option\"", function(row, _, _, found, name)
+		for _, phrase in ipairs(OPENINGS) do
+			if Str(row.tooltip) and row.tooltip:find("^" .. phrase) then Flag(found, name, "opens with " .. phrase) end
+		end
+	end },
+	{ "Tooltips 9: a tooltip and a note never state the default", function(row, _, _, found, name)
+		for _, text in ipairs({ Str(row.tooltip) or "", Str(row.note) or "" }) do
+			if text:lower():find("%f[%a]default") then Flag(found, name, "says \"default\"") end
+		end
+	end },
+	{ "Tooltips: a tooltip does not start with its own label", function(row, _, _, found, name)
+		local label, tooltip = Str(row.label), Str(row.tooltip)
+		if label and tooltip and tooltip:lower():find("^" .. label:lower():gsub("%p", "%%%0") .. "%f[%A]") then
+			Flag(found, name, "starts with its label")
+		end
+	end },
+	{ "Labels 6: no text says tick, ticked or untick", function(row, section, index, found, name)
+		local texts = { row.label, row.tooltip, row.note, index == 1 and section.heading or nil }
+		for _, stop in ipairs(row.kind == "choice" and row.values or {}) do
+			texts[#texts + 1] = stop.label
+			texts[#texts + 1] = stop.description
+		end
+		for _, text in pairs(texts) do
+			if Str(text) and text:lower():find("%f[%a]un?tick") then Flag(found, name, "says \"tick\"; a box is checked") end
+		end
+	end },
+	{ "Notes 3: a note is one sentence", function(row, _, _, found, name)
+		if Str(row.note) and RULES.oneSentence(row.note) then Flag(found, name, "has a note of more than one sentence") end
+	end },
+	{ "Notes 5: a keybinding row has no note or tooltip", function(row, _, _, found, name)
+		if row.kind == "keybinding" and (row.note or row.tooltip) then Flag(found, name, "has a note or tooltip the row never shows") end
+	end },
+	{ "Dependent settings 2: a row with under follows its parent or a sibling in the same section", function(row, section, _, found, name)
+		if not row.under then return end
+		local parent
+		for position, other in ipairs(section.rows) do
+			if other.key == row.under then parent = position end
+			if other == row then
+				if not parent then Flag(found, name, "has its parent in another section or below it") return end
+				for between = parent + 1, position - 1 do
+					if section.rows[between].under ~= row.under then Flag(found, name, "is separated from its parent") return end
+				end
+			end
+		end
+	end },
+	{ "Defaults 1: a checkbox and a choice have a default", function(row, _, _, found, name)
+		if (row.kind == "checkbox" or row.kind == "choice") and row.default == nil then Flag(found, name, "has no default") end
+	end },
+}
 
 local CLIENT_CHECK = "every call the listing resolves is to a function the client has (tests/clientapi.lua)"
 local CLIENT_FIX = "; check the name, or declare a native seen in game in .luacheckrc: `-- undocumented: <name>, <reason>`"
@@ -432,6 +559,70 @@ if arg[1] == "--commands" then
 	end
 	print(count == 0 and "COMMANDS PASS" or (count .. " COMMAND PROBLEMS"))
 	os.exit(count == 0 and 0 or 1)
+end
+
+-- lua conformance.lua --text voiced <noise> <report> [<reportOne>], or --text <kind> <text>: one line not yet written,
+-- held to the rules the addon check holds its kind to (tools/voice-check.sh). Kinds: each TEXT_RULES key, command-<field>
+-- for each COMMAND_TEXT field. A reportOne is held to a report's rules. A Blizzard global string's name as the text is
+-- Blizzard's own words, exempt as Text() exempts it. The options rules run on a row holding only this text, so a rule
+-- that reads the rest of the page (PAGE_RULES: the count of stops, a default, a tooltip beside the stops; and the label,
+-- heading or kind beside the text) is not run. A wrong argument count or a part with no letter or digit is a usage
+-- error, exit 2: an unquoted draft would otherwise be checked as its first word.
+local PAGE_RULES = { ["Allowed controls"] = true, ["Tooltips 1"] = true, ["Defaults 1"] = true }
+if arg[1] == "--text" then
+	local kind, text = arg[2], arg[3]
+	local rules = TEXT_RULES[kind]
+	for _, field in ipairs(COMMAND_TEXT) do
+		if kind == "command-" .. field[1] then rules = field[2] end
+	end
+	local reports = { select(4, unpack(arg)) }
+	local voiced = kind == "voiced"
+	local usable = rules and text and text:find("%w")
+		and (voiced and (#reports == 1 or #reports == 2) or (not voiced and #reports == 0))
+	for _, report in ipairs(reports) do usable = usable and report:find("%w") end
+	if not usable then
+		io.stderr:write("usage: lua conformance.lua --text voiced <noise> <report> [<reportOne>] | --text <kind> <text>\n",
+			"Quote each part; each holds a letter or digit.\n")
+		os.exit(2)
+	end
+	local blizzard = not voiced and text:find("^[%u_][%u%d_]*$")
+		and dofile((arg[0]:match("^(.*)/[^/]*$") or ".") .. "/globalstrings.lua")[text]
+	if blizzard then
+		print("line: " .. text .. " = " .. ("%q"):format(blizzard))
+		print("EXEMPT Blizzard's own words (" .. text .. "): use them as they are")
+		os.exit(0)
+	end
+	local lines = {}
+	for _, report in ipairs(reports) do lines[#lines + 1] = text .. ". " .. report end
+	if not voiced then lines[1] = text end
+	local problems = {}
+	for index, line in ipairs(lines) do
+		print("line: " .. line)
+		for _, rule in ipairs(rules) do
+			local found = RULES[rule](line)
+			if found then problems[#problems + 1] = rule .. ": " .. found end
+		end
+		if voiced and not VoicedShape(text, reports[index]) then problems[#problems + 1] = "voiced: " .. VOICED_SHAPE end
+		for _, found in ipairs(NameProblems("text", line)) do problems[#problems + 1] = found end
+	end
+	local checked = table.concat(rules, ", ")
+	local row = ({ label = { label = text }, tooltip = { tooltip = text }, note = { note = text }, heading = {},
+		choice = { kind = "choice", values = { { label = text } } },
+		choiceDescription = { kind = "choice", values = { { description = text } } },
+		sourceDescription = { kind = "choice", values = { { description = text } } } })[kind]
+	if row then
+		local section = { rows = { row }, heading = kind == "heading" and text or nil }
+		for _, rule in ipairs(OPTION_RULES) do
+			local found = {}
+			if not PAGE_RULES[rule[1]:match("^[^:]*")] then rule[2](row, section, 1, found, text) end
+			for _, flagged in ipairs(found) do problems[#problems + 1] = rule[1] .. ": " .. flagged end
+		end
+		checked = checked .. ", the options rules (docs/options.md)"
+	end
+	print("rules: " .. checked .. ", other addons' names" .. (voiced and ", the voiced shape" or ""))
+	for _, problem in ipairs(problems) do print("FAIL " .. problem) end
+	print(#problems == 0 and "TEXT PASS" or (#problems .. " TEXT PROBLEMS"))
+	os.exit(#problems == 0 and 0 or 1)
 end
 
 local addonDir = assert(arg[1], "usage: lua conformance.lua <addon folder>")
@@ -1329,22 +1520,22 @@ local pageCount, commandCount = 0, 0
 for _, sections in pairs(pages) do
 	pageCount = pageCount + 1
 	for _, section in ipairs(sections) do
-		Text("heading", section.heading, { "titleCase", "gameTerms" })
-		Text("heading tooltip", section.tooltip, { "gameTerms" })
+		Text("heading", section.heading, TEXT_RULES.heading)
+		Text("heading tooltip", section.tooltip, TEXT_RULES.headingTooltip)
 		for _, row in ipairs(section.rows) do
 			check(("row kind %q"):format(tostring(row.kind)), ROW_KINDS[row.kind] == true,
 				"only checkbox, choice and keybinding rows: BuildOptions builds nothing else, and the kit adds the buttons (docs/options.md, \"Allowed controls\")")
 			for _, choice in ipairs(row.kind == "choice" and row.values or {}) do
-				Text("choice", choice.label, { "gameTerms" })
+				Text("choice", choice.label, TEXT_RULES.choice)
 				if section.place == "sources" then
-					Text("choice " .. tostring(choice.label), choice.description, { "gameTerms", "plain", "choice" })
+					Text("choice " .. tostring(choice.label), choice.description, TEXT_RULES.sourceDescription)
 				else
-					Text("choice " .. tostring(choice.label), choice.description, { "gameTerms", "plain" })
+					Text("choice " .. tostring(choice.label), choice.description, TEXT_RULES.choiceDescription)
 				end
 			end
-			Text("label", row.label, { "titleCase", "gameTerms", "plain" })
-			Text("tooltip", row.tooltip, { "oneSentence", "gameTerms", "plain" })
-			Text("note", row.note, { "gameTerms", "plain", "note" })
+			Text("label", row.label, TEXT_RULES.label)
+			Text("tooltip", row.tooltip, TEXT_RULES.tooltip)
+			Text("note", row.note, TEXT_RULES.note)
 		end
 	end
 end
@@ -1358,117 +1549,12 @@ for _, entries in pairs(commandTables) do
 	end
 end
 
--- docs/options.md, "Checks": one line per rule, naming the rule and each page row that breaks it.
-local function Str(value) return type(value) == "string" and value or nil end
-local function Words(text) return select(2, text:gsub("%S+", "")) end
-local function Flag(list, row, why) list[#list + 1] = ("%q %s"):format(row, why) end
 -- A section whose heading is not in the locale file is a working-build test page (its text is written in place inside
 -- --@debug@ blocks, which releases drop), so the release rules skip it.
 local function Released(section)
 	local heading = Str(section.heading)
 	return not heading or english[heading] == true
 end
-local OPENINGS = { "Check this", "If enabled", "When checked", "Enable this option" }
--- Each test gets (row, section, index of the row, list of problems, row name) and adds to the list.
-local OPTION_RULES = {
-	{ "Labels 2: a label has five words or fewer", function(row, _, _, found, name)
-		local label = Str(row.label)
-		if label and Words(label) > 5 then Flag(found, name, "has " .. Words(label) .. " words") end
-	end },
-	{ "Labels 4: a label has no colon and no end punctuation", function(row, _, _, found, name)
-		local label = Str(row.label)
-		if label and (label:find("[:;]") or label:find("[%.!?,]$")) then Flag(found, name, "has a colon or end punctuation") end
-	end },
-	{ "Labels 8: a label differs from its heading", function(row, section, _, found, name)
-		if Str(row.label) and row.label == Str(section.heading) then Flag(found, name, "is its heading's name") end
-	end },
-	{ "Headings 1: a heading has three words or fewer", function(_, section, index, found)
-		local heading = Str(section.heading)
-		if index == 1 and heading and Words(heading) > 3 then Flag(found, heading, "has " .. Words(heading) .. " words") end
-	end },
-	{ "Labels 10: a stop name has four words or fewer, in Title Case", function(row, _, _, found, name)
-		for _, stop in ipairs(row.kind == "choice" and row.values or {}) do
-			local label = Str(stop.label)
-			if label and (Words(label) > 4 or RULES.titleCase(label)) then Flag(found, name, ("stop %q is over 4 words or not Title Case"):format(label)) end
-		end
-	end },
-	{ "Allowed controls: a choice has 2 to 5 stops", function(row, _, _, found, name)
-		if row.kind == "choice" and (#row.values < 2 or #row.values > 5) then Flag(found, name, "has " .. #row.values .. " stops") end
-	end },
-	{ "Tooltips 10: on one choice every stop has a description or none does", function(row, _, _, found, name)
-		local described = 0
-		for _, stop in ipairs(row.kind == "choice" and row.values or {}) do
-			if stop.description then described = described + 1 end
-		end
-		if described > 0 and described < #row.values then Flag(found, name, "describes only some stops") end
-	end },
-	{ "Tooltips 1: a checkbox has a tooltip; a choice has a tooltip or a description on every stop", function(row, _, _, found, name)
-		if row.kind == "checkbox" and not row.tooltip then Flag(found, name, "has no tooltip") end
-		if row.kind == "choice" and not row.tooltip then
-			for _, stop in ipairs(row.values) do
-				if not stop.description then Flag(found, name, "has no tooltip and a stop without a description") return end
-			end
-		end
-	end },
-	{ "Tooltips 3, 4: a tooltip is 120 characters or fewer, starts with a capital and ends with a period", function(row, _, _, found, name)
-		local tooltip = Str(row.tooltip)
-		if tooltip and (#tooltip > 120 or not tooltip:find("^%u") or not tooltip:find("%.$")) then
-			Flag(found, name, "is over 120 characters, or does not start with a capital and end with a period")
-		end
-	end },
-	{ "Tooltips 6: a choice tooltip starts with \"Choose\"", function(row, _, _, found, name)
-		local tooltip = Str(row.tooltip)
-		if row.kind == "choice" and tooltip and not tooltip:find("^Choose%f[%A]") then Flag(found, name, "does not start with \"Choose\"") end
-	end },
-	{ "Tooltips 7: a tooltip does not open with \"Check this\", \"If enabled\", \"When checked\" or \"Enable this option\"", function(row, _, _, found, name)
-		for _, phrase in ipairs(OPENINGS) do
-			if Str(row.tooltip) and row.tooltip:find("^" .. phrase) then Flag(found, name, "opens with " .. phrase) end
-		end
-	end },
-	{ "Tooltips 9: a tooltip and a note never state the default", function(row, _, _, found, name)
-		for _, text in ipairs({ Str(row.tooltip) or "", Str(row.note) or "" }) do
-			if text:lower():find("%f[%a]default") then Flag(found, name, "says \"default\"") end
-		end
-	end },
-	{ "Tooltips: a tooltip does not start with its own label", function(row, _, _, found, name)
-		local label, tooltip = Str(row.label), Str(row.tooltip)
-		if label and tooltip and tooltip:lower():find("^" .. label:lower():gsub("%p", "%%%0") .. "%f[%A]") then
-			Flag(found, name, "starts with its label")
-		end
-	end },
-	{ "Labels 6: no text says tick, ticked or untick", function(row, section, index, found, name)
-		local texts = { row.label, row.tooltip, row.note, index == 1 and section.heading or nil }
-		for _, stop in ipairs(row.kind == "choice" and row.values or {}) do
-			texts[#texts + 1] = stop.label
-			texts[#texts + 1] = stop.description
-		end
-		for _, text in pairs(texts) do
-			if Str(text) and text:lower():find("%f[%a]un?tick") then Flag(found, name, "says \"tick\"; a box is checked") end
-		end
-	end },
-	{ "Notes 3: a note is one sentence", function(row, _, _, found, name)
-		if Str(row.note) and RULES.oneSentence(row.note) then Flag(found, name, "has a note of more than one sentence") end
-	end },
-	{ "Notes 5: a keybinding row has no note or tooltip", function(row, _, _, found, name)
-		if row.kind == "keybinding" and (row.note or row.tooltip) then Flag(found, name, "has a note or tooltip the row never shows") end
-	end },
-	{ "Dependent settings 2: a row with under follows its parent or a sibling in the same section", function(row, section, _, found, name)
-		if not row.under then return end
-		local parent
-		for position, other in ipairs(section.rows) do
-			if other.key == row.under then parent = position end
-			if other == row then
-				if not parent then Flag(found, name, "has its parent in another section or below it") return end
-				for between = parent + 1, position - 1 do
-					if section.rows[between].under ~= row.under then Flag(found, name, "is separated from its parent") return end
-				end
-			end
-		end
-	end },
-	{ "Defaults 1: a checkbox and a choice have a default", function(row, _, _, found, name)
-		if (row.kind == "checkbox" or row.kind == "choice") and row.default == nil then Flag(found, name, "has no default") end
-	end },
-}
 for _, rule in ipairs(OPTION_RULES) do
 	local found = {}
 	for addon, sections in pairs(pages) do
@@ -1519,9 +1605,8 @@ end
 check("the addon's voiced lines were found", not speaks or #voiced > 0,
 	"it calls Say, but keeps no { noise = , report = } table in its namespace")
 for _, line in ipairs(voiced) do
-	Text("voiced line", line.noise .. ". " .. line.report, { "gameTerms" })
-	check(("voiced %q: noise without an end mark, report in beats ending \"!\""):format(line.noise),
-		not line.noise:find("[%.!?]$") and line.report:find("!$") ~= nil)
+	Text("voiced line", line.noise .. ". " .. line.report, TEXT_RULES.voiced)
+	check(("voiced %q: %s"):format(line.noise, VOICED_SHAPE), VoicedShape(line.noise, line.report))
 end
 
 print(failures == 0 and "ALL CONFORMANCE CHECKS PASSED" or (failures .. " FAILED"))

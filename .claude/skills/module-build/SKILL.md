@@ -30,7 +30,7 @@ From the kit repository (`~/Developer/JigBoltgripToolkit`), the current versions
 
 6. Put shared code in the kit only when two or more modules already need it, and only code of the same semantics (rules.md, Part 1, rule 5); until then it stays in the module and the module's docs say so. The kit's core changes only by adding (rules.md, "Versions").
 
-7. Player-facing words are the owner's. Offer options with a recommendation; do not decide them (`docs/voice.md` in the module).
+7. Player-facing words are the owner's: write them with the `module-voice` skill.
 
 8. Tests: a spec only for a named bug, seen to fail with the code broken; nothing offline for what only the client decides (rules.md, "Tests", rules 1, 9 and 11).
 
