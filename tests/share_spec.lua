@@ -658,8 +658,7 @@ describe("sharing", function()
 	-- Fails if a tester build keeps the share's routine lines (one sync filled its 4,000 lines), drops a request or a failed
 	-- send, writes a line for each ignored message any sender can cause, or keeps a share line no list names.
 	it("a tester build keeps requests and failures, drops routine lines and counts ignored messages", function()
-		Connect(3)
-		share.module.tester = true
+		Connect(3, true)
 		probe(nil, "H 1700000000-9 PeerGeneration01 3", "WHISPER", "Stranger")
 		probe(nil, "not a header", "PARTY", "Mallory")
 		data(nil, "D 1700000000-9 PeerGeneration01 0 3 T1", "PARTY", "Mallory")
@@ -732,6 +731,27 @@ describe("sharing", function()
 			assert((held.enabled or false) == (case.shares or false), "the share connected: " .. tostring(held.enabled))
 		end)
 	end
+
+	-- Fails if a module held on a newer save stays held once a later load finds a save it can use: its share would stay off.
+	it("a held module shares again once a later load can use its save", function()
+		Connect(3)
+		DEFAULT_CHAT_FRAME = { AddMessage = function() end }
+		local module, spec = { addon = "Held", title = "Held" }, { schema = 2 }
+		local function Shares(copy)
+			local held = toolkit:NewShare(module, { protocol = 1, kinds = { thing = true }, wire = function() end,
+				validate = function() return true end, merge = function() end,
+				sending = function() return true end, receiving = function() return true end })
+			held:Load(copy, function() end)
+			held:Update()
+			return held.enabled or false
+		end
+		_G.HeldDB = { schema = 9 }
+		local before = Shares(toolkit:LoadSaved(module, "HeldDB", spec))
+		_G.HeldDB = { schema = 2 }
+		local after = Shares(toolkit:LoadSaved(module, "HeldDB", spec))
+		_G.HeldDB, DEFAULT_CHAT_FRAME = nil, nil
+		assert(before == false and after == true and module.savedHeld == nil, "held, then usable: " .. tostring(before) .. ", " .. tostring(after))
+	end)
 
 	-- Fails if our own echo is counted as another player's: the client's sender for it carries a second part after a hyphen,
 	-- and a comparison with the name alone missed it, so a party of two read as one hearing the other.

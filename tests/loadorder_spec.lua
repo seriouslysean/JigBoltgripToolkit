@@ -476,8 +476,15 @@ describe("load order", function()
 			watch.script(watch, "PLAYER_LOGOUT")
 			local text = table.concat(saved.devLog, "\n")
 			local function Has(what) return text:find(what, 1, true) ~= nil end
+			-- A line whose event is `event`: after its time, not inside another line's text.
+			local function HasEvent(event)
+				for _, line in ipairs(saved.devLog) do
+					if line:match("^[%d:]+ " .. event:gsub("%s", "%%s") .. " ") then return true end
+				end
+				return false
+			end
 			local beta = not case.release
-			assert(Has("beta line") == beta and Has("share request") == beta and Has("zone ") == beta and Has("timing name=build") == beta,
+			assert(Has("beta line") == beta and Has("share request") == beta and HasEvent("zone") == beta and Has("timing name=build") == beta,
 				"the beta's lines: " .. text)
 			assert(Has("release line") and Has("share gave up") and Has("share connected kept") and Has("share chat kept")
 				and Has("share restrictions kept") and Has("share prefixes kept") and Has("share session kept")
