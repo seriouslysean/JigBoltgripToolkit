@@ -343,7 +343,8 @@ local function EnableWorkingBuild(tester)
 	if not (first or lib.padHooked == false) then return end
 	lib.padHooked = true
 	-- One line per d-pad release: where the cursor landed and who tainted its state, since SmartNavigation's
-	-- HandleNavigationInput calls EnsureIsSecure first and drops a tainted move.
+	-- HandleNavigationInput calls EnsureIsSecure first and drops a tainted move. A fact at its
+	-- default (no recipe, a clean cursor) is left out: these lines are the largest share of a working log (decision 0101).
 	EventUtil.ContinueOnAddOnLoaded("Blizzard_GamepadSmartNavigation", function()
 		local directions = {}
 		for name, direction in pairs(SMART_NAV_INPUT_DIRECTION) do directions[direction] = name end
@@ -358,9 +359,11 @@ local function EnableWorkingBuild(tester)
 			local data = button and button.GetElementData and button:GetElementData()
 			local recipe = type(data) == "table" and data.recipeInfo and data.recipeInfo.recipeID
 			local state, by = Taint(nav, "currentButton")
-			lib:LogAll("pad move", "dir", directions[direction] or "?",
-				"to", button and button.GetDebugName and button:GetDebugName() or "nothing", "recipe", recipe, "cursor", state,
-				"tainted_by", by)
+			local facts = { "dir", directions[direction] or "?", "to", button and button.GetDebugName and button:GetDebugName() or "nothing" }
+			if recipe then facts[#facts + 1], facts[#facts + 2] = "recipe", recipe end
+			if state ~= "clean" then facts[#facts + 1], facts[#facts + 2] = "cursor", state end
+			if by ~= nil then facts[#facts + 1], facts[#facts + 2] = "tainted_by", by end
+			lib:LogAll("pad move", unpack(facts))
 		end)
 	end)
 end

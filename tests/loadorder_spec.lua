@@ -427,6 +427,40 @@ describe("load order", function()
 		assert(table.concat(saved.devLog, "\n"):find("drop kept", 1, true), "a tester build keeps the log it wrote")
 	end)
 
+	-- Fails if a clean move carries cursor= or tainted_by=, or a tainted move or a recipe is left out.
+	it("a pad move writes the cursor's taint only when it is tainted", function()
+		NewClient()
+		local hooked, realCVar, realDate = nil, C_CVar, date
+		EventUtil.ContinueOnAddOnLoaded = function(addon, callback) if addon == "Blizzard_GamepadSmartNavigation" then callback() end end
+		hooksecurefunc = function(t, name, fn) if t == SmartNavigation and name == "HandleNavigationInput" then hooked = fn end end
+		SmartNavigation, SMART_NAV_INPUT_DIRECTION = {}, { UP = 1, DOWN = 2 }
+		C_CVar = { GetCVar = function() end, SetTempCVar = function() end }
+		CreateFrame = function()
+			return { SetScript = function() end, RegisterEvent = function() end, UnregisterAllEvents = function() end }
+		end
+		date = function() return "" end
+		Load(CURRENT)
+		local tk = LoadWork("Alpha")
+		local module = tk:RegisterModule("Alpha")
+		local saved = {}
+		tk:StartLog(module, saved, {})
+		local tainted
+		issecurevariable = function() if tainted then return false, "Tackletron" end return true end
+		local function Move(direction, data)
+			local button = { GetDebugName = function() return "Row" end, GetElementData = function() return data end }
+			hooked({ currentButton = button }, false, direction)
+			return saved.devLog[#saved.devLog]
+		end
+		local clean, recipe = Move(1), Move(2, { recipeInfo = { recipeID = 2549 } })
+		tainted = true
+		local bad = Move(1)
+		issecurevariable, hooksecurefunc, SmartNavigation, SMART_NAV_INPUT_DIRECTION = nil, nil, nil, nil
+		C_CVar, date = realCVar, realDate
+		assert(clean == "pad move dir=UP to=Row", "a clean move: " .. tostring(clean))
+		assert(recipe == "pad move dir=DOWN to=Row recipe=2549", "a clean move on a recipe: " .. tostring(recipe))
+		assert(bad == "pad move dir=UP to=Row cursor=tainted tainted_by=Tackletron", "a tainted move: " .. tostring(bad))
+	end)
+
 	-- Fails if a working-build line reads like a player's line: it must be grey and tagged.
 	it("a debug line is grey and tagged [Debug]", function()
 		NewClient()

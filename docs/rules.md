@@ -458,6 +458,7 @@ Calls are on the module's toolkit (`ns.toolkit`); `core:` names the core's own. 
   - Enforced by: `tests/loadorder_spec.lua`.
 - The `zone` line gives IDs first (uiMapID, explored area IDs), then names; inside an instance `instance_type` and `instance_id` (MINOR 109).
   - A dungeon has no map on this client (Recipe Vacuum, Mac log 2026-11-28, Shadowfang Keep: 153 loot windows with no map).
+- Each d-pad release is one `pad move` line in every working log: `dir` and `to` always; `recipe`, `cursor` and `tainted_by` only when set. A missing one means no recipe and a clean cursor.
 - `/boltgrip log [all|clear]` acts on every module that started a log, one section per module. Listed in help only once a log has started.
 
 ## Sharing
