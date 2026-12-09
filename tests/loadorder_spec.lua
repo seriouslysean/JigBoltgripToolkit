@@ -456,7 +456,7 @@ describe("load order", function()
 			module.testerKeep, module.testerWatch, module.testerFacts = { ["beta line"] = true }, { LOOT_READY = true }, { place = true }
 			module.releaseKeep, module.releaseWatch = { ["release line"] = true }, { BAG_UPDATE = true }
 			local saved = {}
-			tk:StartLog(module, saved, { LOOT_READY = function() end, BAG_UPDATE = function() end })
+			tk:StartLog(module, saved, { LOOT_READY = function() end, BAG_UPDATE = function() error("bag") end })
 			tk:Trace(module, "beta line")
 			tk:Trace(module, "release line")
 			tk:Trace(module, "share request", "after", 0)
@@ -470,6 +470,8 @@ describe("load order", function()
 			for _, frame in ipairs(frames) do if frame.events and frame.events.PLAYER_LOGOUT then watch = frame end end
 			watch.script(watch, "ZONE_CHANGED")
 			tk:Trace(module, "share gave up")
+			watch.script(watch, "GAME_PAD_ACTIVE_CHANGED", true)
+			watch.script(watch, "BAG_UPDATE")
 			watch.script(watch, "PLAYER_LOGOUT")
 			local text = table.concat(saved.devLog, "\n")
 			local function Has(what) return text:find(what, 1, true) ~= nil end
@@ -477,11 +479,40 @@ describe("load order", function()
 			assert(Has("beta line") == beta and Has("share request") == beta and Has("zone ") == beta and Has("timing name=build") == beta,
 				"the beta's lines: " .. text)
 			assert(Has("release line") and Has("share gave up") and Has("share connected kept") and Has("share chat kept")
-				and Has("share restrictions kept") and Has("share prefixes kept") and Has("share session kept"),
+				and Has("share restrictions kept") and Has("share prefixes kept") and Has("share session kept")
+				and Has("input device=gamepad") and Has("handler error event=BAG_UPDATE"),
 				"the release's lines, which a beta keeps too: " .. text)
 			assert(watched.LOOT_READY == (beta or nil) and watched.BAG_UPDATE, "the handlers run")
 		end)
 	end
+
+	-- Fails if a working build is read as a release by its version, or holds its zone lines as a tester build does.
+	it("a working build with a release's version keeps every line and writes each zone line at once", function()
+		NewClient()
+		local frames, realMap = {}, C_Map
+		C_AddOns.GetAddOnMetadata = function(_, field) return field == "Version" and "0.2.0" or nil end
+		C_CVar = C_CVar or { GetCVar = function() end, SetTempCVar = function() end }
+		CreateFrame = function()
+			local frame = { SetScript = function(self, _, fn) self.script = fn end, UnregisterAllEvents = function() end }
+			frame.RegisterEvent = function(self, event) self.events = self.events or {}; self.events[event] = true end
+			frames[#frames + 1] = frame
+			return frame
+		end
+		C_Map = { GetBestMapForUnit = function() return 1430 end, GetMapInfo = function() return { name = "Map" } end,
+			GetPlayerMapPosition = function() return nil end }
+		Load(CURRENT)
+		local tk = LoadWork("Alpha")
+		local module = tk:RegisterModule("Alpha")
+		local saved = {}
+		tk:StartLog(module, saved, {})
+		local watch
+		for _, frame in ipairs(frames) do if frame.events and frame.events.PLAYER_LOGOUT then watch = frame end end
+		tk:Trace(module, "pool slice", "rows", 5)
+		watch.script(watch, "ZONE_CHANGED")
+		C_Map = realMap
+		assert(not tk.IsRelease(module) and not module.tester and saved.devLog[#saved.devLog - 1]:find("pool slice rows=5", 1, true)
+			and saved.devLog[#saved.devLog]:find("zone map=1430", 1, true), "the working build's last lines: " .. table.concat(saved.devLog, " | "))
+	end)
 
 	-- A beta that takes the place, logging, with its watch frame; the map the player stands on is set through the returned
 	-- function, and its lines are read from `saved`.

@@ -660,14 +660,16 @@ describe("sharing", function()
 		share.module.tester = true
 		probe(nil, "H 1700000000-9 PeerGeneration01 3", "WHISPER", "Stranger")
 		probe(nil, "not a header", "PARTY", "Mallory")
+		data(nil, "D 1700000000-9 PeerGeneration01 0 3 T1", "PARTY", "Mallory")
 		data(nil, ("G %s %s 0"):format(db.exchange.id, db.exchange.generation), "WHISPER", "Mallory")
 		sent[#sent].delivered()
 		data(nil, ("G %s %s 0"):format(db.exchange.id, db.exchange.generation), "WHISPER", "Mallory")
 		sent[#sent].failed()
 		share.frame:OnEvent("PLAYER_LOGOUT")
 		local session = Logged("session")[1]
-		assert(#Logged("probe ignored") == 0 and Field(session, "probe_ignored") == "bad_header:1,not_friend_guild_or_group:1",
-			"ignored probes: " .. #Logged("probe ignored") .. " lines, session " .. tostring(session))
+		assert(#Logged("probe ignored") + #Logged("data ignored") == 0
+			and Field(session, "probe_ignored") == "bad_header:1,not_friend_guild_or_group:1" and Field(session, "data_ignored") == "not_whisper:1",
+			"ignored messages: " .. #Logged("probe ignored") + #Logged("data ignored") .. " lines, session " .. tostring(session))
 		assert(#Logged("request") == 2 and #Logged("data queued") == 0 and #Logged("heard") == 0, "a routine line was kept")
 		local finished = Logged("data sent")
 		assert(#finished == 1 and Field(finished[1], "all_sent") == "false", #finished .. " data sent lines, not the failed one alone")
@@ -678,6 +680,17 @@ describe("sharing", function()
 				or event == "share chat" or event == "share restrictions" or event == "share prefixes",
 				"a tester build kept " .. tostring(event))
 		end
+	end)
+
+	-- Fails if a tester build drops a send that took more than one message, which a lost middle chunk is read against.
+	it("a tester build keeps a send of more than one message", function()
+		Connect({ { s = 10 }, { s = 600 } })
+		share.module.tester = true
+		data(nil, ("G %s %s 1"):format(db.exchange.id, db.exchange.generation), "WHISPER", "Mallory")
+		sent[#sent].delivered()
+		local finished = Logged("data sent")
+		assert(#finished == 1 and Field(finished[1], "all_sent") == "true" and tonumber(Field(finished[1], "chunks")) > 1,
+			"the split send was logged as " .. tostring(finished[1]))
 	end)
 
 	-- Fails if a trusted peer can fill a tester build's log with one failure line per whisper or per row: refused requests,
@@ -701,8 +714,10 @@ describe("sharing", function()
 
 	-- Fails if a module running on empty copies of a save it cannot use (a newer build's, or one that is not a table) shares:
 	-- the copy's collection is new each session, so every peer would be asked for everything again.
-	for _, case in ipairs({ { what = "a newer build's", value = { schema = 9 } }, { what = "a damaged", value = "damaged" } }) do
-		it(("a module running on empty copies of %s save does not share"):format(case.what), function()
+	-- A first run, with no saved variable yet, is not held: it shares.
+	for _, case in ipairs({ { what = "a newer build's", value = { schema = 9 } }, { what = "a damaged", value = "damaged" },
+		{ what = "no", shares = true } }) do
+		it(("a module running on %s save shares only when it can use it"):format(case.what), function()
 			Connect(3)
 			_G.HeldDB, DEFAULT_CHAT_FRAME = case.value, { AddMessage = function() end }
 			local module = { addon = "Held", title = "Held" }
@@ -713,7 +728,7 @@ describe("sharing", function()
 			held:Load(copy, function() end)
 			held:Update()
 			_G.HeldDB, DEFAULT_CHAT_FRAME = nil, nil
-			assert(not held.enabled, "a module on empty copies connected its share")
+			assert((held.enabled or false) == (case.shares or false), "the share connected: " .. tostring(held.enabled))
 		end)
 	end
 
