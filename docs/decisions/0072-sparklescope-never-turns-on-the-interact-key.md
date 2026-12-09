@@ -18,6 +18,7 @@ Sparklescope never sets it. The options page says sparkles need it on with keybo
 - Sparklescope would hold it whenever a keyboard player plays, not for a short task as Tackletron does, so it would stand in for the player's own choice in Blizzard's menu: the checkbox reads the temporary value, and a player who unticks it would have it set again.
 - Blizzard shows a "no interact key assigned" tip when the value is above Gamepad and Interact has no binding (`Blizzard_Tutorials/Blizzard_Tutorials_Frame_Tutorials.lua:94-116`); hiding it means writing the saved `interactKeyWarningTutorial`, which the kit's game-settings rule forbids.
 - A line said once per install goes unseen by a later session that needs it: on the Mac on 2026-12-08 a Khadgar's Whisker showed no sparkle with `softTargetInteract` 1 (keyboard part off); the line had been said on 2026-11-28, so nothing said why. With the key turned on, the sparkle showed.
+- The line meets the quality bar's Quiet rule ("one line, which can be turned off", `docs/rules.md`, "Quiet"): it stops once the Interact Key is on, and that setting is its off switch (`cairn:4bpdf`, 2026-12-08).
 
 ## Rejected
 
@@ -25,6 +26,7 @@ Sparklescope never sets it. The options page says sparkles need it on with keybo
 - A temporary value plus an override binding of Interact to satisfy the tip: unverified that the tip's `GetBinding` sees override bindings.
 - Turning the key on for the player: the setting stays the player's own.
 - The line once per install: a later session with the key off gets no reason for the missing sparkle.
+- A checkbox to turn the line off, or back to once only: turning the Interact Key on is the line's off switch.
 
 ## Versions
 
