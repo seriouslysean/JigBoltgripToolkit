@@ -331,9 +331,9 @@ local RELEASE_KEEP = { input = true, ["handler error"] = true, state = true, cha
 local SHARE_RELEASE = { "session", "request dropped", "request capped", "no answer", "gave up", "send failed", "not sent",
 	"batch rejected", "rows skipped", "reply missing", "chunks dropped", "wait dropped", "whisper paused", "lockdown",
 	"disconnected", "connected", "chat", "restrictions", "prefixes", "validation", "validated" }
--- A beta's too: each request answered, a send that took more than one message or failed, and the other lines written once a
--- session.
-local SHARE_BETA = { "request", "data sent", "loaded", "generation kept", "counter reset", "way kept", "arrival shape", "own id",
+-- A beta's too: each request answered, a send that took more than one message or failed, a split message heard (its other
+-- side), and the other lines written once a session.
+local SHARE_BETA = { "request", "data sent", "chunks heard", "loaded", "generation kept", "counter reset", "way kept", "arrival shape", "own id",
 	"arrival lookups" }
 local TESTER_KEEP = {}
 for event in pairs(RELEASE_KEEP) do TESTER_KEEP[event] = true end

@@ -25,8 +25,9 @@ describe("sharing", function()
 	local probe, data, share, db, toolkit
 
 	-- A fresh client with one share connected, Mallory in the party, and our own entries to send: `found` of them, or
-	-- the list given, each `{ s = bytes }` standing for a row of that encoded size.
-	local function Connect(found)
+	-- the list given, each `{ s = bytes }` standing for a row of that encoded size. With `beta`, the module is a beta from
+	-- the start, so its log keeps only a beta's lines.
+	local function Connect(found, beta)
 		sent, store, merged, sending, receiving, timers, members, tagged = {}, {}, {}, true, true, {}, { Mallory = true, Tester = true }, false
 		clock, afters, prefixes, friendsOnline, surname = 1000, {}, {}, {}, nil
 		LibStub = nil
@@ -115,7 +116,7 @@ describe("sharing", function()
 		toolkit = ns.toolkit
 		-- A working build's log, which keeps every step; C_CVar takes the settings a working build turns on.
 		C_CVar = { GetCVar = function() end, SetTempCVar = function() end }
-		local module = { addon = "Alpha" }
+		local module = { addon = "Alpha", tester = beta or nil }
 		saved = {}
 		LibStub("JigBoltgripToolkit-2.0"):StartLog(module, saved)
 		share = toolkit:NewShare(module, { protocol = 1, kinds = { thing = true },
@@ -592,7 +593,8 @@ describe("sharing", function()
 	end)
 
 	-- Fails if the receiver's log cannot say how many chunks of a split reply came: one reply arrived as 308 bytes,
-	-- a first and a last chunk with the middle lost, and the log showed only that it was unreadable.
+	-- a first and a last chunk with the middle lost, and the log showed only that it was unreadable. A beta keeps both lines:
+	-- they are the other side of the sender's data sent chunks=.
 	it("the data prefix's chunks: each split message and each one AceComm drops writes its line", function()
 		local first, middle, last = "\001" .. ("x"):rep(254), "\002" .. ("x"):rep(254), "\003" .. ("x"):rep(54)
 		for _, case in ipairs({
@@ -600,7 +602,7 @@ describe("sharing", function()
 			{ { middle, last }, "chunks dropped", "no_first", "2", "308" },
 			{ { first, first, middle, last }, "chunks dropped", "first_again", "1", "254" },
 		}) do
-			Connect()
+			Connect(nil, true)
 			probe(nil, "O 1700000000-1 PeerGeneration01 10", "PARTY", "Mallory")
 			for _, message in ipairs(case[1]) do share.frame:OnEvent("CHAT_MSG_ADDON", share.dataPrefix, message, "WHISPER", "Mallory") end
 			share.frame:OnEvent("CHAT_MSG_ADDON", share.dataPrefix, "D 1700000000-1 PeerGeneration01 0 10 T1", "WHISPER", "Mallory")
