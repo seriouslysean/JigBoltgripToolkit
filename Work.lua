@@ -503,8 +503,11 @@ end
 -- listed. A module's frame writes to its own log only.
 local watchHandlers, watchFrames = {}, {}
 
+-- A tester build holds the zone until a line it places follows; a working build writes every context line as it comes.
 local function LogContext(module, event, ...)
-	if Kept(module, event) then core:Log(module, core.LogLine(event, ...)) end
+	if not Kept(module, event) then return end
+	if module.tester then return core:LogContext(module, core.LogLine(event, ...), event == "zone") end
+	core:Log(module, core.LogLine(event, ...))
 end
 
 local function WatchEvent(module, event, ...)

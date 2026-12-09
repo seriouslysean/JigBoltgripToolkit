@@ -7,6 +7,7 @@ IsLogging
 LINE_COLOR
 Log
 LogAll
+LogContext
 LogLine
 LogState
 LogValue

@@ -382,12 +382,37 @@ function lib:IsLogging(module)
 	return self.logs[module.addon] ~= nil
 end
 
--- A dated line already carries its own date, so it is not stamped again.
+local Append
+
+-- A dated line already carries its own date, so it is not stamped again. A held context line goes first (LogContext).
 function lib:Log(module, line, dated)
 	local log = self.logs[module.addon]
 	if not log then return end
+	if log.held and line ~= "" then
+		local held = log.held
+		log.held = nil
+		Append(self, log, held)
+	end
+	Append(self, log, (dated or line == "") and line or date("%H:%M:%S ") .. line)
+end
+
+-- A context line (zone, input). Held, it is stamped now and written only just before the module's next line that is not
+-- context, in place of any held before it, so a zone change with nothing after it writes nothing; else it is written now and
+-- leaves a held one waiting.
+function lib:LogContext(module, line, held)
+	local log = self.logs[module.addon]
+	if not log then return end
+	local stamped = date("%H:%M:%S ") .. line
+	if held then
+		log.held = stamped
+	else
+		Append(self, log, stamped)
+	end
+end
+
+Append = function(self, log, text)
 	local lines = log.saved.devLog
-	lines[#lines + 1] = (dated or line == "") and line or date("%H:%M:%S ") .. line
+	lines[#lines + 1] = text
 	local most, trim = LOG_LINES, LOG_TRIM
 	if log.tester then most, trim = TESTER_LINES, TESTER_TRIM end
 	if #lines > most then

@@ -427,6 +427,44 @@ describe("load order", function()
 		assert(table.concat(saved.devLog, "\n"):find("drop kept", 1, true), "a tester build keeps the log it wrote")
 	end)
 
+	-- Fails if a tester build writes a zone change no kept line follows, or a kept line lacks the zone it happened in.
+	it("a tester build writes the latest zone only just before its next kept line", function()
+		NewClient()
+		local frames, realMap = {}, C_Map
+		C_AddOns.GetAddOnMetadata = function(_, field) return field == "X-Toolkit-Build" and "tester" or nil end
+		C_CVar = C_CVar or { GetCVar = function() end, SetTempCVar = function() end }
+		CreateFrame = function()
+			local frame = { SetScript = function(self, _, fn) self.script = fn end, UnregisterAllEvents = function() end }
+			frame.RegisterEvent = function(self, event) self.events = self.events or {}; self.events[event] = true end
+			frames[#frames + 1] = frame
+			return frame
+		end
+		local map = 1429
+		C_Map = { GetBestMapForUnit = function() return map end, GetMapInfo = function() return { name = "Map" } end,
+			GetPlayerMapPosition = function() return nil end }
+		Load(CURRENT)
+		local tk = LoadWork("Alpha")
+		local module = tk:RegisterModule("Alpha")
+		module.testerKeep, module.testerFacts = { ["drop kept"] = true }, { place = true }
+		local saved = {}
+		tk:StartLog(module, saved, {})
+		local watch
+		for _, frame in ipairs(frames) do if frame.events and frame.events.PLAYER_LOGOUT then watch = frame end end
+		local before = #saved.devLog
+		map = 1430
+		watch.script(watch, "ZONE_CHANGED_NEW_AREA")
+		map = 1431
+		watch.script(watch, "ZONE_CHANGED")
+		local held = #saved.devLog - before
+		tk:Trace(module, "drop kept", "item", 5)
+		map = 1432
+		watch.script(watch, "ZONE_CHANGED")
+		C_Map = realMap
+		local written = { unpack(saved.devLog, before + 1) }
+		assert(held == 0 and #written == 2 and written[1]:find("zone map=1431", 1, true) and written[2]:find("drop kept item=5", 1, true),
+			"zone changes then a kept line wrote: " .. table.concat(written, " | "))
+	end)
+
 	-- Fails if a clean move carries cursor= or tainted_by=, or a tainted move or a recipe is left out.
 	it("a pad move writes the cursor's taint only when it is tainted", function()
 		NewClient()
