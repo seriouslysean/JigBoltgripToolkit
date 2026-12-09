@@ -5,8 +5,10 @@
 #   tools/voice-check.sh voiced <noise> <report>
 #   tools/voice-check.sh <kind> <text>
 # Kinds: notice, label, tooltip, note, heading, headingTooltip, choice, choiceDescription, sourceDescription, and
-# command-<field> (description, note, label, button, usage). TOOLKIT_MODULES lists module roots (default: each folder
-# beside the kit that embeds it). The exit is the check's: 0 when the line passes.
+# command-<field> (description, note, label, button, usage). TOOLKIT_MODULES lists module roots split on spaces, as
+# tools/client-audit.sh reads it, so a root whose path holds a space cannot be named there. By default: each folder
+# beside the kit that is a repository's own checkout and embeds the kit; a linked worktree or a copy without .git
+# would list a module twice. The exit is the check's: 0 when the line passes, 1 when a rule fails, 2 on a usage error.
 # Limits:
 # - Only what conformance checks: the word list, sentence length, colons, end marks, Title Case, the options rules that
 #   read one row's own text, other addons' names. The rest of "Voice" (beats, no subject, the noise for the line's
@@ -29,7 +31,10 @@ if [[ -n ${TOOLKIT_MODULES:-} ]]; then
 	read -ra modules <<<"$TOOLKIT_MODULES"
 else
 	for lib in "$kit"/../*/Libs/JigBoltgripToolkit/JigBoltgripToolkit.lua; do
-		[[ -f $lib ]] && modules+=("$(cd "${lib%/Libs/*}" && pwd)")
+		[[ -f $lib ]] || continue
+		dir=$(cd "${lib%/Libs/*}" && pwd -P)
+		[[ -e $dir/.git && $(git -C "$dir" rev-parse --show-toplevel 2>/dev/null) == "$dir" ]] || continue
+		[[ $(git -C "$dir" rev-parse --git-dir) == "$(git -C "$dir" rev-parse --git-common-dir)" ]] && modules+=("$dir")
 	done
 fi
 
@@ -38,5 +43,6 @@ echo
 "$lua" "$kit/tests/conformance.lua" --text "$@"
 status=$?
 echo
-"$lua" "$kit/tools/voice-lines.lua" "${modules[@]}"
+# Bash 3.2, macOS's own, takes an empty array as unset under set -u.
+"$lua" "$kit/tools/voice-lines.lua" ${modules[@]+"${modules[@]}"}
 exit "$status"
