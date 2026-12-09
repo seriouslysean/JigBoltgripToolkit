@@ -523,7 +523,7 @@ The library builds every options page from data: `lib:BuildOptions(module, db, s
   - A budget that decides when work yields, and a number on a status line, are not timings to report.
   - No function exists only to time another. No file wraps another file's function to time or log it: replacing a callback Blizzard's secure code calls taints.
 - A trace that answers an in-game question is temporary. `Troubleshooting.lua` names each once: `-- question <event>: <the question it answers>`. Enforced by: conformance.
-  - Conformance fails an entry no `Trace` writes, and a listed `Trace` outside a debug block that `module.testerKeep` does not keep.
+  - Conformance fails an entry no `Trace` writes, and a listed `Trace` outside a debug block that neither `module.testerKeep` nor `module.releaseKeep` keeps.
 - A test copy is labeled by its commit and copy second: the TOC version becomes `<short>[+]@SS <full hash> <UTC time>`. Enforced by: conformance.
   - `+` marks uncommitted work, which `deploy-deck` keeps as a snapshot commit under `refs/deck/`. No build counter.
   - Every module's `scripts/deploy-deck` is the skeleton's one line, calling the kit's `tests/deploy-deck.sh`. Releases take the tag through `@project-version@`.
@@ -546,6 +546,9 @@ The library builds every options page from data: `lib:BuildOptions(module, db, s
 A working build handed to other players: every beta and release. The release workflow stamps the copy's TOC with `## X-Toolkit-Build: tester` and keeps the debug blocks. Enforced by: the kit's specs.
 
 - It changes no setting, logs no d-pad, counts no events, shows no corner label or working rows, and has no switch.
+- Beta or release, by the TOC's `Version`: one with a semver prerelease part (`0.1.0-beta.5`, a hyphen after the version) is a beta; any other is a release, which keeps less (`work.IsRelease`). The tester stamp is the gate, so a working build's stamp is never read as either.
+  - A beta keeps what this section lists for a tester build: `testerKeep`, `testerWatch`, `testerFacts` and the timings at logout.
+  - A release keeps only the kit's own lines: session, device, `character`, `state`, `cpu`, `memory`, `perf session`, `input`, its own errors and blocks, and the share's `session` and failure lines. It adds only the module's lines in `module.releaseKeep` and runs only the handlers in `module.releaseWatch`, the same shapes as the tester pair; absent, a release adds nothing. It takes no `testerFacts` and writes no timings.
 - Its log keeps the kit's session, device, performance and handler-error lines, the share lines the kit lists (sharing.md, "Logging"), and the module's lines named in `module.testerKeep`. At most 4,000 lines.
 - Add a line to `testerKeep` only for a question someone will answer with it.
 - `devLogKind` records which kind of build wrote the log; a tester build empties a log it did not write (MINOR 116).

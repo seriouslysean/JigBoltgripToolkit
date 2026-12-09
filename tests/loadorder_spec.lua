@@ -352,7 +352,7 @@ describe("load order", function()
 		local set, frames, watched = {}, {}, {}
 		debugstack = function() return "" end
 		C_AddOns.GetAddOnMetadata = function(_, field)
-			return field == "X-Toolkit-Build" and "tester" or field == "Title" and "Alpha title" or nil
+			return field == "X-Toolkit-Build" and "tester" or field == "Title" and "Alpha title" or field == "Version" and "0.1.0-beta.5" or nil
 		end
 		C_CVar = { GetCVar = function() return "0.4" end, SetTempCVar = function(name) set[#set + 1] = name end }
 		CreateFrame = function()
@@ -427,11 +427,61 @@ describe("load order", function()
 		assert(table.concat(saved.devLog, "\n"):find("drop kept", 1, true), "a tester build keeps the log it wrote")
 	end)
 
+	-- Fails if a release keeps a beta's lines (the module's testerKeep, a routine share step, the zone, timings) or runs a
+	-- handler it does not list, or if a beta is read as a release and loses them.
+	for _, case in ipairs({
+		{ version = "0.1.0-beta.5", release = false },
+		{ version = "v0.2.0-rc1", release = false },
+		{ version = "0.2.0", release = true },
+		{ version = "v0.2.0", release = true },
+	}) do
+		it(("a tester build versioned %s keeps %s lines"):format(case.version, case.release and "a release's" or "a beta's"), function()
+			NewClient()
+			local frames, watched = {}, {}
+			C_AddOns.GetAddOnMetadata = function(_, field)
+				return field == "X-Toolkit-Build" and "tester" or field == "Version" and case.version or nil
+			end
+			C_CVar = C_CVar or { GetCVar = function() end, SetTempCVar = function() end }
+			CreateFrame = function()
+				local frame = { SetScript = function(self, _, fn) self.script = fn end, UnregisterAllEvents = function() end }
+				frame.RegisterEvent = function(self, event) watched[event] = true; self.events = self.events or {}; self.events[event] = true end
+				frames[#frames + 1] = frame
+				return frame
+			end
+			Load(CURRENT)
+			local tk = LoadWork("Alpha")
+			local module = tk:RegisterModule("Alpha")
+			module.testerKeep, module.testerWatch, module.testerFacts = { ["beta line"] = true }, { LOOT_READY = true }, { place = true }
+			module.releaseKeep, module.releaseWatch = { ["release line"] = true }, { BAG_UPDATE = true }
+			local saved = {}
+			tk:StartLog(module, saved, { LOOT_READY = function() end, BAG_UPDATE = function() end })
+			tk:Trace(module, "beta line")
+			tk:Trace(module, "release line")
+			tk:Trace(module, "share request", "after", 0)
+			tk:Trace(module, "share gave up")
+			tk:TimeMs(module, "build", 4)
+			local watch
+			for _, frame in ipairs(frames) do if frame.events and frame.events.PLAYER_LOGOUT then watch = frame end end
+			watch.script(watch, "ZONE_CHANGED")
+			tk:Trace(module, "share gave up")
+			watch.script(watch, "PLAYER_LOGOUT")
+			local text = table.concat(saved.devLog, "\n")
+			local function Has(what) return text:find(what, 1, true) ~= nil end
+			local beta = not case.release
+			assert(Has("beta line") == beta and Has("share request") == beta and Has("zone ") == beta and Has("timing name=build") == beta,
+				"the beta's lines: " .. text)
+			assert(Has("release line") == case.release and Has("share gave up"), "the release's lines: " .. text)
+			assert(watched.LOOT_READY == (beta or nil) and watched.BAG_UPDATE == (case.release or nil), "the handlers run")
+		end)
+	end
+
 	-- Fails if a tester build writes a zone change no kept line follows, or a kept line lacks the zone it happened in.
 	it("a tester build writes the latest zone only just before its next kept line", function()
 		NewClient()
 		local frames, realMap = {}, C_Map
-		C_AddOns.GetAddOnMetadata = function(_, field) return field == "X-Toolkit-Build" and "tester" or nil end
+		C_AddOns.GetAddOnMetadata = function(_, field)
+			return field == "X-Toolkit-Build" and "tester" or field == "Version" and "0.1.0-beta.5" or nil
+		end
 		C_CVar = C_CVar or { GetCVar = function() end, SetTempCVar = function() end }
 		CreateFrame = function()
 			local frame = { SetScript = function(self, _, fn) self.script = fn end, UnregisterAllEvents = function() end }

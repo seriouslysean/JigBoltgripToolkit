@@ -283,33 +283,45 @@ function work:OpenOptions(module)
 	end
 end
 
--- A tester build's log keeps only these and the module's own (module.testerKeep). A share line not listed is left out, so a
--- new one cannot fill a player's log unasked: one sync's routine lines filled the 4,000 (2,212 in 24 minutes, 3 peers).
-local TESTER_KEEP = { input = true, ["handler error"] = true, state = true, character = true }
--- The share's failures: what went wrong, rare in a working sync.
-local SHARE_FAULTS = { "request ignored", "request dropped", "request capped", "no answer", "gave up", "send failed", "not sent",
-	"batch rejected", "row rejected", "rows skipped", "reply missing", "chunks dropped", "wait dropped", "validation ignored",
-	"whisper paused", "lockdown", "disconnected" }
--- Each request answered, a send that took more than one message or failed, and the lines written once a session or on a
--- settings change.
-local SHARE_TESTER = { "session", "request", "data sent", "connected", "chat", "restrictions", "prefixes", "loaded",
-	"generation kept", "counter reset", "way kept", "arrival shape", "own id", "arrival lookups" }
-for _, list in ipairs({ SHARE_FAULTS, SHARE_TESTER }) do
-	for _, event in ipairs(list) do TESTER_KEEP["share " .. event] = true end
-end
+-- A tester build's log keeps only these and the module's own lines: a beta's listed in module.testerKeep, a release's in
+-- module.releaseKeep. A share line not listed is left out, so a new one cannot fill a player's log unasked: one sync's routine
+-- lines filled the 4,000 (2,212 in 24 minutes, 3 peers).
+local RELEASE_KEEP = { input = true, ["handler error"] = true, state = true, character = true }
+-- The share's session counts and its failures: what went wrong, rare in a working sync.
+local SHARE_RELEASE = { "session", "request ignored", "request dropped", "request capped", "no answer", "gave up", "send failed",
+	"not sent", "batch rejected", "row rejected", "rows skipped", "reply missing", "chunks dropped", "wait dropped",
+	"validation ignored", "whisper paused", "lockdown", "disconnected" }
+-- A beta's too: each request answered, a send that took more than one message or failed, and the lines written once a
+-- session or on a settings change.
+local SHARE_BETA = { "request", "data sent", "connected", "chat", "restrictions", "prefixes", "loaded", "generation kept",
+	"counter reset", "way kept", "arrival shape", "own id", "arrival lookups" }
+local TESTER_KEEP = {}
+for event in pairs(RELEASE_KEEP) do TESTER_KEEP[event] = true end
+for _, event in ipairs(SHARE_RELEASE) do RELEASE_KEEP["share " .. event], TESTER_KEEP["share " .. event] = true, true end
+for _, event in ipairs(SHARE_BETA) do TESTER_KEEP["share " .. event] = true end
 
 -- A fact a tester build's log takes only when the module asks for it (module.testerFacts): "place", the map and area on the
 -- session and zone lines; "position", the spot on the module's own lines.
+-- A release takes none.
 local function Fact(module, name)
-	return module.testerFacts ~= nil and module.testerFacts[name] == true
+	return not module.release and module.testerFacts ~= nil and module.testerFacts[name] == true
 end
 
 function work.IsTester(module)
 	return C_AddOns.GetAddOnMetadata(module.addon, "X-Toolkit-Build") == "tester"
 end
 
+-- A tester build is a beta when its TOC Version has a semver prerelease part (0.1.0-beta.5), else a release. Any other form
+-- reads as a release, which keeps less. A working build's stamp is never read here: the tester stamp is the gate.
+function work.IsRelease(module)
+	if not work.IsTester(module) then return false end
+	local version = C_AddOns.GetAddOnMetadata(module.addon, "Version")
+	return not (type(version) == "string" and version:match("^v?%d+%.%d+%.%d+%-%w"))
+end
+
 local function Kept(module, event)
 	if not module.tester then return true end
+	if module.release then return RELEASE_KEEP[event] or (module.releaseKeep and module.releaseKeep[event]) or false end
 	return TESTER_KEEP[event] or (event == "zone" and Fact(module, "place"))
 		or (module.testerKeep and module.testerKeep[event]) or false
 end
@@ -485,7 +497,8 @@ end
 
 local function WriteTimings(module)
 	core:UpdateMemory()
-	local lines = work:TimingLines(module)
+	-- A release keeps the CPU and memory lines but no timings, which are the beta's to measure.
+	local lines = module.release and {} or work:TimingLines(module)
 	local cpu, memory = ProfilerLine(module.addon), MemoryLine(module.addon)
 	if #lines == 0 and not cpu and not memory then return end
 	local version, build = GetBuildInfo()
@@ -548,16 +561,17 @@ end
 
 function work:StartLog(module, saved, handlers)
 	local tester = work.IsTester(module)
-	module.tester = tester
+	module.tester, module.release = tester, work.IsRelease(module) or nil
 	local fresh = core:StartLog(module, saved)
 	-- Without its saved table a module keeps no log; a working build must not break over it.
 	if not core:IsLogging(module) then return end
 	handlers = handlers or {}
 	if tester then
-		-- A tester build runs only the handlers the module lists (module.testerWatch), so nothing is read for a line that is dropped.
-		local listed = {}
+		-- A tester build runs only the handlers the module lists (module.testerWatch, a release's module.releaseWatch), so
+		-- nothing is read for a line that is dropped.
+		local listed, watch = {}, module.release and module.releaseWatch or not module.release and module.testerWatch
 		for event, handler in pairs(handlers) do
-			if module.testerWatch and module.testerWatch[event] then listed[event] = handler end
+			if watch and watch[event] then listed[event] = handler end
 		end
 		handlers = listed
 	else
