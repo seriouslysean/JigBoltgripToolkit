@@ -1172,8 +1172,32 @@ describe("load order", function()
 		frame.script(frame, "PLAYER_LOGIN", 5)
 		C_Timer, debugprofilestop, GetTime = realTimer, realClock, realTime
 		flush()
-		assert(got == 5 and freshSaved.devLog[#freshSaved.devLog]:find("event name=PLAYER_LOGIN count=1", 1, true),
+		assert(got == 5 and freshSaved.devLog[#freshSaved.devLog]:find("events names=PLAYER_LOGIN:1", 1, true),
 			"an event frame counts its events in its own dispatcher")
+	end)
+
+	-- Fails if a flush writes a line per event name, or drops a name or its count.
+	it("a flush writes every event's count on one line", function()
+		local realCreateFrame, realTimer, realClock, realTime = CreateFrame, C_Timer, debugprofilestop, GetTime
+		local flush
+		debugprofilestop, GetTime = os.clock, os.clock
+		C_Timer = { After = function(_, fn) flush = fn end }
+		CreateFrame = function()
+			local frame = { RegisterEvent = function() end }
+			frame.SetScript = function(self, _, fn) self.script = fn end
+			return frame
+		end
+		local frame = toolkit:EventFrame(fresh, { PLAYER_LOGIN = function() end, BAG_UPDATE = function() end })
+		CreateFrame = realCreateFrame
+		frame.script(frame, "PLAYER_LOGIN")
+		frame.script(frame, "BAG_UPDATE")
+		frame.script(frame, "PLAYER_LOGIN")
+		C_Timer, debugprofilestop, GetTime = realTimer, realClock, realTime
+		local before = #freshSaved.devLog
+		flush()
+		local written = #freshSaved.devLog - before
+		assert(written == 1 and freshSaved.devLog[#freshSaved.devLog]:find("events names=BAG_UPDATE:1,PLAYER_LOGIN:2$"),
+			"one flush wrote " .. written .. " lines, the last " .. tostring(freshSaved.devLog[#freshSaved.devLog]))
 	end)
 
 	-- Fails if a character with Share My Finds on sends what one with it off found: the switch is the account's, and a

@@ -580,8 +580,8 @@ function work:Trace(module, event, ...)
 	core:Log(module, core.LogLine(event, ...))
 end
 
--- Every event a module's frames receive, counted and written once a second, so the log shows what fired around a
--- problem without each handler tracing it.
+-- Every event a module's frames receive, counted and written once a second as one line, so the log shows what fired
+-- around a problem without each handler tracing it.
 work.eventCounts = {}
 function work:CountEvent(module, event)
 	if not core:IsLogging(module) or module.tester then return end
@@ -598,9 +598,8 @@ function work:CountEvent(module, event)
 			local names = {}
 			for name in pairs(state.counts) do names[#names + 1] = name end
 			table.sort(names)
-			for _, name in ipairs(names) do
-				work:Trace(module, "event", "name", name, "count", state.counts[name])
-			end
+			for index, name in ipairs(names) do names[index] = name .. ":" .. state.counts[name] end
+			work:Trace(module, "events", "names", table.concat(names, ","))
 			state.counts = {}
 		end)
 	end

@@ -446,7 +446,7 @@ Calls are on the module's toolkit (`ns.toolkit`); `core:` names the core's own. 
 - `lib:Trace(module, "event", key, value, ...)`: writes a line only while logging. `lib:IsLogging(module)` lets a caller skip building one.
 - `lib:LoggedCommand(module, action, run, details)`: wraps a command with a header and shows its lines.
 - `lib:EventFrame(module, handlers, options)`: registers every event `handlers` names, sets the one `OnEvent`, runs `handlers[event](...)`.
-  - It counts each event for the log (`event name=<EVENT> count=<n>`, once a second).
+  - It counts each event for the log: once a second, one line of every event and its count, by name (`events names=BAG_UPDATE:3,LOOT_READY:1`).
   - `options.unit = { EVENT = "player" }`: a unit event. `options.later = { EVENT = true }`: unregistered until the module calls `frame:RegisterEvent`.
   - Enforced by: conformance (no `SetScript("OnEvent"` or `WatchEvents(` in a module's files).
 - `lib:FrameWork(module, name, ms)` (MINOR 109): sums a module's work a frame. The dispatcher and `lib:Coalesce` report theirs; a module reports only work it puts off itself.
