@@ -410,14 +410,13 @@ end
 
 -- Context every log keeps while watching: the zone, the input in use, and each screenshot, the player's way to mark
 -- a moment.
+-- Each game event's line: its event name, then the function giving its pairs, called only for a line that is kept.
 local CONTEXT_EVENTS = {
-	ZONE_CHANGED_NEW_AREA = function() return "zone", ZoneLine() end,
-	ZONE_CHANGED = function() return "zone", ZoneLine() end,
-	ZONE_CHANGED_INDOORS = function() return "zone", ZoneLine() end,
-	GAME_PAD_ACTIVE_CHANGED = function(isActive)
-		return "input", "device", isActive and "gamepad" or "mouse_keyboard"
-	end,
-	SCREENSHOT_SUCCEEDED = function() return "screenshot", "file", "WoWScrnShot_" .. date("%m%d%y_%H%M%S") end,
+	ZONE_CHANGED_NEW_AREA = { "zone", ZoneLine },
+	ZONE_CHANGED = { "zone", ZoneLine },
+	ZONE_CHANGED_INDOORS = { "zone", ZoneLine },
+	GAME_PAD_ACTIVE_CHANGED = { "input", function(isActive) return "device", isActive and "gamepad" or "mouse_keyboard" end },
+	SCREENSHOT_SUCCEEDED = { "screenshot", function() return "file", "WoWScrnShot_" .. date("%m%d%y_%H%M%S") end },
 }
 
 -- The zone for a session or watch line: always in a working build, in a tester build only for a module that takes the place.
@@ -531,7 +530,6 @@ local watchHandlers, watchFrames = {}, {}
 
 -- A tester build holds the zone until a line it places follows; a working build writes every context line as it comes.
 local function LogContext(module, event, ...)
-	if not Kept(module, event) then return end
 	if module.tester then return core:LogContext(module, core.LogLine(event, ...), event == "zone") end
 	core:Log(module, core.LogLine(event, ...))
 end
@@ -539,7 +537,7 @@ end
 local function WatchEvent(module, event, ...)
 	if event == "PLAYER_LOGOUT" then return WriteTimings(module) end
 	local context = CONTEXT_EVENTS[event]
-	if context then LogContext(module, context(...)) end
+	if context and Kept(module, context[1]) then LogContext(module, context[1], context[2](...)) end
 	if event == "PLAYER_ENTERING_WORLD" then
 		LogCharacter(module)
 		core:LogState(module)
@@ -794,6 +792,8 @@ end
 work.timings = {}
 
 function work:TimeMs(module, name, ms)
+	-- A release writes no timings, so it keeps none.
+	if module.release then return end
 	local record = self.timings[module.addon]
 	if not record then
 		record = { order = {} }
@@ -1847,9 +1847,9 @@ function Share:Transmit(text, channel, target, done)
 	local way = channel == "WHISPER" and WAY_WHISPER or WAY_GROUP
 	local logging = work:IsLogging(self.module)
 	self:Expose(text)
-	local id, generation, after, through
-	if logging then
-		id, generation, after, through = text:match("^%u (%S+) (%S+) (%d+) ?(%d*)")
+	-- A tester build drops the queued line, so it reads the header only for a sent line it keeps.
+	if logging and not self.module.tester then
+		local id, generation, after, through = text:match("^%u (%S+) (%S+) (%d+) ?(%d*)")
 		Trace(self, "data queued", "kind", text:sub(1, 1), "way", way, "channel", channel, "name", target, "collection", id,
 			"generation", generation, "from", tonumber(after), "to", tonumber(through), "bytes", #text)
 	end
@@ -1859,6 +1859,7 @@ function Share:Transmit(text, channel, target, done)
 		if not last then return end
 		-- A tester build keeps only a send that failed or took more than one message: the rest are its routine.
 		if logging and not (self.module.tester and allSent and chunks <= 1) then
+			local id, generation, after, through = text:match("^%u (%S+) (%S+) (%d+) ?(%d*)")
 			Trace(self, "data sent", "kind", text:sub(1, 1), "way", way, "channel", channel, "name", target, "collection", id,
 				"generation", generation, "from", tonumber(after), "to", tonumber(through), "bytes", total, "chunks", chunks, "all_sent", allSent,
 				"wait_ms", (GetTime() - started) * 1000)

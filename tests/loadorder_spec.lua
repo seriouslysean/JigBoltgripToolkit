@@ -465,6 +465,7 @@ describe("load order", function()
 				tk:Trace(module, event, "kept", true)
 			end
 			tk:TimeMs(module, "build", 4)
+			assert((#tk:TimingLines(module) == 0) == case.release, "a release keeps no timing, a beta keeps it")
 			local watch
 			for _, frame in ipairs(frames) do if frame.events and frame.events.PLAYER_LOGOUT then watch = frame end end
 			watch.script(watch, "ZONE_CHANGED")
