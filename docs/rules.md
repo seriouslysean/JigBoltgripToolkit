@@ -82,7 +82,7 @@ These outrank everything below. The first three outrank the rest.
 - Mark a value or pattern copied from Blizzard's source once, with its file and no line number.
 - Name a copied value at the top of the file.
 - Never imitate the game's message formats ("says:", "whispers:", bracketed names).
-- Never use color as the only signal (quality bar).
+- Never use color as the only signal.
   - Show a second signal, at least while the `colorblindMode` CVar is on (`AuraUtil.SetAuraSymbol`, `GetMoneyString`).
 
 ## Writing
@@ -1032,26 +1032,18 @@ Review checks these, except where named.
 
 # Part 4. Quality bar
 
-Check every line before a release.
+Check every line before a release. Parts 1 to 3 hold too. These lines add what they do not say.
 
 ## Fits the game
 
-- [ ] Every frame, control, icon, font, color and label is Blizzard's own, or is listed as custom with its reason.
+- [ ] Every custom frame, control, icon, font, color and label is listed with its reason.
 - [ ] Nothing native is replaced or restyled.
 - [ ] Wording and capitalization follow Blizzard's.
-- [ ] Labels use the game's own strings where one exists.
-- [ ] The options page follows [options.md](options.md), with allowed controls only and its rules for labels, headings, tooltips and notes.
-- [ ] Chat lines use none of the game's own chat colors (whisper, emote, system).
 - [ ] Nothing changes in normal chat.
-- [ ] Color is never the only signal, at least while Blizzard's colorblind mode is on.
-- [ ] A value copied from Blizzard's source names its file, never a line number.
-- [ ] Nothing names another addon as a source.
-- [ ] It matches the game over standing out.
 
 ## Every way to play
 
 - [ ] Every feature works with mouse and keyboard and with a gamepad.
-- [ ] Nothing is reachable only one way.
 - [ ] Both were checked in game, mouse and keyboard on a desktop and a gamepad on the Steam Deck.
 - [ ] The options page passed options.md, "Validating a page".
 - [ ] A panel of ours in or beside a Blizzard gamepad window does what the window's own frames do, seen on a gamepad.
@@ -1077,69 +1069,38 @@ Check every line before a release.
 
 ## Quiet
 
-- [ ] It speaks only when it did something the player wants to know, in one line that can be turned off.
-- [ ] The first time it changes something the player did not set, one line says what, once ever.
+- [ ] Each line it speaks can be turned off.
 - [ ] No window opens by itself.
 - [ ] Diagnostics go to a log, not to chat.
-- [ ] Development commands and traces go once their question is answered. A tagged build keeps the rest as a tester build ("Tester build").
 
 ## Correct and honest
 
-- [ ] Everything is identified by ID. Nothing depends on English text.
 - [ ] What is not known shows as unknown, under the game's own word. Nothing is guessed.
-- [ ] Facts are read only from loaded data. Nothing is saved from data that may be incomplete.
-- [ ] Shipped data, saved data and caches each have one home.
-- [ ] Shipped data is generated, never hand-edited.
 - [ ] Edge cases are checked. Several of a thing, the not-yet state, the long name, the other faction, no data.
-
-## Resilient
-
-- [ ] Missing, late or bad data, and a game update, make it slower, never broken.
-- [ ] Every loop is bounded.
-- [ ] Nothing is asked twice of something that will not answer.
-- [ ] It decides before acting, and never hides what the game shows the player.
-- [ ] Hooks run after Blizzard's code, nothing is stored on Blizzard's frames, and its few globals are listed.
 
 ## Fast
 
-- [ ] Speed is measured in the game, not judged from the code.
-- [ ] The working build logs its own timings.
-- [ ] No frame of ours is over its bar, repeated work or one-off (Part 3, "Performance"), in a Deck session that used every feature.
+- [ ] No frame of ours is over its bar (Part 3, "Performance") in a Deck session that used every feature.
 - [ ] `tools/perf-deck` passes.
 - [ ] Login (its first 10 s) is measured and reported apart (decision 0003).
-- [ ] Every cache has a named reason it refreshes.
-- [ ] Per-row and per-redraw work is cached or done only for what is on screen.
-- [ ] Ordinary play costs next to nothing.
-
-## Voiced lines
-
-- [ ] Every chat line is in one file and printed by the library.
-- [ ] Each line has one action and exact facts, and never explains what the addon will do.
-- [ ] The lines are modeled on real in-game text and copy none of it.
-- [ ] A voiced line has the kit's form (Part 3, "Voice").
-- [ ] Settings and tooltips are in Blizzard's wording, not in the voice.
 
 ## Proven
 
-- [ ] `luac`, `luacheck` and the offline tests pass, and a stripped release build still compiles.
-- [ ] Tests run the addon's real code, and each title says what it asserts.
+- [ ] `scripts/check` passes.
 - [ ] Everything has been seen working in the game. What has not is reported as untested.
-- [ ] Before any Deck copy, `scripts/check` and the layout diff pass, and the last frame-time table has no frame of ours over its bar.
+- [ ] Before any Deck copy, the layout diff passes and the last frame-time table has no frame of ours over its bar.
 - [ ] No new control type goes out without a clean Deck pass.
 - [ ] A bug reported twice gets a test at its cause before the next copy (decision 0071).
 - [ ] Before a release the code audit ran (`module-review`, "Code audit"), each fix in its own commit.
 
 ## Kept in order
 
-- [ ] A comment says only what the code cannot. History and long reasoning are in `docs/`.
-- [ ] No working notes and nothing private are in the repository.
-- [ ] It carries the same library file, license, layout and standards as its sibling addons.
+- [ ] Nothing private is in the repository.
 
 ## How it was built
 
-- [ ] The game's own way was researched before designing.
 - [ ] Design questions were talked through before anything was built.
 - [ ] Small requests got small changes. What was approved was left alone.
 - [ ] The tester's part of each test was short. The addon collects its own data.
 - [ ] A current, ordered list of what was needed from the tester was kept.
-- [ ] Work reached `main` through a pull request with green CI, and nothing was released without approval.
+- [ ] Nothing was released without approval.
