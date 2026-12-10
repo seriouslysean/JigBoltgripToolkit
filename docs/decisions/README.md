@@ -155,7 +155,7 @@ One file per decision across the toolkit and its modules, in the MADR shape (adr
 | 0095 | [Buffulator gives each player one blessing, by class](0095-buffulator-gives-each-player-one-blessing-by-class.md) | Buffulator | accepted, checks in game pending |
 | 0096 | [Buffulator's line goes you, your group, your target, strangers](0096-buffulators-line-goes-you-group-target-strangers.md) | Buffulator | accepted, checks in game pending |
 | 0084 | [Devices speak in the terms of their work](0084-devices-speak-in-the-terms-of-their-work.md) | all modules | accepted |
-| 0091 | [Plain notices are grey and dry, in the game's own words](0091-plain-notices-are-grey-and-dry-in-the-game-s-own-words.md) | all modules | accepted |
+| 0091 | [Plain notices are grey and dry, in the game's own words](0091-plain-notices-are-grey-and-dry-in-the-game-s-own-words.md) | all modules | accepted, amended by 0108 |
 | 0093 | [A monitoring line is one fuller diagnostic sentence](0093-a-monitoring-line-is-one-fuller-diagnostic-sentence.md) | all modules | accepted |
 | 0108 | [A voiced line may ask for a setting](0108-a-voiced-line-may-ask-for-a-setting.md) | all modules | accepted |
 | 0109 | [A chat line is required or flavor](0109-a-chat-line-is-required-or-flavor.md) | all modules | accepted; each line's kind not yet settled |

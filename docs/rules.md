@@ -31,7 +31,7 @@ These rules outrank everything below, and the first three outrank the rest.
    - Nothing custom without a real need. Use Blizzard's form (Part 3, "Blizzard's form") wherever it works on this client.
    - A departure needs a measured reason and the owner's approval before it is built on. Another addon doing something is not a reason.
    - Record it under "Departs from Blizzard" in the module's `docs/design.md`: Blizzard's way, ours, the measurement with build and device, the approval date, what would let the module return.
-9. Stay quiet. Speak only when the module did something the player wants to know, in plain game words and the machine voice (Part 3, "Voice"). Enforced by: conformance, quality bar.
+9. Stay quiet. Speak only when the module did something the player wants to know, or to ask for a setting (decision 0108), in plain game words and the machine voice (Part 3, "Voice"). Enforced by: conformance, quality bar.
 10. Serve both inputs. Enforced by: review, quality bar.
     - Mouse and keyboard and gamepad are both first-class. Never break the controller.
     - Only an extra beside the main feature may be mouse and keyboard only, and it never gets in the controller's way.
@@ -349,7 +349,7 @@ Chat lines show a gnomish machine at work: its noise, then its report. The model
 2. The noise never repeats the device's name. No doubled words, no questions, no jokes.
 3. Facts stay exact: real counts, names and places. An invented reading is flavor, never with a number (decision 0093).
    - A line that changes a setting ends with the plain effect ("A lure for every cast!"); no other line explains what the addon will do.
-   - A line may tell the player to change a setting, when it sounds like a plausible thing in game, or like a toggle or setting on the device (decision 0108).
+   - A line may tell the player to change a setting, when it is done thoughtfully and when it sounds like a plausible thing in game or like a toggle or setting on the device (decision 0108).
 4. Read real in-game gnome text first and model on it without copying: Homing Robot OOX-17/TN ([Rescue OOX-17/TN!](https://warcraft.wiki.gg/wiki/Rescue_OOX-17/TN!)), the Mobile Alert System, Tinkmaster Overspark.
 5. Each device speaks in the terms of what it does, from the game's own machines (the OOX homing robots, Gnomeregan's Target Acquisition Device copters). Game terms first; on-brand invented words fit too (decisions 0084, 0093).
 6. Word bank for a new monitoring line; the line is still chosen before it ships.
@@ -691,7 +691,7 @@ Check every line before a release.
 
 ## Quiet
 
-- [ ] It speaks only when it did something the player wants to know: one line. A line that is not required can be turned off (decision 0109).
+- [ ] It speaks only when it did something the player wants to know, or to ask for a setting (decision 0108): one line. A line that is not required can be turned off (decision 0109).
 - [ ] The first time it changes something the player did not set, one line says what, once ever.
 - [ ] No window opens by itself.
 - [ ] Diagnostics go to a log, not to chat.

@@ -16,15 +16,23 @@ A product choice, 2026-12-09. Three shipped lines ask the player to change a set
 
 ## Decision
 
-A voiced line may tell the player to change a setting, when it is done thoughtfully and sounds like a plausible thing in game, or like a toggle or setting on the device.
+A voiced line may tell the player to change a setting, when it is done thoughtfully and when it sounds like a plausible thing in game or like a toggle or setting on the device.
 
 ## Reasons
 
 - A setting the player must change is a fact the player needs, at the moment it matters.
 - Said as something on the device, the request reads as the machine at work (decision 0084).
 
+## Rejected
+
+- A voiced line never tells the player to change a setting.
+
 ## Follow-ups
 
+- Review against this decision's condition, without rewording yet; each names a Blizzard setting in the settings menu's words:
+  - Sparklescope 6000 `interactOff`, which decision 0072 requires ("Sparklescope says once per install ... Please enable the "Enable Interact Key" setting!", 0072, Decision);
+  - Buffulator `flagged` and `plates`;
+  - decision 0057's line for lowered sounds, which says where to turn them off (0057, Decision).
 - Omniadjustor: its `docs/voice.md`, "Rules", forbids this for its own lines ("never a key, a button or where to turn it off"). Decide whether that stays.
 
 ## Versions
@@ -33,7 +41,7 @@ A voiced line may tell the player to change a setting, when it is done thoughtfu
 
 ## Tests
 
-- Review: the request reads as plausible in game, or as a setting of the device.
+- Review: the request is done thoughtfully, and sounds like a plausible thing in game or like a toggle or setting on the device.
 
 ## Reopen
 
