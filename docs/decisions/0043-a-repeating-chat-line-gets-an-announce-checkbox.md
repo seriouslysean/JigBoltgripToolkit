@@ -12,7 +12,7 @@ Tackletron repeats lines each lure and each fight with no way to quiet them.
 
 ## Decision
 
-A chat line that repeats gets one Announce checkbox, on by default; a once-ever line needs none.
+A chat line that repeats gets one Announce checkbox, on by default; a once-ever line needs none. Amended by 0109: a line that is not required can be switched off by Show Chat Alerts; a required line always speaks.
 
 ## Reasons
 

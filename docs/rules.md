@@ -414,7 +414,7 @@ The library prints every chat line; an addon keeps no chat formatting.
 - Only the device's name has its own color: a `RAID_CLASS_COLORS` class color with a quarter of the line color mixed in, named once at `NewModule`.
   - Recipe Vacuum Druid, Tackletron Shaman, the sparkle tool Paladin, the buff tool Warlock. Never Mage: too close to the line color.
 - A failure is a voiced line, then the error's exact text on a plain line.
-- A required line always speaks; every other chat line can be turned off by the module's Show Chat Alerts checkbox ([options.md](options.md), "Order and grouping"; decision 0109).
+- A chat line that is not required can be switched off by one checkbox, "Show Chat Alerts", on by default, in its feature's section (decision 0043; [options.md](options.md), "Order and grouping", 7); a required line always speaks (decision 0109).
   - A fault said at load is required. Which other lines are required is not yet settled.
 - Help lists commands in Blizzard's shape (`CHAT_HELP_TEXT_LINE*`): "/command <arguments> - What it does", one line each, help itself unlisted.
   - Each description says exactly what happens and what each argument does. An entry's `usage` holds its arguments ("on|off").
@@ -555,7 +555,7 @@ The library builds every options page from data: `lib:BuildOptions(module, db, s
 - Change a game setting only as a temporary value (`C_CVar.SetTempCVar`), so removing the addon leaves the player's settings as they were.
 - A temporary value has one holder, shared with every addon: another's `RemoveTempCVar` clears ours.
   - Only ever ask for a setting on. Put the value back when it reverts while still needed; remove it once it is not.
-- The first time a module changes something the player did not set, one voiced line says what changed, once ever: `lib:SayOnce(module, db, key, line, ...)`.
+- The first time a module changes something the player did not set, one voiced line says what changed, once ever: `lib:SayOnce(module, db, key, line, ...)`. Its kind, required or flavor, is not yet settled (decision 0109, "Known gaps").
 
 ## Tester build
 
@@ -691,8 +691,8 @@ Check every line before a release.
 
 ## Quiet
 
-- [ ] It speaks only when it did something the player wants to know, or to ask for a setting (decision 0108): one line. A line that is not required can be turned off (decision 0109).
-- [ ] The first time it changes something the player did not set, one line says what, once ever.
+- [ ] It speaks only when it did something the player wants to know, or to ask for a setting (decision 0108): one line. A line that is not required can be switched off (decision 0109).
+- [ ] The first time it changes something the player did not set, one line says what, once ever. Its kind is not yet settled (decision 0109, "Known gaps").
 - [ ] No window opens by itself.
 - [ ] Diagnostics go to a log, not to chat.
 - [ ] Development commands and traces go once their question is answered. A tagged build keeps the rest as a tester build ("Tester build").
