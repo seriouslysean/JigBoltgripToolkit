@@ -250,7 +250,7 @@ Saved data loads through `lib:LoadSaved(module, globalName, { schema, migrations
   - When either the account or the character save is newer, neither is written in that load, the other not even when it is not a table: a repaired table beside a newer one would pair data of two builds.
   - The player is told at every login: the module's voiced `newer` line when it gives one, else the kit's plain "Saved data is from a newer version of %s; it was left unchanged."
   - The module's share does not connect: an empty copy's collection is new each session, so every peer would be asked for everything again (`module.savedHeld`, read by `Share:Wanted`).
-  - Once the log starts it writes `saved held reason=newer sharing=false`, which every build keeps, a release included. The log is the empty copy's, which is not saved: the line shows in that session's log only, and the file keeps none of it.
+  - Once the log starts it writes `saved held reason=newer sharing=false`, which every build keeps, a release included. The log is the empty copy's, which is not saved: the line shows in that session's log only.
 - A saved variable that is not a table is repaired: a fresh table takes its place, holding the old value under `setAside` (a string, number or boolean; a string up to 65,536 bytes, the kit's `EXPANDED_LIMIT`; anything else dropped). It then loads as a first run does, stamped current, and the module shares.
   - The player is told once, at the login that repairs it: the module's voiced `unreadable` line when it gives one, else the kit's plain "Saved data for %s could not be read; it was set aside and started again."
   - Once the log starts it writes `saved repaired which=<account|character|account,character>`, kept in every build.
@@ -264,6 +264,9 @@ Saved data loads through `lib:LoadSaved(module, globalName, { schema, migrations
   - Effect: two characters share a number in the log and in whatever a module keys by it.
 - Known gap, a repaired character table: it gets a new number, and any account data a module keeps under the old number is left with no character.
   - Reach: a player whose character saved variable was not a table.
+- Known gap, a held save leaves nothing in the file: `saved held` and the rest of that session's log go to the empty copy, which is not saved.
+  - Reach: a player whose save came from a newer build.
+  - Not fixed by writing to the newer save's own log: a newer save is left untouched.
 - Known gap, `setAside` is never cleared: it holds up to 65,536 bytes in the file a player sends, for as long as the save lasts.
   - Reach: a player whose saved variable was a string, a number or a boolean.
 
