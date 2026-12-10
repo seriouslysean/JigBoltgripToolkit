@@ -2267,7 +2267,7 @@ function Share:Ask(peer)
 	Trace(self, "asked", "name", peer.sender, "collection", peer.id, "generation", peer.generation, "from", peer.after,
 		"to", peer.tip, "tries_left", peer.retries, "way", group and WAY_GROUP or WAY_WHISPER, "validate", peer.validate)
 	self:WatchChunks(true)
-	self.awaitedReply = self.readChunks and { sender = Ambiguate(peer.sender, "none"), whisper = not group } or nil
+	self.awaitedReply = self.readChunks and { sender = Ambiguate(peer.sender, "none"), group = group } or nil
 	if peer.timer then peer.timer:Cancel() end
 	local exchange = self.exchange
 	if peer.validate then
@@ -2773,19 +2773,21 @@ function Share:TraceLookups(channel, sender)
 	Trace(self, "arrival lookups", unpack(fields))
 end
 
--- The reply a request awaits, from the sender asked: by whisper, or on a group channel for a group request. Ask sets it; the
--- first split message that finishes for it, put together or dropped, takes it.
+-- The reply a try of a request awaits, from the sender asked: by whisper always, as an answerer with no group channel for us
+-- whispers even a group request, and on a group channel only for a group request. Ask makes one each try.
 function Share:Awaited(channel, sender)
 	local awaited = self.awaitedReply
-	if awaited and awaited.sender == sender and (channel == "WHISPER") == awaited.whisper then return awaited end
+	if awaited and awaited.sender == sender and (channel == "WHISPER" or awaited.group) then return awaited end
 	return nil
 end
 
--- A split message's line. A tester build writes only the one reply this player awaits, the one its asked line is read against;
--- a group's or guild's sync heard meanwhile, or the same sender again, is counted, one a message.
+-- A split message's line. A tester build writes the first split put together for the try it awaits, the one its asked line is
+-- read against, and at most one drop for each try, which leaves the awaited slot to the real reply; a group's or guild's sync
+-- heard meanwhile, or the same sender again, is counted, one a message.
 local function ChunkLine(share, open, counter, event, ...)
-	if open.own and open.own == share.awaitedReply then
-		share.awaitedReply = nil
+	local try, dropped = open.own, event == "chunks dropped"
+	if try and not try[event] and (dropped or try == share.awaitedReply) then
+		try[event] = true
 		return Trace(share, event, ...)
 	end
 	Count(share, counter)
