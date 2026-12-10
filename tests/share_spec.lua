@@ -408,6 +408,37 @@ describe("sharing", function()
 		end)
 	end
 
+	-- Fails if a line a tester build now writes (a refusal's first, a reset on either side, a request dropped for a new
+	-- generation, the awaited split, a refused passive batch) carries a peer's name instead of its label (decision 0101).
+	for _, release in ipairs({ false, true }) do
+		it(("a %s's new share lines name no peer"):format(release and "release" or "beta"), function()
+			Connect(3, true)
+			share.module.release = release or nil
+			members.Bob = true
+			data(nil, ("G 1700000000-7 %s 0"):format(db.exchange.generation), "WHISPER", "Mallory")
+			Validate("CrashedSession01", 50)
+			Validate("CrashedSession01", 50, "Bob")
+			share.exchange.received["1700000000-5"] = 280
+			share.exchange.receivedGeneration = share.exchange.receivedGeneration or {}
+			share.exchange.receivedGeneration["1700000000-5"] = "OlderGeneration1"
+			for index = 1, 2 do
+				local generation = ("PeerGeneration0%d"):format(index)
+				probe(nil, ("O 1700000000-5 %s 300"):format(generation), "PARTY", "Mallory")
+				data(nil, ("R 1700000000-5 %s 0"):format(generation), "WHISPER", "Mallory")
+			end
+			for _, message in ipairs({ "\001" .. ("x"):rep(254), "\003" .. ("x"):rep(54) }) do
+				share.frame:OnEvent("CHAT_MSG_ADDON", share.dataPrefix, message, "WHISPER", "Mallory")
+			end
+			data(nil, "D 1700000000-5 PeerGeneration02 0 300 X", "WHISPER", "Mallory")
+			share.frame:OnEvent("PLAYER_LOGOUT")
+			local text = table.concat(saved.devLog, "\n")
+			for _, event in ipairs({ "request ignored", "validation", "validated", "request dropped", "chunks heard", "batch rejected" }) do
+				assert(#Logged(event) > 0 or (release and event == "chunks heard"), "no " .. event .. " line to check")
+			end
+			assert(not text:find("Mallory", 1, true) and not text:find("Bob", 1, true), "a line names a peer:\n" .. text)
+		end)
+	end
+
 	-- Fails if the save can name a generation peers never heard, which costs a ledger entry, or a generation peers did
 	-- hear is not flagged before its first message is queued, so a crash right after loses it from the ledger.
 	it("a generation is flagged heard before the first message that carries it is queued, and only then", function()
