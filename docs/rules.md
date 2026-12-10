@@ -254,7 +254,7 @@ Saved data loads through `lib:LoadSaved(module, globalName, { schema, migrations
 - A saved variable that is not a table is repaired: a fresh table takes its place, holding the old value under `setAside` (a string, number or boolean; a string up to 65,536 bytes, the kit's `EXPANDED_LIMIT`; anything else dropped). It then loads as a first run does, stamped current, and the module shares.
   - The player is told once, at the login that repairs it: the module's voiced `unreadable` line when it gives one, else the kit's plain "Saved data for %s could not be read; it was set aside and started again."
   - Once the log starts it writes `saved repaired which=<account|character|account,character>`, kept in every build.
-- A module's voiced line for either cause is `{ noise = ..., report = ... }`, a `Voice.lua` entry, said through `lib:Say`.
+- A module's voiced line for either cause is `{ noise = ..., report = ... }`, a `Voice.lua` entry, said through `lib:Say`. A string, the form released kits take, is printed plain; any other value gives the kit's line. The player is told after both tables are loaded, so a line that fails to say leaves no half-loaded save.
 - Defaults fill nil keys, key by key inside a keyed table; a list is one value.
 - A character table has its own `schema` and `characterMigrations[step](characterDb)`; an unnumbered one is taken as current.
 - Write a step safe to run twice: one that errors has already changed the table and runs again.

@@ -1408,17 +1408,32 @@ describe("load order", function()
 			and told:find("from a newer version", 1, true), "held: " .. told)
 	end)
 
-	-- Fails if a module's own line for a held or repaired save is not said in its voice, or is said for the other cause.
-	for _, case in ipairs({ { what = "a newer build's", value = { schema = 9 }, said = "whirs. Newer." },
-		{ what = "a damaged", value = "damaged", said = "clanks. Unreadable." } }) do
-		it(("a module's voiced line is said for %s save"):format(case.what), function()
+	-- Fails if a module's own line for a held or repaired save is not said in its voice, is said for the other cause, or if a
+	-- string, the form released kits take, stops the load (Say's check) instead of being printed plain; for a damaged save
+	-- that came after the saved variable was replaced. Any other value gives the kit's own line.
+	for _, case in ipairs({
+		{ what = "a newer build's", value = { schema = 9 }, said = "whirs. Newer.", voiced = true },
+		{ what = "a damaged", value = "damaged", said = "clanks. Unreadable.", voiced = true },
+		{ what = "a newer build's", value = { schema = 9 }, said = "Newer, plain.", newer = "Newer, plain.", unreadable = "Unreadable, plain." },
+		{ what = "a damaged", value = "damaged", said = "Unreadable, plain.", newer = "Newer, plain.", unreadable = "Unreadable, plain." },
+		{ what = "a newer build's", value = { schema = 9 }, said = "from a newer version of Tell", newer = 5, unreadable = 5 },
+		{ what = "a damaged", value = "damaged", said = "Saved data for Tell could not be read", newer = 5, unreadable = 5 },
+	}) do
+		local shape = case.voiced and "voiced" or type(case.newer)
+		it(("a module's %s line is told for %s save"):format(shape, case.what), function()
 			chat = {}
 			_G.TellDB = case.value
-			toolkit:LoadSaved({ addon = "Tell", title = "Tell" }, "TellDB", { schema = 2,
-				newer = { noise = "whirs", report = "Newer." }, unreadable = { noise = "clanks", report = "Unreadable." } })
+			local newer, unreadable = case.newer, case.unreadable
+			if case.voiced then newer, unreadable = { noise = "whirs", report = "Newer." }, { noise = "clanks", report = "Unreadable." } end
+			local ok, failure = pcall(toolkit.LoadSaved, toolkit, { addon = "Tell", title = "Tell" }, "TellDB",
+				{ schema = 2, defaults = { shown = true }, newer = newer, unreadable = unreadable })
+			local after = _G.TellDB
 			_G.TellDB = nil
 			local told = table.concat(chat, " | ")
-			assert(#chat == 1 and told:find("Boltgrip's", 1, true) and told:find(case.said, 1, true), "the player was told: " .. told)
+			assert(ok, "the load stopped: " .. tostring(failure))
+			assert(#chat == 1 and (told:find("Boltgrip's", 1, true) ~= nil) == (case.voiced == true) and told:find(case.said, 1, true),
+				"the player was told: " .. told)
+			assert(case.value ~= "damaged" or (after.shown == true and after.setAside == "damaged"), "the repaired save is whole")
 		end)
 	end
 

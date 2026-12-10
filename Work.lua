@@ -224,6 +224,13 @@ local function Repaired(globalName)
 	return repaired
 end
 
+-- The player's line for a held or repaired save: a module's voiced line ({ noise, report }) in its voice, a string printed
+-- plain (the form released kits take, docs/setup.md), anything else the kit's own line.
+local function TellSave(module, line, fallback)
+	if type(line) == "table" then return work:Say(module, line) end
+	work:Print(type(line) == "string" and line or fallback:format(module.title))
+end
+
 -- Each table runs the steps above its own schema number, so a character table is brought up on its own login, whatever the
 -- account's table has already done.
 local function Upgrade(target, steps, from, to, ...)
@@ -246,11 +253,7 @@ function work:LoadSaved(module, globalName, spec)
 	-- every peer would be asked for everything again. The log has not started yet; StartLog writes the held line.
 	if held == "newer" or characterHeld == "newer" then
 		module.savedHeld, module.savedRepaired = "newer", nil
-		if spec.newer then
-			self:Say(module, spec.newer)
-		else
-			self:Print(L["Saved data is from a newer version of %s; it was left unchanged."]:format(module.title))
-		end
+		TellSave(module, spec.newer, L["Saved data is from a newer version of %s; it was left unchanged."])
 		db, characterDb = {}, characterDb and {}
 		FillDefaults(db, spec.defaults)
 		db.schema = spec.schema
@@ -276,13 +279,6 @@ function work:LoadSaved(module, globalName, spec)
 		repaired[#repaired + 1] = "character"
 	end
 	module.savedRepaired = #repaired > 0 and table.concat(repaired, ",") or nil
-	if module.savedRepaired then
-		if spec.unreadable then
-			self:Say(module, spec.unreadable)
-		else
-			self:Print(L["Saved data for %s could not be read; it was set aside and started again."]:format(module.title))
-		end
-	end
 	module.saved, module.characterSaved = db, characterDb
 	_G[globalName] = db
 	if characterDb then _G[spec.character] = characterDb end
@@ -295,6 +291,10 @@ function work:LoadSaved(module, globalName, spec)
 	if characterDb then Upgrade(characterDb, spec.characterMigrations, characterVersion, spec.schema) end
 	FillDefaults(db, spec.defaults)
 	if characterDb then FillDefaults(characterDb, spec.characterDefaults) end
+	-- Told once the tables are whole: a line that fails to say leaves no half-loaded save behind it.
+	if module.savedRepaired then
+		TellSave(module, spec.unreadable, L["Saved data for %s could not be read; it was set aside and started again."])
+	end
 	return db, characterDb
 end
 
