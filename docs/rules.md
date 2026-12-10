@@ -645,6 +645,8 @@ The kit is two files. Enforced by: the load-order, split and wire specs.
 - Before a cut, list every unknown, known gap and taint finding; keep each or record its cut. Never cut a taint finding. Enforced by: review.
 - The README's player part. Enforced by: review.
   - Change only what the owner was shown; never add a section.
+  - Features and Settings are curated: when something changes, rewrite the section whole; never append a sentence.
+  - Settings names each option by its label on the options page.
 - Files. Enforced by: review, except where named.
   - Every tracked file has a reader: the game (a TOC line), the packager, a check, a named tool or a doc that links it.
   - Every tool under `tools/` has a line in `dev.md`. Enforced by: conformance.
