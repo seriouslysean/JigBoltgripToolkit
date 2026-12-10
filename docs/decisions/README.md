@@ -15,6 +15,7 @@ One file per decision across the toolkit and its modules, in the MADR shape (adr
 | 0042 | [Labels name the thing](0042-labels-name-the-thing.md) | all modules | accepted |
 | 0043 | [A repeating chat line gets an Announce checkbox](0043-a-repeating-chat-line-gets-an-announce-checkbox.md) | all modules | accepted |
 | 0062 | [Fishing levels come from Fishing Sources cards, one setting like Recipe Vacuum](0062-fishing-levels-come-from-fishing-sources-cards-one-setting-l.md) | Tackletron | accepted |
+| 0107 | [Sharing waits while chat is unavailable](0107-sharing-waits-while-chat-is-unavailable.md) | all sharing modules | accepted, not checked in game |
 
 ## Gamepad and taint
 

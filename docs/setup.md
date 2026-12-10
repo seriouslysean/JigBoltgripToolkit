@@ -57,8 +57,8 @@ For a module that embeds an older kit. Do the steps in order, running `scripts/c
 
    - `migrations[step](db, characterDb)` runs for each step above the saved number, in order. The number is saved after each.
    - `character = "GlobalName"` and `characterDefaults` load a per-character table, passed as the second argument.
-   - Steps that touch only that table go in `characterMigrations[step](characterDb)`. Each character runs them from its own number.
-   - A save from a newer build is left alone: the module runs on an empty copy and the player gets one line (the kit's, or `newer = "..."`).
+   - Steps that touch only that table go in `characterMigrations[step](characterDb)`. Each character runs them from its own number. An account step reaches only the character logging in when it runs, so a character's setup goes here.
+   - A save from a newer build is left alone: the module runs on an empty copy, does not share, and the player is told each login. A save that is not a table is set aside under `setAside` in a fresh table and the module starts as on a first run; the player is told once. Each line is the module's voiced `newer` or `unreadable` (`{ noise = ..., report = ... }`) when given; a string is printed plain; else the kit's plain one.
    - Name the saved variable `addonName .. "DB"`: conformance bans the addon's name in strings.
 8. Event frames: a table keyed by event, each value `function(...)` taking the event's own arguments.
 

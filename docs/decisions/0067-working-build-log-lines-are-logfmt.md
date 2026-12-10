@@ -17,6 +17,10 @@ Every log line is logfmt: a short lowercase event name, then `key=value` facts. 
 
 Modules first hand-formatted their lines (Recipe Vacuum `c2f7863`, Tackletron, Buffulator, Sparklescope). All logs pipe through the kit so there is one standard; a line built in a module breaks DRY and KISS. Now a module passes `lib:Trace(module, "event", "key", value, ...)` and the kit writes the line (`lib.LogLine`); conformance fails any other form. Spec: "the kit writes logfmt lines" (`tests/loadorder_spec.lua`); conformance check "log lines go through the kit's event and pairs".
 
+## Amended 2026-12-09: fewer, shorter kit lines (MINOR 124)
+
+The same facts in fewer bytes, with nothing a module declares. Each one-second flush of event counts is one line, every event and its count by name (`events names=BAG_UPDATE:3,LOOT_READY:1`), in the form of `slow frame`'s `ran=`; the `event name= count=` line is no longer written. A `pad move` keeps `dir` and `to`, and writes `recipe`, `cursor` and `tainted_by` only when set; a missing one means no recipe and a clean cursor. Every working log still gets every move. Measured on two working-build logs of 2026-12-06 to 2026-12-09, a handheld and a desktop, Recipe Vacuum test build: event lines fell from 7,924 to 1,865 and from 9,687 to 1,906, and `pad move` bytes fell 24.5%, with no information lost. Specs: "a flush writes every event's count on one line" and "a pad move writes the cursor's taint only when it is tainted" (`tests/loadorder_spec.lua`).
+
 ## Reasons
 
 - logfmt is the common practice for logs both people and tools read: [Brandur, logfmt](https://brandur.org/logfmt) (Heroku's internal standard, recommended by Splunk), Better Stack's logfmt guide, and Grafana's Loki logging best practices (a readable event plus key-value context).
