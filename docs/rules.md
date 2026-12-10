@@ -592,7 +592,7 @@ The kit is two files. Enforced by: the load-order, split and wire specs.
   - Head a release `## vX.Y.Z (YYYY-MM-DD)`, then `### Added`, `### Changed`, `### Fixed`; leave out an empty group.
 - `README.md` has one shape, from `tests/readme-template.md`; change only the placeholders (`<Module>`, `<Folder>`, `<module-slug>`, `<Brief description>`). Enforced by: conformance (Install, License, the toolkit link); the brief description, by review.
   - In order: the title, the brief description, "Part of Jig Boltgrip's Toolkit" linking the kit, `## Install`, the kit's License section (`tests/readme-license.md`) word for word.
-  - The brief description is a question about the chore, then one sentence naming the module and what the character gains. It is word for word the TOC's `Notes` and the project page's summary.
+  - The brief description is Jig's own account, in the first person: a moment where a chore wasted his time, what he built for it, and what that frees him to do (decision 0112). It is the owner's text; edit it only for grammar. It is word for word the TOC's `Notes` and the project page's summary.
 - Every hand-written Lua file opens with `-- GPL-3.0 with additional terms under section 7: README.md, "License".`; a generated data table carries its generator's line. Enforced by: conformance.
 - TOC fields. Enforced by: conformance.
   - `Title`, `Notes`, `Author`, `Version: @project-version@`, `X-License: GPL-3.0`.
