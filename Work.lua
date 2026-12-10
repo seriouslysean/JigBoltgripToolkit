@@ -328,7 +328,8 @@ local RELEASE_KEEP = { input = true, ["handler error"] = true, state = true, cha
 -- nothing: the switches, chat, the client's restrictions and the prefixes it took. And each validation, on both sides: one a
 -- sender's session, and the only line that says a receiver's cursor went back to 0.
 -- A refusal a peer can repeat at will (a row, a whisper) is written the first time for each reason, then counted on the session
--- line (Ignored); a validation and a batch that does not decode, the first from each sender (Repeatable).
+-- line (Ignored), and so is an unasked batch that does not decode; a validation that resets a cursor, the first from each
+-- sender.
 local SHARE_RELEASE = { "session", "request dropped", "request capped", "no answer", "gave up", "send failed", "not sent",
 	"batch rejected", "rows skipped", "reply missing", "chunks dropped", "wait dropped", "whisper paused", "lockdown",
 	"disconnected", "connected", "chat", "restrictions", "prefixes", "validation", "validated", "request ignored",
@@ -1466,22 +1467,6 @@ local function Ignored(share, event, reason, ...)
 	if first or not share.module.tester then Trace(share, event, "reason", reason, ...) end
 end
 
--- A line a trusted peer can bring again at will, each one also a real event (a validation answered, a batch that does not
--- decode): a tester build writes the first from each sender a session and counts the rest by reason on the session line. One
--- key per trusted sender heard, so the guild roster, the friends list and the groups of a session bound it.
-local function Repeatable(share, event, sender, reason, ...)
-	if share.module.tester then
-		local written = share.written[event]
-		if written[sender] then
-			local reasons = share.repeated[event]
-			reasons[reason] = (reasons[reason] or 0) + 1
-			return
-		end
-		written[sender] = true
-	end
-	Trace(share, event, ...)
-end
-
 -- The messages AceComm makes of a text (SendCommMessage).
 local function Chunks(bytes)
 	return bytes <= ONE_MESSAGE and 1 or math.ceil(bytes / CHUNK_BYTES)
@@ -1651,8 +1636,8 @@ function work:NewShare(module, spec)
 			probe_party = 0, probe_raid = 0, probe_instance = 0, probe_guild = 0, probe_whisper = 0,
 			own_party = 0, own_raid = 0, own_instance = 0, own_guild = 0 },
 		ignored = { ["probe ignored"] = {}, ["data ignored"] = {}, ["request ignored"] = {}, ["validation ignored"] = {},
-			["row rejected"] = {} },
-		written = { validation = {}, ["batch rejected"] = {} }, repeated = { validation = {}, ["batch rejected"] = {} },
+			["row rejected"] = {}, ["batch rejected"] = {} },
+		resetsWritten = {}, validationsCounted = {},
 	}, { __index = Share })
 	self.shares[module.addon] = share
 	-- The connection events are registered while the share is connected (Share:UpdateEvents).
@@ -2225,8 +2210,17 @@ function Share:AnswerValidation(sender, id, target, saved, cursor, rest)
 	end
 	local tip = self.ledger[saved]
 	local accepted = tip and cursor <= tip and cursor or 0
-	Repeatable(self, "validation", sender, accepted == 0 and "reset" or "kept", "name", sender, "collection", id, "saved", saved,
-		"cursor", cursor, "tip", tip, "accepted", accepted)
+	-- A peer can ask again as each answer lands. A confirmation explains nothing later, and a reset, the cause of a re-ask from
+	-- 0, needs only its first from each sender: a tester build writes that and counts the rest. One key per trusted sender
+	-- reset, which the guild roster, the friends list and the session's groups bound.
+	local reset = accepted ~= cursor
+	if self.module.tester and (not reset or self.resetsWritten[sender]) then
+		local outcome = reset and "reset" or "kept"
+		self.validationsCounted[outcome] = (self.validationsCounted[outcome] or 0) + 1
+	else
+		if reset then self.resetsWritten[sender] = true end
+		Trace(self, "validation", "name", sender, "collection", id, "saved", saved, "cursor", cursor, "tip", tip, "accepted", accepted)
+	end
 	self:SendData(("%s %s %s %d"):format(KIND.RESULT, id, GENERATION, accepted), sender, true)
 end
 
@@ -2547,8 +2541,13 @@ function Share:ReadBatch(sender, way, channel, id, after, rest, passive)
 	-- A row is one revision, so a reply never holds more rows than the revisions it covers; one that does is refused.
 	if step then
 		-- A failure every build keeps; "received" below is the routine line.
-		Repeatable(self, "batch rejected", sender, step, "reason", "unreadable", "step", step, "name", sender, "collection", id,
-			"from", after, "to", through)
+		-- Group data no one asked for can come again at will and leaves the position, so it is counted (Ignored); the reply to
+		-- this player's own request is written each time, its tries bounding it.
+		if passive then
+			Ignored(self, "batch rejected", "unreadable", "step", step, "name", sender, "collection", id, "from", after, "to", through)
+		else
+			Trace(self, "batch rejected", "reason", "unreadable", "step", step, "name", sender, "collection", id, "from", after, "to", through)
+		end
 	elseif count > through - after then
 		Trace(self, "batch rejected", "rows", count, "revisions", through - after)
 	else
@@ -2993,8 +2992,8 @@ function Share:LogSession()
 		"data_arrived", counts.data_arrived, "sends_refused", counts.sends_refused, "split_heard_others", counts.split_heard_others,
 		"probe_ignored", CountList(self.ignored["probe ignored"]), "data_ignored", CountList(self.ignored["data ignored"]),
 		"request_ignored", CountList(self.ignored["request ignored"]), "validation_ignored", CountList(self.ignored["validation ignored"]),
-		"row_rejected", CountList(self.ignored["row rejected"]), "validation_repeated", CountList(self.repeated.validation),
-		"unreadable_repeated", CountList(self.repeated["batch rejected"]))
+		"row_rejected", CountList(self.ignored["row rejected"]), "validations_counted", CountList(self.validationsCounted),
+		"passive_rejected", CountList(self.ignored["batch rejected"]))
 end
 
 -- Once a session, and again each time chat changes, what the client says about restrictions that could stop a message.

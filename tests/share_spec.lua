@@ -363,23 +363,24 @@ describe("sharing", function()
 		end
 	end)
 
-	-- Fails if a trusted peer can fill a tester build's log by repeating a validation request (each answer frees the next) or an
-	-- unreadable batch (the position stays, so it is asked for again): the first from each sender is written, the rest counted.
+	-- Fails if a trusted peer can fill a tester build's log by repeating a validation request (each answer frees the next), or
+	-- if the reset that makes a receiver ask again from 0 leaves no line: a sender's first reset is written, confirmations and
+	-- later resets are counted.
 	for _, release in ipairs({ false, true }) do
-		it(("a %s writes a peer's first validation and unreadable batch and counts the rest"):format(release and "release" or "beta"), function()
+		it(("a %s writes a peer's first reset validation and counts the rest"):format(release and "release" or "beta"), function()
 			Connect(3, true)
 			share.module.release = release or nil
+			share:Load({ exchange = { id = "1700000000-1", revision = 300, received = {}, reread = 1, generation = "OlderGeneration1",
+				exposed = true } }, function() end)
+			for _ = 1, 2 do Validate("OlderGeneration1", 280) end
 			for _ = 1, 3 do Validate("CrashedSession01", 50) end
-			probe(nil, "O 1700000000-1 PeerGeneration01 10", "PARTY", "Mallory")
-			for _ = 1, 3 do Reply("1700000000-1", 0, 10, 5) end
 			share.frame:OnEvent("PLAYER_LOGOUT")
-			local validations, answered = Logged("validation"), 0
-			for _, facts in ipairs(validations) do if not facts:find("^ ignored ") then answered = answered + 1 end end
+			local answered = {}
+			for _, facts in ipairs(Logged("validation")) do if not facts:find("^ ignored ") then answered[#answered + 1] = facts end end
 			local session = Logged("session")[1]
-			assert(answered == 1 and #Logged("batch rejected") == 1, answered .. " validation and " .. #Logged("batch rejected")
-				.. " batch rejected lines")
-			assert(Field(session, "validation_repeated") == "reset:2" and Field(session, "unreadable_repeated") == "not_table:2",
-				"the session line: " .. tostring(session))
+			assert(#answered == 1 and Field(answered[1], "accepted") == "0" and Field(answered[1], "cursor") == "50",
+				#answered .. " validation lines: " .. table.concat(answered, " |"))
+			assert(Field(session, "validations_counted") == "kept:2,reset:2", "the session line: " .. tostring(session))
 		end)
 	end
 
@@ -1332,6 +1333,26 @@ describe("sharing", function()
 		Reply(MALLORY_ID, 0, 10, Rows(3))
 		assert(db.exchange.received[MALLORY_ID] == 10 and #merged == 3, "the whispered repair was not merged")
 	end)
+
+	-- Fails if group data no one asked for that does not decode writes a line each time: it leaves the position, so a peer
+	-- can send it again at will. The first is written, the rest counted; the reply to this player's own request stays written.
+	for _, release in ipairs({ false, true }) do
+		it(("a %s writes the first unreadable passive batch and counts the rest"):format(release and "release" or "beta"), function()
+			Connect()
+			share.module.tester, share.module.release = true, release or nil
+			InParty()
+			members.Bob = true
+			probe(nil, ("W %s 1 group"):format(MALLORY_ID), "PARTY", "Mallory")
+			probe(nil, "O 1700000000-5 PeerGeneration01 6", "PARTY", "Bob")
+			probe(nil, ("O %s PeerGeneration01 10"):format(MALLORY_ID), "PARTY", "Mallory")
+			for _ = 1, 3 do GroupReply(0, 10, 5) end
+			share.frame:OnEvent("PLAYER_LOGOUT")
+			local rejected, session = Logged("batch rejected"), Logged("session")[1]
+			assert(#rejected == 1 and Field(rejected[1], "reason") == "unreadable" and Field(rejected[1], "step") == "not_table",
+				#rejected .. " batch rejected lines")
+			assert(Field(session, "passive_rejected") == "unreadable:3", "the session line: " .. tostring(session))
+		end)
+	end
 
 	-- Fails if data a follower did not ask for ends or moves a request it has open with another player.
 	it("passive group data moves its collection and leaves a request with another player as it was", function()
