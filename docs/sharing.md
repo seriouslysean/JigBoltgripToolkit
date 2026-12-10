@@ -57,7 +57,7 @@ A module shares its player's finds with other players of the module, and takes t
   - a header names a collection ID of at most 32 characters and numbers below 2^32;
   - a reply never holds more rows than the revisions it covers.
 - A player who does not send finds sends no collection ID: each probe carries `0-0`, the generation `AAAAAAAAAAAAAAAA` and revision 0.
-- Privacy: the ID is saved once per account, so it tells friends, guild and group which characters are one player's. Each sharing module's README says so.
+- Privacy: the ID is saved once per account, so it tells friends, guild and group which characters are one player's. This doc is where it is disclosed; a module's README does not repeat it.
 
 ## What the library does
 
