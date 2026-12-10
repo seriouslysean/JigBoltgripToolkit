@@ -2,7 +2,7 @@
 
 A WoW Forever addon. __NOTES__
 
-Part of [Jig Boltgrip's Toolkit](https://github.com/seriouslysean/JigBoltgripToolkit), the main repository: the shared library, the standards and the list of addons.
+Part of [Jig Boltgrip's Toolkit](https://github.com/seriouslysean/JigBoltgripToolkit).
 
 ## Install
 

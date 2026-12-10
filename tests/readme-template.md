@@ -27,7 +27,7 @@ Open an issue on [GitHub](https://github.com/seriouslysean/<Folder>/issues) and 
 
 `_forever_\WTF\Account\<account>\SavedVariables\<Folder>.lua`
 
-Part of [Jig Boltgrip's Toolkit](https://github.com/seriouslysean/JigBoltgripToolkit), the main repository: the shared library, the standards and the list of addons.
+Part of [Jig Boltgrip's Toolkit](https://github.com/seriouslysean/JigBoltgripToolkit).
 
 ## Install
 
