@@ -159,6 +159,8 @@ Calls on the share:
 
 Build `validate` from `lib.wire`: `ID`, `Number`, `Coordinate`, `Flag`, `Time` (not ahead of a skewed clock), `Name(value, maxLength)` (no control characters or pipes), `Optional(check, value)`.
 
+A `validate` reason is a fixed literal in snake_case (`bad_area`), never built from the row: a tester build writes the first row of each reason, so row data in it would put a peer's text, a name included, in the player's file. The kit writes anything but a string or number as `not_text`, a control character, `|`, `,` or `:` as `;`, and counts past 64 reasons an event, the most one batch can give, as `other` with no line. Enforced by: review.
+
 Batch rules:
 
 - A batch is a list of tables, at most 64 rows, no gaps. Any other is refused whole, and the cursor moves past it.

@@ -666,15 +666,14 @@ function work:Trace(module, event, ...)
 	core:Log(module, core.LogLine(event, ...))
 end
 
--- Counts by name in one value, sorted, as name:count,... (the form of slow frame's ran=); nil for none. The names are strings. A
--- name's own "," or ":" is written ";", as LogValue writes a quote as an apostrophe, so free text (a module's reason for refusing
--- a row) reads back as one name.
+-- Counts by name in one value, sorted, as name:count,... (the form of slow frame's ran=); nil for none. The names are strings
+-- holding no "," or ":" (Ignored makes them so).
 local function CountList(counts)
 	local list = {}
 	for name in pairs(counts) do list[#list + 1] = name end
 	if #list == 0 then return nil end
 	table.sort(list)
-	for index, name in ipairs(list) do list[index] = name:gsub("[,:]", ";") .. ":" .. counts[name] end
+	for index, name in ipairs(list) do list[index] = name .. ":" .. counts[name] end
 	return table.concat(list, ",")
 end
 
@@ -1458,13 +1457,22 @@ end
 -- A message ignored or a row refused, counted by reason for the session line. A sender can repeat one at will, enough to fill a
 -- tester build's 4,000 lines, so a tester build writes only the first of each reason a session, which a copy taken mid-session
 -- or a crash still holds; a working build writes each.
+-- A module's reason is meant to be a fixed literal (sharing.md, "The module's part"), but may be anything. Anything but a string
+-- or number is NOT_TEXT; a control character, "|" or a separator of the session line's list is written ";" before counting, so
+-- two reasons are never one name and none splits a line. Past MAX_ROWS reasons for one event, the most one batch can give,
+-- the rest count as OTHER_REASONS with no line: literals never reach it, and reasons built from rows stop at one batch's worth.
+local NOT_TEXT, OTHER_REASONS = "not_text", "other"
 local function Ignored(share, event, reason, ...)
-	-- A module's reason may be any value; the session line sorts them as strings.
-	reason = tostring(reason)
+	local kind = type(reason)
+	reason = (kind == "string" or kind == "number") and tostring(reason):gsub("[%c|,:]", ";") or NOT_TEXT
 	local reasons = share.ignored[event]
 	local first = reasons[reason] == nil
+	if first then
+		share.reasonCount[event] = (share.reasonCount[event] or 0) + 1
+		if share.reasonCount[event] > MAX_ROWS then reason, first = OTHER_REASONS, false end
+	end
 	reasons[reason] = (reasons[reason] or 0) + 1
-	if first or not share.module.tester then Trace(share, event, "reason", reason, ...) end
+	if first or not share.module.tester and reason ~= OTHER_REASONS then Trace(share, event, "reason", reason, ...) end
 end
 
 -- The messages AceComm makes of a text (SendCommMessage).
@@ -1637,7 +1645,7 @@ function work:NewShare(module, spec)
 			own_party = 0, own_raid = 0, own_instance = 0, own_guild = 0 },
 		ignored = { ["probe ignored"] = {}, ["data ignored"] = {}, ["request ignored"] = {}, ["validation ignored"] = {},
 			["row rejected"] = {}, ["batch rejected"] = {} },
-		resetsWritten = {}, validationsCounted = {},
+		resetsWritten = {}, validationsCounted = {}, reasonCount = {},
 	}, { __index = Share })
 	self.shares[module.addon] = share
 	-- The connection events are registered while the share is connected (Share:UpdateEvents).

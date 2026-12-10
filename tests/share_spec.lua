@@ -768,16 +768,41 @@ describe("sharing", function()
 		end)
 	end
 
-	-- Fails if a module's reason for refusing a row breaks the session line: a number beside a string made the sort raise at
-	-- logout and the line was lost, and a reason holding "," or ":" read back as two names.
-	it("the session line counts a module's free-text and non-string reasons as one name each", function()
-		Connect(3, true)
-		share.spec.validate = function(row) return false, row.n == 1 and "bad area, instance or count" or 7 end
-		probe(nil, "O 1700000000-1 PeerGeneration01 2", "PARTY", "Mallory")
-		Reply("1700000000-1", 0, 2, Rows(2))
+	-- Fails if a module's reason for refusing a row breaks the log: a number beside a string made the sort raise at logout and
+	-- the session line was lost, a "," or ":" read back as two names, a newline split a line, a table was written as its
+	-- address. Each reason is written once, two reasons for one event both.
+	it("a module's reasons are written once each as safe text, and counted on the session line", function()
+		Connect(4, true)
+		local reasons = { "bad area, instance or count", 7, {}, "line\nbreak" }
+		share.spec.validate = function(row) return false, reasons[row.n] end
+		probe(nil, "O 1700000000-1 PeerGeneration01 5", "PARTY", "Mallory")
+		Reply("1700000000-1", 0, 5, { { k = "thing", n = 1 }, { k = "thing", n = 2 }, { k = "thing", n = 3 }, { k = "thing", n = 4 },
+			{ k = "thing", n = 1 } })
+		share.frame:OnEvent("PLAYER_LOGOUT")
+		local written = {}
+		for _, line in ipairs(saved.devLog) do
+			assert(not line:find("\n"), "a line holds a newline: " .. line)
+			local reason = line:match(" share row rejected reason=(.-) index=")
+			if reason then written[#written + 1] = reason end
+		end
+		table.sort(written)
+		local session = Logged("session")[1]
+		assert(table.concat(written, "|") == '"bad area; instance or count"|7|line;break|not_text', "written: " .. table.concat(written, "|"))
+		assert(session:find(' row_rejected="7:1,bad area; instance or count:2,line;break:1,not_text:1"', 1, true), "the session line: " .. session)
+	end)
+
+	-- Fails if reasons built from row data give a line each without end: past 64 reasons for one event, the most one batch can
+	-- give, the rest are counted under one name with no line.
+	it("past 64 reasons for one event the rest are counted as other, with no line", function()
+		Connect(66, true)
+		share.spec.validate = function(row) return false, "r" .. row.n end
+		probe(nil, "O 1700000000-1 PeerGeneration01 66", "PARTY", "Mallory")
+		local rows = Rows(66)
+		Reply("1700000000-1", 0, 64, { unpack(rows, 1, 64) })
+		Reply("1700000000-1", 64, 66, { unpack(rows, 65, 66) })
 		share.frame:OnEvent("PLAYER_LOGOUT")
 		local session = Logged("session")[1]
-		assert(session and session:find(' row_rejected="7:1,bad area; instance or count:1"', 1, true), "the session line: " .. tostring(session))
+		assert(#Logged("row rejected") == 64 and session:find(" row_rejected=other:2,r1:1,", 1, true), #Logged("row rejected") .. " lines, session " .. session)
 	end)
 
 	-- Fails if a module running on empty copies of a newer build's save shares: the copy's collection is new each session,
