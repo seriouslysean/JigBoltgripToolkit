@@ -1476,6 +1476,18 @@ describe("load order", function()
 		end)
 	end
 
+	-- Fails if a fault in the kit's own saying is blamed on the module's line and hidden: only a line without a noise and a
+	-- report falls back, so a whole line whose saying fails still raises.
+	it("a whole voiced line whose saying fails raises", function()
+		local realSay = toolkit.Say
+		toolkit.Say = function() error("kit fault") end
+		_G.TellDB = "damaged"
+		local ok, failure = pcall(toolkit.LoadSaved, toolkit, { addon = "Tell", title = "Tell" }, "TellDB",
+			{ schema = 2, unreadable = { noise = "clanks", report = "Unreadable." } })
+		toolkit.Say, _G.TellDB = realSay, nil
+		assert(not ok and tostring(failure):find("kit fault", 1, true), "the load went on: " .. tostring(failure))
+	end)
+
 	-- Fails if the player is told before the module's tables exist (a held save's empty copies, a repair's stamped table), or
 	-- a failed line from one load marks the next load's saved line.
 	it("a save's line is said once its tables exist, and a failed line marks only its own load", function()
