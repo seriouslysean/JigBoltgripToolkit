@@ -1475,6 +1475,23 @@ local function Ignored(share, event, reason, ...)
 	if first or not share.module.tester and reason ~= OTHER_REASONS then Trace(share, event, "reason", reason, ...) end
 end
 
+-- A validation, on either side: a peer can bring one again as each answer lands, or by changing generation. A confirmation explains
+-- nothing later, and a reset, the cause of a re-ask from 0, needs only its first from each sender: a tester build writes that and
+-- counts the rest by outcome on the session line. One key per trusted sender reset, which the guild roster, the friends list and
+-- the session's groups bound.
+local function Resets(share, event, sender, reset, ...)
+	if share.module.tester then
+		local written = share.resetsWritten[event]
+		if not reset or written[sender] then
+			local counted, outcome = share.resetCounts[event], reset and "reset" or "kept"
+			counted[outcome] = (counted[outcome] or 0) + 1
+			return
+		end
+		written[sender] = true
+	end
+	Trace(share, event, ...)
+end
+
 -- The messages AceComm makes of a text (SendCommMessage).
 local function Chunks(bytes)
 	return bytes <= ONE_MESSAGE and 1 or math.ceil(bytes / CHUNK_BYTES)
@@ -1644,8 +1661,8 @@ function work:NewShare(module, spec)
 			probe_party = 0, probe_raid = 0, probe_instance = 0, probe_guild = 0, probe_whisper = 0,
 			own_party = 0, own_raid = 0, own_instance = 0, own_guild = 0 },
 		ignored = { ["probe ignored"] = {}, ["data ignored"] = {}, ["request ignored"] = {}, ["validation ignored"] = {},
-			["row rejected"] = {}, ["batch rejected"] = {} },
-		resetsWritten = {}, validationsCounted = {}, reasonCount = {},
+			["row rejected"] = {}, ["batch rejected"] = {}, ["request dropped"] = {} },
+		resetsWritten = { validation = {}, validated = {} }, resetCounts = { validation = {}, validated = {} }, reasonCount = {},
 	}, { __index = Share })
 	self.shares[module.addon] = share
 	-- The connection events are registered while the share is connected (Share:UpdateEvents).
@@ -2218,17 +2235,8 @@ function Share:AnswerValidation(sender, id, target, saved, cursor, rest)
 	end
 	local tip = self.ledger[saved]
 	local accepted = tip and cursor <= tip and cursor or 0
-	-- A peer can ask again as each answer lands. A confirmation explains nothing later, and a reset, the cause of a re-ask from
-	-- 0, needs only its first from each sender: a tester build writes that and counts the rest. One key per trusted sender
-	-- reset, which the guild roster, the friends list and the session's groups bound.
-	local reset = accepted ~= cursor
-	if self.module.tester and (not reset or self.resetsWritten[sender]) then
-		local outcome = reset and "reset" or "kept"
-		self.validationsCounted[outcome] = (self.validationsCounted[outcome] or 0) + 1
-	else
-		if reset then self.resetsWritten[sender] = true end
-		Trace(self, "validation", "name", sender, "collection", id, "saved", saved, "cursor", cursor, "tip", tip, "accepted", accepted)
-	end
+	Resets(self, "validation", sender, accepted ~= cursor, "name", sender, "collection", id, "saved", saved, "cursor", cursor,
+		"tip", tip, "accepted", accepted)
 	self:SendData(("%s %s %s %d"):format(KIND.RESULT, id, GENERATION, accepted), sender, true)
 end
 
@@ -2300,7 +2308,7 @@ function Share:Validated(peer, accepted)
 	local cursor = self.exchange.received[peer.id] or 0
 	local after = accepted == cursor and cursor or 0
 	self.validated[peer.id] = { generation = peer.generation, after = after }
-	Trace(self, "validated", "name", peer.sender, "collection", peer.id, "generation", peer.generation,
+	Resets(self, "validated", peer.sender, after ~= cursor, "name", peer.sender, "collection", peer.id, "generation", peer.generation,
 		"saved", self.exchange.receivedGeneration[peer.id], "cursor", cursor, "from", after)
 	peer.validate, peer.after, peer.retries = nil, after, REQUEST_RETRIES
 	if after < peer.tip then
@@ -2358,7 +2366,8 @@ function Share:QueuePeer(sender, id, generation, tip, repair)
 		"behind_request", active and true or false)
 	-- A request open under the sender's earlier generation can only be refused now.
 	if peer and peer == active and peer.id == id then
-		Trace(self, "request dropped", "name", sender, "reason", "new_generation")
+		-- A peer can change generation at will: counted, the first written.
+		Ignored(self, "request dropped", "new_generation", "name", sender)
 		return self:FinishRequest()
 	end
 	self:NextPeer()
@@ -3000,7 +3009,8 @@ function Share:LogSession()
 		"data_arrived", counts.data_arrived, "sends_refused", counts.sends_refused, "split_heard_others", counts.split_heard_others,
 		"probe_ignored", CountList(self.ignored["probe ignored"]), "data_ignored", CountList(self.ignored["data ignored"]),
 		"request_ignored", CountList(self.ignored["request ignored"]), "validation_ignored", CountList(self.ignored["validation ignored"]),
-		"row_rejected", CountList(self.ignored["row rejected"]), "validations_counted", CountList(self.validationsCounted),
+		"row_rejected", CountList(self.ignored["row rejected"]), "validations_counted", CountList(self.resetCounts.validation),
+		"validated_counted", CountList(self.resetCounts.validated), "request_dropped", CountList(self.ignored["request dropped"]),
 		"passive_rejected", CountList(self.ignored["batch rejected"]))
 end
 

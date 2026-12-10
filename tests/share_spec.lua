@@ -319,9 +319,9 @@ describe("sharing", function()
 
 	-- Mallory's validation request to this player: her cursor `cursor`, saved under `generation`. Returns the answer sent, once
 	-- it has gone.
-	local function Validate(generation, cursor)
+	local function Validate(generation, cursor, from)
 		local exchange, before = share.exchange, #sent
-		data(nil, ("V %s %s %s %d"):format(exchange.id, exchange.generation, generation, cursor), "WHISPER", "Mallory")
+		data(nil, ("V %s %s %s %d"):format(exchange.id, exchange.generation, generation, cursor), "WHISPER", from or "Mallory")
 		if #sent == before then return nil end
 		sent[#sent].delivered()
 		return sent[#sent].text
@@ -363,24 +363,47 @@ describe("sharing", function()
 		end
 	end)
 
-	-- Fails if a trusted peer can fill a tester build's log by repeating a validation request (each answer frees the next), or
-	-- if the reset that makes a receiver ask again from 0 leaves no line: a sender's first reset is written, confirmations and
-	-- later resets are counted.
-	for _, release in ipairs({ false, true }) do
-		it(("a %s writes a peer's first reset validation and counts the rest"):format(release and "release" or "beta"), function()
-			Connect(3, true)
-			share.module.release = release or nil
+	-- Fails if a trusted peer can fill a tester build's log by repeating a validation request (each answer frees the next) or by
+	-- changing generation while asked (each change a new validation and a dropped request), or if the reset that makes a
+	-- receiver ask again from 0 leaves no line: each sender's first reset is written, confirmations and later resets are
+	-- counted. A working build writes every one.
+	for _, build in ipairs({ "beta", "release", "working build" }) do
+		it(("a %s writes each peer's first reset validation, on both sides, and counts the rest"):format(build), function()
+			local tester = build ~= "working build"
+			Connect(3, tester)
+			share.module.release = build == "release" or nil
+			members.Bob = true
 			share:Load({ exchange = { id = "1700000000-1", revision = 300, received = {}, reread = 1, generation = "OlderGeneration1",
 				exposed = true } }, function() end)
 			for _ = 1, 2 do Validate("OlderGeneration1", 280) end
 			for _ = 1, 3 do Validate("CrashedSession01", 50) end
+			Validate("CrashedSession01", 50, "Bob")
+			-- This player's own cursor for Mallory's collection, saved under a generation she no longer runs: each new one she
+			-- offers is validated, and she answers from 0.
+			local exchange = share.exchange
+			exchange.received["1700000000-5"] = 280
+			exchange.receivedGeneration = exchange.receivedGeneration or {}
+			exchange.receivedGeneration["1700000000-5"] = "OlderGeneration1"
+			for index = 1, 3 do
+				local generation = ("PeerGeneration0%d"):format(index)
+				probe(nil, ("O 1700000000-5 %s 300"):format(generation), "PARTY", "Mallory")
+				data(nil, ("R 1700000000-5 %s 0"):format(generation), "WHISPER", "Mallory")
+			end
 			share.frame:OnEvent("PLAYER_LOGOUT")
 			local answered = {}
 			for _, facts in ipairs(Logged("validation")) do if not facts:find("^ ignored ") then answered[#answered + 1] = facts end end
-			local session = Logged("session")[1]
-			assert(#answered == 1 and Field(answered[1], "accepted") == "0" and Field(answered[1], "cursor") == "50",
+			local session, validated, dropped = Logged("session")[1], Logged("validated"), Logged("request dropped")
+			if not tester then
+				assert(#answered == 6 and #validated == 3 and #dropped == 2 and Field(session, "validations_counted") == "-",
+					("a working build wrote %d, %d and %d lines"):format(#answered, #validated, #dropped))
+				return
+			end
+			assert(#answered == 2 and Field(answered[1], "accepted") == "0" and Field(answered[2], "accepted") == "0",
 				#answered .. " validation lines: " .. table.concat(answered, " |"))
-			assert(Field(session, "validations_counted") == "kept:2,reset:2", "the session line: " .. tostring(session))
+			assert(#validated == 1 and Field(validated[1], "from") == "0" and #dropped == 1 and Field(dropped[1], "reason") == "new_generation",
+				#validated .. " validated and " .. #dropped .. " request dropped lines")
+			assert(Field(session, "validations_counted") == "kept:2,reset:2" and Field(session, "validated_counted") == "reset:2"
+				and Field(session, "request_dropped") == "new_generation:2", "the session line: " .. tostring(session))
 		end)
 	end
 
