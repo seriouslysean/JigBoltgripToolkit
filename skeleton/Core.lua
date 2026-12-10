@@ -1,5 +1,3 @@
--- GPL-3.0 with additional terms under section 7: README.md, "License".
-
 local addonName, ns = ...
 -- The toolkit's work file (Libs/JigBoltgripToolkit/Work.lua) has set ns.toolkit by now; the locale is looked up once.
 ns.L = LibStub("AceLocale-3.0"):GetLocale(addonName)

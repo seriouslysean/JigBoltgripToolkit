@@ -1,5 +1,3 @@
--- GPL-3.0 with additional terms under section 7: README.md, "License".
-
 -- Conformance's word list on a command's text (docs/rules.md, "Plain text" 1), run on entries made up to the shape a
 -- module hands RegisterCommands.
 local here = debug.getinfo(1, "S").source:sub(2):match("^(.*)/[^/]*$") or "."

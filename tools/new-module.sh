@@ -22,14 +22,13 @@ cd "$target"
 mv __ADDON__.toc "$1.toc"
 cat AGENTS.md.head "$kit/tests/agents-opening.md" >AGENTS.md
 rm AGENTS.md.head
-cat "$kit/tests/readme-license.md" >>README.md
 ADDON=$1 TITLE=$2 COMMAND=$3 NOTES=$4 KIT_COMMIT=$(git -C "$kit" rev-parse HEAD) \
 	find . -type f -exec perl -pi -e 's/__ADDON__/$ENV{ADDON}/g; s/__TITLE__/$ENV{TITLE}/g;
 		s/__COMMAND__/$ENV{COMMAND}/g; s/__NOTES__/$ENV{NOTES}/g; s/__KIT_COMMIT__/$ENV{KIT_COMMIT}/g' {} +
 
 mkdir -p Libs/JigBoltgripToolkit/tests Libs/LibStub Libs/AceLocale-3.0 .githooks
 cp "$kit/JigBoltgripToolkit.lua" "$kit/Work.lua" Libs/JigBoltgripToolkit/
-cp "$kit"/tests/{stubs.lua,conformance.lua,module-check.sh,check-steps.sh,deploy-deck.sh,agents-opening.md,readme-license.md,deprecated.lua,globalstrings.lua,clientapi.lua,listing.lua} Libs/JigBoltgripToolkit/tests/
+cp "$kit"/tests/{stubs.lua,conformance.lua,module-check.sh,check-steps.sh,deploy-deck.sh,agents-opening.md,deprecated.lua,globalstrings.lua,clientapi.lua,listing.lua} Libs/JigBoltgripToolkit/tests/
 cp "$kit/tests/LibStub.lua" Libs/LibStub/
 cp "$kit/.githooks/pre-push" .githooks/
 ace=$(mktemp -d)
