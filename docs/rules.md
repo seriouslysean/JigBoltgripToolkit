@@ -552,7 +552,7 @@ A working build handed to other players: every beta and release. The release wor
   - A character's number is kept in its own saved table (`Character`); the account's file holds no character ID. Mark data by that number, never a GUID.
   - Write another player's name only under the key `name` or `target`. Never list free game text (an error message, a macro) in `testerKeep`.
 - The session line says class, race and level (`CharacterFacts`); a `character` line gives level and profession ranks once the world has loaded, and when they change.
-- Nothing leaves the player's disk until they send the file. `docs/using.md` ends with "Bugs, Suggestions?", two lines and nothing else:
+- Nothing leaves the player's disk until they send the file. The README's player part ends with "Bugs, Suggestions?", two lines and nothing else:
   - "Open an issue on GitHub and attach your log.", GitHub linking the module's issues.
   - The file's path on its own line.
 - No development commands: `RegisterCommands` leaves out every `troubleshooting` entry. `/boltgrip log` stays.
@@ -590,9 +590,10 @@ The kit is two files. Enforced by: the load-order, split and wire specs.
   - Keep the game's words and the addon's terms. Join only lines that share one verb and one place.
   - A fix names what the player saw, not its cause.
   - Head a release `## vX.Y.Z (YYYY-MM-DD)`, then `### Added`, `### Changed`, `### Fixed`; leave out an empty group.
-- `README.md` has one shape, from `tests/readme-template.md`; change only the placeholders (`<Module>`, `<Folder>`, `<module-slug>`, `<Brief description>`). Enforced by: conformance (Install, License, the toolkit link); the brief description, by review.
-  - In order: the title, the brief description, "Part of Jig Boltgrip's Toolkit" linking the kit, `## Install`, the kit's License section (`tests/readme-license.md`) word for word.
-  - The brief description is Jig's own account, in the first person: a moment where a chore wasted his time, what he built for it, and what that frees him to do (decision 0112). It is the owner's text; edit it only for grammar. It is word for word the TOC's `Notes` and the project page's summary.
+- `README.md` has one shape, from `tests/readme-template.md`; change only the placeholders (`<Module>`, `<Folder>`, `<module-slug>`, `<Brief description>`, `<Story>`, `<Features>`, `<Settings>`). It is the module's one page for a player: a module has no `docs/using.md`. Enforced by: conformance (Install, License, the toolkit link); the rest, by review.
+  - In order: the title, the brief description, images 1 and 2, Jig's intro and his story in one quote, `## Features`, `## Settings`, `## Bugs, Suggestions?`, "Part of Jig Boltgrip's Toolkit" linking the kit, `## Install`, the kit's License section (`tests/readme-license.md`) word for word.
+  - The brief description is a question about the chore, then one sentence naming the module and what the character gains. It is word for word the TOC's `Notes` and the project page's summary.
+  - Jig's intro is the same in every addon: `The name's Jig Boltgrip! I make gadgets to make my life easier. Why, you ask? It's simple. I may be smart, but I'm a warrior at heart. Every second saved is another for smashing!` His story follows it in the same quote. The story is Jig's own account, in the first person: a moment where a chore wasted his time, what he built for it, and what that frees him to do (decision 0112). It is the owner's text; edit it only for grammar.
 - Every hand-written Lua file opens with `-- GPL-3.0 with additional terms under section 7: README.md, "License".`; a generated data table carries its generator's line. Enforced by: conformance.
 - TOC fields. Enforced by: conformance.
   - `Title`, `Notes`, `Author`, `Version: @project-version@`, `X-License: GPL-3.0`.
@@ -605,11 +606,10 @@ The kit is two files. Enforced by: the load-order, split and wire specs.
   - 1 and 2: the main view with a mouse, then on a gamepad, same framing. 3: the choice a new player makes first.
   - Then up to three, one per thing the module does, showing the result. Never an options page.
   - Cropped to the module's own windows: no character's name, no other player, no other addon. A chat image holds the module's lines only.
-  - `docs/using.md` opens with images 1 and 2; the project page's gallery is the same set, uploaded by hand.
-  - Under Jig's quote, `docs/using.md` and the project page's description repeat the brief description, word for word: the project page shows its summary only in listings.
+  - The README shows images 1 and 2 after the brief description; the project page's gallery is the same set, uploaded by hand.
+  - The project page's description is the README from the brief description to "Bugs, Suggestions?", word for word. The project page shows its summary only in listings, so its description repeats it.
 - The execute bit is for scripts: `tests/check-steps.sh` fails a tracked file with the bit and no `#!` line.
 - Docs, the same set in every module. Enforced by: conformance.
-  - `using.md`: what a player does with it, in the project page's own words.
   - `design.md`: this addon's rules and choices, each with its test or measurement in the same bullet.
   - `data.md`: saved data and the wire only.
   - `voice.md`: the chat voice.
@@ -620,8 +620,7 @@ The kit is two files. Enforced by: the load-order, split and wire specs.
   - A module has no "Temporary code" section.
 - Aim for these sizes: design 2,500 words, data 2,500, dev 1,000, voice 700. Go over when the other choice is a line a newcomer cannot read. Enforced by: review.
 - Before a cut, list every unknown, known gap and taint finding; keep each or record its cut. Never cut a taint finding. Enforced by: review.
-- `using.md`. Enforced by: review.
-  - After images 1 and 2, Jig's quote, the same in every addon: `The name's Jig Boltgrip! I make gadgets to make my life easier. Why, you ask? It's simple. I may be smart, but I'm a warrior at heart. Every second saved is another for smashing!`
+- The README's player part. Enforced by: review.
   - Change only what the owner was shown; never add a section.
 - Files. Enforced by: review, except where named.
   - Every tracked file has a reader: the game (a TOC line), the packager, a check, a named tool or a doc that links it.
