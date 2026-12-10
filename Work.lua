@@ -327,10 +327,12 @@ local RELEASE_KEEP = { input = true, ["handler error"] = true, state = true, cha
 -- The share's session counts, its failures (what went wrong, rare in a working sync) and the lines that say why sharing did
 -- nothing: the switches, chat, the client's restrictions and the prefixes it took. And each validation, on both sides: one a
 -- sender's session, and the only line that says a receiver's cursor went back to 0.
--- A failure a peer can repeat at will (a row, a whisper) is counted on the session line instead (Ignored).
+-- A refusal a peer can repeat at will (a row, a whisper) is written the first time for each reason, then counted on the session
+-- line (Ignored).
 local SHARE_RELEASE = { "session", "request dropped", "request capped", "no answer", "gave up", "send failed", "not sent",
 	"batch rejected", "rows skipped", "reply missing", "chunks dropped", "wait dropped", "whisper paused", "lockdown",
-	"disconnected", "connected", "chat", "restrictions", "prefixes", "validation", "validated" }
+	"disconnected", "connected", "chat", "restrictions", "prefixes", "validation", "validated", "request ignored",
+	"validation ignored", "row rejected" }
 -- A beta's too: each request answered, a send that took more than one message or failed, a split message heard (its other
 -- side), and the other lines written once a session.
 local SHARE_BETA = { "request", "data sent", "chunks heard", "loaded", "generation kept", "counter reset", "way kept", "arrival shape", "own id",
@@ -1453,13 +1455,15 @@ local function Count(share, key, amount)
 end
 
 -- A message ignored or a row refused, counted by reason for the session line. A sender can repeat one at will, enough to fill a
--- tester build's 4,000 lines, so only a working build writes each.
+-- tester build's 4,000 lines, so a tester build writes only the first of each reason a session, which a copy taken mid-session
+-- or a crash still holds; a working build writes each.
 local function Ignored(share, event, reason, ...)
 	-- A module's reason may be any value; the session line sorts them as strings.
 	reason = tostring(reason)
 	local reasons = share.ignored[event]
+	local first = reasons[reason] == nil
 	reasons[reason] = (reasons[reason] or 0) + 1
-	if not share.module.tester then Trace(share, event, "reason", reason, ...) end
+	if first or not share.module.tester then Trace(share, event, "reason", reason, ...) end
 end
 
 

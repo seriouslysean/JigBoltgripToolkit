@@ -704,24 +704,29 @@ describe("sharing", function()
 			"the split send was logged as " .. tostring(finished[1]))
 	end)
 
-	-- Fails if a trusted peer can fill a tester build's log with one failure line per whisper or per row: refused requests,
-	-- refused validations and rejected rows are counted by reason on the session line instead.
-	it("a tester build counts refused requests, validations and rows on the session line", function()
-		Connect(3)
-		share.module.tester = true
-		for _ = 1, 3 do data(nil, ("G 1700000000-7 %s 0"):format(db.exchange.generation), "WHISPER", "Mallory") end
-		data(nil, ("V 1700000000-7 %s PeerGeneration01 2"):format(db.exchange.generation), "WHISPER", "Mallory")
-		probe(nil, "O 1700000000-1 PeerGeneration01 2", "PARTY", "Mallory")
-		local rows = Rows(2)
-		rows[1].n = 0
-		Reply("1700000000-1", 0, 2, rows)
-		share.frame:OnEvent("PLAYER_LOGOUT")
-		local session = Logged("session")[1]
-		assert(#Logged("request ignored") + #Logged("validation ignored") + #Logged("row rejected") == 0
-			and Field(session, "request_ignored") == "other_collection:3" and Field(session, "validation_ignored") == "other_collection:1"
-			and Field(session, "row_rejected") == "failed_checks:1" and Field(session, "data_ignored") == "-",
-			"the session line: " .. tostring(session))
-	end)
+	-- Fails if a trusted peer can fill a tester build's log with one failure line per whisper or per row, or if a copy taken
+	-- before logout has no line for a refusal: each reason is written the first time, then counted on the session line.
+	for _, release in ipairs({ false, true }) do
+		it(("a %s writes each refusal reason once and counts the rest on the session line"):format(release and "release" or "beta"), function()
+			Connect(3, true)
+			share.module.release = release or nil
+			for _ = 1, 3 do data(nil, ("G 1700000000-7 %s 0"):format(db.exchange.generation), "WHISPER", "Mallory") end
+			data(nil, ("V 1700000000-7 %s PeerGeneration01 2"):format(db.exchange.generation), "WHISPER", "Mallory")
+			probe(nil, "O 1700000000-1 PeerGeneration01 2", "PARTY", "Mallory")
+			local rows = Rows(2)
+			rows[1].n, rows[2].n = 0, 0
+			Reply("1700000000-1", 0, 2, rows)
+			local requests, validations, refusedRows = Logged("request ignored"), Logged("validation ignored"), Logged("row rejected")
+			assert(#requests == 1 and Field(requests[1], "reason") == "other_collection" and #validations == 1 and #refusedRows == 1
+				and Field(refusedRows[1], "reason") == "failed_checks", ("before logout: %d, %d and %d lines"):format(#requests,
+				#validations, #refusedRows))
+			share.frame:OnEvent("PLAYER_LOGOUT")
+			local session = Logged("session")[1]
+			assert(Field(session, "request_ignored") == "other_collection:3" and Field(session, "validation_ignored") == "other_collection:1"
+				and Field(session, "row_rejected") == "failed_checks:2" and Field(session, "data_ignored") == "-",
+				"the session line: " .. tostring(session))
+		end)
+	end
 
 	-- Fails if a module's reason for refusing a row breaks the session line: a number beside a string made the sort raise at
 	-- logout and the line was lost, and a reason holding "," or ":" read back as two names.
