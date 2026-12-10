@@ -6,8 +6,15 @@
 
 <Brief description>
 
+![<Main image>](docs/media/main.png)
+
+<details>
+<summary>More images</summary>
+
 ![<Image 1>](docs/media/1-<name>.png)
 ![<Image 2>](docs/media/2-<name>.png)
+
+</details>
 
 > The name's Jig Boltgrip! I make gadgets to make my life easier. Why, you ask? It's simple. I may be smart, but I'm a warrior at heart. Every second saved is another for smashing!
 >

@@ -614,8 +614,8 @@ The kit is two files. Enforced by: the load-order, split and wire specs.
   - Keep the game's words and the addon's terms. Join only lines that share one verb and one place.
   - A fix names what the player saw, not its cause.
   - Head a release `## vX.Y.Z (YYYY-MM-DD)`, then `### Added`, `### Changed`, `### Fixed`; leave out an empty group.
-- `README.md` has one shape, from `tests/readme-template.md`; change only the placeholders (`<Module>`, `<Folder>`, `<module-slug>`, `<Brief description>`, `<Story>`, `<Features>`, `<Settings>`). It is the module's one page for a player: a module has no `docs/using.md`. Enforced by: conformance (Install, the toolkit link); the rest, by review.
-  - In order: the title, the brief description, images 1 and 2, Jig's intro and his story in one quote, `## Features`, `## Settings`, `## Install`, `## Bugs, Suggestions?`, "Part of Jig Boltgrip's Toolkit" linking the kit. The license is the `LICENSE` file alone: plain GPL-3.0, no added terms, no License section and no notice line in source files (decision 0113).
+- `README.md` has one shape, from `tests/readme-template.md`; change only the placeholders (`<Module>`, `<Folder>`, `<module-slug>`, `<Brief description>`, `<Main image>`, `<Image N>`, `<Story>`, `<Features>`, `<Settings>`). It is the module's one page for a player: a module has no `docs/using.md`. Enforced by: conformance (Install, the toolkit link); the rest, by review.
+  - In order: the title, the brief description, the main image, the images in a collapsed block, Jig's intro and his story in one quote, `## Features`, `## Settings`, `## Install`, `## Bugs, Suggestions?`, "Part of Jig Boltgrip's Toolkit" linking the kit. The license is the `LICENSE` file alone: plain GPL-3.0, no added terms, no License section and no notice line in source files (decision 0113).
   - The brief description is a question about the chore, then one sentence naming the module and what the character gains. It is word for word the TOC's `Notes` and the project page's summary.
   - Jig's intro is the same in every addon: `The name's Jig Boltgrip! I make gadgets to make my life easier. Why, you ask? It's simple. I may be smart, but I'm a warrior at heart. Every second saved is another for smashing!` His story follows it in the same quote. The story is Jig's own account, in the first person: a moment where a chore wasted his time, what he built for it, and what that frees him to do (decision 0112). It is the owner's text; edit it only for grammar.
 - TOC fields. Enforced by: conformance.
@@ -629,7 +629,9 @@ The kit is two files. Enforced by: the load-order, split and wire specs.
   - 1 and 2: the main view with a mouse, then on a gamepad, same framing. 3: the choice a new player makes first.
   - Then up to three, one per thing the module does, showing the result. Never an options page.
   - Cropped to the module's own windows: no character's name, no other player, no other addon. A chat image holds the module's lines only.
-  - The README shows images 1 and 2 after the brief description; the project page's gallery is the same set, uploaded by hand.
+  - `main.png`: up to four of them tiled, in the order a player meets them, no two alike. Built by `tools/media/composite.py`.
+  - The README shows `main.png` after the brief description, then every image in a collapsed block.
+  - The project page's gallery is the numbered set, uploaded by hand.
   - The project page's description is the README from the brief description to its last line, "Part of Jig Boltgrip's Toolkit", word for word, without the badges, the images and the Install section: the gallery holds the images and the page is the install. The project page shows its summary only in listings, so its description repeats it.
 - The execute bit is for scripts: `tests/check-steps.sh` fails a tracked file with the bit and no `#!` line.
 - Docs, the same set in every module. Enforced by: conformance.
