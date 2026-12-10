@@ -607,110 +607,125 @@ The kit is two files. Enforced by: the load-order, split and wire specs.
 
 ### Root files
 
-Enforced by: conformance.
+Conformance checks these.
 
-- `README.md`, `AGENTS.md`, a one-line `CLAUDE.md`, `LICENSE`, `.pkgmeta`, `.luacheckrc`, `.busted`, `.gitignore`, `.editorconfig`.
-- `scripts/check`, `scripts/deploy-deck`, `.githooks/pre-push`, `.github/workflows/ci.yml`.
-- Every other document goes in lowercase `docs/`.
-- `AGENTS.md`: the kit's opening, then rules, file layout, a table of the docs.
-- Embedded Ace3 comes with `Libs/Ace3-LICENSE.txt`.
-- The embedded tests folder holds only the kit's shared files.
-- Embed the kit's two files unchanged. A core change raises `MINOR`; every module takes the same files ([setup.md](setup.md)).
+- Keep `README.md`, `AGENTS.md`, a one-line `CLAUDE.md`, `LICENSE`, `.pkgmeta`, `.luacheckrc`, `.busted`, `.gitignore` and `.editorconfig`.
+- Keep `scripts/check`, `scripts/deploy-deck`, `.githooks/pre-push` and `.github/workflows/ci.yml`.
+- Put every other document in lowercase `docs/`.
+- Open `AGENTS.md` with the kit's opening, then rules, file layout and a table of the docs.
+- Ship `Libs/Ace3-LICENSE.txt` with embedded Ace3.
+- Keep only the kit's shared files in the embedded tests folder.
+- Embed the kit's two files unchanged ([setup.md](setup.md)).
+- Raise `MINOR` on a core change. Every module then takes the same files.
 
 ### License
 
 - GPL-3.0, in `LICENSE` alone (decision 0113).
-- No added terms, no README section, no notice in source files.
+- Add no terms, no README section and no notice in source files.
 
 ### Release
 
-Enforced by: the release workflow's first step.
+The release workflow's first step checks these.
 
-- `CHANGELOG.md`, and `manual-changelog` in `.pkgmeta`.
-- `.github/workflows/release.yml` calls the kit's `module-release.yml`.
-- `X-Curse-Project-ID` in the TOC.
+- Keep `CHANGELOG.md`, and set `manual-changelog` in `.pkgmeta`.
+- Call the kit's `module-release.yml` from `.github/workflows/release.yml`.
+- Set `X-Curse-Project-ID` in the TOC.
 
 ### Changelog
 
-For players.
-
-- One line per thing a player sees or feels.
-- Verb first, one idea, no period, no semicolons.
+- Write it for players.
+- Write one line per thing a player sees or feels.
+- Start with the verb. One idea, no period, no semicolons.
 - Keep the game's words and the addon's terms.
 - Join only lines that share one verb and one place.
-- A fix names what the player saw, not its cause.
-- Head a release `## vX.Y.Z (YYYY-MM-DD)`, then `### Added`, `### Changed`, `### Fixed`. Leave out an empty group.
+- Name what the player saw in a fix, not its cause.
+- Head a release `## vX.Y.Z (YYYY-MM-DD)`, then `### Added`, `### Changed`, `### Fixed`.
+- Leave out an empty group.
 
 ### README
 
-Enforced by: conformance (Install, the toolkit link); the rest by review.
+Conformance checks Install and the toolkit link. Review checks the rest.
 
 - Copy `tests/readme-template.md`. Change only its placeholders.
-- It is the module's one player page. No `docs/using.md`.
-- Brief description: a question about the chore, then one sentence naming the module and what the character gains.
-- Story: Jig's own account, in the first person: a chore that wasted his time, what he built, what it frees him to do (decision 0112).
-- The story is the owner's text. Edit it only for grammar.
+- Make it the module's one player page. Keep no `docs/using.md`.
+- Open the brief description with a question about the chore.
+- Follow it with one sentence naming the module and what the character gains.
+- Tell the story as Jig, in the first person (decision 0112).
+- Give the story three beats. A chore wasted his time, he built something, and it frees him.
+- Take the story from the owner. Edit it only for grammar.
 - Change only what the owner was shown. Never add a section.
 - Rewrite Features and Settings whole. Never append.
 - Name each option by its label.
 
 ### TOC
 
-Enforced by: conformance.
+Conformance checks these.
 
-- `Title`, `Notes`, `Author`, `Version: @project-version@`, `X-License: GPL-3.0`.
-- `Notes` is the brief description, word for word.
-- `Category: Jig Boltgrip's Toolkit`.
-- `IconTexture`: a Blizzard icon, or `Interface\AddOns\<Module>\Art\Icon` shipped as `.tga`, `.blp` or `.png`.
-- The icon reads at 20 and 16 px (`AddonList.lua`, `AddonCompartment.lua`). Judge it in game.
+- Set `Title`, `Notes`, `Author`, `Version: @project-version@` and `X-License: GPL-3.0`.
+- Use the brief description as `Notes`, word for word.
+- Set `Category: Jig Boltgrip's Toolkit`.
+- Point `IconTexture` at a Blizzard icon, or at `Interface\AddOns\<Module>\Art\Icon`.
+- Ship the module's own icon as `.tga`, `.blp` or `.png`.
+- Make the icon read at 20 and 16 px (`AddonList.lua`, `AddonCompartment.lua`). Judge it in game.
 
 ### Logo
 
 - Build it with `tools/logo/logo.py` ([assets.md](assets.md)).
-- Keep `logo.png`, `logo-1200.png` and `logo-ink.png` in `docs/`. Ship `Art/Icon.tga`.
+- Keep `logo.png`, `logo-1200.png` and `logo-ink.png` in `docs/`.
+- Ship `Art/Icon.tga`.
 
 ### Page images
 
-Enforced by: review.
+Review checks these.
 
-- At most six, in `docs/media/`, named in page order (`1-...png`).
-- 1 and 2: the main view with a mouse, then on a gamepad, same framing.
-- 3: the choice a new player makes first.
-- Then up to three, one per thing the module does, showing the result. Never an options page.
-- Crop to the module's own windows: no character's name, no other player, no other addon.
-- A chat image holds the module's lines only.
-- `main.png`: up to four of them tiled, in the order a player meets them, no two alike. Build it with `tools/media/composite.py`.
+- Keep at most six in `docs/media/`, named in page order (`1-...png`).
+- Make 1 and 2 the main view with a mouse, then on a gamepad, same framing.
+- Make 3 the choice a new player makes first.
+- Add up to three more, one per thing the module does, showing the result.
+- Never show an options page.
+- Crop to the module's own windows.
+- Show no character's name, other player or other addon.
+- Show only the module's lines in a chat image.
+- Tile up to four into `main.png`, in the order a player meets them, no two alike.
+- Build `main.png` with `tools/media/composite.py`.
 
 ### Project page
 
-- Summary: the brief description, word for word.
-- Description: the README from the brief description to its last line, word for word, without the badges, the images and Install.
-- Gallery: the numbered images, uploaded by hand.
+- Use the brief description as the summary, word for word.
+- Use the README as the description, from the brief description to its last line, word for word.
+- Leave the badges, the images and Install out of the description.
+- Upload the numbered images to the gallery by hand.
 
 ### Docs
 
-Enforced by: conformance for the set; the rest by review.
+Conformance checks the set. Review checks the rest.
 
-- `design.md`: this addon's rules and choices, each with its test or measurement.
-- `data.md`: saved data and the wire only.
-- `voice.md`: the chat voice.
-- `dev.md`: setup, checks, tools, release. Its "Development commands" says `/<module> help` lists them, then the log's commands; it does not list them.
-- Game facts go in the kit's `game.md`. A module has no `client-notes.md`.
-- A doc says how things are now: no to-do, no "remove once", no "until". Pending work goes on its issue.
-- No "Temporary code" section.
-- Size targets: design 2,500 words, data 2,500, dev 1,000, voice 700. Go over rather than write a line a newcomer cannot read.
-- Before a cut, list every unknown, known gap and taint finding. Keep each or record its cut. Never cut a taint finding.
+- Put this addon's rules and choices in `design.md`, each with its test or measurement.
+- Put saved data and the wire in `data.md`, and nothing else.
+- Put the chat voice in `voice.md`.
+- Put setup, checks, tools and release in `dev.md`.
+- Say in `dev.md` that `/<module> help` lists the development commands, then the log's commands. Do not list them.
+- Put game facts in the kit's `game.md`. Keep no `client-notes.md`.
+- Say how things are now. Write no to-do, "remove once" or "until".
+- Put pending work on its issue.
+- Keep no "Temporary code" section.
+- Aim for 2,500 words in design, 2,500 in data, 1,000 in dev and 700 in voice.
+- Go over a size rather than write a line a newcomer cannot read.
+- Before a cut, list every unknown, known gap and taint finding. Keep each or record its cut.
+- Never cut a taint finding.
 
 ### Files
 
-Enforced by: review, except where named.
+Review checks these, except where named.
 
-- The execute bit is for scripts. Enforced by: `tests/check-steps.sh`.
-- Every tracked file has a reader: the game, the packager, a check, a named tool or a doc that links it.
-- Every tool under `tools/` has a line in `dev.md`. Enforced by: conformance.
-- `.pkgmeta` ignores only paths that exist. It excludes `AGENTS.md`, `CLAUDE.md`, `docs`, `scripts`, `tests`, `tools`, `Libs/JigBoltgripToolkit/tests`.
-- Never commit working notes. Keep them out through `.git/info/exclude`, and list the tracked files before a first push.
-- Decisions go in the kit's `docs/decisions`.
+- Give the execute bit only to scripts (`tests/check-steps.sh` checks it).
+- Give every tracked file a reader. A reader is the game, the packager, a check, a named tool or a doc that links it.
+- Give every tool under `tools/` a line in `dev.md` (conformance checks it).
+- Ignore only paths that exist in `.pkgmeta`.
+- Exclude `AGENTS.md`, `CLAUDE.md`, `docs`, `scripts`, `tests`, `tools` and `Libs/JigBoltgripToolkit/tests` from the package.
+- Never commit working notes. Keep them out through `.git/info/exclude`.
+- List the tracked files before a first push.
+- Put decisions in the kit's `docs/decisions`.
 
 # Part 4. Quality bar
 
