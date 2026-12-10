@@ -1409,6 +1409,23 @@ describe("load order", function()
 		end)
 	end
 
+	-- Fails if an older character table beside a repaired or missing account is left without its own steps: an account step
+	-- reaches only the character that logs in when the account runs it, so a character's setup lives in its own steps, and
+	-- a repaired account, like a missing one, runs none.
+	for _, account in ipairs({ "x", false }) do
+		it(("an older character table beside a %s account runs its own steps and no account step"):format(account and "repaired" or "missing"), function()
+			_G.StepDB, _G.StepChar = account or nil, { schema = 1 }
+			local spec = { schema = 2, character = "StepChar",
+				migrations = { [1] = function(_, character) character.bag = {} end, [2] = function(_, character) character.bag = {} end },
+				characterMigrations = { [2] = function(character) character.pouch = {} end } }
+			local ok, failure = pcall(toolkit.LoadSaved, toolkit, { addon = "Step", title = "Step" }, "StepDB", spec)
+			local character = _G.StepChar
+			_G.StepDB, _G.StepChar = nil, nil
+			assert(ok, "the load stopped: " .. tostring(failure))
+			assert(character.schema == 2 and character.pouch and character.bag == nil, "the character table after the load")
+		end)
+	end
+
 	-- Fails if a character save that is not a table is repaired beside a newer account save: the two would pair data of two
 	-- builds. The newer rule holds both, untouched.
 	for _, case in ipairs({ { account = { schema = 9 }, character = "damaged" }, { account = "damaged", character = { schema = 9 } } }) do

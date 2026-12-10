@@ -257,6 +257,7 @@ Saved data loads through `lib:LoadSaved(module, globalName, { schema, migrations
 - A module's voiced line for either cause is `{ noise = ..., report = ... }`, a `Voice.lua` entry, said through `lib:Say`. A string, the form released kits take, is printed plain; any other value gives the kit's line. The player is told after both tables are loaded, so a line that fails to say leaves no half-loaded save.
 - Defaults fill nil keys, key by key inside a keyed table; a list is one value.
 - A character table has its own `schema` and `characterMigrations[step](characterDb)`; an unnumbered one is taken as current.
+- An account step gets the character table of the character that logs in when the account runs that step, and no other character's. A missing account, or one repaired, runs no account step. Set up a character table in `characterMigrations`, which each character runs from its own number.
 - Write a step safe to run twice: one that errors has already changed the table and runs again.
 - Known gap, a repaired account table: it loses the count of character numbers given (`characters`). Each character's own number puts the count back when it logs in, so a character made before the higher-numbered ones log in can take a number in use.
   - Reach: a player whose account saved variable was not a table.
