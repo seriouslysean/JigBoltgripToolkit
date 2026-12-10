@@ -250,9 +250,11 @@ Each gap, who can reach it today, and what would make it worth fixing.
   - Reach: any two players forming a party. Fix on: the next two-client test's session lines.
 - AceComm buffers a multipart message before the kit checks its sender or size. The 64 KiB expanded limit is checked after decompression.
   - Reach: any player who can send addon messages to a module's prefix. Fix on: a measured memory or frame cost, or a report.
+- A tester build's "first" (the first of each refusal reason, each sender's first reset, the first split for the reply awaited) is taken when the line is written, whether or not the line is still in the log later: a log the player clears, or one trimmed at its 4,000 lines, loses it, and the rest of that session only counts.
+  - Reach: a tester whose log is cleared or fills in one session. Fix on: a report where the session line counts a cause no line shows.
 - Rows are limited to what CBOR carries (numbers, strings, booleans, lists, tables).
   - Reach: module authors. Fix on: a module that needs more.
-- A working build writes an ignored-message line for every message that reaches the prefix, trusted or not; a tester build only counts them in the `session` line.
+- A working build writes an ignored-message line for every message that reaches the prefix, trusted or not; a tester build counts them in the `session` line and writes only the first of each reason it keeps.
   - Reach: working builds only. Fix on: a log filling with strangers' traffic.
 - Any group member is trusted, random dungeon groups included, and no row's source can be checked against game data: a modified client can add made-up sources.
   - One request takes at most 64 replies of 64 rows, and a module caps what one entry keeps. A peer can still fill many entries over many probes.
