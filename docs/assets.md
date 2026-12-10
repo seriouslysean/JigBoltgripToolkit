@@ -64,8 +64,14 @@ Draw eight to ten grid lines each way, running past the square. The grid is a 12
 1. Take each screenshot in game: the main view with a mouse, the same view on a gamepad, then one per thing the module does.
 2. Crop each to the module's own windows.
 3. Save them in `docs/media/`, named in page order (`1-...png`).
-4. Show images 1 and 2 in the README, after the brief description.
-5. Upload the same set to the project page's gallery by hand.
+4. Build the main image from up to four of them, in the order a player meets them:
+
+   ```sh
+   uv run tools/media/composite.py docs/media/main.png docs/media/1-NAME.png docs/media/4-NAME.png ...
+   ```
+
+5. Show `main.png` in the README after the brief description, then every image in a collapsed block.
+6. Upload the numbered set to the project page's gallery by hand.
 
 # Translations
 
