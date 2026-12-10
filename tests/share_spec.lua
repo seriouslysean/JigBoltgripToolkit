@@ -723,6 +723,18 @@ describe("sharing", function()
 			"the session line: " .. tostring(session))
 	end)
 
+	-- Fails if a module's reason for refusing a row breaks the session line: a number beside a string made the sort raise at
+	-- logout and the line was lost, and a reason holding "," or ":" read back as two names.
+	it("the session line counts a module's free-text and non-string reasons as one name each", function()
+		Connect(3, true)
+		share.spec.validate = function(row) return false, row.n == 1 and "bad area, instance or count" or 7 end
+		probe(nil, "O 1700000000-1 PeerGeneration01 2", "PARTY", "Mallory")
+		Reply("1700000000-1", 0, 2, Rows(2))
+		share.frame:OnEvent("PLAYER_LOGOUT")
+		local session = Logged("session")[1]
+		assert(session and session:find(' row_rejected="7:1,bad area; instance or count:1"', 1, true), "the session line: " .. tostring(session))
+	end)
+
 	-- Fails if a module running on empty copies of a newer build's save shares: the copy's collection is new each session,
 	-- so every peer would be asked for everything again. A first run, and a save that was not a table and is repaired, share.
 	for _, case in ipairs({ { what = "a newer build's", value = { schema = 9 } }, { what = "a damaged", value = "damaged", shares = true },

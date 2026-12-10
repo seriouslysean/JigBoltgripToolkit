@@ -663,13 +663,15 @@ function work:Trace(module, event, ...)
 	core:Log(module, core.LogLine(event, ...))
 end
 
--- Counts by name in one value, sorted, as name:count,... (the form of slow frame's ran=); nil for none.
+-- Counts by name in one value, sorted, as name:count,... (the form of slow frame's ran=); nil for none. The names are strings. A
+-- name's own "," or ":" is written ";", as LogValue writes a quote as an apostrophe, so free text (a module's reason for refusing
+-- a row) reads back as one name.
 local function CountList(counts)
 	local list = {}
 	for name in pairs(counts) do list[#list + 1] = name end
 	if #list == 0 then return nil end
 	table.sort(list)
-	for index, name in ipairs(list) do list[index] = name .. ":" .. counts[name] end
+	for index, name in ipairs(list) do list[index] = name:gsub("[,:]", ";") .. ":" .. counts[name] end
 	return table.concat(list, ",")
 end
 
@@ -1453,6 +1455,8 @@ end
 -- A message ignored or a row refused, counted by reason for the session line. A sender can repeat one at will, enough to fill a
 -- tester build's 4,000 lines, so only a working build writes each.
 local function Ignored(share, event, reason, ...)
+	-- A module's reason may be any value; the session line sorts them as strings.
+	reason = tostring(reason)
 	local reasons = share.ignored[event]
 	reasons[reason] = (reasons[reason] or 0) + 1
 	if not share.module.tester then Trace(share, event, "reason", reason, ...) end

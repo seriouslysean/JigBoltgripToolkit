@@ -185,7 +185,7 @@ A tester build keeps only the share lines the kit lists (`SHARE_RELEASE` and `SH
 - `session`, each `request` answered, `data sent` only when `all_sent=false` or `chunks` is over 1, and `chunks heard`, written only for a split message: the receiver's side of that count.
 - The failures: `request dropped`, `request capped`, `no answer`, `gave up`, `send failed`, `not sent`, `batch rejected`, `rows skipped`, `reply missing`, `chunks dropped`, `wait dropped`, `whisper paused`, `lockdown`, `disconnected`.
 - The lines written once a session or on a settings change: `connected`, `chat`, `restrictions`, `prefixes`, `loaded`, `generation kept`, `counter reset`, `way kept`, `arrival shape`, `own id`, `arrival lookups`.
-- Not kept, as a sender can repeat them at will: `probe ignored`, `data ignored`, `request ignored`, `validation ignored` and `row rejected`. In every build the `session` line counts each by reason, as `probe_ignored`, `data_ignored`, `request_ignored`, `validation_ignored` and `row_rejected` (`bad_header:2,not_friend_guild_or_group:1`); a working build writes each line as well.
+- Not kept, as a sender can repeat them at will: `probe ignored`, `data ignored`, `request ignored`, `validation ignored` and `row rejected`. In every build the `session` line counts each by reason, as `probe_ignored`, `data_ignored`, `request_ignored`, `validation_ignored` and `row_rejected` (`bad_header:2,not_friend_guild_or_group:1`); a reason's own `,` or `:` is written `;`, and a reason that is not a string is written as text. A working build writes each line as well.
 
 - Each message sent, and each not sent with why.
 - `send failed`: kind, channel, target, which chunk of how many, one line per chunk not sent.
