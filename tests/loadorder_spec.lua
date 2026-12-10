@@ -1444,8 +1444,10 @@ describe("load order", function()
 	end
 
 	-- Fails if a module's own line for a held or repaired save is not said in its voice, is said for the other cause, or if a
-	-- string, the form released kits take, stops the load (Say's check) instead of being printed plain; for a damaged save
-	-- that came after the saved variable was replaced. Any other value gives the kit's own line.
+	-- string, the form released kits take, or a voiced line that fails Say's check stops the load instead of giving a plain
+	-- line; for a damaged save that came after the saved variable was replaced. Any other value gives the kit's own line, and a
+	-- voiced line that failed is marked said=false on the log's saved line.
+	local broken = { noise = "" }
 	for _, case in ipairs({
 		{ what = "a newer build's", value = { schema = 9 }, said = "whirs. Newer.", voiced = true },
 		{ what = "a damaged", value = "damaged", said = "clanks. Unreadable.", voiced = true },
@@ -1453,24 +1455,35 @@ describe("load order", function()
 		{ what = "a damaged", value = "damaged", said = "Unreadable, plain.", newer = "Newer, plain.", unreadable = "Unreadable, plain." },
 		{ what = "a newer build's", value = { schema = 9 }, said = "from a newer version of Tell", newer = 5, unreadable = 5 },
 		{ what = "a damaged", value = "damaged", said = "Saved data for Tell could not be read", newer = 5, unreadable = 5 },
+		{ what = "a newer build's", value = { schema = 9 }, said = "from a newer version of Tell", newer = broken, unreadable = broken, failed = true },
+		{ what = "a damaged", value = "damaged", said = "Saved data for Tell could not be read", newer = broken, unreadable = broken, failed = true },
 	}) do
-		local shape = case.voiced and "voiced" or type(case.newer)
+		local shape = case.voiced and "voiced" or case.failed and "broken voiced" or type(case.newer)
 		it(("a module's %s line is told for %s save"):format(shape, case.what), function()
-			chat = {}
 			_G.TellDB = case.value
 			local newer, unreadable = case.newer, case.unreadable
 			if case.voiced then newer, unreadable = { noise = "whirs", report = "Newer." }, { noise = "clanks", report = "Unreadable." } end
-			local ok, failure = pcall(toolkit.LoadSaved, toolkit, { addon = "Tell", title = "Tell" }, "TellDB",
-				{ schema = 2, defaults = { shown = true }, newer = newer, unreadable = unreadable })
+			local tell = { addon = "Tell", title = "Tell" }
+			local ok, told, last = pcall(LoadAndLog, tell, { schema = 2, defaults = { shown = true }, newer = newer, unreadable = unreadable })
 			local after = _G.TellDB
 			_G.TellDB = nil
-			local told = table.concat(chat, " | ")
-			assert(ok, "the load stopped: " .. tostring(failure))
+			assert(ok, "the load stopped: " .. tostring(told))
 			assert(#chat == 1 and (told:find("Boltgrip's", 1, true) ~= nil) == (case.voiced == true) and told:find(case.said, 1, true),
 				"the player was told: " .. told)
 			assert(case.value ~= "damaged" or (after.shown == true and after.setAside == "damaged"), "the repaired save is whole")
+			assert((last:find(" said=false", 1, true) ~= nil) == (case.failed == true), "the log's saved line: " .. last)
 		end)
 	end
+
+	-- Fails if a step that fails after a repair leaves the player untold: the next login finds a table and says nothing.
+	it("a repair is told before any step runs", function()
+		chat = {}
+		_G.StepDB, _G.StepChar = "damaged", { schema = 1 }
+		local ok = pcall(toolkit.LoadSaved, toolkit, { addon = "Step", title = "Step" }, "StepDB", { schema = 2, character = "StepChar",
+			characterMigrations = { [2] = function() error("step failed") end } })
+		_G.StepDB, _G.StepChar = nil, nil
+		assert(not ok and #chat == 1 and chat[1]:find("could not be read", 1, true), "the player was told: " .. table.concat(chat, " | "))
+	end)
 
 	-- Fails if a newer character save is rewritten while the account save is older (stamp, defaults and an account step
 	-- given a stand-in character table), or the reverse.

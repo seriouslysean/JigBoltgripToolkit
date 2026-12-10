@@ -225,9 +225,11 @@ local function Repaired(globalName)
 end
 
 -- The player's line for a held or repaired save: a module's voiced line ({ noise, report }) in its voice, a string printed
--- plain (the form released kits take, docs/setup.md), anything else the kit's own line.
+-- plain (the form released kits take, docs/setup.md), anything else the kit's own line. A voiced line that fails to say gives
+-- the kit's line instead, so the load goes on; the log's saved line says said=false.
 local function TellSave(module, line, fallback)
-	if type(line) == "table" then return work:Say(module, line) end
+	if type(line) == "table" and pcall(work.Say, work, module, line) then return end
+	if type(line) == "table" then module.savedLineFailed = true end
 	work:Print(type(line) == "string" and line or fallback:format(module.title))
 end
 
@@ -242,6 +244,7 @@ local function Upgrade(target, steps, from, to, ...)
 end
 
 function work:LoadSaved(module, globalName, spec)
+	module.savedLineFailed = nil
 	local db, held = UsableSave(globalName, spec.schema)
 	local characterDb, characterHeld
 	if spec.character then
@@ -253,7 +256,6 @@ function work:LoadSaved(module, globalName, spec)
 	-- every peer would be asked for everything again. The log has not started yet; StartLog writes the held line.
 	if held == "newer" or characterHeld == "newer" then
 		module.savedHeld, module.savedRepaired = "newer", nil
-		TellSave(module, spec.newer, L["Saved data is from a newer version of %s; it was left unchanged."])
 		db, characterDb = {}, characterDb and {}
 		FillDefaults(db, spec.defaults)
 		db.schema = spec.schema
@@ -262,6 +264,7 @@ function work:LoadSaved(module, globalName, spec)
 			characterDb.schema = spec.schema
 		end
 		module.saved, module.characterSaved = db, characterDb
+		TellSave(module, spec.newer, L["Saved data is from a newer version of %s; it was left unchanged."])
 		return db, characterDb
 	end
 	module.savedHeld = nil
@@ -282,6 +285,10 @@ function work:LoadSaved(module, globalName, spec)
 	module.saved, module.characterSaved = db, characterDb
 	_G[globalName] = db
 	if characterDb then _G[spec.character] = characterDb end
+	-- Told before any step, so a step that fails cannot leave the repair untold: the next login finds a table.
+	if module.savedRepaired then
+		TellSave(module, spec.unreadable, L["Saved data for %s could not be read; it was set aside and started again."])
+	end
 	local version = type(db.schema) == "number" and db.schema or (spec.legacy and spec.legacy(db)) or spec.schema
 	-- A character table with no number is taken as current: it was made before the number was kept, and no step ran
 	-- for it.
@@ -291,10 +298,6 @@ function work:LoadSaved(module, globalName, spec)
 	if characterDb then Upgrade(characterDb, spec.characterMigrations, characterVersion, spec.schema) end
 	FillDefaults(db, spec.defaults)
 	if characterDb then FillDefaults(characterDb, spec.characterDefaults) end
-	-- Told once the tables are whole: a line that fails to say leaves no half-loaded save behind it.
-	if module.savedRepaired then
-		TellSave(module, spec.unreadable, L["Saved data for %s could not be read; it was set aside and started again."])
-	end
 	return db, characterDb
 end
 
@@ -655,8 +658,9 @@ function work:StartLog(module, saved, handlers)
 		end
 	end
 	-- A save held at load, and so a share that stays off, shows in every build's log.
-	if module.savedHeld then self:Trace(module, "saved held", "reason", module.savedHeld, "sharing", false) end
-	if module.savedRepaired then self:Trace(module, "saved repaired", "which", module.savedRepaired) end
+	local said = module.savedLineFailed and { "said", false } or {}
+	if module.savedHeld then self:Trace(module, "saved held", "reason", module.savedHeld, "sharing", false, unpack(said)) end
+	if module.savedRepaired then self:Trace(module, "saved repaired", "which", module.savedRepaired, unpack(said)) end
 end
 
 -- A line for the module's log while it is logging, built only then, and in a tester build only when its list keeps it.
