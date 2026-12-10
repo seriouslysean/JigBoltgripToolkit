@@ -611,24 +611,6 @@ Applies to a panel drawn to sit beside or match a Blizzard frame.
 - Pass a script diff of matching anchors, sizes and gaps before anyone looks in game (decision 0071).
 - Stop on a second correction of the same kind. Name the cause and extend the diff to catch it.
 
-## Working in a session
-
-Every module session follows these (decision 0071).
-
-- Read our saved data and the game's data before stating a game fact or asking for one.
-- Restate a missed point in one line and wait for a yes.
-- Answer why or what with the effect seen in game and one example.
-- Write test steps for one module at a time.
-  - One named action per step, buttons and menu actions only.
-  - Never "press every …".
-  - No Reload UI or settings change unless it is the test.
-- Write the rule the first time a correction costs a round.
-- Review every committed batch, release and Deck copy with the `module-review` skill, against this file and [game.md](game.md), "Clean paths". `tools/review-collect.sh` collects the facts.
-- Build with the `module-build` skill.
-- Debug, profile or measure in game with the `module-profile` skill. One question per run. Read the log back with `tools/deck-session.sh`.
-- Audit every client update and every move of Gethe's `forever` branch with the `client-audit` skill and `tools/client-audit.sh` (decision 0085).
-- Find the skills in `.claude/skills/<name>/SKILL.md`.
-
 ## Working build helpers
 
 - Call these on the module's toolkit (`ns.toolkit`). `core:` names the core's own.
