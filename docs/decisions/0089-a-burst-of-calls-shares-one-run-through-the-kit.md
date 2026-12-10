@@ -40,11 +40,13 @@ Each place that met this wrote the same thing by hand, a flag and a timer, in fo
 - Leaving each copy in place: five shapes of one idea, and only Buffulator's times its run.
 - Passing the calls' arguments on to `fn`: the calls of a burst disagree, and no copy above passes any.
 - A trailing run and a leading run both (run now, then once more after the burst): no copy above needs the first run sooner than the next frame.
+- A trailing run and a leading run both stays rejected. The optional `maxWait` argument restarts the one wait on each call, for a burst that ends only when its events stop (the share's hello after a group forms), and caps the wait so a burst that never stops still runs; no copy above needed it.
 - A conformance check now: unreliable, as above. A false failure would stop a module's commits over code that is right.
 
 ## Versions
 
 - Kit `MINOR` 91 (`lib:Coalesce`, `Share:ScheduleRefresh`).
+- The `maxWait` argument is in `Work.lua` on the share branch; the core's `MINOR` is unchanged.
 - The four module copies above are replaced by their own modules, each in its own change.
 
 ## Tests

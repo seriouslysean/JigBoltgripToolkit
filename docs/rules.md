@@ -243,14 +243,32 @@ Each kind of data has one home; none is copied into another.
 - A generator refuses to remove or change entries without an explicit flag.
 - Received data is validated field by field and never executed.
 
-Saved data loads through `lib:LoadSaved(module, globalName, { schema, migrations, defaults, legacy, character, characterDefaults })`. Enforced by: the kit.
+Saved data loads through `lib:LoadSaved(module, globalName, { schema, migrations, defaults, legacy, character, characterDefaults, newer, unreadable })`. Enforced by: the kit.
 
 - A schema number and ordered migrations, one function per step. Only a step repairs saved data, never the live path (Blizzard's form: `Blizzard_CooldownViewer/CooldownViewerSettingsDataStoreSerialization.lua`, `ReadDataVersion1` to `ReadDataVersion5`).
-- A save from a newer build, or one that is not a table, is never rewritten: the module runs on an empty copy.
-  - When either the account or the character save is newer, neither is written in that load.
+- A save from a newer build is never rewritten: the module runs on an empty copy.
+  - When either the account or the character save is newer, neither is written in that load, the other not even when it is not a table: a repaired table beside a newer one would pair data of two builds.
+  - The player is told at every login: the module's voiced `newer` line when it gives one, else the kit's plain "Saved data is from a newer version of %s; it was left unchanged."
+  - The module's share does not connect: an empty copy's collection is new each session, so every peer would be asked for everything again (`module.savedHeld`, read by `Share:Wanted`).
+  - Once the log starts it writes `saved held reason=newer sharing=false`, which every build keeps, a release included. The log is the empty copy's, which is not saved: the line shows in that session's log only.
+- A saved variable that is not a table is repaired: a fresh table takes its place, holding the old value under `setAside` (a string, number or boolean; a string up to 65,536 bytes, the kit's `EXPANDED_LIMIT`; anything else dropped). It then loads as a first run does, stamped current, and the module shares.
+  - The player is told once, at the login that repairs it: the module's voiced `unreadable` line when it gives one, else the kit's plain "Saved data for %s could not be read; it was set aside and started again."
+  - Once the log starts it writes `saved repaired which=<account|character|account,character>`, kept in every build.
+- A module's voiced line for either cause is `{ noise = ..., report = ... }`, a `Voice.lua` entry, said through `lib:Say`. A string, the form released kits take, is printed plain; any other value gives the kit's line. A table without a noise and a report string gives the kit's line, so the load goes on; a whole one is said through `lib:Say`, so a fault in the kit's own code still raises. The newer line is said once the empty copies exist; the repair line once the repaired tables are in place and stamped, before any step runs, so a step that fails cannot leave the repair untold.
 - Defaults fill nil keys, key by key inside a keyed table; a list is one value.
 - A character table has its own `schema` and `characterMigrations[step](characterDb)`; an unnumbered one is taken as current.
+- An account step gets the character table of the character that logs in when the account runs that step, and no other character's. A missing account, or one repaired, runs no account step. Set up a character table in `characterMigrations`, which each character runs from its own number.
 - Write a step safe to run twice: one that errors has already changed the table and runs again.
+- Known gap, a repaired account table: it loses the count of character numbers given (`characters`). Each character's own number puts the count back when it logs in, so a character made before the higher-numbered ones log in can take a number in use.
+  - Reach: a player whose account saved variable was not a table.
+  - Effect: two characters share a number in the log and in whatever a module keys by it.
+- Known gap, a repaired character table: it gets a new number, and any account data a module keeps under the old number is left with no character.
+  - Reach: a player whose character saved variable was not a table.
+- Known gap, a held save leaves nothing in the file: `saved held` and the rest of that session's log go to the empty copy, which is not saved.
+  - Reach: a player whose save came from a newer build.
+  - Not fixed by writing to the newer save's own log: a newer save is left untouched.
+- Known gap, `setAside` is never cleared: it holds up to 65,536 bytes in the file a player sends, for as long as the save lasts.
+  - Reach: a player whose saved variable was a string, a number or a boolean.
 
 ## Resilience
 
@@ -438,15 +456,15 @@ Calls are on the module's toolkit (`ns.toolkit`); `core:` names the core's own. 
   - Each blocked action, "interface action failed" message and Lua error is written once, with its stack, to the log of the module the stack names ([decision 0065](decisions/0065-errors-and-blocks-are-logged-once-blamed-from-the-stack.md)).
   - A stack through kit code only is tagged `[kit, via <Folder>'s copy]`; one with no addon file `[game blames <addon>]`.
 - `lib:Time(module, name, started)`, `lib:TimeMs(module, name, ms)`: record a timing. `lib:TimingLines(module)` returns them.
-- `lib:Coalesce(module, fn[, delay[, name]])`: any number of calls run `fn` once, on the next frame or after `delay` seconds ([decision 0089](decisions/0089-a-burst-of-calls-shares-one-run-through-the-kit.md)).
+- `lib:Coalesce(module, fn[, delay[, name[, maxWait]]])`: any number of calls run `fn` once, on the next frame or after `delay` seconds; with `maxWait`, each call restarts the wait, so `fn` runs once the calls have stopped for `delay` seconds, and never more than `maxWait` seconds after the burst's first call; it also returns a second function that ends the burst waiting with no run ([decision 0089](decisions/0089-a-burst-of-calls-shares-one-run-through-the-kit.md)).
   - Every refresh a burst of events can ask for goes through it, never a hand-written flag and timer. Enforced by: review.
-- `lib:StartLog(module, saved, handlers)`: once saved data is loaded. The log lives in the module's saved table (`devLog`, `devLogRun`, `devLogKind`, `watch`); `handlers` run while the watch is on.
+- `lib:StartLog(module, saved, handlers)`: once saved data is loaded. The log lives in the module's saved table (`devLog`, `devLogRun`, `devLogKind`; an older build's `watch` is cleared); `handlers` run while it logs (a tester build's only those its lists name).
   - A working build always logs: at most 20,000 lines per module (about 1.1 MB, 17 ms per load), trimmed back to 19,000.
   - Each session's timings and the `cpu` line are logged at logout; the `cpu` line again under each session header and 10 seconds in.
 - `lib:Trace(module, "event", key, value, ...)`: writes a line only while logging. `lib:IsLogging(module)` lets a caller skip building one.
 - `lib:LoggedCommand(module, action, run, details)`: wraps a command with a header and shows its lines.
 - `lib:EventFrame(module, handlers, options)`: registers every event `handlers` names, sets the one `OnEvent`, runs `handlers[event](...)`.
-  - It counts each event for the log (`event name=<EVENT> count=<n>`, once a second).
+  - It counts each event for the log: once a second, one line of every event and its count, by name (`events names=BAG_UPDATE:3,LOOT_READY:1`).
   - `options.unit = { EVENT = "player" }`: a unit event. `options.later = { EVENT = true }`: unregistered until the module calls `frame:RegisterEvent`.
   - Enforced by: conformance (no `SetScript("OnEvent"` or `WatchEvents(` in a module's files).
 - `lib:FrameWork(module, name, ms)` (MINOR 109): sums a module's work a frame. The dispatcher and `lib:Coalesce` report theirs; a module reports only work it puts off itself.
@@ -458,13 +476,14 @@ Calls are on the module's toolkit (`ns.toolkit`); `core:` names the core's own. 
   - Enforced by: `tests/loadorder_spec.lua`.
 - The `zone` line gives IDs first (uiMapID, explored area IDs), then names; inside an instance `instance_type` and `instance_id` (MINOR 109).
   - A dungeon has no map on this client (Recipe Vacuum, Mac log 2026-11-28, Shadowfang Keep: 153 loot windows with no map).
+- Each d-pad release is one `pad move` line in every working log, built by `lib:PadMove`, which the hook only calls, so the newest copy's line reaches a hook any copy at MINOR 126 or later made; a hook a released copy made writes its own line inline: `dir` and `to` always; `recipe`, `cursor` and `tainted_by` only when set. A missing one means no recipe and a clean cursor.
 - `/boltgrip log [all|clear]` acts on every module that started a log, one section per module. Listed in help only once a log has started.
 
 ## Sharing
 
 - A module that shares uses the kit's share, never its own transport: [sharing.md](sharing.md).
 - The module's part: the row shape, validation against game data, the merge, and the two layers (found and shared), kept apart.
-- Both directions of every step are logged under events starting `share `, which a tester build keeps (sharing.md, "Logging").
+- Both directions of every step are logged under events starting `share `; a tester build keeps only the ones the kit lists (sharing.md, "Logging").
 - Enforced by: review.
 
 ## Options
@@ -492,6 +511,7 @@ The library builds every options page from data: `lib:BuildOptions(module, db, s
   - `spec.openings = false` leaves out the "Short range." / "Medium range." / "Long range." openings (Tackletron).
 - `lib:SourceRows(module, options, spec)`: the two rows first in a sources section, the level (`sourceLevel`, default Friends where offered) and Share My Finds (`shareFinds`, default on).
   - Share My Finds is one switch for the account (MINOR 110, decision 0103); `lib:SharesFinds(module)` answers it.
+  - While the player's chat is unavailable the share does not connect, Share My Finds is unavailable with Blizzard's reason as its tooltip, and the level row keeps its steps and says why ([decision 0107](decisions/0107-sharing-waits-while-chat-is-unavailable.md)).
   - `spec` adds `label` ("Track <things> From"), `shareTooltip`, `shareNote`, `onChange`.
   - A saved level the module does not offer becomes the nearest below that it does.
   - Own finds are sent while Share My Finds is on, whatever the level; friends' finds are taken at Friends and above (`lib.TakesFriends(options)`).
@@ -521,7 +541,7 @@ The library builds every options page from data: `lib:BuildOptions(module, db, s
   - A budget that decides when work yields, and a number on a status line, are not timings to report.
   - No function exists only to time another. No file wraps another file's function to time or log it: replacing a callback Blizzard's secure code calls taints.
 - A trace that answers an in-game question is temporary. `Troubleshooting.lua` names each once: `-- question <event>: <the question it answers>`. Enforced by: conformance.
-  - Conformance fails an entry no `Trace` writes, and a listed `Trace` outside a debug block that `module.testerKeep` does not keep.
+  - Conformance fails an entry no `Trace` writes, and a listed `Trace` outside a debug block that neither `module.testerKeep` nor `module.releaseKeep` keeps.
 - A test copy is labeled by its commit and copy second: the TOC version becomes `<short>[+]@SS <full hash> <UTC time>`. Enforced by: conformance.
   - `+` marks uncommitted work, which `deploy-deck` keeps as a snapshot commit under `refs/deck/`. No build counter.
   - Every module's `scripts/deploy-deck` is the skeleton's one line, calling the kit's `tests/deploy-deck.sh`. Releases take the tag through `@project-version@`.
@@ -544,13 +564,16 @@ The library builds every options page from data: `lib:BuildOptions(module, db, s
 A working build handed to other players: every beta and release. The release workflow stamps the copy's TOC with `## X-Toolkit-Build: tester` and keeps the debug blocks. Enforced by: the kit's specs.
 
 - It changes no setting, logs no d-pad, counts no events, shows no corner label or working rows, and has no switch.
-- Its log keeps the kit's session, device, performance, sharing and handler-error lines, and the module's lines named in `module.testerKeep`. At most 4,000 lines.
-- Add a line to `testerKeep` only for a question someone will answer with it.
+- Beta or release, by the TOC's `Version`, the tag the packager filled in: one holding `alpha` or `beta`, in any case, is a beta; any other, a missing one included, is a release, which keeps less (`work.IsRelease`). A numeric pre-release part (`1.0.0-1`) or a fourth number (`1.2.3.4`) without either word is a release. It is the rule the release publishes by: `module-release.yml` runs the BigWigs packager, whose `release.sh` sets `file_type` to alpha or beta for a tag holding either word. The tester stamp is the gate, so a working build's stamp is never read as either.
+  - A beta keeps what this section lists for a tester build: `testerKeep`, `testerWatch`, `testerFacts` and the timings at logout, and everything a release keeps, `releaseKeep` and `releaseWatch` included. A release keeps less, never something a beta lacks.
+  - A release keeps only the kit's own lines: session, `watch on` (the run's start), device, `character`, `state`, `cpu`, `memory`, `perf session`, `input`, its own errors and blocks, `saved held`, `saved repaired`, and the share's `session`, failure, `connected`, `chat`, `restrictions`, `prefixes`, `validation` and `validated` lines, and the first of each refusal reason (sharing.md, "Logging"). It adds only the module's lines in `module.releaseKeep` and runs only the handlers in `module.releaseWatch`, the same shapes as the tester pair; absent, a release adds nothing. It takes no `testerFacts` and writes no timings.
+- A beta's log keeps the kit's session, device, performance and handler-error lines, the share lines the kit lists (sharing.md, "Logging"), and the module's lines named in `module.testerKeep` and `module.releaseKeep`; a release's keeps what its bullet above says. At most 4,000 lines.
+- Add a line to `testerKeep` or `releaseKeep` only for a question someone will answer with it.
 - `devLogKind` records which kind of build wrote the log; a tester build empties a log it did not write (MINOR 116).
 - Privacy: the player's characters are written `me-1`, `me-2`, other players `peer-1`, for that session only.
   - An error line keeps only our own frames, with the player's name taken out. Other names inside free error text cannot be known.
   - A character's number is kept in its own saved table (`Character`); the account's file holds no character ID. Mark data by that number, never a GUID.
-  - Write another player's name only under the key `name` or `target`. Never list free game text (an error message, a macro) in `testerKeep`.
+  - Write another player's name only under the key `name` or `target`. Never list free game text (an error message, a macro) in `testerKeep` or `releaseKeep`.
 - The session line says class, race and level (`CharacterFacts`); a `character` line gives level and profession ranks once the world has loaded, and when they change.
 - Nothing leaves the player's disk until they send the file. `docs/using.md` ends with "Bugs, Suggestions?", two lines and nothing else:
   - "Open an issue on GitHub and attach your log.", GitHub linking the module's issues.
@@ -558,7 +581,8 @@ A working build handed to other players: every beta and release. The release wor
 - No development commands: `RegisterCommands` leaves out every `troubleshooting` entry. `/boltgrip log` stays.
 - State: `module.state` (a function returning key, value pairs) and `module.stateCVars` name what a report needs. The kit writes one `state` line when the world loads and after a fault, when it differs. In every build.
 - `module.testerFacts` asks for `place` (map, areas and zone) and `position`. Say where the player stands only through `lib:Place(module)`.
-- Of the handlers passed to `StartLog`, a tester build runs only the events in `module.testerWatch`.
+  - The `zone` line is held, and written only just before the module's next line, an `input` line included, so lines stay in time order. A zone held at logout is dropped (`core:DropContext`): a zone change with nothing after it writes nothing (`core:LogContext`).
+- Of the handlers passed to `StartLog`, a beta runs only the events in `module.testerWatch` and `module.releaseWatch`, a release only those in `module.releaseWatch`.
 
 ## Versions
 
@@ -570,9 +594,9 @@ The kit is two files. Enforced by: the load-order, split and wire specs.
 - A call of the core is never removed and never changes what it takes or returns; new behavior is a new call. A new major is the last resort.
   - `tests/public-api.txt` lists every core call. The load-order spec fails on a listed call gone, a declared call unlisted, or `Work.lua` calling an unlisted one.
 - Fields the core reads on a module's record (`addon`, `title`, `short`, `workingSection`, `tester`, `once`, `state`, `stateCVars`) and writes (`category`, `layout`) are part of the promise. A new need is a new field.
-- Saved-table fields both generations share are never renamed or reshaped: `devLog`, `devLogRun`, `watch`, `onceKeys`, `exchange`, `characters`.
+- Saved-table fields both generations share are never renamed or reshaped: `devLog`, `devLogRun`, `onceKeys`, `exchange`, `characters`, `setAside`.
 - `tests/released.txt` lists each kit commit a release has put in players' hands. The load-order spec loads each beside the current kit, in both orders.
-  - The wire spec has a released share and the current one exchange a reply in each direction.
+  - The wire spec has a released share on other prefixes and the current one take nothing from each other, and holds a released share on the same prefixes to the same wire-format source.
 - Known gap, mixed generations: an addon on `JigBoltgripToolkit-1.0` (MINOR 110) beside one on the 2.0 core.
   - Reach: a tester with Recipe Vacuum v0.1.0-beta.2 and a newer module.
   - Effect: two "Jig Boltgrip's Toolkit" options entries; `/boltgrip` reaches only the generation loaded last; a working build writes a fault twice.
