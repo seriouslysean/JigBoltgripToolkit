@@ -229,16 +229,17 @@ describe("sharing", function()
 		end
 	end)
 
-	-- Fails if a tester build keeps no line for a reply that does not decode: its only line was the routine "received".
+	-- Fails if a tester build keeps no line for a reply that does not decode (its only line was the routine "received"), or
+	-- counts a second one as it counts unasked group data: each reply to this player's own request is written.
 	for _, release in ipairs({ false, true }) do
-		it(("a %s logs an unreadable reply as a rejected batch with its step"):format(release and "release" or "beta"), function()
+		it(("a %s logs each unreadable reply as a rejected batch with its step"):format(release and "release" or "beta"), function()
 			Connect()
 			share.module.tester, share.module.release = true, release or nil
 			probe(nil, "O 1700000000-1 PeerGeneration01 10", "PARTY", "Mallory")
-			data(nil, "D 1700000000-1 PeerGeneration01 0 10 X", "WHISPER", "Mallory")
+			for _ = 1, 2 do data(nil, "D 1700000000-1 PeerGeneration01 0 10 X", "WHISPER", "Mallory") end
 			local lines = Logged("batch rejected")
-			assert(#lines == 1 and Field(lines[1], "reason") == "unreadable" and Field(lines[1], "step") == "cbor"
-				and #Logged("received") == 0, "the unreadable reply was logged as " .. tostring(lines[1]))
+			assert(#lines == 2 and Field(lines[2], "reason") == "unreadable" and Field(lines[2], "step") == "cbor"
+				and #Logged("received") == 0, #lines .. " lines; the unreadable reply was logged as " .. tostring(lines[1]))
 		end)
 	end
 
@@ -1392,7 +1393,7 @@ describe("sharing", function()
 	-- Fails if group data no one asked for that does not decode writes a line each time: it leaves the position, so a peer
 	-- can send it again at will. The first is written, the rest counted; the reply to this player's own request stays written.
 	for _, release in ipairs({ false, true }) do
-		it(("a %s writes the first unreadable passive batch and counts the rest"):format(release and "release" or "beta"), function()
+		it(("a %s writes the first refused passive batch of each reason and counts the rest"):format(release and "release" or "beta"), function()
 			Connect()
 			share.module.tester, share.module.release = true, release or nil
 			InParty()
@@ -1400,12 +1401,22 @@ describe("sharing", function()
 			probe(nil, ("W %s 1 group"):format(MALLORY_ID), "PARTY", "Mallory")
 			probe(nil, "O 1700000000-5 PeerGeneration01 6", "PARTY", "Bob")
 			probe(nil, ("O %s PeerGeneration01 10"):format(MALLORY_ID), "PARTY", "Mallory")
-			for _ = 1, 3 do GroupReply(0, 10, 5) end
+			-- Two causes of an unreadable batch, which leave the position; then batches that decode but are refused, each moving it.
+			for _, batch in ipairs({ { 0, 10, 5 }, { 0, 10, 5 }, { 0, 10 }, { 0, 10, Rows(11) }, { 10, 20, Rows(11) }, { 20, 30, { 7 } } }) do
+				if batch[3] then
+					GroupReply(batch[1], batch[2], batch[3])
+				else
+					data(nil, ("B %s PeerGeneration01 %d %d X"):format(MALLORY_ID, batch[1], batch[2]), "PARTY", "Mallory")
+				end
+			end
 			share.frame:OnEvent("PLAYER_LOGOUT")
-			local rejected, session = Logged("batch rejected"), Logged("session")[1]
-			assert(#rejected == 1 and Field(rejected[1], "reason") == "unreadable" and Field(rejected[1], "step") == "not_table",
-				#rejected .. " batch rejected lines")
-			assert(Field(session, "passive_rejected") == "unreadable:3", "the session line: " .. tostring(session))
+			local reasons, session = {}, Logged("session")[1]
+			for _, facts in ipairs(Logged("batch rejected")) do reasons[#reasons + 1] = Field(facts, "reason") end
+			table.sort(reasons)
+			assert(table.concat(reasons, ",") == "more_rows_than_revisions,not_a_table,unreadable_cbor,unreadable_not_table",
+				"batch rejected lines: " .. table.concat(reasons, ","))
+			assert(Field(session, "passive_rejected") == "more_rows_than_revisions:2,not_a_table:1,unreadable_cbor:1,unreadable_not_table:2",
+				"the session line: " .. tostring(session))
 		end)
 	end
 

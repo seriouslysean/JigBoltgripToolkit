@@ -1781,23 +1781,31 @@ function Share:Since(after, limit)
 	return rows, self.exchange.revision
 end
 
+-- A refused batch. Group data no one asked for (passive) can come again at will, and may leave the position, so it is counted
+-- by reason (Ignored), an unreadable one by its step; the reply to this player's own request is written each time, its tries
+-- bounding it.
+local function Rejected(share, passive, reason, step, ...)
+	if passive then return Ignored(share, "batch rejected", step and (reason .. "_" .. step) or reason, ...) end
+	Trace(share, "batch rejected", "reason", reason, ...)
+end
+
 -- Checks a received batch and hands the valid rows of known kinds to the module. Returns whether anything
 -- changed and how many rows were dropped as invalid; nil for a batch that is not a list of rows (nothing written).
-function Share:Merge(rows, maxRows)
+function Share:Merge(rows, maxRows, passive)
 	local spec = self.spec
 	if type(rows) ~= "table" then
-		Trace(self, "batch rejected", "reason", "not_a_list")
+		Rejected(self, passive, "not_a_list")
 		return nil
 	end
 	if #rows > (maxRows or MAX_ROWS) then
-		Trace(self, "batch rejected", "rows", #rows, "limit", maxRows or MAX_ROWS)
+		Rejected(self, passive, "too_many_rows", nil, "rows", #rows, "limit", maxRows or MAX_ROWS)
 		return nil
 	end
 	local count, skipped, unknown = 0, 0, 0
 	local known = {}
 	for index, row in pairs(rows) do
 		if not wire.ID(index) or index > #rows or type(row) ~= "table" then
-			Trace(self, "batch rejected", "row", index, "reason", "not_a_table")
+			Rejected(self, passive, "not_a_table", nil, "row", index)
 			return nil
 		end
 		-- One bad row is dropped, not the batch: the same batch would be refused every time it is asked for.
@@ -1816,7 +1824,7 @@ function Share:Merge(rows, maxRows)
 		count = count + 1
 	end
 	if count ~= #rows then
-		Trace(self, "batch rejected", "reason", "gaps")
+		Rejected(self, passive, "gaps")
 		return nil
 	end
 	if unknown > 0 then Trace(self, "rows skipped", "count", unknown, "reason", "unknown_kind") end
@@ -2559,17 +2567,11 @@ function Share:ReadBatch(sender, way, channel, id, after, rest, passive)
 	-- A row is one revision, so a reply never holds more rows than the revisions it covers; one that does is refused.
 	if step then
 		-- A failure every build keeps; "received" below is the routine line.
-		-- Group data no one asked for can come again at will and leaves the position, so it is counted (Ignored); the reply to
-		-- this player's own request is written each time, its tries bounding it.
-		if passive then
-			Ignored(self, "batch rejected", "unreadable", "step", step, "name", sender, "collection", id, "from", after, "to", through)
-		else
-			Trace(self, "batch rejected", "reason", "unreadable", "step", step, "name", sender, "collection", id, "from", after, "to", through)
-		end
+		Rejected(self, passive, "unreadable", step, "step", step, "name", sender, "collection", id, "from", after, "to", through)
 	elseif count > through - after then
-		Trace(self, "batch rejected", "rows", count, "revisions", through - after)
+		Rejected(self, passive, "more_rows_than_revisions", nil, "rows", count, "revisions", through - after)
 	else
-		changed, skipped = self:Merge(rows)
+		changed, skipped = self:Merge(rows, nil, passive)
 	end
 	Trace(self, "received", "bytes", #encoded, "name", sender, "collection", id, "from", after, "to", through,
 		"result", step and "unreadable" or changed == nil and "rejected" or changed and "merged" or "nothing_new",
