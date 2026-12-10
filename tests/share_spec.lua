@@ -868,15 +868,15 @@ describe("sharing", function()
 	end
 
 	-- Fails if a module's reason for refusing a row breaks the log: a number beside a string made the sort raise at logout and
-	-- the session line was lost, a "," or ":" read back as two names, a newline split a line, a table was written as its
-	-- address. Each reason is written once, two reasons for one event both.
+	-- the session line was lost, a "," or ":" read back as two names, a "|" began a chat escape, a newline split a line, a
+	-- table was written as its address, a long one was written whole. Each reason is written once, two for one event both.
 	it("a module's reasons are written once each as safe text, and counted on the session line", function()
 		Connect(4, true)
-		local reasons = { "bad area, instance or count", 7, {}, "line\nbreak" }
+		local reasons = { "bad area, instance or count", 7, {}, "line\nbreak:a|b", ("y"):rep(40) }
 		share.spec.validate = function(row) return false, reasons[row.n] end
-		probe(nil, "O 1700000000-1 PeerGeneration01 5", "PARTY", "Mallory")
-		Reply("1700000000-1", 0, 5, { { k = "thing", n = 1 }, { k = "thing", n = 2 }, { k = "thing", n = 3 }, { k = "thing", n = 4 },
-			{ k = "thing", n = 1 } })
+		probe(nil, "O 1700000000-1 PeerGeneration01 6", "PARTY", "Mallory")
+		Reply("1700000000-1", 0, 6, { { k = "thing", n = 1 }, { k = "thing", n = 2 }, { k = "thing", n = 3 }, { k = "thing", n = 4 },
+			{ k = "thing", n = 5 }, { k = "thing", n = 1 } })
 		share.frame:OnEvent("PLAYER_LOGOUT")
 		local written = {}
 		for _, line in ipairs(saved.devLog) do
@@ -886,23 +886,27 @@ describe("sharing", function()
 		end
 		table.sort(written)
 		local session = Logged("session")[1]
-		assert(table.concat(written, "|") == '"bad area; instance or count"|7|line;break|not_text', "written: " .. table.concat(written, "|"))
-		assert(session:find(' row_rejected="7:1,bad area; instance or count:2,line;break:1,not_text:1"', 1, true), "the session line: " .. session)
+		local long = ("y"):rep(32)
+		assert(table.concat(written, "|") == '"bad area; instance or count"|7|line;break;a;b|not_text|' .. long, "written: " .. table.concat(written, "|"))
+		assert(session:find(' row_rejected="7:1,bad area; instance or count:2,line;break;a;b:1,not_text:1,' .. long .. ':1"', 1, true),
+			"the session line: " .. session)
 	end)
 
 	-- Fails if reasons built from row data give a line each without end: past 64 reasons for one event, the most one batch can
-	-- give, the rest are counted under one name with no line.
-	it("past 64 reasons for one event the rest are counted as other, with no line", function()
-		Connect(66, true)
-		share.spec.validate = function(row) return false, "r" .. row.n end
-		probe(nil, "O 1700000000-1 PeerGeneration01 66", "PARTY", "Mallory")
-		local rows = Rows(66)
-		Reply("1700000000-1", 0, 64, { unpack(rows, 1, 64) })
-		Reply("1700000000-1", 64, 66, { unpack(rows, 65, 66) })
-		share.frame:OnEvent("PLAYER_LOGOUT")
-		local session = Logged("session")[1]
-		assert(#Logged("row rejected") == 64 and session:find(" row_rejected=other:2,r1:1,", 1, true), #Logged("row rejected") .. " lines, session " .. session)
-	end)
+	-- give, the rest are counted under one name with no line, in a working build too.
+	for _, beta in ipairs({ true, false }) do
+		it(("past 64 reasons for one event the rest are counted as other, with no line, in a %s"):format(beta and "beta" or "working build"), function()
+			Connect(66, beta)
+			share.spec.validate = function(row) return false, "r" .. row.n end
+			probe(nil, "O 1700000000-1 PeerGeneration01 66", "PARTY", "Mallory")
+			local rows = Rows(66)
+			Reply("1700000000-1", 0, 64, { unpack(rows, 1, 64) })
+			Reply("1700000000-1", 64, 66, { unpack(rows, 65, 66) })
+			share.frame:OnEvent("PLAYER_LOGOUT")
+			local session = Logged("session")[1]
+			assert(#Logged("row rejected") == 64 and session:find(" row_rejected=other:2,r1:1,", 1, true), #Logged("row rejected") .. " lines, session " .. session)
+		end)
+	end
 
 	-- Fails if a module running on empty copies of a newer build's save shares: the copy's collection is new each session,
 	-- so every peer would be asked for everything again. A first run, and a save that was not a table and is repaired, share.
@@ -1470,7 +1474,11 @@ describe("sharing", function()
 			probe(nil, "O 1700000000-5 PeerGeneration01 6", "PARTY", "Bob")
 			probe(nil, ("O %s PeerGeneration01 10"):format(MALLORY_ID), "PARTY", "Mallory")
 			-- Two causes of an unreadable batch, which leave the position; then batches that decode but are refused, each moving it.
-			for _, batch in ipairs({ { 0, 10, 5 }, { 0, 10, 5 }, { 0, 10 }, { 0, 10, Rows(11) }, { 10, 20, Rows(11) }, { 20, 30, { 7 } } }) do
+			-- A list with a hole in it (gaps), and more rows than a batch may carry over enough revisions (too_many_rows). A batch
+			-- that decodes is always a table, so not_a_list cannot come this way.
+			local holed = { { k = "thing", n = 1 }, nil, { k = "thing", n = 3 } }
+			for _, batch in ipairs({ { 0, 10, 5 }, { 0, 10, 5 }, { 0, 10 }, { 0, 10, Rows(11) }, { 10, 20, Rows(11) }, { 20, 30, { 7 } },
+				{ 30, 40, holed }, { 40, 140, Rows(65) } }) do
 				if batch[3] then
 					GroupReply(batch[1], batch[2], batch[3])
 				else
@@ -1481,9 +1489,10 @@ describe("sharing", function()
 			local reasons, session = {}, Logged("session")[1]
 			for _, facts in ipairs(Logged("batch rejected")) do reasons[#reasons + 1] = Field(facts, "reason") end
 			table.sort(reasons)
-			assert(table.concat(reasons, ",") == "more_rows_than_revisions,not_a_table,unreadable_cbor,unreadable_not_table",
+			assert(table.concat(reasons, ",") == "gaps,more_rows_than_revisions,not_a_table,too_many_rows,unreadable_cbor,unreadable_not_table",
 				"batch rejected lines: " .. table.concat(reasons, ","))
-			assert(Field(session, "passive_rejected") == "more_rows_than_revisions:2,not_a_table:1,unreadable_cbor:1,unreadable_not_table:2",
+			assert(Field(session, "passive_rejected")
+				== "gaps:1,more_rows_than_revisions:2,not_a_table:1,too_many_rows:1,unreadable_cbor:1,unreadable_not_table:2",
 				"the session line: " .. tostring(session))
 		end)
 	end

@@ -1468,12 +1468,15 @@ end
 -- or a crash still holds; a working build writes each.
 -- A module's reason is meant to be a fixed literal (sharing.md, "The module's part"), but may be anything. Anything but a string
 -- or number is NOT_TEXT; a control character, "|" or a separator of the session line's list is written ";" before counting, so
--- two reasons are never one name and none splits a line. Past MAX_ROWS reasons for one event, the most one batch can give,
--- the rest count as OTHER_REASONS with no line: literals never reach it, and reasons built from rows stop at one batch's worth.
+-- two reasons are never one name and none splits a line; it is cut to MAX_COLLECTION_ID_LENGTH bytes, the longest name the
+-- wire takes for an ID, as the log does not bound a value. Past MAX_ROWS reasons for one event, the most one batch can give,
+-- the rest count as OTHER_REASONS with no line in any build: literals never reach it, and reasons built from rows stop at one
+-- batch's worth.
 local NOT_TEXT, OTHER_REASONS = "not_text", "other"
 local function Ignored(share, event, reason, ...)
 	local kind = type(reason)
-	reason = (kind == "string" or kind == "number") and tostring(reason):gsub("[%c|,:]", ";") or NOT_TEXT
+	reason = (kind == "string" or kind == "number") and tostring(reason):sub(1, MAX_COLLECTION_ID_LENGTH):gsub("[%c|,:]", ";")
+		or NOT_TEXT
 	local reasons = share.ignored[event]
 	local first = reasons[reason] == nil
 	if first then
