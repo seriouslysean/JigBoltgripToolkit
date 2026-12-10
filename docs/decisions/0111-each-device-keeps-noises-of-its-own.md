@@ -10,7 +10,7 @@
 
 A product choice, 2026-12-09. "Voice", 8 gives each device one routine noise and lets an alert or a fault keep its own, but does not say whether two devices may share one. Each device's noises today are in rules.md, "Voice", the table of noises, read from each `Voice.lua` at the versions below.
 
-- No noise string is used by two devices.
+- No noise string is used by two devices. Tackletron's "whirs and clicks" and Omniadjustor's "clicks and whirs" hold the same words reversed; Omniadjustor's comes from game text (its `Voice.lua`: the Servo robot, creature 2922, broadcast text 899).
 - "Hostile contact detected!" opens a report in both Bindarang and Tackletron; it is a report, not a noise.
 
 ## Decision
@@ -27,12 +27,12 @@ Each device keeps noises of its own, chosen for what that device might sound lik
 
 ## Known gaps
 
-- Two noises are on lines "Voice", 8 does not give a noise of their own: Buffulator's "beeps twice" (said once ever while nameplates are off, asking for a setting) and Tackletron's "pings twice" (the zone reading). They sit in the table's "Other" column.
+- Two noises are on lines "Voice", 8 does not give a noise of their own: Buffulator's "beeps twice" (said once ever while nameplates are off, asking for a setting) and Tackletron's "pings twice" (the zone reading). The table in rules.md lists them as outside "Voice", 8.
 
 ## Follow-ups
 
 - Recipe Vacuum: `underFire`, an alert, uses the routine noise ("Voice", 8).
-- Tackletron's "whirs and clicks" and Omniadjustor's "clicks and whirs" are two strings of the same words reversed. Omniadjustor's comes from game text (its `Voice.lua`: the Servo robot, creature 2922, broadcast text 899). Choose whether either changes.
+- Tackletron's "whirs and clicks" and Omniadjustor's "clicks and whirs" (see Context): choose whether either changes.
 
 ## Versions
 

@@ -365,21 +365,19 @@ Chat lines show a gnomish machine at work: its noise, then its report. The model
 8. Each device has its own shape on the shared theme and structure. Enforced by: review.
    - A device uses one noise of its own on its routine lines.
    - An alert or a fault keeps its own noise ("clicks rapidly", "sputters").
-   - No noise is shared between devices (decision 0111).
+   - No noise is shared between devices, for now (decision 0111).
    - A report says what is done ("siphoned", "calibrated"), and a monitoring line may say what goes on.
 
-Each device's noises (decision 0111):
+The noises each device uses today, a record and not a rule (decision 0111):
 
-| Device | Routine | Alert | Fault | Other |
+| Device | Routine | Alert | Fault | Outside "Voice", 8 (decision 0111, "Known gaps") |
 |---|---|---|---|---|
 | Recipe Vacuum | whirs and rattles | none | none | none |
 | Bindarang | whirs and ratchets | grinds to a halt | clunks | none |
-| Buffulator | none | buzzes | none | beeps twice (said once while nameplates are off; asks for a setting) |
+| Buffulator | none | buzzes | none | beeps twice (said once ever while nameplates are off; asks for a setting) |
 | Omniadjustor | clicks and whirs | none | none | none |
 | Tackletron | whirs and clicks | clicks rapidly, starts whirring and beeping | none | pings twice (the zone reading) |
 | Sparklescope 6000 | flickers | none | sputters | none |
-
-"Other" holds noises on lines that "Voice", 8 does not give a noise of their own (decision 0111, "Known gaps").
 
 ### Plain text
 
