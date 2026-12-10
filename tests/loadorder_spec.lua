@@ -1445,8 +1445,7 @@ describe("load order", function()
 
 	-- Fails if a module's own line for a held or repaired save is not said in its voice, is said for the other cause, or if a
 	-- string, the form released kits take, or a voiced line that fails Say's check stops the load instead of giving a plain
-	-- line; for a damaged save that came after the saved variable was replaced. Any other value gives the kit's own line, and a
-	-- voiced line that failed is marked said=false on the log's saved line.
+	-- line; for a damaged save that came after the saved variable was replaced. Any other value gives the kit's own line.
 	local broken = { noise = "" }
 	for _, case in ipairs({
 		{ what = "a newer build's", value = { schema = 9 }, said = "whirs. Newer.", voiced = true },
@@ -1471,8 +1470,7 @@ describe("load order", function()
 			assert(#chat == 1 and (told:find("Boltgrip's", 1, true) ~= nil) == (case.voiced == true) and told:find(case.said, 1, true),
 				"the player was told: " .. told)
 			assert(case.value ~= "damaged" or (after.shown == true and after.setAside == "damaged"), "the repaired save is whole")
-			assert((last:find(" said=false message=", 1, true) ~= nil) == (case.failed == true)
-				and (not case.failed or last:find("a voiced line needs a noise and a report", 1, true)), "the log's saved line: " .. last)
+			assert(last:find(case.value == "damaged" and "saved repaired" or "saved held", 1, true), "the log's saved line: " .. last)
 		end)
 	end
 
@@ -1488,9 +1486,8 @@ describe("load order", function()
 		assert(not ok and tostring(failure):find("kit fault", 1, true), "the load went on: " .. tostring(failure))
 	end)
 
-	-- Fails if the player is told before the module's tables exist (a held save's empty copies, a repair's stamped table), or
-	-- a failed line from one load marks the next load's saved line.
-	it("a save's line is said once its tables exist, and a failed line marks only its own load", function()
+	-- Fails if the player is told before the module's tables exist (a held save's empty copies, a repair's stamped table).
+	it("a save's line is said once its tables exist", function()
 		local realPrint, toldWith = toolkit.Print, {}
 		for _, case in ipairs({ { value = { schema = 9 }, cause = "newer" }, { value = "damaged", cause = "unreadable" } }) do
 			local tell = { addon = "Tell", title = "Tell" }
@@ -1505,15 +1502,9 @@ describe("load order", function()
 			toolkit:LoadSaved(tell, "TellDB", { schema = 2, defaults = { shown = true } })
 			toolkit.Print = realPrint
 		end
-		_G.TellDB = "damaged"
-		local tell = { addon = "Tell", title = "Tell" }
-		local _, failed = LoadAndLog(tell, { schema = 2, unreadable = { noise = "" } })
-		_G.TellDB = "damaged"
-		local _, clean = LoadAndLog(tell, { schema = 2, unreadable = { noise = "clanks", report = "Unreadable." } })
 		_G.TellDB = nil
 		assert(toldWith.newer and toldWith.unreadable, "told before the tables existed: newer " .. tostring(toldWith.newer) .. ", unreadable "
 			.. tostring(toldWith.unreadable))
-		assert(failed:find("said=false", 1, true) and not clean:find("said=false", 1, true), "the second load's line: " .. clean)
 	end)
 
 	-- Fails if a step that fails after a repair leaves the player untold: the next login finds a table and says nothing.

@@ -225,15 +225,12 @@ local function Repaired(globalName)
 end
 
 -- The player's line for a held or repaired save: a module's voiced line ({ noise, report }) in its voice, a string printed
--- plain (the form released kits take, docs/setup.md), anything else the kit's own line. A table without a noise and a report
--- gives the kit's line instead, so the load goes on, and the log's saved line says said=false with why; a whole one is said
--- as any line, so a fault of the kit's own still raises.
+-- plain (the form released kits take, docs/setup.md), anything else, a table without both strings included, the kit's own line,
+-- so the load goes on.
 local function TellSave(module, line, fallback)
-	if type(line) == "table" then
-		local noise, report = line.noise, line.report
-		if type(noise) == "string" and noise ~= "" and type(report) == "string" and report ~= "" then return work:Say(module, line) end
-		module.savedLineFailed = "a voiced line needs a noise and a report"
-	end
+	local voiced = type(line) == "table" and type(line.noise) == "string" and line.noise ~= "" and type(line.report) == "string"
+		and line.report ~= ""
+	if voiced then return work:Say(module, line) end
 	work:Print(type(line) == "string" and line or fallback:format(module.title))
 end
 
@@ -248,7 +245,6 @@ local function Upgrade(target, steps, from, to, ...)
 end
 
 function work:LoadSaved(module, globalName, spec)
-	module.savedLineFailed = nil
 	local db, held = UsableSave(globalName, spec.schema)
 	local characterDb, characterHeld
 	if spec.character then
@@ -337,12 +333,12 @@ local RELEASE_KEEP = { input = true, ["handler error"] = true, state = true, cha
 -- A refusal a peer can repeat at will (a row, a whisper, an unasked batch refused) is written the first time for each reason,
 -- then counted on the session line (Ignored).
 local SHARE_RELEASE = { "session", "request dropped", "request capped", "no answer", "gave up", "send failed", "not sent",
-	"batch rejected", "rows skipped", "reply missing", "chunks dropped", "wait dropped", "whisper paused", "lockdown",
+	"batch rejected", "rows skipped", "reply missing", "wait dropped", "whisper paused", "lockdown",
 	"disconnected", "connected", "chat", "restrictions", "prefixes", "validation", "validated", "request ignored",
 	"validation ignored", "row rejected" }
--- A beta's too: each request answered, a send that took more than one message or failed, the split reply it awaits heard (its
--- other side), and the other lines written once a session.
-local SHARE_BETA = { "request", "data sent", "chunks heard", "loaded", "generation kept", "counter reset", "way kept", "arrival shape", "own id",
+-- A beta's too: each request answered, a send that took more than one message or failed, and the other lines written once a
+-- session.
+local SHARE_BETA = { "request", "data sent", "loaded", "generation kept", "counter reset", "way kept", "arrival shape", "own id",
 	"arrival lookups" }
 local TESTER_KEEP = {}
 for event in pairs(RELEASE_KEEP) do TESTER_KEEP[event] = true end
@@ -661,10 +657,8 @@ function work:StartLog(module, saved, handlers)
 		end
 	end
 	-- A save held at load, and so a share that stays off, shows in every build's log.
-	local problem = module.savedLineFailed
-	local said = problem and { "said", false, "message", problem } or {}
-	if module.savedHeld then self:Trace(module, "saved held", "reason", module.savedHeld, "sharing", false, unpack(said)) end
-	if module.savedRepaired then self:Trace(module, "saved repaired", "which", module.savedRepaired, unpack(said)) end
+	if module.savedHeld then self:Trace(module, "saved held", "reason", module.savedHeld, "sharing", false) end
+	if module.savedRepaired then self:Trace(module, "saved repaired", "which", module.savedRepaired) end
 end
 
 -- A line for the module's log while it is logging, built only then, and in a tester build only when its list keeps it.
@@ -1668,7 +1662,7 @@ function work:NewShare(module, spec)
 		counts = { hellos_sent = 0, hellos_heard = 0, offers_sent = 0, offers_heard = 0, requests_answered = 0,
 			batches_received = 0, batches_changed = 0, rows_received = 0, rows_rejected = 0, gave_up = 0, dropped = 0,
 			group_sent = 0, group_joined = 0, passive_received = 0, group_ignored = 0,
-			data_arrived = 0, sends_refused = 0, split_heard_others = 0, split_dropped_others = 0,
+			data_arrived = 0, sends_refused = 0,
 			probe_party = 0, probe_raid = 0, probe_instance = 0, probe_guild = 0, probe_whisper = 0,
 			own_party = 0, own_raid = 0, own_instance = 0, own_guild = 0 },
 		ignored = { ["probe ignored"] = {}, ["data ignored"] = {}, ["request ignored"] = {}, ["validation ignored"] = {},
@@ -2275,7 +2269,6 @@ function Share:Ask(peer)
 	Trace(self, "asked", "name", peer.sender, "collection", peer.id, "generation", peer.generation, "from", peer.after,
 		"to", peer.tip, "tries_left", peer.retries, "way", group and WAY_GROUP or WAY_WHISPER, "validate", peer.validate)
 	self:WatchChunks(true)
-	self.awaitedReply = self.readChunks and { sender = Ambiguate(peer.sender, "none"), group = group } or nil
 	if peer.timer then peer.timer:Cancel() end
 	local exchange = self.exchange
 	if peer.validate then
@@ -2679,9 +2672,10 @@ function Share:TakePassive(sender, channel, id, generation, after, rest)
 	end
 end
 
--- While a request is out and the log is on, the data prefix's chunks are read as they arrive, beside AceComm on the same
+-- While a request is out in a working build, the data prefix's chunks are read as they arrive, beside AceComm on the same
 -- event, so the log can say how many came. The first event after the request ends stops it: the reply's last chunk may
--- reach AceComm first and end the request. Nothing is read between requests or with the log off.
+-- reach AceComm first and end the request. A tester build reads none: any trusted player's split messages, a guild sync's
+-- included, would give a line each.
 function Share:OnChunk(prefix, message, channel, sender)
 	self:CountArrival(prefix, channel, sender)
 	if not self.readChunks then return end
@@ -2690,7 +2684,7 @@ function Share:OnChunk(prefix, message, channel, sender)
 end
 
 function Share:WatchChunks(on)
-	self.readChunks = on and work:IsLogging(self.module) or nil
+	self.readChunks = on and not self.module.tester and work:IsLogging(self.module) or nil
 	if not self.readChunks then wipe(self.chunks) end
 end
 
@@ -2781,27 +2775,6 @@ function Share:TraceLookups(channel, sender)
 	Trace(self, "arrival lookups", unpack(fields))
 end
 
--- The reply a try of a request awaits, from the sender asked: by whisper always, as an answerer with no group channel for us
--- whispers even a group request, and on a group channel only for a group request. Ask makes one each try.
-function Share:Awaited(channel, sender)
-	local awaited = self.awaitedReply
-	if awaited and awaited.sender == sender and (channel == "WHISPER" or awaited.group) then return awaited end
-	return nil
-end
-
--- A split message's line. A tester build writes the first split put together for the try it awaits, the one its asked line is
--- read against, and at most one drop for each try, which leaves the awaited slot to the real reply; a group's or guild's sync
--- heard meanwhile, or the same sender again, is counted, one a message.
-local function ChunkLine(share, open, counter, event, ...)
-	local try, dropped = open.own, event == "chunks dropped"
-	if try and not try[event] and (dropped or try == share.awaitedReply) then
-		try[event] = true
-		return Trace(share, event, ...)
-	end
-	Count(share, counter)
-	if not share.module.tester then Trace(share, event, ...) end
-end
-
 -- One line per split message put together, one per message AceComm drops: a next or last chunk with no first, or a
 -- first chunk that replaces an unfinished message. AceComm numbers no chunk, so a lost middle chunk shows only as
 -- fewer chunks than the sender's line says. A single-chunk message is logged where it is read.
@@ -2814,14 +2787,14 @@ function Share:ReadChunk(prefix, message, channel, sender)
 	local open = self.chunks[key]
 	if control == CHUNK_FIRST then
 		if open and self:IsTrusted(sender) then
-			ChunkLine(self, open, "split_dropped_others", "chunks dropped", "name", sender, "reason",
-				open.noFirst and "no_first" or "first_again", "chunks_seen", open.seen, "bytes", open.bytes)
+			Trace(self, "chunks dropped", "name", sender, "reason", open.noFirst and "no_first" or "first_again",
+				"chunks_seen", open.seen, "bytes", open.bytes)
 		end
-		self.chunks[key] = { seen = 1, bytes = #message - 1, own = self:Awaited(channel, sender) }
+		self.chunks[key] = { seen = 1, bytes = #message - 1 }
 		return
 	end
 	if not open then
-		open = { seen = 0, bytes = 0, noFirst = true, own = self:Awaited(channel, sender) }
+		open = { seen = 0, bytes = 0, noFirst = true }
 		self.chunks[key] = open
 	end
 	open.seen, open.bytes = open.seen + 1, open.bytes + #message - 1
@@ -2829,10 +2802,9 @@ function Share:ReadChunk(prefix, message, channel, sender)
 	self.chunks[key] = nil
 	if not self:IsTrusted(sender) then return end
 	if open.noFirst then
-		ChunkLine(self, open, "split_dropped_others", "chunks dropped", "name", sender, "reason", "no_first", "chunks_seen", open.seen,
-			"bytes", open.bytes)
+		Trace(self, "chunks dropped", "name", sender, "reason", "no_first", "chunks_seen", open.seen, "bytes", open.bytes)
 	else
-		ChunkLine(self, open, "split_heard_others", "chunks heard", "name", sender, "chunks_seen", open.seen, "bytes", open.bytes)
+		Trace(self, "chunks heard", "name", sender, "chunks_seen", open.seen, "bytes", open.bytes)
 	end
 end
 
@@ -3035,8 +3007,7 @@ function Share:LogSession()
 		"probe_party", counts.probe_party, "probe_raid", counts.probe_raid, "probe_instance", counts.probe_instance,
 		"probe_guild", counts.probe_guild, "probe_whisper", counts.probe_whisper, "own_party", counts.own_party,
 		"own_raid", counts.own_raid, "own_instance", counts.own_instance, "own_guild", counts.own_guild,
-		"data_arrived", counts.data_arrived, "sends_refused", counts.sends_refused, "split_heard_others", counts.split_heard_others,
-		"split_dropped_others", counts.split_dropped_others,
+		"data_arrived", counts.data_arrived, "sends_refused", counts.sends_refused,
 		"probe_ignored", CountList(self.ignored["probe ignored"]), "data_ignored", CountList(self.ignored["data ignored"]),
 		"request_ignored", CountList(self.ignored["request ignored"]), "validation_ignored", CountList(self.ignored["validation ignored"]),
 		"row_rejected", CountList(self.ignored["row rejected"]), "validations_counted", CountList(self.resetCounts.validation),

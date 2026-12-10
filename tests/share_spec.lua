@@ -409,7 +409,7 @@ describe("sharing", function()
 	end
 
 	-- Fails if a line a tester build now writes (a refusal's first, a reset on either side, a request dropped for a new
-	-- generation, the awaited split, a refused passive batch) carries a peer's name instead of its label (decision 0101).
+	-- generation, a refused passive batch) carries a peer's name instead of its label (decision 0101).
 	for _, release in ipairs({ false, true }) do
 		it(("a %s's new share lines name no peer"):format(release and "release" or "beta"), function()
 			Connect(3, true)
@@ -432,8 +432,8 @@ describe("sharing", function()
 			data(nil, "D 1700000000-5 PeerGeneration02 0 300 X", "WHISPER", "Mallory")
 			share.frame:OnEvent("PLAYER_LOGOUT")
 			local text = table.concat(saved.devLog, "\n")
-			for _, event in ipairs({ "request ignored", "validation", "validated", "request dropped", "chunks heard", "batch rejected" }) do
-				assert(#Logged(event) > 0 or (release and event == "chunks heard"), "no " .. event .. " line to check")
+			for _, event in ipairs({ "request ignored", "validation", "validated", "request dropped", "batch rejected" }) do
+				assert(#Logged(event) > 0, "no " .. event .. " line to check")
 			end
 			assert(not text:find("Mallory", 1, true) and not text:find("Bob", 1, true), "a line names a peer:\n" .. text)
 		end)
@@ -669,8 +669,8 @@ describe("sharing", function()
 	end)
 
 	-- Fails if the receiver's log cannot say how many chunks of a split reply came: one reply arrived as 308 bytes,
-	-- a first and a last chunk with the middle lost, and the log showed only that it was unreadable. A beta keeps both lines:
-	-- they are the other side of the sender's data sent chunks=.
+	-- a first and a last chunk with the middle lost, and the log showed only that it was unreadable. A working build writes
+	-- both lines: they are the other side of the sender's data sent chunks=.
 	it("the data prefix's chunks: each split message and each one AceComm drops writes its line", function()
 		local first, middle, last = "\001" .. ("x"):rep(254), "\002" .. ("x"):rep(254), "\003" .. ("x"):rep(54)
 		for _, case in ipairs({
@@ -678,7 +678,7 @@ describe("sharing", function()
 			{ { middle, last }, "chunks dropped", "no_first", "2", "308", 1 },
 			{ { first, first, middle, last }, "chunks dropped", "first_again", "1", "254", 2 },
 		}) do
-			Connect(nil, true)
+			Connect()
 			probe(nil, "O 1700000000-1 PeerGeneration01 10", "PARTY", "Mallory")
 			for _, message in ipairs(case[1]) do share.frame:OnEvent("CHAT_MSG_ADDON", share.dataPrefix, message, "WHISPER", "Mallory") end
 			share.frame:OnEvent("CHAT_MSG_ADDON", share.dataPrefix, "D 1700000000-1 PeerGeneration01 0 10 T1", "WHISPER", "Mallory")
@@ -686,72 +686,21 @@ describe("sharing", function()
 			assert(line and Field(line, "reason") == case[3] and Field(line, "chunks_seen") == case[4] and Field(line, "bytes") == case[5],
 				case[2] .. " " .. tostring(case[3]) .. " was logged as " .. tostring(line))
 			assert(#Logged("chunks heard") + #Logged("chunks dropped") == case[6],
-				"a single-chunk message or a finished one wrote a chunks line, or the reply after a drop wrote none")
+				"a single-chunk message or a finished one wrote a chunks line")
 		end
 	end)
 
-	-- Fails if a beta writes a line for every split message a trusted player sends while this player's request is open (a guild
-	-- sync wrote one a batch on every listening beta), for a split from the sender asked on a group channel when it was asked
-	-- by whisper, for every later split once the reply came, or more than one drop a try; or if a stray tail from the sender
-	-- asked takes the reply's line. Only the first split put together for the try awaited, and its first drop, are written; a
-	-- working build still writes each, and every build counts the rest in their own fields. The client's sender carries a
-	-- realm that Ambiguate takes off, so the match must compare the same form.
-	for _, beta in ipairs({ true, false }) do
-		it(("a %s writes a chunks line only for the reply it awaits and counts the others"):format(beta and "beta" or "working build"), function()
-			local first, middle, last = "\001" .. ("x"):rep(254), "\002" .. ("x"):rep(254), "\003" .. ("x"):rep(54)
-			Connect(nil, beta)
-			Ambiguate = function(name) return (name:gsub("%-Realm$", "")) end
-			members.Guildmate, members["Mallory-Realm"] = true, true
-			probe(nil, "O 1700000000-1 PeerGeneration01 10", "PARTY", "Mallory-Realm")
-			-- Only the awaited reply has two chunks; the others have three, or no first.
-			for _, case in ipairs({ { "Mallory-Realm", "WHISPER", { middle, last } }, { "Guildmate", "WHISPER", { first, first, middle, last } },
-				{ "Mallory-Realm", "PARTY", { first, middle, last } }, { "Mallory-Realm", "WHISPER", { first, last } },
-				{ "Mallory-Realm", "WHISPER", { first, middle, last } }, { "Mallory-Realm", "WHISPER", { middle, last } } }) do
-				for _, message in ipairs(case[3]) do share.frame:OnEvent("CHAT_MSG_ADDON", share.dataPrefix, message, case[2], case[1]) end
-			end
-			share.frame:OnEvent("PLAYER_LOGOUT")
-			local heard, dropped, session = Logged("chunks heard"), Logged("chunks dropped"), Logged("session")[1]
-			assert(#heard == (beta and 1 or 4) and #dropped == (beta and 1 or 3) and (not beta or (Field(heard[1], "chunks_seen") == "2"
-				and Field(dropped[1], "reason") == "no_first")), #heard .. " chunks heard and " .. #dropped .. " dropped lines")
-			assert(Field(session, "split_heard_others") == "3" and Field(session, "split_dropped_others") == "2", "the session line: " .. session)
-		end)
-	end
-
-	-- Fails if a retried request's lost first try leaves no line: the retry's first chunk replaces the try's unfinished split,
-	-- which is still the sender asked's drop, written once a try, and the retry's reply is written too.
-	it("a beta writes the drop of a try lost before its retry, and the retry's reply", function()
-		local first, last = "\001" .. ("x"):rep(254), "\003" .. ("x"):rep(54)
+	-- Fails if a tester build reads chunks: any trusted player's split messages, a guild sync's included, would give a line
+	-- each.
+	it("a tester build writes no chunks line", function()
+		local first, middle, last = "\001" .. ("x"):rep(254), "\002" .. ("x"):rep(254), "\003" .. ("x"):rep(54)
 		Connect(nil, true)
 		probe(nil, "O 1700000000-1 PeerGeneration01 10", "PARTY", "Mallory")
-		share.frame:OnEvent("CHAT_MSG_ADDON", share.dataPrefix, first, "WHISPER", "Mallory")
-		Advance(31)
-		for _, message in ipairs({ first, last }) do share.frame:OnEvent("CHAT_MSG_ADDON", share.dataPrefix, message, "WHISPER", "Mallory") end
-		share.frame:OnEvent("PLAYER_LOGOUT")
-		local dropped, session = Logged("chunks dropped"), Logged("session")[1]
-		assert(#Logged("no answer") == 1 and #dropped == 1 and Field(dropped[1], "reason") == "first_again" and #Logged("chunks heard") == 1
-			and Field(session, "split_dropped_others") == "0", #dropped .. " dropped lines, session " .. session)
+		for _, message in ipairs({ middle, last, first, first }) do
+			share.frame:OnEvent("CHAT_MSG_ADDON", share.dataPrefix, message, "WHISPER", "Mallory")
+		end
+		assert(#Logged("chunks heard") + #Logged("chunks dropped") == 0 and next(share.chunks) == nil, "a tester build read chunks")
 	end)
-
-	-- Fails if the reply to a request that may come on the group is not matched: the answerer whispers whenever it has no group
-	-- channel for us, and the asker takes that reply, so a whisper from the sender asked always matches; a group channel
-	-- matches only a group request.
-	for _, channel in ipairs({ "WHISPER", "PARTY" }) do
-		it(("a beta writes chunks heard for a group request answered on %s"):format(channel), function()
-			local first, last = "\001" .. ("x"):rep(254), "\003" .. ("x"):rep(54)
-			Connect(nil, true)
-			LE_PARTY_CATEGORY_HOME, LE_PARTY_CATEGORY_INSTANCE = 1, 2
-			IsInGroup = function(category) return category == LE_PARTY_CATEGORY_HOME end
-			share:OnEvent("GROUP_ROSTER_UPDATE")
-			Refreshed()
-			probe(nil, "W 1700000000-1 1 group", "PARTY", "Mallory")
-			probe(nil, "O 1700000000-1 PeerGeneration01 10", "PARTY", "Mallory")
-			assert(sent[#sent].text:match("^Q "), "the request was not asked for the group: " .. sent[#sent].text)
-			for _, message in ipairs({ first, last }) do share.frame:OnEvent("CHAT_MSG_ADDON", share.dataPrefix, message, channel, "Mallory") end
-			share.frame:OnEvent("PLAYER_LOGOUT")
-			assert(#Logged("chunks heard") == 1 and Field(Logged("session")[1], "split_heard_others") == "0", "the reply on " .. channel
-				.. " was counted as another player's")
-		end)
-	end
 
 	-- Fails if a zone held at logout is written by the share's session line when the share's frame hears logout before the
 	-- log's own frame: the zone would land after the session it belongs to.
