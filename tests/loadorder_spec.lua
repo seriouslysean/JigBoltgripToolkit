@@ -1372,41 +1372,59 @@ describe("load order", function()
 	end)
 
 	-- Fails if a saved variable that is not a table is left as it is (the module then ran on an empty copy every session and
-	-- did not share), loses the old value, keeps a value it cannot bound, or tells the player again once it is a table.
+	-- did not share), loses the old value, keeps a value it cannot bound, runs a step on the fresh table (a legacy reading of
+	-- 1 would run step 2 without the current stamp), or tells the player again once it is a table. The account, the
+	-- character table and both are each repaired and named.
 	for _, case in ipairs({
 		{ value = "damaged", kept = "damaged" },
 		{ value = ("x"):rep(70000), kept = ("x"):rep(65536) },
 		{ value = 7, kept = 7 },
 		{ value = false, kept = false },
+		{ character = "damaged", kept = "damaged", which = "character" },
+		{ value = "damaged", character = 7, kept = "damaged", which = "account,character" },
 	}) do
-		it(("a saved variable that is %s is set aside and started again, told once"):format(type(case.value) .. " " .. #tostring(case.value)), function()
-			_G.TellDB = case.value
+		local what = case.which or type(case.value) .. " " .. #tostring(case.value)
+		it(("a saved variable that is %s is set aside and started again, told once"):format(what), function()
+			_G.TellDB, _G.TellChar = case.value, case.character or { schema = 2 }
+			if case.value == nil then _G.TellDB = { schema = 2 } end
+			local steps = 0
+			local function Step() steps = steps + 1 end
+			local spec = { schema = 2, defaults = { shown = true }, character = "TellChar", characterDefaults = { mine = true },
+				legacy = function() return 1 end, migrations = { [2] = Step }, characterMigrations = { [2] = Step } }
 			local tell = { addon = "Tell", title = "Tell" }
-			local told, last = LoadAndLog(tell, { schema = 2, defaults = { shown = true } })
-			local repaired = _G.TellDB
+			local told, last = LoadAndLog(tell, spec)
+			local account, character = _G.TellDB, _G.TellChar
 			chat = {}
-			toolkit:LoadSaved({ addon = "Tell", title = "Tell" }, "TellDB", { schema = 2, defaults = { shown = true } })
+			toolkit:LoadSaved({ addon = "Tell", title = "Tell" }, "TellDB", spec)
 			local again = #chat
-			_G.TellDB = nil
-			assert(type(repaired) == "table" and repaired.setAside == case.kept and repaired.schema == 2 and repaired.shown == true
-				and tell.saved == repaired and tell.savedHeld == nil, "the repaired save")
+			_G.TellDB, _G.TellChar = nil, nil
+			local repaired = case.value ~= nil and account or character
+			assert(type(repaired) == "table" and repaired.setAside == case.kept and repaired.schema == 2 and steps == 0
+				and account.shown == true and character.mine == true and tell.saved == account and tell.characterSaved == character
+				and tell.savedHeld == nil, "the repaired save, after " .. steps .. " steps")
+			assert(case.character == nil or character.setAside == case.character, "the character table kept its value")
 			assert(told:find("Saved data for Tell could not be read; it was set aside and started again.", 1, true) and again == 0,
 				"the player was told: " .. told .. ", then " .. again .. " lines")
-			assert(last:find("saved repaired which=account", 1, true), "the release's log ends: " .. tostring(last))
+			assert(last:find("saved repaired which=" .. (case.which or "account") .. "$"), "the release's log ends: " .. tostring(last))
 		end)
 	end
 
 	-- Fails if a character save that is not a table is repaired beside a newer account save: the two would pair data of two
 	-- builds. The newer rule holds both, untouched.
-	it("a newer save beside one that is not a table holds both and touches neither", function()
-		_G.TellDB, _G.TellChar = { schema = 9 }, "damaged"
-		local tell = { addon = "Tell", title = "Tell" }
-		local told = LoadAndLog(tell, { schema = 2, character = "TellChar" })
-		local account, character = _G.TellDB, _G.TellChar
-		_G.TellDB, _G.TellChar = nil, nil
-		assert(account.schema == 9 and account.setAside == nil and character == "damaged" and tell.savedHeld == "newer"
-			and told:find("from a newer version", 1, true), "held: " .. told)
-	end)
+	for _, case in ipairs({ { account = { schema = 9 }, character = "damaged" }, { account = "damaged", character = { schema = 9 } } }) do
+		it(("a newer save beside one that is not a table holds both and touches neither (%s newer)"):format(
+			type(case.account) == "table" and "account" or "character"), function()
+			_G.TellDB, _G.TellChar = case.account, case.character
+			local tell = { addon = "Tell", title = "Tell" }
+			local told = LoadAndLog(tell, { schema = 2, character = "TellChar" })
+			local account, character = _G.TellDB, _G.TellChar
+			_G.TellDB, _G.TellChar = nil, nil
+			assert(account == case.account and character == case.character and tell.savedHeld == "newer" and tell.savedRepaired == nil
+				and told:find("from a newer version", 1, true) and not told:find("could not be read", 1, true), "held: " .. told)
+			assert((case.account.schema or case.character.schema) == 9 and (case.account.setAside or case.character.setAside) == nil,
+				"the newer save is untouched")
+		end)
+	end
 
 	-- Fails if a module's own line for a held or repaired save is not said in its voice, is said for the other cause, or if a
 	-- string, the form released kits take, stops the load (Say's check) instead of being printed plain; for a damaged save

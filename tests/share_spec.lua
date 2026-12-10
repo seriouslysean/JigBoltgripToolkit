@@ -614,6 +614,16 @@ describe("sharing", function()
 		end
 	end)
 
+	-- Fails if a zone held at logout is written by the share's session line when the share's frame hears logout before the
+	-- log's own frame: the zone would land after the session it belongs to.
+	it("a zone held at logout is dropped before the share's session line", function()
+		Connect(nil, true)
+		LibStub("JigBoltgripToolkit-2.0"):LogContext(share.module, "zone map=1431", true)
+		share.frame:OnEvent("PLAYER_LOGOUT")
+		local text = table.concat(saved.devLog, " | ")
+		assert(#Logged("session") == 1 and not text:find("zone map=1431", 1, true), "the log: " .. text)
+	end)
+
 	-- Fails if the logout line's counts drift from what the exchange did, which the two players' files are read by.
 	it("the session line counts what the exchange did", function()
 		Connect(3)
