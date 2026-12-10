@@ -31,7 +31,7 @@ These rules outrank everything below, and the first three outrank the rest.
    - Nothing custom without a real need. Use Blizzard's form (Part 3, "Blizzard's form") wherever it works on this client.
    - A departure needs a measured reason and the owner's approval before it is built on. Another addon doing something is not a reason.
    - Record it under "Departs from Blizzard" in the module's `docs/design.md`: Blizzard's way, ours, the measurement with build and device, the approval date, what would let the module return.
-9. Stay quiet. Speak only when the module did something the player wants to know, in plain game words and the machine voice (Part 3, "Voice"). Enforced by: conformance, quality bar.
+9. Stay quiet. Speak only when the module did something the player wants to know, or to ask for a setting (decision 0108), in plain game words and the machine voice (Part 3, "Voice"). Enforced by: conformance, quality bar.
 10. Serve both inputs. Enforced by: review, quality bar.
     - Mouse and keyboard and gamepad are both first-class. Never break the controller.
     - Only an extra beside the main feature may be mouse and keyboard only, and it never gets in the controller's way.
@@ -349,6 +349,7 @@ Chat lines show a gnomish machine at work: its noise, then its report. The model
 2. The noise never repeats the device's name. No doubled words, no questions, no jokes.
 3. Facts stay exact: real counts, names and places. An invented reading is flavor, never with a number (decision 0093).
    - A line that changes a setting ends with the plain effect ("A lure for every cast!"); no other line explains what the addon will do.
+   - A line may tell the player to change a setting, when it is done thoughtfully and when it sounds like a plausible thing in game or like a toggle or setting on the device (decision 0108).
 4. Read real in-game gnome text first and model on it without copying: Homing Robot OOX-17/TN ([Rescue OOX-17/TN!](https://warcraft.wiki.gg/wiki/Rescue_OOX-17/TN!)), the Mobile Alert System, Tinkmaster Overspark.
 5. Each device speaks in the terms of what it does, from the game's own machines (the OOX homing robots, Gnomeregan's Target Acquisition Device copters). Game terms first; on-brand invented words fit too (decisions 0084, 0093).
 6. Word bank for a new monitoring line; the line is still chosen before it ships.
@@ -358,13 +359,25 @@ Chat lines show a gnomish machine at work: its noise, then its report. The model
    - Recipe Vacuum: flow gauge, collectronic, gizmonitor, triangulated.
    - Sparklescope 6000: hyper-radiant, telescopic lens, spatial lock, residue.
    - Buffulator and Omniadjustor: recalibrating, calibrate, supercharge, overcharge, servo-balancers, combobule rating.
-   - Noises: Recipe Vacuum "whirs and rattles", Sparklescope 6000 "flickers", Tackletron "whirs and clicks", Omniadjustor "clicks and whirs".
+   - Noises: each device's own, in the table below (decision 0111).
    - Sources: a Classic 1.12.1 database dump and build 1.60.1.71091's item and spell names. A word there is not proof a Forever player meets it.
 7. Never borrow one of the game's chat colors (whisper, emote, system announcement).
 8. Each device has its own shape on the shared theme and structure. Enforced by: review.
    - A device uses one noise of its own on its routine lines.
    - An alert or a fault keeps its own noise ("clicks rapidly", "sputters").
+   - No noise is shared between devices, for now (decision 0111).
    - A report says what is done ("siphoned", "calibrated"), and a monitoring line may say what goes on.
+
+The noises each device uses today, a record and not a rule (decision 0111):
+
+| Device | Routine | Alert | Fault | Outside "Voice", 8 (decision 0111, "Known gaps") |
+|---|---|---|---|---|
+| Recipe Vacuum | whirs and rattles | none | none | none |
+| Bindarang | whirs and ratchets | grinds to a halt | clunks | none |
+| Buffulator | none | buzzes | none | beeps twice (said once ever while nameplates are off; asks for a setting) |
+| Omniadjustor | clicks and whirs | none | none | none |
+| Tackletron | whirs and clicks | clicks rapidly, starts whirring and beeping | none | pings twice (the zone reading) |
+| Sparklescope 6000 | flickers | none | sputters | none |
 
 ### Plain text
 
@@ -393,11 +406,14 @@ The library prints every chat line; an addon keeps no chat formatting.
 - `lib:Print(text)`: a plain notice in Blizzard's light grey, with the mark and no device voice (decision 0091).
   - Short and dry, like the game's system text (`ERR_NOT_IN_COMBAT`); use a Blizzard global string when one says it.
 - `lib:PrintBlock(header, rows)`: lines that belong together, such as help.
+- A plain notice, a `lib:Print` line or a `lib:PrintBlock` row, that names its addon names it inside the sentence (decision 0110).
 - The mark is the world map's gear. The line color is a teal (5BD9DE) that matches none of the game's chat colors.
   - Measured against the client's `ChatTypeInfo`, 2026-11-25: its nearest neighbours are party chat and the Battle.net whisper.
 - Only the device's name has its own color: a `RAID_CLASS_COLORS` class color with a quarter of the line color mixed in, named once at `NewModule`.
   - Recipe Vacuum Druid, Tackletron Shaman, the sparkle tool Paladin, the buff tool Warlock. Never Mage: too close to the line color.
 - A failure is a voiced line, then the error's exact text on a plain line.
+- A chat line that is not required can be switched off by one checkbox, "Show Chat Alerts", on by default, in its feature's section (decision 0043; [options.md](options.md), "Order and grouping", 7); a required line always speaks (decision 0109).
+  - A fault said at load is required. Which other lines are required is not yet settled.
 - Help lists commands in Blizzard's shape (`CHAT_HELP_TEXT_LINE*`): "/command <arguments> - What it does", one line each, help itself unlisted.
   - Each description says exactly what happens and what each argument does. An entry's `usage` holds its arguments ("on|off").
 - Settings labels and tooltips are not in this voice ("Options").
@@ -537,7 +553,7 @@ The library builds every options page from data: `lib:BuildOptions(module, db, s
 - Change a game setting only as a temporary value (`C_CVar.SetTempCVar`), so removing the addon leaves the player's settings as they were.
 - A temporary value has one holder, shared with every addon: another's `RemoveTempCVar` clears ours.
   - Only ever ask for a setting on. Put the value back when it reverts while still needed; remove it once it is not.
-- The first time a module changes something the player did not set, one voiced line says what changed, once ever: `lib:SayOnce(module, db, key, line, ...)`.
+- The first time a module changes something the player did not set, one voiced line says what changed, once ever: `lib:SayOnce(module, db, key, line, ...)`. Its kind, required or flavor, is not yet settled (decision 0109, "Known gaps").
 
 ## Tester build
 
@@ -673,8 +689,8 @@ Check every line before a release.
 
 ## Quiet
 
-- [ ] It speaks only when it did something the player wants to know: one line, which can be turned off.
-- [ ] The first time it changes something the player did not set, one line says what, once ever.
+- [ ] It speaks only when it did something the player wants to know, or to ask for a setting (decision 0108): one line. A line that is not required can be switched off (decision 0109).
+- [ ] The first time it changes something the player did not set, one line says what, once ever. Its kind is not yet settled (decision 0109, "Known gaps").
 - [ ] No window opens by itself.
 - [ ] Diagnostics go to a log, not to chat.
 - [ ] Development commands and traces go once their question is answered. A tagged build keeps the rest as a tester build ("Tester build").

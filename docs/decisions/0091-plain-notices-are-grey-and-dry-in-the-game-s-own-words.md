@@ -4,6 +4,7 @@
 - Status: accepted
 - Scope: all modules
 - Kind: chat
+- Amended by: 0108
 
 ## Context
 
@@ -18,7 +19,7 @@
 ## Reasons
 
 - Color separates the two kinds of line at a glance, in chat and in a screenshot. Light grey is Blizzard's own (used across its UI, e.g. `Blizzard_FrameXMLUtil/CampaignUtil.lua:27`), matches no chat type, and stays apart from the darker debug grey and its tag.
-- The game's own wording is what a player already reads as an instruction. The device voice is for the device's work (decision 0084), not for telling the player where something went.
+- The game's own wording is what a player already reads as an instruction. The device voice is for the device's work (decision 0084), not for telling the player where something went. Amended by 0108: a voiced line may ask the player to change a setting.
 
 ## Rejected
 
