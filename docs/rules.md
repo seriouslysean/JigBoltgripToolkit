@@ -56,7 +56,7 @@ These rules outrank everything below, and the first three outrank the rest.
 - To learn whether an approach works in game, build it on the real code path and deploy it, never a stand-in behind a debug switch.
 - Mark a value or pattern copied from Blizzard's source once, with its file, never a line number. Name a copied value at the top of the file.
 - Never imitate the game's message formats ("says:", "whispers:", bracketed names).
-- Color is never the only signal: show a second one, at least while the `colorblindMode` CVar is on (`AuraUtil.SetAuraSymbol`, `GetMoneyString`). Enforced by: review, quality bar.
+- Color is never the only signal: show a second one, at least while the `colorblindMode` CVar is on (`AuraUtil.SetAuraSymbol`, `GetMoneyString`). Where Blizzard's own control shows a state by color alone, follow its form and add nothing: an action button shows an unusable action only by shading its icon (`ActionBarActionButtonMixin:UpdateUsable`, `ActionButton.lua`). A second signal there is extra work with no proven need. Enforced by: review, quality bar.
 
 ## Writing
 
@@ -665,7 +665,7 @@ Check every line before a release.
 - [ ] Wording and capitalization follow Blizzard's; labels use the game's own strings where one exists.
 - [ ] The options page follows [options.md](options.md): allowed controls only, and its rules for labels, headings, tooltips and notes.
 - [ ] Chat lines use none of the game's own chat colors (whisper, emote, system) and change nothing in normal chat.
-- [ ] Color is never the only signal, at least while Blizzard's colorblind mode is on.
+- [ ] Color is never the only signal, at least while Blizzard's colorblind mode is on, except where Blizzard's own control uses color alone.
 - [ ] A value copied from Blizzard's source names its file, never a line number; nothing names another addon as a source.
 - [ ] Where standing out and matching the game pull apart, it matches the game.
 
