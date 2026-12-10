@@ -1,7 +1,7 @@
 # 0110. A plain notice names its addon inside the sentence
 
 - Date: 2026-12-09
-- Status: accepted; where the name comes from is open
+- Status: accepted; open whether every notice must name its addon, and where the name comes from
 - Scope: all modules
 - Kind: product choice
 - Amends: rules.md, "Delivery"
@@ -36,10 +36,7 @@ A plain notice that names its addon names it inside the sentence.
 
 - Buffulator: `Macro.lua`'s two notices ("%s macro created...", "%s is already in your macros.") name the macro (`MACRO_NAME = addonName`), not the addon; reword them or leave them out of this decision.
 - The kit: the "Title:" prefixes in the missing-binding warning and the help header.
-
-## Related text, not covered
-
-Not plain notices, listed for review against the open questions: binding names (Tackletron `Core.lua:27`, "Fish with %s"), option and command text (Buffulator `Settings.lua:8`; Sparklescope 6000 `Locales/enUS.lua:10`; Recipe Vacuum's "who use Recipe Vacuum"), window titles (Omniadjustor `Troubleshooting.lua:19` and `:30`; kit `JigBoltgripToolkit.lua:403`, `Work.lua:1093`; Recipe Vacuum `Finds.lua`).
+- Related text, not plain notices and not covered, to review against the open questions: binding names (Tackletron `Core.lua:27`, "Fish with %s"), option and command text (Buffulator `Settings.lua:8`; Sparklescope 6000 `Locales/enUS.lua:10`; Recipe Vacuum's "who use Recipe Vacuum"), window titles (Omniadjustor `Troubleshooting.lua:19` and `:30`; kit `JigBoltgripToolkit.lua:403`, `Work.lua:1093`; Recipe Vacuum `Finds.lua`).
 
 ## Versions
 

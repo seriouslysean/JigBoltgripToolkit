@@ -404,9 +404,9 @@ The library prints every chat line; an addon keeps no chat formatting.
 - `lib:Say(module, line, ...)`: a voiced line. `line` is a `Voice.lua` entry `{ noise, report, reportOne }`; the arguments format the report; a first argument of 1 picks `reportOne`.
   - Prints the gear mark, "Boltgrip's", the device's name, the noise and a period, the report.
 - `lib:Print(text)`: a plain notice in Blizzard's light grey, with the mark and no device voice (decision 0091).
-  - A notice that names its addon names it inside the sentence (decision 0110).
   - Short and dry, like the game's system text (`ERR_NOT_IN_COMBAT`); use a Blizzard global string when one says it.
 - `lib:PrintBlock(header, rows)`: lines that belong together, such as help.
+- A plain notice, a `lib:Print` line or a `lib:PrintBlock` row, that names its addon names it inside the sentence (decision 0110).
 - The mark is the world map's gear. The line color is a teal (5BD9DE) that matches none of the game's chat colors.
   - Measured against the client's `ChatTypeInfo`, 2026-11-25: its nearest neighbours are party chat and the Battle.net whisper.
 - Only the device's name has its own color: a `RAID_CLASS_COLORS` class color with a quarter of the line color mixed in, named once at `NewModule`.
