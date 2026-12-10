@@ -1471,9 +1471,38 @@ describe("load order", function()
 			assert(#chat == 1 and (told:find("Boltgrip's", 1, true) ~= nil) == (case.voiced == true) and told:find(case.said, 1, true),
 				"the player was told: " .. told)
 			assert(case.value ~= "damaged" or (after.shown == true and after.setAside == "damaged"), "the repaired save is whole")
-			assert((last:find(" said=false", 1, true) ~= nil) == (case.failed == true), "the log's saved line: " .. last)
+			assert((last:find(" said=false message=", 1, true) ~= nil) == (case.failed == true)
+				and (not case.failed or last:find("a voiced line needs a noise and a report", 1, true)), "the log's saved line: " .. last)
 		end)
 	end
+
+	-- Fails if the player is told before the module's tables exist (a held save's empty copies, a repair's stamped table), or
+	-- a failed line from one load marks the next load's saved line.
+	it("a save's line is said once its tables exist, and a failed line marks only its own load", function()
+		local realPrint, toldWith = toolkit.Print, {}
+		for _, case in ipairs({ { value = { schema = 9 }, cause = "newer" }, { value = "damaged", cause = "unreadable" } }) do
+			local tell = { addon = "Tell", title = "Tell" }
+			_G.TellDB = case.value
+			toolkit.Print = function(self, text)
+				local db = tell.saved
+				-- A held save's copies are whole; a repaired table is in place and stamped, before any step or default.
+				toldWith[case.cause] = db ~= nil and db.schema == 2
+					and (case.cause == "newer" and db.shown == true or _G.TellDB == db and db.setAside == "damaged")
+				return realPrint(self, text)
+			end
+			toolkit:LoadSaved(tell, "TellDB", { schema = 2, defaults = { shown = true } })
+			toolkit.Print = realPrint
+		end
+		_G.TellDB = "damaged"
+		local tell = { addon = "Tell", title = "Tell" }
+		local _, failed = LoadAndLog(tell, { schema = 2, unreadable = { noise = "" } })
+		_G.TellDB = "damaged"
+		local _, clean = LoadAndLog(tell, { schema = 2, unreadable = { noise = "clanks", report = "Unreadable." } })
+		_G.TellDB = nil
+		assert(toldWith.newer and toldWith.unreadable, "told before the tables existed: newer " .. tostring(toldWith.newer) .. ", unreadable "
+			.. tostring(toldWith.unreadable))
+		assert(failed:find("said=false", 1, true) and not clean:find("said=false", 1, true), "the second load's line: " .. clean)
+	end)
 
 	-- Fails if a step that fails after a repair leaves the player untold: the next login finds a table and says nothing.
 	it("a repair is told before any step runs", function()

@@ -226,10 +226,14 @@ end
 
 -- The player's line for a held or repaired save: a module's voiced line ({ noise, report }) in its voice, a string printed
 -- plain (the form released kits take, docs/setup.md), anything else the kit's own line. A voiced line that fails to say gives
--- the kit's line instead, so the load goes on; the log's saved line says said=false.
+-- the kit's line instead, so the load goes on; the log's saved line says said=false with the error's message, as a handler
+-- error's line does.
 local function TellSave(module, line, fallback)
-	if type(line) == "table" and pcall(work.Say, work, module, line) then return end
-	if type(line) == "table" then module.savedLineFailed = true end
+	if type(line) == "table" then
+		local ok, problem = pcall(work.Say, work, module, line)
+		if ok then return end
+		module.savedLineFailed = tostring(problem)
+	end
 	work:Print(type(line) == "string" and line or fallback:format(module.title))
 end
 
@@ -657,7 +661,9 @@ function work:StartLog(module, saved, handlers)
 		end
 	end
 	-- A save held at load, and so a share that stays off, shows in every build's log.
-	local said = module.savedLineFailed and { "said", false } or {}
+	local problem = module.savedLineFailed
+	if problem and module.tester then problem = core.Scrub(problem) end
+	local said = problem and { "said", false, "message", problem } or {}
 	if module.savedHeld then self:Trace(module, "saved held", "reason", module.savedHeld, "sharing", false, unpack(said)) end
 	if module.savedRepaired then self:Trace(module, "saved repaired", "which", module.savedRepaired, unpack(said)) end
 end
