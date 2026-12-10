@@ -12,7 +12,7 @@ The shared library behind Jig Boltgrip's Toolkit, a set of small WoW Forever add
 | Omniadjustor | Disenchants, picks locks and reads scrolls from your bags with one key | https://github.com/seriouslysean/Omniadjustor |
 | Sparklescope 6000 | Sparkles on the herb, ore, chest or fishing bobber the Interact Key has picked | https://github.com/seriouslysean/Sparklescope6000 |
 
-None is released yet. Each module's README has the same short shape (what it is, the link back here, Install, License) and the same License section, `tests/readme-license.md`, which conformance compares word for word.
+None is released yet. Each module's README has the same shape, from `tests/readme-template.md`.
 
 ## Docs
 
@@ -78,7 +78,3 @@ Every module carries its own copy of both files. LibStub keeps the newest core l
 `scripts/check` runs every check: Lua 5.1 syntax, ShellCheck and shfmt, file modes (the execute bit is for scripts only), luacheck, the comment rule on both files, the voice and other-addon checks, and the specs (busted). The pre-push hook and CI run it too; turn the hook on once per clone with `git config core.hooksPath .githooks`.
 
 Each module runs the kit's shared check from its embedded copy, `Libs/JigBoltgripToolkit/tests/module-check.sh`, through its own `scripts/check`, and its CI calls the shared workflow `.github/workflows/module-ci.yml` at a pinned commit. A new module starts from `skeleton/` (see below).
-
-## License
-
-GPL-3.0; the full text is in `LICENSE`. As section 7 of that license allows, three terms are added: a modified version must be marked as changed and must not be presented as the original (7c); the authors' names may not be used to publicize a modified version (7d); and no trademark right is granted to the name Jig Boltgrip's Toolkit or to the name of any of its addons (7e).

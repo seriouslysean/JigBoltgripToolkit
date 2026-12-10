@@ -209,3 +209,4 @@ One file per decision across the toolkit and its modules, in the MADR shape (adr
 | 0105 | [The logo and the icon are one frameless sheet](0105-the-logo-and-the-icon-are-one-frameless-sheet.md) | all modules | accepted, Steam Deck pending |
 | 0106 | [A key binding belongs to its device](0106-a-key-binding-belongs-to-its-device.md) | all modules | accepted, one module seen on the Steam Deck |
 | 0112 | [A module's page tells Jig's story after its short line](0112-the-description-is-jigs-own-account.md) | all modules | accepted, the story in two modules |
+| 0113 | [The license is the LICENSE file alone](0113-the-license-is-the-license-file-alone.md) | the kit and all modules | accepted, in the kit |
