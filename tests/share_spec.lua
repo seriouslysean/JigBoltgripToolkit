@@ -363,6 +363,26 @@ describe("sharing", function()
 		end
 	end)
 
+	-- Fails if a trusted peer can fill a tester build's log by repeating a validation request (each answer frees the next) or an
+	-- unreadable batch (the position stays, so it is asked for again): the first from each sender is written, the rest counted.
+	for _, release in ipairs({ false, true }) do
+		it(("a %s writes a peer's first validation and unreadable batch and counts the rest"):format(release and "release" or "beta"), function()
+			Connect(3, true)
+			share.module.release = release or nil
+			for _ = 1, 3 do Validate("CrashedSession01", 50) end
+			probe(nil, "O 1700000000-1 PeerGeneration01 10", "PARTY", "Mallory")
+			for _ = 1, 3 do Reply("1700000000-1", 0, 10, 5) end
+			share.frame:OnEvent("PLAYER_LOGOUT")
+			local validations, answered = Logged("validation"), 0
+			for _, facts in ipairs(validations) do if not facts:find("^ ignored ") then answered = answered + 1 end end
+			local session = Logged("session")[1]
+			assert(answered == 1 and #Logged("batch rejected") == 1, answered .. " validation and " .. #Logged("batch rejected")
+				.. " batch rejected lines")
+			assert(Field(session, "validation_repeated") == "reset:2" and Field(session, "unreadable_repeated") == "not_table:2",
+				"the session line: " .. tostring(session))
+		end)
+	end
+
 	-- Fails if the save can name a generation peers never heard, which costs a ledger entry, or a generation peers did
 	-- hear is not flagged before its first message is queued, so a crash right after loses it from the ledger.
 	it("a generation is flagged heard before the first message that carries it is queued, and only then", function()

@@ -180,12 +180,13 @@ Batch rules:
 
 Every step goes to a working build's log through `lib:Trace`, as events starting `share `. Both directions are logged. Two players' files line up on the responder's `collection` and the revision range. Nothing is built unless the log is on.
 
-A tester build keeps only the share lines the kit lists (`SHARE_RELEASE` and `SHARE_BETA` in `Work.lua`); a share line not listed is left out (decision 0101). A release keeps `session`, the failures, the lines that say why sharing did nothing (`connected`, `chat`, `restrictions`, `prefixes`) and each `validation` and `validated`, the only lines that say a cursor went back to 0; a beta keeps all of these:
+A tester build keeps only the share lines the kit lists (`SHARE_RELEASE` and `SHARE_BETA` in `Work.lua`); a share line not listed is left out (decision 0101). A release keeps `session`, the failures, the lines that say why sharing did nothing (`connected`, `chat`, `restrictions`, `prefixes`) and `validation` and `validated`, the only lines that say a cursor went back to 0; a beta keeps all of these:
 
 - `session`, each `request` answered, `data sent` only when `all_sent=false` or `chunks` is over 1, and `chunks heard`, written only for a split message: the receiver's side of that count.
 - The failures: `request dropped`, `request capped`, `no answer`, `gave up`, `send failed`, `not sent`, `batch rejected`, `rows skipped`, `reply missing`, `chunks dropped`, `wait dropped`, `whisper paused`, `lockdown`, `disconnected`.
 - The lines written once a session or on a settings change: `connected`, `chat`, `restrictions`, `prefixes`, `loaded`, `generation kept`, `counter reset`, `way kept`, `arrival shape`, `own id`, `arrival lookups`.
 - Refusals a sender can repeat at will: `request ignored`, `validation ignored` and `row rejected` are kept the first time each reason comes in a session, so a copy taken mid-session or after a crash holds them; `probe ignored` and `data ignored` are not kept. In every build the `session` line counts each by reason, as `probe_ignored`, `data_ignored`, `request_ignored`, `validation_ignored` and `row_rejected` (`bad_header:2,not_friend_guild_or_group:1`); a reason's own `,` or `:` is written `;`, and a reason that is not a string is written as text. A working build writes each line as well.
+- Lines a trusted peer can bring again at will, each also a real event: `validation` (each answer frees the next request) and `batch rejected reason=unreadable` (the position stays, so the batch is asked for again). A tester build writes the first from each sender in a session and counts the rest on the `session` line, `validation_repeated` by `reset` or `kept` and `unreadable_repeated` by the failed step. The senders it remembers are the trusted players heard that session: guild, friends and groups.
 
 - Each message sent, and each not sent with why.
 - `send failed`: kind, channel, target, which chunk of how many, one line per chunk not sent.
