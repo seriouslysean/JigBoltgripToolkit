@@ -630,7 +630,7 @@ The kit is two files. Enforced by: the load-order, split and wire specs.
   - Then up to three, one per thing the module does, showing the result. Never an options page.
   - Cropped to the module's own windows: no character's name, no other player, no other addon. A chat image holds the module's lines only.
   - The README shows images 1 and 2 after the brief description; the project page's gallery is the same set, uploaded by hand.
-  - The project page's description is the README from the brief description to "Bugs, Suggestions?", word for word. The project page shows its summary only in listings, so its description repeats it.
+  - The project page's description is the README from the brief description to its last line, "Part of Jig Boltgrip's Toolkit", word for word, without the badges, the images and the Install section: the gallery holds the images and the page is the install. The project page shows its summary only in listings, so its description repeats it.
 - The execute bit is for scripts: `tests/check-steps.sh` fails a tracked file with the bit and no `#!` line.
 - Docs, the same set in every module. Enforced by: conformance.
   - `design.md`: this addon's rules and choices, each with its test or measurement in the same bullet.

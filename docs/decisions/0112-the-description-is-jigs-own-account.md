@@ -18,7 +18,7 @@ A module's page opened with a question about the chore and one sentence naming t
 - The shape is the ethos, not a cadence: one module's sentences are not a template for the next.
 - Plain speech. Generic props only: no named place, character, item or machine from the game.
 - The text is the owner's. A draft starts from the owner's moment or rough line and is edited only for grammar; nothing is added.
-- The project page's description is the README's player part, word for word.
+- The project page's description is the README's player part, word for word: from the short line to the last line, without the badges, the images and the Install section.
 - The voiced chat lines are the device speaking and keep their own rules (rules.md, "Voice").
 
 ## Reasons
