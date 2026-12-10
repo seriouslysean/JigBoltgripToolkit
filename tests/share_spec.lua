@@ -653,27 +653,34 @@ describe("sharing", function()
 			local line = Logged(case[2])[1]
 			assert(line and Field(line, "reason") == case[3] and Field(line, "chunks_seen") == case[4] and Field(line, "bytes") == case[5],
 				case[2] .. " " .. tostring(case[3]) .. " was logged as " .. tostring(line))
-			assert(#Logged("chunks heard") + #Logged("chunks dropped") == (case[3] == "first_again" and 2 or 1),
-				"a single-chunk message or a finished one wrote a chunks line")
+			assert(#Logged("chunks heard") + #Logged("chunks dropped") == 1,
+				"a single-chunk message, a finished one or a second split for the same request wrote a chunks line")
 		end
 	end)
 
-	-- Fails if a beta writes a line for every split message a trusted player sends while this player's request is open: a
-	-- guild sync wrote one a batch on every listening beta. Only the reply to this player's own request is written; a
-	-- working build still writes each, and every build counts the rest.
+	-- Fails if a beta writes a line for every split message a trusted player sends while this player's request is open (a guild
+	-- sync wrote one a batch on every listening beta), or for a split from the sender asked on another channel, or for every
+	-- later split once the reply came. Only the first split that finishes for the reply awaited, put together or dropped, is
+	-- written; a working build still writes each, and every build counts the rest. The client's sender carries a realm that
+	-- Ambiguate takes off, so the match must compare the same form.
 	for _, beta in ipairs({ true, false }) do
-		it(("a %s writes chunks heard only for its own reply and counts the others"):format(beta and "beta" or "working build"), function()
-			local first, last = "\001" .. ("x"):rep(254), "\003" .. ("x"):rep(54)
+		it(("a %s writes a chunks line only for the reply it awaits and counts the others"):format(beta and "beta" or "working build"), function()
+			local first, middle, last = "\001" .. ("x"):rep(254), "\002" .. ("x"):rep(254), "\003" .. ("x"):rep(54)
 			Connect(nil, beta)
-			members.Guildmate = true
-			probe(nil, "O 1700000000-1 PeerGeneration01 10", "PARTY", "Mallory")
-			for _, sender in ipairs({ "Guildmate", "Mallory" }) do
-				for _, message in ipairs({ first, last }) do share.frame:OnEvent("CHAT_MSG_ADDON", share.dataPrefix, message, "WHISPER", sender) end
+			Ambiguate = function(name) return (name:gsub("%-Realm$", "")) end
+			members.Guildmate, members["Mallory-Realm"] = true, true
+			probe(nil, "O 1700000000-1 PeerGeneration01 10", "PARTY", "Mallory-Realm")
+			-- Only the awaited reply has two chunks; the others have three, or no first.
+			for _, case in ipairs({ { "Guildmate", "WHISPER", { first, middle, last } }, { "Mallory-Realm", "PARTY", { first, middle, last } },
+				{ "Mallory-Realm", "WHISPER", { first, last } }, { "Mallory-Realm", "WHISPER", { first, middle, last } },
+				{ "Mallory-Realm", "WHISPER", { middle, last } } }) do
+				for _, message in ipairs(case[3]) do share.frame:OnEvent("CHAT_MSG_ADDON", share.dataPrefix, message, case[2], case[1]) end
 			end
 			share.frame:OnEvent("PLAYER_LOGOUT")
-			local heard = Logged("chunks heard")
-			assert(#heard == (beta and 1 or 2) and Field(Logged("session")[1], "split_heard_others") == "1",
-				#heard .. " chunks heard lines, session " .. tostring(Logged("session")[1]))
+			local heard, dropped, session = Logged("chunks heard"), Logged("chunks dropped"), Logged("session")[1]
+			assert(#heard == (beta and 1 or 4) and #dropped == (beta and 0 or 1) and (not beta or Field(heard[1], "chunks_seen") == "2"),
+				#heard .. " chunks heard and " .. #dropped .. " dropped lines")
+			assert(Field(session, "split_heard_others") == "3" and Field(session, "split_dropped_others") == "1", "the session line: " .. session)
 		end)
 	end
 

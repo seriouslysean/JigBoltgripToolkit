@@ -1657,7 +1657,7 @@ function work:NewShare(module, spec)
 		counts = { hellos_sent = 0, hellos_heard = 0, offers_sent = 0, offers_heard = 0, requests_answered = 0,
 			batches_received = 0, batches_changed = 0, rows_received = 0, rows_rejected = 0, gave_up = 0, dropped = 0,
 			group_sent = 0, group_joined = 0, passive_received = 0, group_ignored = 0,
-			data_arrived = 0, sends_refused = 0, split_heard_others = 0,
+			data_arrived = 0, sends_refused = 0, split_heard_others = 0, split_dropped_others = 0,
 			probe_party = 0, probe_raid = 0, probe_instance = 0, probe_guild = 0, probe_whisper = 0,
 			own_party = 0, own_raid = 0, own_instance = 0, own_guild = 0 },
 		ignored = { ["probe ignored"] = {}, ["data ignored"] = {}, ["request ignored"] = {}, ["validation ignored"] = {},
@@ -2256,6 +2256,7 @@ function Share:Ask(peer)
 	Trace(self, "asked", "name", peer.sender, "collection", peer.id, "generation", peer.generation, "from", peer.after,
 		"to", peer.tip, "tries_left", peer.retries, "way", group and WAY_GROUP or WAY_WHISPER, "validate", peer.validate)
 	self:WatchChunks(true)
+	self.awaitedReply = self.readChunks and { sender = Ambiguate(peer.sender, "none"), whisper = not group } or nil
 	if peer.timer then peer.timer:Cancel() end
 	local exchange = self.exchange
 	if peer.validate then
@@ -2767,6 +2768,25 @@ function Share:TraceLookups(channel, sender)
 	Trace(self, "arrival lookups", unpack(fields))
 end
 
+-- The reply a request awaits, from the sender asked: by whisper, or on a group channel for a group request. Ask sets it; the
+-- first split message that finishes for it, put together or dropped, takes it.
+function Share:Awaited(channel, sender)
+	local awaited = self.awaitedReply
+	if awaited and awaited.sender == sender and (channel == "WHISPER") == awaited.whisper then return awaited end
+	return nil
+end
+
+-- A split message's line. A tester build writes only the one reply this player awaits, the one its asked line is read against;
+-- a group's or guild's sync heard meanwhile, or the same sender again, is counted, one a message.
+local function ChunkLine(share, open, counter, event, ...)
+	if open.own and open.own == share.awaitedReply then
+		share.awaitedReply = nil
+		return Trace(share, event, ...)
+	end
+	Count(share, counter)
+	if not share.module.tester then Trace(share, event, ...) end
+end
+
 -- One line per split message put together, one per message AceComm drops: a next or last chunk with no first, or a
 -- first chunk that replaces an unfinished message. AceComm numbers no chunk, so a lost middle chunk shows only as
 -- fewer chunks than the sender's line says. A single-chunk message is logged where it is read.
@@ -2779,16 +2799,14 @@ function Share:ReadChunk(prefix, message, channel, sender)
 	local open = self.chunks[key]
 	if control == CHUNK_FIRST then
 		if open and self:IsTrusted(sender) then
-			Trace(self, "chunks dropped", "name", sender, "reason", open.noFirst and "no_first" or "first_again",
-				"chunks_seen", open.seen, "bytes", open.bytes)
+			ChunkLine(self, open, "split_dropped_others", "chunks dropped", "name", sender, "reason",
+				open.noFirst and "no_first" or "first_again", "chunks_seen", open.seen, "bytes", open.bytes)
 		end
-		-- Asked while the request is open: the reply's last chunk may end it before this reads that chunk.
-		local active = self.active
-		self.chunks[key] = { seen = 1, bytes = #message - 1, own = active ~= nil and Ambiguate(active.sender, "none") == sender }
+		self.chunks[key] = { seen = 1, bytes = #message - 1, own = self:Awaited(channel, sender) }
 		return
 	end
 	if not open then
-		open = { seen = 0, bytes = 0, noFirst = true }
+		open = { seen = 0, bytes = 0, noFirst = true, own = self:Awaited(channel, sender) }
 		self.chunks[key] = open
 	end
 	open.seen, open.bytes = open.seen + 1, open.bytes + #message - 1
@@ -2796,14 +2814,10 @@ function Share:ReadChunk(prefix, message, channel, sender)
 	self.chunks[key] = nil
 	if not self:IsTrusted(sender) then return end
 	if open.noFirst then
-		Trace(self, "chunks dropped", "name", sender, "reason", "no_first", "chunks_seen", open.seen, "bytes", open.bytes)
+		ChunkLine(self, open, "split_dropped_others", "chunks dropped", "name", sender, "reason", "no_first", "chunks_seen", open.seen,
+			"bytes", open.bytes)
 	else
-		-- A tester build writes only the reply to this player's own request, the one its asked line is read against; a group's
-		-- or guild's sync heard meanwhile is counted, one a batch.
-		if not open.own then Count(self, "split_heard_others") end
-		if open.own or not self.module.tester then
-			Trace(self, "chunks heard", "name", sender, "chunks_seen", open.seen, "bytes", open.bytes)
-		end
+		ChunkLine(self, open, "split_heard_others", "chunks heard", "name", sender, "chunks_seen", open.seen, "bytes", open.bytes)
 	end
 end
 
@@ -3007,6 +3021,7 @@ function Share:LogSession()
 		"probe_guild", counts.probe_guild, "probe_whisper", counts.probe_whisper, "own_party", counts.own_party,
 		"own_raid", counts.own_raid, "own_instance", counts.own_instance, "own_guild", counts.own_guild,
 		"data_arrived", counts.data_arrived, "sends_refused", counts.sends_refused, "split_heard_others", counts.split_heard_others,
+		"split_dropped_others", counts.split_dropped_others,
 		"probe_ignored", CountList(self.ignored["probe ignored"]), "data_ignored", CountList(self.ignored["data ignored"]),
 		"request_ignored", CountList(self.ignored["request ignored"]), "validation_ignored", CountList(self.ignored["validation ignored"]),
 		"row_rejected", CountList(self.ignored["row rejected"]), "validations_counted", CountList(self.resetCounts.validation),
