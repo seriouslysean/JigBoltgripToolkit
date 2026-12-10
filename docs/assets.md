@@ -63,7 +63,7 @@ Draw eight to ten grid lines each way, running past the square. The grid is a 12
 1. Take each screenshot in game: the main view with a mouse, the same view on a gamepad, then one per thing the module does.
 2. Crop each to the module's own windows.
 3. Save them in `docs/media/`, named in page order (`1-...png`).
-4. Open `docs/using.md` with images 1 and 2.
+4. Show images 1 and 2 in the README, after the brief description.
 5. Upload the same set to the project page's gallery by hand.
 
 # Translations

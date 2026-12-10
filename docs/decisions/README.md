@@ -208,3 +208,4 @@ One file per decision across the toolkit and its modules, in the MADR shape (adr
 | 0104 | [A module may use its own icon in game](0104-a-module-may-use-its-own-icon-in-game.md) | all modules | accepted, checks in game pending |
 | 0105 | [The logo and the icon are one frameless sheet](0105-the-logo-and-the-icon-are-one-frameless-sheet.md) | all modules | accepted, Steam Deck pending |
 | 0106 | [A key binding belongs to its device](0106-a-key-binding-belongs-to-its-device.md) | all modules | accepted, one module seen on the Steam Deck |
+| 0112 | [A module's page tells Jig's story after its short line](0112-the-description-is-jigs-own-account.md) | all modules | accepted, the story in two modules |

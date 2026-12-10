@@ -6,7 +6,28 @@
 
 <Brief description>
 
-Part of [Jig Boltgrip's Toolkit](https://github.com/seriouslysean/JigBoltgripToolkit), the main repository: the shared library, the standards and the list of addons. What it does and how to use it: [docs/using.md](docs/using.md).
+![<Image 1>](docs/media/1-<name>.png)
+![<Image 2>](docs/media/2-<name>.png)
+
+> The name's Jig Boltgrip! I make gadgets to make my life easier. Why, you ask? It's simple. I may be smart, but I'm a warrior at heart. Every second saved is another for smashing!
+>
+> <Story>
+
+## Features
+
+<Features>
+
+## Settings
+
+<Settings>
+
+## Bugs, Suggestions?
+
+Open an issue on [GitHub](https://github.com/seriouslysean/<Folder>/issues) and attach your log.
+
+`_forever_\WTF\Account\<account>\SavedVariables\<Folder>.lua`
+
+Part of [Jig Boltgrip's Toolkit](https://github.com/seriouslysean/JigBoltgripToolkit).
 
 ## Install
 
