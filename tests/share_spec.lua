@@ -634,6 +634,25 @@ describe("sharing", function()
 		end
 	end)
 
+	-- Fails if a beta writes a line for every split message a trusted player sends while this player's request is open: a
+	-- guild sync wrote one a batch on every listening beta. Only the reply to this player's own request is written; a
+	-- working build still writes each, and every build counts the rest.
+	for _, beta in ipairs({ true, false }) do
+		it(("a %s writes chunks heard only for its own reply and counts the others"):format(beta and "beta" or "working build"), function()
+			local first, last = "\001" .. ("x"):rep(254), "\003" .. ("x"):rep(54)
+			Connect(nil, beta)
+			members.Guildmate = true
+			probe(nil, "O 1700000000-1 PeerGeneration01 10", "PARTY", "Mallory")
+			for _, sender in ipairs({ "Guildmate", "Mallory" }) do
+				for _, message in ipairs({ first, last }) do share.frame:OnEvent("CHAT_MSG_ADDON", share.dataPrefix, message, "WHISPER", sender) end
+			end
+			share.frame:OnEvent("PLAYER_LOGOUT")
+			local heard = Logged("chunks heard")
+			assert(#heard == (beta and 1 or 2) and Field(Logged("session")[1], "split_heard_others") == "1",
+				#heard .. " chunks heard lines, session " .. tostring(Logged("session")[1]))
+		end)
+	end
+
 	-- Fails if a zone held at logout is written by the share's session line when the share's frame hears logout before the
 	-- log's own frame: the zone would land after the session it belongs to.
 	it("a zone held at logout is dropped before the share's session line", function()

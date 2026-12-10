@@ -1647,7 +1647,7 @@ function work:NewShare(module, spec)
 		counts = { hellos_sent = 0, hellos_heard = 0, offers_sent = 0, offers_heard = 0, requests_answered = 0,
 			batches_received = 0, batches_changed = 0, rows_received = 0, rows_rejected = 0, gave_up = 0, dropped = 0,
 			group_sent = 0, group_joined = 0, passive_received = 0, group_ignored = 0,
-			data_arrived = 0, sends_refused = 0,
+			data_arrived = 0, sends_refused = 0, split_heard_others = 0,
 			probe_party = 0, probe_raid = 0, probe_instance = 0, probe_guild = 0, probe_whisper = 0,
 			own_party = 0, own_raid = 0, own_instance = 0, own_guild = 0 },
 		ignored = { ["probe ignored"] = {}, ["data ignored"] = {}, ["request ignored"] = {}, ["validation ignored"] = {},
@@ -2766,7 +2766,9 @@ function Share:ReadChunk(prefix, message, channel, sender)
 			Trace(self, "chunks dropped", "name", sender, "reason", open.noFirst and "no_first" or "first_again",
 				"chunks_seen", open.seen, "bytes", open.bytes)
 		end
-		self.chunks[key] = { seen = 1, bytes = #message - 1 }
+		-- Asked while the request is open: the reply's last chunk may end it before this reads that chunk.
+		local active = self.active
+		self.chunks[key] = { seen = 1, bytes = #message - 1, own = active ~= nil and Ambiguate(active.sender, "none") == sender }
 		return
 	end
 	if not open then
@@ -2780,7 +2782,12 @@ function Share:ReadChunk(prefix, message, channel, sender)
 	if open.noFirst then
 		Trace(self, "chunks dropped", "name", sender, "reason", "no_first", "chunks_seen", open.seen, "bytes", open.bytes)
 	else
-		Trace(self, "chunks heard", "name", sender, "chunks_seen", open.seen, "bytes", open.bytes)
+		-- A tester build writes only the reply to this player's own request, the one its asked line is read against; a group's
+		-- or guild's sync heard meanwhile is counted, one a batch.
+		if not open.own then Count(self, "split_heard_others") end
+		if open.own or not self.module.tester then
+			Trace(self, "chunks heard", "name", sender, "chunks_seen", open.seen, "bytes", open.bytes)
+		end
 	end
 end
 
@@ -2983,7 +2990,7 @@ function Share:LogSession()
 		"probe_party", counts.probe_party, "probe_raid", counts.probe_raid, "probe_instance", counts.probe_instance,
 		"probe_guild", counts.probe_guild, "probe_whisper", counts.probe_whisper, "own_party", counts.own_party,
 		"own_raid", counts.own_raid, "own_instance", counts.own_instance, "own_guild", counts.own_guild,
-		"data_arrived", counts.data_arrived, "sends_refused", counts.sends_refused,
+		"data_arrived", counts.data_arrived, "sends_refused", counts.sends_refused, "split_heard_others", counts.split_heard_others,
 		"probe_ignored", CountList(self.ignored["probe ignored"]), "data_ignored", CountList(self.ignored["data ignored"]),
 		"request_ignored", CountList(self.ignored["request ignored"]), "validation_ignored", CountList(self.ignored["validation ignored"]),
 		"row_rejected", CountList(self.ignored["row rejected"]), "validation_repeated", CountList(self.repeated.validation),
