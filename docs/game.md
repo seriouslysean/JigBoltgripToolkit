@@ -141,6 +141,9 @@ Tackletron.
 - Two removals in combat logged one event each, consistent with Blizzard's own `SoftTargetInteract` write. Two others overlapped a set within 2 s (same logs).
 - The temporary value is one, shared by every addon: another addon's set raises `CVAR_UPDATE`. Its removal raises nothing.
 - Changing sound volumes in combat lockdown blocks nothing (Mac, 2026-11-27, 14:58:51: the music came back, `taint.log` held no block).
+- Trap: once the Audio page has been opened in a session, Blizzard's options panel answers a temporary CVar's `CVAR_UPDATE` (`SettingsPanelMixin:OnCVarChanged`, `Blizzard_SettingsPanel.lua`). The slider snaps the value to its step and saves it as the player's own (`SettingsSliderControlMixin:OnSliderValueChanged`, `Blizzard_SettingControls.lua`). The guard compares exactly (`currentValue ~= value`, `Blizzard_Setting.lua`) and `GetCVar` returns 14-digit text, so a value on the slider's grid does not avoid it. Traced on a Mac, build 71139, 2026-12-04: Music 0.9, then 0.2, 0.05, 0. Any temporary CVar with a settings slider can hit it.
+  - What holds: remember the player's value when setting the temporary one, and on removal write it back if the saved value moved. While `SettingsPanel` is shown (`HookScript` `OnShow`) give the player's values back; on `EventRegistry` `"SettingsPanel.OnHide"` apply the temporary values again (Tackletron `Sound.lua`).
+- The game writes CVars to `WTF/Config.wtf` only at logout or reload, not when a value changes: a force-quit kept nothing the slider had saved in memory (Mac, 2026-12-04).
 
 ## Settings pages
 
