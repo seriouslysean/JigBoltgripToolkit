@@ -328,17 +328,16 @@ end
 local RELEASE_KEEP = { input = true, ["handler error"] = true, state = true, character = true, ["saved held"] = true,
 	["saved repaired"] = true, ["watch on"] = true }
 -- The share's session counts, its failures (what went wrong, rare in a working sync) and the lines that say why sharing did
--- nothing: the switches, chat, the client's restrictions and the prefixes it took. And each validation, on both sides: one a
--- sender's session, and the only line that says a receiver's cursor went back to 0.
--- A refusal a peer can repeat at will (a row, a whisper) is written the first time for each reason, then counted on the session
--- line (Ignored), and so is an unasked batch that does not decode; a validation that resets a cursor, the first from each
--- sender.
+-- nothing: the switches, chat, the client's restrictions and the prefixes it took. And a validation on either side that resets
+-- a cursor, the only line that says it went back to 0, the first from each sender (Resets).
+-- A refusal a peer can repeat at will (a row, a whisper, an unasked batch refused) is written the first time for each reason,
+-- then counted on the session line (Ignored).
 local SHARE_RELEASE = { "session", "request dropped", "request capped", "no answer", "gave up", "send failed", "not sent",
 	"batch rejected", "rows skipped", "reply missing", "chunks dropped", "wait dropped", "whisper paused", "lockdown",
 	"disconnected", "connected", "chat", "restrictions", "prefixes", "validation", "validated", "request ignored",
 	"validation ignored", "row rejected" }
--- A beta's too: each request answered, a send that took more than one message or failed, a split message heard (its other
--- side), and the other lines written once a session.
+-- A beta's too: each request answered, a send that took more than one message or failed, the split reply it awaits heard (its
+-- other side), and the other lines written once a session.
 local SHARE_BETA = { "request", "data sent", "chunks heard", "loaded", "generation kept", "counter reset", "way kept", "arrival shape", "own id",
 	"arrival lookups" }
 local TESTER_KEEP = {}
@@ -2674,7 +2673,7 @@ end
 
 -- While a request is out and the log is on, the data prefix's chunks are read as they arrive, beside AceComm on the same
 -- event, so the log can say how many came. The first event after the request ends stops it: the reply's last chunk may
--- reach AceComm first and end the request. Nothing is read between requests or in a release.
+-- reach AceComm first and end the request. Nothing is read between requests or with the log off.
 function Share:OnChunk(prefix, message, channel, sender)
 	self:CountArrival(prefix, channel, sender)
 	if not self.readChunks then return end
