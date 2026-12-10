@@ -250,7 +250,7 @@ Saved data loads through `lib:LoadSaved(module, globalName, { schema, migrations
   - When either the account or the character save is newer, neither is written in that load, the other not even when it is not a table: a repaired table beside a newer one would pair data of two builds.
   - The player is told at every login: the module's voiced `newer` line when it gives one, else the kit's plain "Saved data is from a newer version of %s; it was left unchanged."
   - The module's share does not connect: an empty copy's collection is new each session, so every peer would be asked for everything again (`module.savedHeld`, read by `Share:Wanted`).
-  - Once the log starts it writes `saved held reason=newer sharing=false`, which every build keeps, a release included.
+  - Once the log starts it writes `saved held reason=newer sharing=false`, which every build keeps, a release included. The log is the empty copy's, which is not saved: the line shows in that session's log only, and the file keeps none of it.
 - A saved variable that is not a table is repaired: a fresh table takes its place, holding the old value under `setAside` (a string, number or boolean; a string up to 65,536 bytes, the kit's `EXPANDED_LIMIT`; anything else dropped). It then loads as a first run does, stamped current, and the module shares.
   - The player is told once, at the login that repairs it: the module's voiced `unreadable` line when it gives one, else the kit's plain "Saved data for %s could not be read; it was set aside and started again."
   - Once the log starts it writes `saved repaired which=<account|character|account,character>`, kept in every build.
@@ -258,6 +258,13 @@ Saved data loads through `lib:LoadSaved(module, globalName, { schema, migrations
 - Defaults fill nil keys, key by key inside a keyed table; a list is one value.
 - A character table has its own `schema` and `characterMigrations[step](characterDb)`; an unnumbered one is taken as current.
 - Write a step safe to run twice: one that errors has already changed the table and runs again.
+- Known gap, a repaired account table: it loses the count of character numbers given (`characters`). Each character's own number puts the count back when it logs in, so a character made before the higher-numbered ones log in can take a number in use.
+  - Reach: a player whose account saved variable was not a table.
+  - Effect: two characters share a number in the log and in whatever a module keys by it.
+- Known gap, a repaired character table: it gets a new number, and any account data a module keeps under the old number is left with no character.
+  - Reach: a player whose character saved variable was not a table.
+- Known gap, `setAside` is never cleared: it holds up to 65,536 bytes in the file a player sends, for as long as the save lasts.
+  - Reach: a player whose saved variable was a string, a number or a boolean.
 
 ## Resilience
 
