@@ -119,7 +119,7 @@ The kit adds a row's `note` as the tooltip's last line, as Blizzard adds its own
    - A key binding may sit between a switch and its children.
    - A child sits in its parent's section, or in a pick-several section of its own (Headings).
 3. Replace a switch and its level choice with one choice.
-   - Make its first stop the off state, named "None". Blizzard: "None" 13 times, "Disabled" 5.
+   - Make its first stop the off state, named "None". Blizzard names it so 13 times.
    - Levels are steps of one thing. Keep a switch over any other choice as parent and child.
    - Move the two saved values to the one in a migration.
 4. Never hide a row by state (Banned controls). Blizzard does (`Shared/Gamepad.lua:70-73`).

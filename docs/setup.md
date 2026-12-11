@@ -22,8 +22,8 @@ For a module that embeds the one-file kit (`JigBoltgripToolkit-1.0`). The kit is
 For a module whose heading is a global string (`FISHING`, `COMBAT_LABEL`, `GENERAL`).
 
 - `BuildOptions` refuses a section with no heading, other than the lead block.
-- A spec that builds the page without `tests/stubs.lua` has no global strings, so the heading is nil.
-- Load `Libs/JigBoltgripToolkit/tests/globalstrings.lua` in that spec before the page is built (Tackletron 117630c).
+- A spec that builds the page without `tests/stubs.lua` has no global strings. Its heading is nil.
+- Set those globals from `Libs/JigBoltgripToolkit/tests/globalstrings.lua` in that spec before the page is built (Tackletron 117630c).
 
 # Adopting MINOR 57
 

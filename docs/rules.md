@@ -692,7 +692,7 @@ Sections.
   4. The kit's Commands and Links, added by `lib:FinishModule`.
 - `BuildOptions` errors on a section without a place, a second lead block, a heading on the lead block, a section elsewhere without one, or a sources section that does not start with its source choice.
 - Write sections as `sections = { { heading = text, rows = { row, ... } }, ... }`.
-- Give a row a `note` or a section a `tooltip` as needed.
+- Give a row a `note` or a headed section a `tooltip` as needed.
 - Values live in `db[key]`. The setting is named `<addon>_<key>`.
 
 Rows.
