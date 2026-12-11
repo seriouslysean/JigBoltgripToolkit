@@ -23,6 +23,7 @@ None is released yet. Each module's README has the same shape, from `tests/readm
   - [docs/options.md](docs/options.md), options pages.
   - [docs/sharing.md](docs/sharing.md), sharing between players of one module.
   - [docs/assets.md](docs/assets.md), logo, icon, page images and translations.
+  - [docs/lingo.md](docs/lingo.md), how the game names a device and words its text, and how a module does.
 - Every choice, one file each: [docs/decisions/](docs/decisions/README.md).
 
 ## What it gives a module
