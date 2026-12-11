@@ -2,7 +2,8 @@
 
 How every Jig Boltgrip's Toolkit addon is written. Ethos, Lua, WoW addon standards, then the checklist before a release.
 
-- A rule's check is named in parentheses. Review checks every rule without one.
+- Review checks every rule.
+- A rule's other check is named in parentheses. A rule that names none has only review.
 - A module's `AGENTS.md` adds only what is its own and links here.
 - See [Recipe Vacuum](https://github.com/seriouslysean/RecipeVacuum) and Tackletron for worked examples.
 
@@ -23,10 +24,10 @@ These outrank everything below. The first three outrank the rest.
 5. Keep it simple.
    - Build the smallest version that does the job.
    - Keep one place for each thing.
-   - Put data in tables, not branches, once a table has more than one reader or a few entries.
+   - Put data in tables, not branches, once a table has more than one reader or more than a few entries.
    - Duplicate only for a measured hot path, and ask first.
    - Share only code with the same semantics.
-   - Move a helper to the kit when two modules need it.
+   - Move a helper to the kit when two or more modules need it.
    - Add no parameter nobody passes.
    - Keep a one-caller helper only when its name carries an idea. A module's interface functions stay.
 6. Work from data.
@@ -147,7 +148,7 @@ These follow community practice for WoW addons and Lua. Blizzard publishes no st
 3. Run under Lua 5.1 (the check script).
 4. Use [busted](https://lunarmodules.github.io/busted/), found through a `.busted` file in the root.
 5. Stand in for only the game calls the code makes (the kit's stand-ins, conformance).
-   - A frame or region made without a template answers only the documented widget methods (`tests/clientapi.lua`). Any other name is nil, as in the client.
+   - A frame or region made without a template, of a type the client's docs give a widget system, answers only the documented widget methods (`tests/clientapi.lua`). Any other name is nil, as in the client.
    - Any documented widget method passes on any such type. Neither the docs nor Blizzard's Lua say which systems a type inherits.
    - A frame made from a template answers any name. A template adds methods the docs do not list.
 6. Run the addon's real files. Never re-implement them in a test.
@@ -230,7 +231,8 @@ These follow community practice for WoW addons and Lua. Blizzard publishes no st
 ## Pull requests
 
 - Give each repository's `main` the standard ruleset. A pull request with CI's `test` passing, squash only, no force push.
-- Put feature or issue work on a branch.
+- The owner's account can bypass it. The owner's own work goes straight to `main`.
+- Put any other feature or issue work on a branch.
 - Bring it to `main` through a pull request.
 - Merge once `scripts/check` passed locally and CI is green on the head it tested.
 - Take the kit into a module only from the kit's `main`.
@@ -845,6 +847,7 @@ What a release keeps.
   - The share's `session`, failure, `connected`, `chat`, `restrictions`, `prefixes`, `validation` and `validated` lines, and the first of each refusal reason (sharing.md, "Logging").
 - Only the module's lines in `module.releaseKeep`. Absent, it adds nothing.
 - Only the `StartLog` handlers for events in `module.releaseWatch`.
+- `releaseKeep` and `releaseWatch` have the same shapes as the tester pair.
 - No `testerFacts` and no timings.
 
 Rules.
@@ -869,7 +872,7 @@ Rules.
   - The kit writes one `state` line when the world loads and after a fault, when it differs, in every build.
 - Ask for `place` (map, areas and zone) and `position` with `module.testerFacts`.
 - Say where the player stands only through `lib:Place(module)`.
-  - The `zone` line is held and written just before the module's next line, an `input` line included. Lines stay in time order.
+  - The `zone` line is held and written only just before the module's next line, an `input` line included. Lines stay in time order.
   - A zone held at logout is dropped (`core:DropContext`). A zone change with nothing after it writes nothing (`core:LogContext`).
 
 ## Versions
@@ -920,11 +923,12 @@ Conformance checks these.
 - Keep only the kit's shared files in the embedded tests folder.
 - Embed the kit's two files unchanged ([setup.md](setup.md)).
 - Raise `MINOR` on a core change. Every module then takes the same files.
+  - Run `tools/sync-modules.sh` after a kit merge. It copies the two files, the shared `tests/` files and the opening into each module, then runs its `scripts/check`. `--dry-run` lists what differs.
 
 ### License
 
 - GPL-3.0, in `LICENSE` alone (decision 0113).
-- Add no terms, no README section and no notice in source files.
+- Add no terms, no License section and no notice in source files.
 
 ### Release
 
@@ -967,7 +971,7 @@ Conformance checks these.
 - Set `Title`, `Notes`, `Author`, `Version: @project-version@` and `X-License: GPL-3.0`.
 - Use the brief description as `Notes`, word for word.
 - Set `Category: Jig Boltgrip's Toolkit`.
-- Point `IconTexture` at a Blizzard icon, or at `Interface\AddOns\<Module>\Art\Icon`.
+- Point `IconTexture` at a Blizzard icon (`Interface\Icons\...`), or at `Interface\AddOns\<Module>\Art\Icon`.
 - Ship the module's own icon as `.tga`, `.blp` or `.png`.
 - Make the icon read at 20 and 16 px (`AddonList.lua`, `AddonCompartment.lua`). Judge it in game.
 
@@ -995,7 +999,7 @@ Review checks these.
 ### Project page
 
 - Use the brief description as the summary, word for word.
-- Use the README as the description, from the brief description to its last line, word for word.
+- Use the README as the description, from the brief description to its last line, "Part of Jig Boltgrip's Toolkit", word for word.
 - Leave the badges, the images and Install out of the description.
 - Upload the numbered images to the gallery by hand.
 
@@ -1003,11 +1007,11 @@ Review checks these.
 
 Conformance checks the set. Review checks the rest.
 
-- Put this addon's rules and choices in `design.md`, each with its test or measurement.
+- Put this addon's rules and choices in `design.md`, each with its test or measurement in the same bullet.
 - Put saved data and the wire in `data.md`, and nothing else.
 - Put the chat voice in `voice.md`.
 - Put setup, checks, tools and release in `dev.md`.
-- Say in `dev.md` that `/<module> help` lists the development commands, then the log's commands. Do not list them.
+- Give `dev.md` a "Development commands" section. It says `/<module> help` lists them, then the log's commands. It does not list them.
 - Put game facts in the kit's `game.md`. Keep no `client-notes.md`.
 - Say how things are now. Write no to-do, "remove once" or "until".
 - Put pending work on its issue.
@@ -1032,21 +1036,16 @@ Review checks these, except where named.
 
 # Part 4. Quality bar
 
-Check every line before a release.
+Check every line before a release. Parts 1 to 3 hold too. These lines add what they do not say.
 
 ## Fits the game
 
 - [ ] Every frame, control, icon, font, color and label is Blizzard's own, or is listed as custom with its reason.
 - [ ] Nothing native is replaced or restyled.
 - [ ] Wording and capitalization follow Blizzard's.
-- [ ] Labels use the game's own strings where one exists.
 - [ ] The options page follows [options.md](options.md), with allowed controls only and its rules for labels, headings, tooltips and notes.
-- [ ] Chat lines use none of the game's own chat colors (whisper, emote, system).
 - [ ] Nothing changes in normal chat.
 - [ ] Color is never the only signal, at least while Blizzard's colorblind mode is on.
-- [ ] A value copied from Blizzard's source names its file, never a line number.
-- [ ] Nothing names another addon as a source.
-- [ ] It matches the game over standing out.
 
 ## Every way to play
 
@@ -1078,7 +1077,6 @@ Check every line before a release.
 ## Quiet
 
 - [ ] It speaks only when it did something the player wants to know, in one line that can be turned off.
-- [ ] The first time it changes something the player did not set, one line says what, once ever.
 - [ ] No window opens by itself.
 - [ ] Diagnostics go to a log, not to chat.
 - [ ] Development commands and traces go once their question is answered. A tagged build keeps the rest as a tester build ("Tester build").
@@ -1088,7 +1086,6 @@ Check every line before a release.
 - [ ] Everything is identified by ID. Nothing depends on English text.
 - [ ] What is not known shows as unknown, under the game's own word. Nothing is guessed.
 - [ ] Facts are read only from loaded data. Nothing is saved from data that may be incomplete.
-- [ ] Shipped data, saved data and caches each have one home.
 - [ ] Shipped data is generated, never hand-edited.
 - [ ] Edge cases are checked. Several of a thing, the not-yet state, the long name, the other faction, no data.
 
@@ -1096,33 +1093,25 @@ Check every line before a release.
 
 - [ ] Missing, late or bad data, and a game update, make it slower, never broken.
 - [ ] Every loop is bounded.
-- [ ] Nothing is asked twice of something that will not answer.
 - [ ] It decides before acting, and never hides what the game shows the player.
-- [ ] Hooks run after Blizzard's code, nothing is stored on Blizzard's frames, and its few globals are listed.
 
 ## Fast
 
 - [ ] Speed is measured in the game, not judged from the code.
-- [ ] The working build logs its own timings.
-- [ ] No frame of ours is over its bar, repeated work or one-off (Part 3, "Performance"), in a Deck session that used every feature.
+- [ ] No frame of ours is over its bar (Part 3, "Performance") in a Deck session that used every feature.
 - [ ] `tools/perf-deck` passes.
 - [ ] Login (its first 10 s) is measured and reported apart (decision 0003).
 - [ ] Every cache has a named reason it refreshes.
 - [ ] Per-row and per-redraw work is cached or done only for what is on screen.
-- [ ] Ordinary play costs next to nothing.
 
 ## Voiced lines
 
-- [ ] Every chat line is in one file and printed by the library.
 - [ ] Each line has one action and exact facts, and never explains what the addon will do.
-- [ ] The lines are modeled on real in-game text and copy none of it.
-- [ ] A voiced line has the kit's form (Part 3, "Voice").
 - [ ] Settings and tooltips are in Blizzard's wording, not in the voice.
 
 ## Proven
 
-- [ ] `luac`, `luacheck` and the offline tests pass, and a stripped release build still compiles.
-- [ ] Tests run the addon's real code, and each title says what it asserts.
+- [ ] `scripts/check` passes.
 - [ ] Everything has been seen working in the game. What has not is reported as untested.
 - [ ] Before any Deck copy, `scripts/check` and the layout diff pass, and the last frame-time table has no frame of ours over its bar.
 - [ ] No new control type goes out without a clean Deck pass.
@@ -1131,15 +1120,12 @@ Check every line before a release.
 
 ## Kept in order
 
-- [ ] A comment says only what the code cannot. History and long reasoning are in `docs/`.
-- [ ] No working notes and nothing private are in the repository.
-- [ ] It carries the same library file, license, layout and standards as its sibling addons.
+- [ ] Nothing private is in the repository.
 
 ## How it was built
 
-- [ ] The game's own way was researched before designing.
 - [ ] Design questions were talked through before anything was built.
 - [ ] Small requests got small changes. What was approved was left alone.
 - [ ] The tester's part of each test was short. The addon collects its own data.
 - [ ] A current, ordered list of what was needed from the tester was kept.
-- [ ] Work reached `main` through a pull request with green CI, and nothing was released without approval.
+- [ ] Nothing was released without approval.
