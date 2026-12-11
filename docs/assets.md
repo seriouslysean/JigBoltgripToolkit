@@ -1,18 +1,35 @@
 # Assets
 
-A module's logo, in-game icon, page images and translations: the steps. The rules are in [rules.md](rules.md), "Repository" and "Translations".
+The steps for a module's logo, in-game icon, page images and translations. The rules are in [rules.md](rules.md), "Repository" and "Translations".
 
 # Logos
 
-A module's logo is its own ink drawing set on the toolkit's blueprint: white lines on a sheet of Prussian blue paper with a hand-drawn grid, clear around the sheet's hand-cut edge. It is for the project page (CurseForge, GitHub), and the in-game icon is the same picture, smaller ("In-game icon" below). It must be decent, not perfect, and need not pass for a game icon.
+- A module's logo is its own ink drawing set on the toolkit's blueprint.
+- The blueprint is white lines on a sheet of Prussian blue paper with a hand-drawn grid, clear around the sheet's hand-cut edge.
+- The logo is for the project page (CurseForge, GitHub).
+- The in-game icon is the same picture, smaller ("In-game icon" below).
+- The logo must be decent, not perfect. It need not pass for a game icon.
 
 ## What is fixed
 
-- Two colours: the field is Prussian blue `#003153`, the pigment a real blueprint is made of, and the lines are near-white `#eef4ff`. The lines measure 12.2:1 against the field (WCAG contrast).
-- Grid: a tint 31% from field to line. It stops at the drawing's outline, and the field fills the drawing's whole shape. Close pen gaps over 6 px (`PEN_GAP`). Its lines are the pen's strokes. It fades below 64 px by design.
+- Two colours.
+  - The field is Prussian blue `#003153`, the pigment a real blueprint is made of.
+  - The lines are near-white `#eef4ff`.
+  - The lines measure 12.2:1 against the field (WCAG contrast).
+- The grid.
+  - It is a tint 31% from field to line.
+  - It stops at the drawing's outline, and the field fills the drawing's whole shape.
+  - Close pen gaps over 6 px (`PEN_GAP`).
+  - Its lines are the pen's strokes.
+  - It fades below 64 px by design.
 - The sheet has no frame. Its edge is the punch's, hand-cut, with a faint shadow just inside it so it reads as paper. Around it the picture is clear.
-- Every line is the pen's. The tool draws and thickens nothing, and adds only the faint shadow inside the sheet's edge. Tilt is chosen for each drawing: a gadget whose parts have a right way up (a canister that stands upright) keeps the lean it was drawn with, and one that is free to lean (a float) takes the lean that reads best, with `--tilt`.
-- The grid and the punch are shared parts, `tools/logo/grid.png` and `tools/logo/punch.png`, so every module's logo matches: the grid lifted once from one ink drawing, the punch the sheet's shape, cut by hand (white is kept, black is cleared).
+- Every line is the pen's. The tool draws and thickens nothing, and adds only the faint shadow inside the sheet's edge.
+- Tilt is chosen for each drawing.
+  - A gadget whose parts have a right way up (a canister that stands upright) keeps the lean it was drawn with.
+  - One that is free to lean (a float) takes the lean that reads best, with `--tilt`.
+- The grid and the punch are shared parts, `tools/logo/grid.png` and `tools/logo/punch.png`, so every module's logo matches.
+  - The grid was lifted once from one ink drawing.
+  - The punch is the sheet's shape, cut by hand (white is kept, black is cleared).
 
 ## Steps
 
@@ -25,13 +42,19 @@ A module's logo is its own ink drawing set on the toolkit's blueprint: white lin
    ```
 
    It writes `out/logo.png` (400 px, the size CurseForge takes), `out/logo-1200.png`, `out/logo-ink.png`, the cleaned drawing, and `out/Icon.tga`, the in-game icon.
-4. Clean up only as far as the photo needs, and look at `logo-ink.png` after each change:
-   - `--region L T R B` when the page holds more than the drawing (another sketch, a spiral binding, a hand): the part of the photo to read, in its pixels.
+4. Clean up only as far as the photo needs. Look at `logo-ink.png` after each change.
+   - `--region L T R B` when the page holds more than the drawing (another sketch, a spiral binding, a hand). It is the part of the photo to read, in its pixels.
    - `--ruled` on ruled paper. It removes thin, long, level strokes, so check that no stroke of the drawing went with them.
-   - `--erase X0 X1 Y`, once for each stub a ruled line left where the drawing crossed it: only the thin strokes within 6 px of `Y`, from `X0` to `X1`, in pixels of the cleaned drawing. A small mark such as a rivet is kept. A sliver the height of a line is dropped.
-5. Turn the drawing with `--tilt DEG`, clockwise, only where a different lean reads better, then choose the square with `--crop CX CY SIDE`, in pixels of the cleaned and tilted drawing. The default fits the whole drawing with a little room. A tighter square that lets the drawing run off the sheet fills the logo better. Keep the part that says what the gadget is inside it, and leave it room at the sheet's edge: a corner that nearly touches the edge reads as cut (Recipe Vacuum's device was moved left for this).
-6. Look at the 400 px logo, and at 64 and 36 px. The outline should still read. Fine hatching turning to a mid-tone is expected. Check that no grid shows inside the gadget: where it does, its outline is open there.
-7. Keep three files in the module's `docs/`: `logo.png`, `logo-1200.png` and `logo-ink.png`, and ship the fourth, `Icon.tga`, as `Art/Icon.tga`. Record the options used in the commit message and under "Built so far", so the logo can be rebuilt.
+   - `--erase X0 X1 Y`, once for each stub a ruled line left where the drawing crossed it. It takes only the thin strokes within 6 px of `Y`, from `X0` to `X1`, in pixels of the cleaned drawing. A small mark such as a rivet is kept. A sliver the height of a line is dropped.
+5. Turn and crop.
+   - Turn the drawing with `--tilt DEG`, clockwise, only where a different lean reads better.
+   - Choose the square with `--crop CX CY SIDE`, in pixels of the cleaned and tilted drawing.
+   - The default fits the whole drawing with a little room.
+   - A tighter square that lets the drawing run off the sheet fills the logo better.
+   - Keep the part that says what the gadget is inside the square.
+   - Leave that part room at the sheet's edge. A corner that nearly touches the edge reads as cut (Recipe Vacuum's device was moved left for this).
+6. Look at the 400 px logo, and at 64 and 36 px. The outline should still read. Fine hatching turning to a mid-tone is expected. Check that no grid shows inside the gadget. Where it does, its outline is open there.
+7. Keep three files in the module's `docs/`, `logo.png`, `logo-1200.png` and `logo-ink.png`. Ship the fourth, `Icon.tga`, as `Art/Icon.tga`. Record the options used in the commit message and under "Built so far", so the logo can be rebuilt.
 8. To re-crop or rebuild later, without the photo:
 
    ```sh
@@ -42,10 +65,10 @@ A module's logo is its own ink drawing set on the toolkit's blueprint: white lin
 
 A module may use its own icon in the AddOns list and the addon menu (rules.md, "Repository"). The tool writes it with the logo, as `Icon.tga`. Ship it as `Art/Icon.tga`.
 
-- The icon is the logo, scaled once, evenly, to 128 x 128: the same sheet, edge and shadow, an uncompressed 32-bit TGA. One picture makes both.
-- No frame: decision [0105](decisions/0105-the-logo-and-the-icon-are-one-frameless-sheet.md).
+- The icon is the logo, scaled once, evenly, to 128 x 128. It keeps the logo's sheet, edge and shadow. It is an uncompressed 32-bit TGA. One picture makes both.
+- No frame, by decision [0105](decisions/0105-the-logo-and-the-icon-are-one-frameless-sheet.md).
 - Judge it in the game, beside the game's own icons, in the AddOns list and the addon menu. The client reads a changed picture only after a full restart.
-- Enforced by: conformance reads a module's own `.tga`: 128 x 128, uncompressed, 32-bit, clear at its four corners. How it reads at 20 px is for the eye.
+- Conformance checks a module's own `.tga` is 128 x 128, uncompressed, 32-bit and clear at its four corners. How it reads at 20 px is for the eye.
 
 ## Built so far
 
@@ -57,11 +80,15 @@ A module may use its own icon in the AddOns list and the addon menu (rules.md, "
 
 ## A new grid or punch
 
-Draw eight to ten grid lines each way, running past the square. The grid is a 1200 px mask, white where the ink is. The punch is a 1200 px mask of the sheet: white inside, black outside, its edge cut by hand a little inside the square so the clear surround is about 3% a side. Replacing either changes every logo and icon built afterwards. Rebuild each module's from its `logo-ink.png`.
+- Draw eight to ten grid lines each way, running past the square.
+- The grid is a 1200 px mask, white where the ink is.
+- The punch is a 1200 px mask of the sheet, white inside and black outside.
+- Cut its edge by hand a little inside the square, so the clear surround is about 3% a side.
+- Replacing either changes every logo and icon built afterwards. Rebuild each module's from its `logo-ink.png`.
 
 # Page images
 
-1. Take each screenshot in game: the main view with a mouse, the same view on a gamepad, then one per thing the module does.
+1. Take each screenshot in game. Take the main view with a mouse, the same view on a gamepad, then one per thing the module does.
 2. Crop each to the module's own windows.
 3. Save them in `docs/media/`, named in page order (`1-...png`).
 4. Build the main image from up to four of them, in the order a player meets them:
@@ -79,7 +106,7 @@ Releases ship English. Add a language as a file, written against the game's own 
 
 ## Translation files
 
-- Every string a player reads is a key in the module's `Locales/enUS.lua`, the key being the English text: `L["Share My Finds"] = true`.
+- Every string a player reads is a key in the module's `Locales/enUS.lua`, the key being the English text, as `L["Share My Finds"] = true`.
 - A language is `Locales/<locale>.lua`, one line per key:
 
   ```lua
@@ -96,8 +123,8 @@ Releases ship English. Add a language as a file, written against the game's own 
 
 ## Translation rules
 
-1. Translate whole sentences. Never slot a word into another sentence: word order, case and gender change around the slot.
-2. Keep every format argument. Reorder `%s` and `%d` with positions: `"Aufnahme von %2$s fertig! %1$d Rezept!"`.
+1. Translate whole sentences. Never slot a word into another sentence. Word order, case and gender change around the slot.
+2. Keep every format argument. Reorder `%s` and `%d` with positions, as `"Aufnahme von %2$s fertig! %1$d Rezept!"`.
 3. Use the game's own word for a game term, read by ID, never guessed:
 
    ```sh

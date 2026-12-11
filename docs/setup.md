@@ -10,7 +10,7 @@ For a module that embeds the one-file kit (`JigBoltgripToolkit-1.0`). The kit is
 4. Fix the specs:
    - Each load of the addon makes its own `ns.toolkit`. Place a stand-in on the load under test's, or on `LibStub("JigBoltgripToolkit-2.0")` for a core function (`tests/public-api.txt`).
    - Break the code each such spec guards. See it fail.
-   - A spec that loads the kit file directly loads the work file after it: `assert(loadfile(repo .. "/Libs/JigBoltgripToolkit/Work.lua"))(addonName, ns)`. Make `ns` first. Replace `ns.toolkit` after.
+   - A spec that loads the kit file directly loads the work file after it, with `assert(loadfile(repo .. "/Libs/JigBoltgripToolkit/Work.lua"))(addonName, ns)`. Make `ns` first. Replace `ns.toolkit` after.
 5. Update the `Libs/JigBoltgripToolkit` row in the module's `AGENTS.md`, and its `docs/dev.md` where it calls the kit one file.
 6. Run `scripts/check`.
 
@@ -38,7 +38,7 @@ For a module that embeds an older kit. Do the steps in order, running `scripts/c
    local unitType, npcID = toolkit.GUID(guid)   -- nothing when the GUID is nil or hidden; npcID is a number or nil
    ```
 
-   - `Readable(v)` is false for nil and for a hidden value: a nil that was passed on before is now skipped.
+   - `Readable(v)` is false for nil and for a hidden value. A nil that was passed on before is now skipped.
    - Delete: bare `issecretvalue` tests, `ns.Readable`, `ns.Hidden`, `Describe`/`Text`/`Is` helpers, hand-made `strsplit("-", guid)` with `tonumber`.
 3. Gamepad check: `toolkit.IsGamepadUI()`. Delete `GamepadStyle` and unguarded `InputUtil.IsGamepadUIEnabled()`.
 4. Commands: `toolkit:RegisterCommands(module, entries)`. The kit inserts the options entry first.
@@ -59,8 +59,10 @@ For a module that embeds an older kit. Do the steps in order, running `scripts/c
    - `migrations[step](db, characterDb)` runs for each step above the saved number, in order. The number is saved after each.
    - `character = "GlobalName"` and `characterDefaults` load a per-character table, passed as the second argument.
    - Steps that touch only that table go in `characterMigrations[step](characterDb)`. Each character runs them from its own number. An account step reaches only the character logging in when it runs, so a character's setup goes here.
-   - A save from a newer build is left alone: the module runs on an empty copy, does not share, and the player is told each login. A save that is not a table is set aside under `setAside` in a fresh table and the module starts as on a first run; the player is told once. Each line is the module's voiced `newer` or `unreadable` (`{ noise = ..., report = ... }`) when given; a string is printed plain; else the kit's plain one.
-   - Name the saved variable `addonName .. "DB"`: conformance bans the addon's name in strings.
+   - A save from a newer build is left alone. The module runs on an empty copy, does not share, and the player is told each login.
+   - A save that is not a table is set aside under `setAside` in a fresh table, and the module starts as on a first run. The player is told once.
+   - Each line is the module's voiced `newer` or `unreadable` (`{ noise = ..., report = ... }`) when given. A string is printed plain. Else it is the kit's plain one.
+   - Name the saved variable `addonName .. "DB"`. Conformance bans the addon's name in strings.
 8. Event frames: a table keyed by event, each value `function(...)` taking the event's own arguments.
 
    ```lua
@@ -69,11 +71,11 @@ For a module that embeds an older kit. Do the steps in order, running `scripts/c
 
    - Delete every `CreateFrame("Frame")` made to listen, its `RegisterEvent` lines and its `SetScript("OnEvent")`, debug blocks included.
    - Conformance fails a module file that contains `SetScript("OnEvent"` or `WatchEvents(`.
-   - Several events with one body: build the handlers in a loop, `handlers[event] = function(...) Body(event, ...) end`.
+   - For several events with one body, build the handlers in a loop, `handlers[event] = function(...) Body(event, ...) end`.
    - `options.later = { EVENT = true }`: an event registered and unregistered while something waits. Keep the returned frame.
    - `options.unit = { UNIT_AURA = "player" }`: a unit event.
-   - A frame that is also a window: move its events to an `EventFrame`, registered from its `OnShow`/`OnHide` (Recipe Vacuum's place menu, `GLOBAL_MOUSE_DOWN`).
+   - For a frame that is also a window, move its events to an `EventFrame`, registered from its `OnShow`/`OnHide` (Recipe Vacuum's place menu, `GLOBAL_MOUSE_DOWN`).
 
 ## Check
 
-- A spec that replaced `ns.Say`, `ns.Trace` or a frame's `script` replaces `ns.toolkit` with a proxy: `setmetatable({ Say = ... }, { __index = ns.toolkit })` (Recipe Vacuum's `tests/simulate_spec.lua`).
+- A spec that replaced `ns.Say`, `ns.Trace` or a frame's `script` replaces `ns.toolkit` with a proxy, `setmetatable({ Say = ... }, { __index = ns.toolkit })` (Recipe Vacuum's `tests/simulate_spec.lua`).
