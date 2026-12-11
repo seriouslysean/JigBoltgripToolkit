@@ -285,6 +285,7 @@ It also checks these.
 - `AGENTS.md` opens with the kit's `tests/agents-opening.md` as its first `##` section, word for word.
 - Every field set on the module's namespace is read elsewhere in the module.
 - Every key in `Locales/enUS.lua` is written as `L["key"]` in code. A key built at run time says `-- run time: <where>` on its line.
+- Every `L["text"]` in code is a key in `Locales/enUS.lua`. AceLocale errors in game on one that is not.
 - Every `read_globals` name in `.luacheckrc` is an identifier in the module's Lua, tests or tools.
 - A name that appears as a string, or a table indexed by a variable, counts as read for the last three checks.
 - No tracked file holds another addon's name. The names are kept as SHA-256 hashes (decision 0086).

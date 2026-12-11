@@ -1017,12 +1017,13 @@ do
 			for name in source.bare:gmatch("%f[%w_]L%.([%a_][%w_]*)") do dotted[name] = true end
 		end
 	end
-	local unusedKeys, line = {}, 0
+	local unusedKeys, englishKeys, line = {}, {}, 0
 	for text in ((Read(localeDir .. "/enUS.lua") or "") .. "\n"):gmatch("(.-)\n") do
 		line = line + 1
 		local quoted, rest = text:match('^L%[(".-")%]%s*=%s*true(.*)$')
 		if quoted then
 			local key = Unescape(quoted:sub(2, -2))
+			englishKeys[key] = true
 			if not (indexedKeys[key] or dotted[key] or rest:find("%-%-%s*run time:%s*%S")) then
 				unusedKeys[#unusedKeys + 1] = ("%q (enUS.lua:%d)"):format(key, line)
 			end
@@ -1030,6 +1031,17 @@ do
 	end
 	check("every key in enUS.lua is used by the code", #unusedKeys == 0,
 		table.concat(unusedKeys, "; ") .. ": remove it, or mark a key built at run time with `-- run time: <where>`")
+	-- AceLocale errors on a key enUS.lua lacks, when the line first runs in game (Sparklescope 6000, Mac, 2026-12-11).
+	local missingKeys = {}
+	for _, source in ipairs(sources) do
+		if not source.locale then
+			for key in pairs(source.indexed) do
+				if not englishKeys[key] then missingKeys[#missingKeys + 1] = ("%q (%s)"):format(key, source.path) end
+			end
+		end
+	end
+	table.sort(missingKeys)
+	check("every L[\"text\"] in the code is a key in enUS.lua", #missingKeys == 0, table.concat(missingKeys, "; "))
 
 	-- 3. Every name in .luacheckrc's read_globals is an identifier in the addon's code, its tests or its tools.
 	local used, unusedGlobals = {}, {}
