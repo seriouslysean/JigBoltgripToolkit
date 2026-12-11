@@ -71,11 +71,15 @@ A banned control returns only after a clean Deck pass. Update this list in the s
 2. Use Blizzard's own page or section name where one exists (`COMBAT_LABEL`, `AUDIO_LABEL`).
 3. Put nothing a row needs in a heading tooltip. The d-pad may not stop there. Unproven on the Deck. Blizzard: 2 of 36 have one.
 4. A section may hold one row (`Shared/Gamepad.lua:144-146`).
-5. The lead block has no heading. It holds the keys and switches that act on the whole module.
+5. Give the lead block no heading (`{ place = "lead", rows = { ... } }`).
+   - Put in it only what acts on the whole module.
+   - Give a page one lead block at most.
    - Blizzard's Controls page opens with nine rows under no header (`Frame/Controls.lua:45-98`). 8 of its 18 Forever pages have none.
-   - A page has one lead block at most. Every other section has a heading. The kit refuses anything else.
-6. Give a long pick-several list its own section, after the section of its switch. Its rows stay children of that switch.
-   - Blizzard shows such a list as one dropdown of checkboxes (`Frame/Nameplates.lua:548`). An addon's dropdown taints the Gamepad UI (Banned controls).
+6. Give a pick-several list its own section, straight after its switch's section.
+   - A pick-several list is checkboxes of one kind under one switch.
+   - Split it off when it outnumbers its section's other rows.
+   - Keep its rows children of that switch.
+   - Never use a dropdown for it (Banned controls). Blizzard does (`Frame/Nameplates.lua:548`).
 
 ## Tooltips
 
@@ -110,10 +114,13 @@ The kit adds a row's `note` as the tooltip's last line, as Blizzard adds its own
 
 1. A setting that matters only while a checkbox is on is its child, with `under`. It stays on the page.
    - While the parent is off Blizzard greys the child and takes it out of gamepad navigation (`Settings/Blizzard_SettingControls.lua:309-319`, `:356`).
-2. Children come straight after their parent, one level deep. Blizzard nests no deeper.
+2. Put children straight after their parent, one level deep. Blizzard nests no deeper.
+   - A key binding may sit between a switch and its children.
    - A child sits in its parent's section, or in a pick-several section of its own (Headings).
-3. Fold a switch into its choice where the choice is levels of one thing. The first stop is the off state.
-   - Blizzard's choices carry it as "None" (13) or "Disabled" (5). A switch with a level choice under it would need two levels.
+3. Replace a switch and its level choice with one choice.
+   - Make its first stop the off state. Blizzard: "None" 13 times, "Disabled" 5.
+   - Levels are steps of one thing. Keep a switch over any other choice as parent and child.
+   - Move the two saved values to the one in a migration.
 4. Never hide a row by state (Banned controls). Blizzard does (`Shared/Gamepad.lua:70-73`).
 5. Leave out a row this client or character can never use (`Frame/Controls.lua:104`).
 6. A need outside the page (a game setting, a profession) goes in the note, by Blizzard's label.
@@ -130,16 +137,17 @@ The kit adds a row's `note` as the tooltip's last line, as Blizzard adds its own
    - the kit's Commands, Links and Working Build.
 2. In a section the feature's switch is first, then its key binding, then its children, then its choices (`Frame/Controls.lua:72-98`).
 3. Most used first. Rows on one subject sit together.
-4. A key binding sits in the section of the feature it fires, straight after that feature's switch, or first where there is none. Blizzard's Interact Key does (`Frame/Controls.lua:83-95`).
-   - A page has no Keybindings section. No Blizzard page has one outside its Keybindings page.
-   - A key that fires the whole module goes in the lead block.
-   - Unproven on the Deck until a binding row in a feature section passes there.
+4. Put a key binding straight after its feature's switch (`Frame/Controls.lua:83-95`).
+   - With no switch, put it first in its section.
+   - Put a key for the whole module in the lead block.
+   - Add no Keybindings section. Blizzard has none outside its Keybindings page.
+   - Unproven on the Deck. Every module with a key reaches it.
 5. Offer a press-to-act action two ways, its key binding row and a Commands row "<Action> Macro" (Make).
    - It makes a one-line `/click` macro for bars and radials. Unproven on the Deck until one runs from a gamepad bar slot without taint.
 6. Buttons come last (`Frame/Social.lua:274-283`).
-6. No row for a taste few will change ([rules.md](rules.md), Part 4, "Does one job").
-7. A repeating chat line gets one checkbox, "Show Chat Alerts" (Blizzard's form: `DISPLAY_SPELL_ALERTS`), on by default, in its feature's section. A once-ever line needs none.
-8. A Blizzard heading may hold the module's own feature where the player would look, as Tackletron's weapon swap under "Combat".
+7. No row for a taste few will change ([rules.md](rules.md), Part 4, "Does one job").
+8. A repeating chat line gets one checkbox, "Show Chat Alerts" (Blizzard's form: `DISPLAY_SPELL_ALERTS`), on by default, in its feature's section. A once-ever line needs none.
+9. A Blizzard heading may hold the module's own feature where the player would look, as Tackletron's weapon swap under "Combat".
 
 ## Defaults
 
