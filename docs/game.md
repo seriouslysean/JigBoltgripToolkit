@@ -96,7 +96,9 @@ Tackletron.
 - `SoftTargetInteractRange` sets how far a target is picked, not how far it is reached (seen, Deck, gamepad, 2026-12-11).
 - Past reach the pick still shows and the Interact button is greyed. A press does nothing (same test).
 - The nearest object takes the pick (same test).
-- Not measured, whether the client accepts a range above 20.
+- With the range at 20, a herb stays the pick out to 16.1 yd and is not picked from 17.4 yd (seen, Mac, 2026-12-11).
+- `UnitPosition("player")` returns a position on this client (same test).
+- Not measured, whether the client accepts a range above 20, and how far other kinds of object are picked.
 
 ## Secure buttons and combat
 
