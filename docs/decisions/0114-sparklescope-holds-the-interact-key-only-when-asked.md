@@ -1,7 +1,7 @@
 # 0114. Sparklescope holds the Interact Key only when asked
 
 - Date: 2026-12-11
-- Status: accepted, not checked in game
+- Status: accepted
 - Scope: Sparklescope 6000
 - Kind: game settings
 
@@ -33,12 +33,13 @@ On keyboard and mouse, sparkles need Enable Interact Key (`SoftTargetInteract` w
 ## Versions
 
 - client 1.60.1
-- Sparklescope6000 a26237c
+- Sparklescope6000 8fa4aad
 
 ## Tests
 
 - In game, Mac, keyboard, 2026-12-11: with `SetTempCVar("SoftTargetInteract", 3)` held, unticking the box left `GetCVar` at 3 and the box reopened ticked. `RemoveTempCVar` then gave 1.
-- Not tested, whether the callback taints the settings window.
+- In game, Mac, keyboard, 2026-12-11, Sparklescope6000 0ed5474: with the key off and the option checked, sparkles showed. Unchecking Blizzard's box turned the option off, the box stayed unchecked, and no error was raised.
+- Not tested, the same on the Deck. The Gamepad UI holds nothing there.
 - Not tested, whether Blizzard's "no interact key assigned" tip shows for a held key with no Interact binding (0072, "Tests").
 
 ## Reopen if
