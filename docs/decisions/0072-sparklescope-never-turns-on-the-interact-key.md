@@ -1,7 +1,7 @@
 # 0072. Sparklescope never turns on the Interact Key
 
 - Date: 2026-11-27
-- Status: accepted
+- Status: superseded by 0114
 - Scope: Sparklescope 6000
 - Kind: game settings
 
