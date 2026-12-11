@@ -1441,8 +1441,14 @@ local OPTION_RULES = {
 	{ "Notes 5: a keybinding row has no note or tooltip", function(row, _, _, found, name)
 		if row.kind == "keybinding" and (row.note or row.tooltip) then Flag(found, name, "has a note or tooltip the row never shows") end
 	end },
-	{ "Dependent settings 2: a row with under follows its parent or a sibling in the same section", function(row, section, _, found, name)
+	{ "Dependent settings 2: a row with under follows its parent or a sibling, or its whole section is that parent's", function(row, section, _, found, name)
 		if not row.under then return end
+		-- A pick-several section: every row is a child of one switch in a section above (docs/options.md, "Headings" 6).
+		local shared = true
+		for _, other in ipairs(section.rows) do
+			if other.key == row.under or other.under ~= row.under then shared = false end
+		end
+		if shared then return end
 		local parent
 		for position, other in ipairs(section.rows) do
 			if other.key == row.under then parent = position end
