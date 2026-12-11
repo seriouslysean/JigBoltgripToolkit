@@ -2,7 +2,8 @@
 
 How every Jig Boltgrip's Toolkit addon is written. Ethos, Lua, WoW addon standards, then the checklist before a release.
 
-- A rule's check is named in parentheses. Review checks every rule without one.
+- Review checks every rule.
+- A rule's other check is named in parentheses. A rule that names none has only review.
 - A module's `AGENTS.md` adds only what is its own and links here.
 - See [Recipe Vacuum](https://github.com/seriouslysean/RecipeVacuum) and Tackletron for worked examples.
 
@@ -23,10 +24,10 @@ These outrank everything below. The first three outrank the rest.
 5. Keep it simple.
    - Build the smallest version that does the job.
    - Keep one place for each thing.
-   - Put data in tables, not branches, once a table has more than one reader or a few entries.
+   - Put data in tables, not branches, once a table has more than one reader or more than a few entries.
    - Duplicate only for a measured hot path, and ask first.
    - Share only code with the same semantics.
-   - Move a helper to the kit when two modules need it.
+   - Move a helper to the kit when two or more modules need it.
    - Add no parameter nobody passes.
    - Keep a one-caller helper only when its name carries an idea. A module's interface functions stay.
 6. Work from data.
@@ -147,7 +148,7 @@ These follow community practice for WoW addons and Lua. Blizzard publishes no st
 3. Run under Lua 5.1 (the check script).
 4. Use [busted](https://lunarmodules.github.io/busted/), found through a `.busted` file in the root.
 5. Stand in for only the game calls the code makes (the kit's stand-ins, conformance).
-   - A frame or region made without a template answers only the documented widget methods (`tests/clientapi.lua`). Any other name is nil, as in the client.
+   - A frame or region made without a template, of a type the client's docs give a widget system, answers only the documented widget methods (`tests/clientapi.lua`). Any other name is nil, as in the client.
    - Any documented widget method passes on any such type. Neither the docs nor Blizzard's Lua say which systems a type inherits.
    - A frame made from a template answers any name. A template adds methods the docs do not list.
 6. Run the addon's real files. Never re-implement them in a test.
@@ -230,7 +231,8 @@ These follow community practice for WoW addons and Lua. Blizzard publishes no st
 ## Pull requests
 
 - Give each repository's `main` the standard ruleset. A pull request with CI's `test` passing, squash only, no force push.
-- Put feature or issue work on a branch.
+- The owner's account can bypass it. The owner's own work goes straight to `main`.
+- Put any other feature or issue work on a branch.
 - Bring it to `main` through a pull request.
 - Merge once `scripts/check` passed locally and CI is green on the head it tested.
 - Take the kit into a module only from the kit's `main`.
@@ -845,6 +847,7 @@ What a release keeps.
   - The share's `session`, failure, `connected`, `chat`, `restrictions`, `prefixes`, `validation` and `validated` lines, and the first of each refusal reason (sharing.md, "Logging").
 - Only the module's lines in `module.releaseKeep`. Absent, it adds nothing.
 - Only the `StartLog` handlers for events in `module.releaseWatch`.
+- `releaseKeep` and `releaseWatch` have the same shapes as the tester pair.
 - No `testerFacts` and no timings.
 
 Rules.
@@ -869,7 +872,7 @@ Rules.
   - The kit writes one `state` line when the world loads and after a fault, when it differs, in every build.
 - Ask for `place` (map, areas and zone) and `position` with `module.testerFacts`.
 - Say where the player stands only through `lib:Place(module)`.
-  - The `zone` line is held and written just before the module's next line, an `input` line included. Lines stay in time order.
+  - The `zone` line is held and written only just before the module's next line, an `input` line included. Lines stay in time order.
   - A zone held at logout is dropped (`core:DropContext`). A zone change with nothing after it writes nothing (`core:LogContext`).
 
 ## Versions
@@ -924,7 +927,7 @@ Conformance checks these.
 ### License
 
 - GPL-3.0, in `LICENSE` alone (decision 0113).
-- Add no terms, no README section and no notice in source files.
+- Add no terms, no License section and no notice in source files.
 
 ### Release
 
@@ -967,7 +970,7 @@ Conformance checks these.
 - Set `Title`, `Notes`, `Author`, `Version: @project-version@` and `X-License: GPL-3.0`.
 - Use the brief description as `Notes`, word for word.
 - Set `Category: Jig Boltgrip's Toolkit`.
-- Point `IconTexture` at a Blizzard icon, or at `Interface\AddOns\<Module>\Art\Icon`.
+- Point `IconTexture` at a Blizzard icon (`Interface\Icons\...`), or at `Interface\AddOns\<Module>\Art\Icon`.
 - Ship the module's own icon as `.tga`, `.blp` or `.png`.
 - Make the icon read at 20 and 16 px (`AddonList.lua`, `AddonCompartment.lua`). Judge it in game.
 
@@ -995,7 +998,7 @@ Review checks these.
 ### Project page
 
 - Use the brief description as the summary, word for word.
-- Use the README as the description, from the brief description to its last line, word for word.
+- Use the README as the description, from the brief description to its last line, "Part of Jig Boltgrip's Toolkit", word for word.
 - Leave the badges, the images and Install out of the description.
 - Upload the numbered images to the gallery by hand.
 
@@ -1003,11 +1006,11 @@ Review checks these.
 
 Conformance checks the set. Review checks the rest.
 
-- Put this addon's rules and choices in `design.md`, each with its test or measurement.
+- Put this addon's rules and choices in `design.md`, each with its test or measurement in the same bullet.
 - Put saved data and the wire in `data.md`, and nothing else.
 - Put the chat voice in `voice.md`.
 - Put setup, checks, tools and release in `dev.md`.
-- Say in `dev.md` that `/<module> help` lists the development commands, then the log's commands. Do not list them.
+- Give `dev.md` a "Development commands" section. It says `/<module> help` lists them, then the log's commands. It does not list them.
 - Put game facts in the kit's `game.md`. Keep no `client-notes.md`.
 - Say how things are now. Write no to-do, "remove once" or "until".
 - Put pending work on its issue.
