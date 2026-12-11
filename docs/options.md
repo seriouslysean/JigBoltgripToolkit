@@ -54,7 +54,7 @@ A banned control returns only after a clean Deck pass. Update this list in the s
 ## Labels
 
 1. Title Case, small words in lower case: "Open Loot Window at Mouse". Blizzard: 317 of 330.
-   - The small words are a, an, and, as, at, by, for, from, in, of, on, or, the, to. Blizzard writes "from" lower in 10 of 11 names and is split on "with".
+   - Lower-case a, an, and, as, at, by, for, from, in, of, on, or, the, to.
 2. Five words at most. Blizzard: 306 of 330 have four or fewer, median three.
 3. Name the thing ("Chat Bubbles"). Add a verb only when that is unclear ("Show Move Pad"). Never a sentence or question. Rename nothing to add a verb.
 4. No colon, no end punctuation. Blizzard: 0 of 330 have a colon.

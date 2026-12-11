@@ -9,7 +9,7 @@ set -euo pipefail
 	exit 2
 }
 # The addon's name is its title without spaces, so the folder, the TOC and the saved names all follow the title.
-[[ $1 == "${2// /}" ]] || {
+[[ -n $1 && $1 == "${2// /}" ]] || {
 	echo "new-module: <Addon> must be the title without its spaces: ${2// /}" >&2
 	exit 2
 }
