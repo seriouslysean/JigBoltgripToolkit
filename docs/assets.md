@@ -6,9 +6,9 @@ The steps for a module's logo, in-game icon, page images and translations. The r
 
 - A module's logo is its own ink drawing set on the toolkit's blueprint.
 - The blueprint is white lines on a sheet of Prussian blue paper with a hand-drawn grid, clear around the sheet's hand-cut edge.
-- It is for the project page (CurseForge, GitHub).
+- The logo is for the project page (CurseForge, GitHub).
 - The in-game icon is the same picture, smaller ("In-game icon" below).
-- It must be decent, not perfect. It need not pass for a game icon.
+- The logo must be decent, not perfect. It need not pass for a game icon.
 
 ## What is fixed
 
@@ -51,8 +51,8 @@ The steps for a module's logo, in-game icon, page images and translations. The r
    - Choose the square with `--crop CX CY SIDE`, in pixels of the cleaned and tilted drawing.
    - The default fits the whole drawing with a little room.
    - A tighter square that lets the drawing run off the sheet fills the logo better.
-   - Keep the part that says what the gadget is inside it.
-   - Leave it room at the sheet's edge. A corner that nearly touches the edge reads as cut (Recipe Vacuum's device was moved left for this).
+   - Keep the part that says what the gadget is inside the square.
+   - Leave that part room at the sheet's edge. A corner that nearly touches the edge reads as cut (Recipe Vacuum's device was moved left for this).
 6. Look at the 400 px logo, and at 64 and 36 px. The outline should still read. Fine hatching turning to a mid-tone is expected. Check that no grid shows inside the gadget. Where it does, its outline is open there.
 7. Keep three files in the module's `docs/`, `logo.png`, `logo-1200.png` and `logo-ink.png`. Ship the fourth, `Icon.tga`, as `Art/Icon.tga`. Record the options used in the commit message and under "Built so far", so the logo can be rebuilt.
 8. To re-crop or rebuild later, without the photo:
@@ -65,7 +65,7 @@ The steps for a module's logo, in-game icon, page images and translations. The r
 
 A module may use its own icon in the AddOns list and the addon menu (rules.md, "Repository"). The tool writes it with the logo, as `Icon.tga`. Ship it as `Art/Icon.tga`.
 
-- The icon is the logo, scaled once, evenly, to 128 x 128. It has the same sheet, edge and shadow, as an uncompressed 32-bit TGA. One picture makes both.
+- The icon is the logo, scaled once, evenly, to 128 x 128. It keeps the logo's sheet, edge and shadow. It is an uncompressed 32-bit TGA. One picture makes both.
 - No frame, by decision [0105](decisions/0105-the-logo-and-the-icon-are-one-frameless-sheet.md).
 - Judge it in the game, beside the game's own icons, in the AddOns list and the addon menu. The client reads a changed picture only after a full restart.
 - Conformance checks a module's own `.tga` is 128 x 128, uncompressed, 32-bit and clear at its four corners. How it reads at 20 px is for the eye.
