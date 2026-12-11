@@ -14,7 +14,7 @@ do
 		"%s commands:", "Troubleshooting", "List these commands",
 		"Prints these commands in your chat window, with what each one does.",
 		"Commands", "Type these in chat, or run them here. /%s help lists them all.", "Run", "Working Build",
-		"Links", "Copy link", "Website", "CurseForge", "Find it in Options, then %s, %s, %s.",
+		"Links", "Copy Link", "Website", "CurseForge", "Find it in Options, then %s, %s, %s.",
 		"Open the options", "Saved data is from a newer version of %s; it was left unchanged.",
 		"Saved data for %s could not be read; it was set aside and started again.",
 		"Self Found", "Public", "Short range.", "Medium range.", "Long range.", "Solo Self Found", "Close range.", "Share My Finds",
@@ -1266,7 +1266,7 @@ function work:FinishModule(module)
 	if #links > 0 then
 		module.layout:AddInitializer(CreateSettingsListSectionHeaderInitializer(L["Links"]))
 		for _, link in ipairs(links) do
-			module.layout:AddInitializer(CreateSettingsButtonInitializer(link[1], L["Copy link"], function()
+			module.layout:AddInitializer(CreateSettingsButtonInitializer(link[1], L["Copy Link"], function()
 				ShowLink(module.title .. ": " .. link[1], link[2])
 			end, link[2], false))
 		end

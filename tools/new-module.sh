@@ -8,6 +8,11 @@ set -euo pipefail
 	echo 'usage: tools/new-module.sh <Addon> "<Title>" <command> "<one sentence>" <new folder>' >&2
 	exit 2
 }
+# The addon's name is its title without spaces, so the folder, the TOC and the saved names all follow the title.
+[[ -n $1 && $1 == "${2// /}" ]] || {
+	echo "new-module: <Addon> must be the title without its spaces: ${2// /}" >&2
+	exit 2
+}
 kit=$(cd "$(dirname "$0")/.." && pwd)
 target=$5
 [[ ! -e $target ]] || {

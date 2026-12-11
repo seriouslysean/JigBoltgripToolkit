@@ -544,6 +544,15 @@ Chat lines show a gnomish machine at work, its noise then its report.
 
 Applies to everything a player reads outside the voiced line. Labels, tooltips, notes, option descriptions, command help, window titles.
 
+Case text as Blizzard does. Options text is in [options.md](options.md), "Labels", "Headings" and "Tooltips".
+
+- Write a button, a Commands row's label, a key binding and a window or panel title in Title Case with no end mark.
+  - Blizzard: key binding names 483 of 488, buttons 269 of 292, titles 237 of 249 (Ketho/BlizzardInterfaceResources `forever`, e230342).
+  - Conformance checks a Commands row's label and button.
+- Write an error and a plain chat line as a sentence that ends in a period.
+- End a command's help line with no period. Blizzard's chat help has none.
+- Make a panel's title its setting's label.
+
 1. Name the exact game thing (Fishing skill, lure, trainer, recipe).
 2. Never name the addon's machinery. No addon, data, database, community, server, sync, export or record (conformance word list).
 3. Say the number and what it is for ("%d to cast, %d so no fish get away").
@@ -904,10 +913,18 @@ Known gap, mixed generations.
 
 ## Repository
 
+### Name
+
+- Capitalize each word of the title ("Recipe Vacuum").
+- Write a coined word as one word with one capital ("Tackletron").
+- Name the folder, the TOC file and the repository for the title without its spaces (`RecipeVacuum`).
+- `tools/new-module.sh` refuses an addon name that differs.
+
 ### Root files
 
 Conformance checks these.
 
+- Name the TOC file for the title without its spaces.
 - Keep `README.md`, `AGENTS.md`, a one-line `CLAUDE.md`, `LICENSE`, `.pkgmeta`, `.luacheckrc`, `.busted`, `.gitignore` and `.editorconfig`.
 - Keep `scripts/check`, `scripts/deploy-deck`, `.githooks/pre-push` and `.github/workflows/ci.yml`.
 - Put every other document in lowercase `docs/`.
