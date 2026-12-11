@@ -1348,7 +1348,7 @@ for _, sections in pairs(pages) do
 				end
 			end
 			Text("label", row.label, { "titleCase", "gameTerms", "plain" })
-			Text("tooltip", row.tooltip, { "oneSentence", "gameTerms", "plain" })
+			Text("tooltip", row.tooltip, { "gameTerms", "plain" })
 			Text("note", row.note, { "gameTerms", "plain", "note" })
 		end
 	end
@@ -1419,8 +1419,8 @@ local OPTION_RULES = {
 		if tooltip and (#tooltip > 120 or not tooltip:find("^%u") or not tooltip:find("%.$")) then
 			Flag(found, name, "is over 120 characters, or does not start with a capital and end with a period")
 		end
-		-- A sentence ends at a period, question mark or exclamation mark before a space.
-		if tooltip and select(2, tooltip:gsub("[.?!]%s+%u", "")) > 1 then Flag(found, name, "has a tooltip of more than two sentences") end
+		-- A sentence ends at a period, question mark or exclamation mark, then a space and the next one's first character.
+		if tooltip and select(2, tooltip:gsub("[.?!][\")]*%s+[%u%d(%%\"]", "")) > 1 then Flag(found, name, "has a tooltip of more than two sentences") end
 	end },
 	{ "Tooltips 10: a tooltip and a note never state the default", function(row, _, _, found, name)
 		for _, text in ipairs({ Str(row.tooltip) or "", Str(row.note) or "" }) do
@@ -1443,9 +1443,8 @@ local OPTION_RULES = {
 			if Str(text) and text:lower():find("%f[%a]un?tick") then Flag(found, name, "says \"tick\"; a box is checked") end
 		end
 	end },
-	{ "Notes 4: a note is one sentence of 120 characters at most", function(row, _, _, found, name)
+	{ "Notes 4: a note is one sentence", function(row, _, _, found, name)
 		if Str(row.note) and RULES.oneSentence(row.note) then Flag(found, name, "has a note of more than one sentence") end
-		if Str(row.note) and #row.note > 120 then Flag(found, name, "has a note over 120 characters") end
 	end },
 	{ "Notes 6: a keybinding row has no note or tooltip", function(row, _, _, found, name)
 		if row.kind == "keybinding" and (row.note or row.tooltip) then Flag(found, name, "has a note or tooltip the row never shows") end

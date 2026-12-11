@@ -86,19 +86,19 @@ A banned control returns only after a clean Deck pass. Update this list in the s
 
 Blizzard shows the label, the tooltip text, then one line per described option (`Settings/Blizzard_Settings.lua:289-298`, `:416-461`). Never repeat the label.
 
-Counts below are of Blizzard's 568 `OPTION_TOOLTIP_*` strings in `tests/globalstrings.lua`.
+Counts are of Blizzard's 568 `OPTION_TOOLTIP_*` strings in `tests/globalstrings.lua`, unless a line says its pages.
 
 1. Every `checkbox` has a tooltip (Blizzard: 138 of 148 on its pages). A `choice` has a tooltip, or a description on every stop (`Frame/Social.lua:163-183`).
 2. Find Blizzard's tooltip for the nearest setting first.
    - Search `tests/globalstrings.lua` for the setting's noun or verb.
-   - Copy its opening, its verb form and its order.
+   - Copy its opening, its verb form and its order, not its words.
    - Name the string you copied in the pull request.
 3. With none near, say what the setting does, verb first.
    - Keep one verb form on a page. Blizzard uses both ("Display" 41, "Show" 39, "Controls" 33, "Enables" 24).
    - Open a `choice` with "Choose", "Controls" or "Adjusts". On Blizzard's pages they open 20, 19 and 20 tooltips.
 4. Open with a condition only where the nearest Blizzard tooltip does.
    - "Check this" and "Check to" 15, "When" 14, "If" 8.
-5. Write two sentences at most (Blizzard: 497 are one).
+5. Write two sentences at most. Nearly nine in ten of Blizzard's are one.
    - Use the second for a consequence: "Disabling this can sometimes improve performance." Blizzard opens it "Disabling this" 11 times.
 6. Keep it to 120 characters. Nine in ten of Blizzard's fit.
 7. Start with a capital. End with a period (Blizzard: 459).
