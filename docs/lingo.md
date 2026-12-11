@@ -1,126 +1,100 @@
 # Lingo
 
-How the game names a gnomish or goblin device and words its text, and how a toolkit module does the same.
+How the game names a gnomish or goblin device and words its text.
 
-- Read this before naming a module, a feature or a setting, and before drafting a voiced line.
-- The rules for a voiced line are in [rules.md](rules.md), "Voice". This file is its reference.
-- The owner chooses every name and every player-facing line. This file gives the shapes, not the words.
+- Read this before naming a module, a feature or a setting.
+- Draft no player-facing wording from it. It gives shapes, not words.
+- Find the rules for a voiced line in [rules.md](rules.md), "Voice".
 
 ## Sources
 
-- Names and texts are from the client's own tables, read by script: wago.tools db2 for Forever 1.60.1.71346 (`SkillLine`, `SkillLineAbility`, `SpellName`, `Spell`, `ItemSparse`, `ItemEffect`).
-- The set is 488 items. It holds what Engineering makes, the item classes Parts, Explosives and Devices, and engineering-flavored items outside the profession.
-- Retail examples are from build 12.1.7.71368 and are marked retail. A Forever player does not meet them.
+- Names and texts are from wago.tools db2 for Forever 1.60.1.71346, read by script.
+- Retail examples are from build 12.1.7.71368. A Forever player does not meet them.
+- The counts are the script's. The shapes were read by hand.
 - A name in the tables is not proof a Forever player meets the item.
+- Item IDs are not listed. Look a name up in `ItemSparse`.
+- NPC names, places and quest titles are not here.
 
-## What may be copied here
+## Copying
 
-Read 2026-12-11. No source grants or forbids this use outright.
-
-- Blizzard owns the game's names and text (Blizzard End User License Agreement, revised 2024-03-21, section 2).
-- Blizzard's add-on policy says nothing on game text in an add-on's repository (UI Add-On Development Policy).
-- Blizzard's Legal FAQ allows its text on a fan site "within certain limits", for noncommercial use.
-- Keep names and single terms. They identify the thing they name.
-- Quote one sentence at most. Quote only to show a shape.
-- Never add a quest's text, an NPC's dialogue or a list of flavor texts.
-- The game's names and quoted lines here are Blizzard's. The kit's license does not cover them.
+- Keep names and single terms only.
+- Quote one sentence of game text at most.
+- Never add quest text, dialogue or a list of flavor texts.
+- The game's names and quoted lines are Blizzard's. The kit's license does not cover them.
+- Known gap. No Blizzard page read on 2026-12-11 grants or forbids this use (End User License Agreement, UI Add-On Development Policy, Legal FAQ).
 
 ## How the game names a device
 
-A name is two or three words (403 of 488). It has up to five slots, in this order.
+A name has up to five slots, in this order. 403 of 488 names are two or three words.
 
 | Slot | What fills it | Examples |
 |---|---|---|
-| Maker | A possessive. A person, a trade or a firm | Zorbin's Ultra-Shrinker, Kim'Jael's Scope, Craftsman's Monocle, Biznicks 247x128 Accurascope |
+| Maker | A possessive. A person, a trade or a firm | Zorbin's Ultra-Shrinker, Kim'Jael's Scope, Craftsman's Monocle |
 | Origin | Gnomish (19 names) or Goblin (22 names) | Gnomish Death Ray, Goblin Jumper Cables |
 | Qualifier | Size, grade, metal or a boast | Small Bronze Bomb, Crude Scope, Mithril Tube, Catseye Ultra Goggles |
-| Core | A plain noun for what it is, or a coined word | Goggles, Scope, Ray, Recombobulator |
+| Core | A plain noun, or a coined word | Bright-Eye Goggles, Sniper Scope, Gnomish Shrink Ray, Minor Recombobulator |
 | Model | A number, a code or a mark | Snowmaster 9000, Field Repair Bot 74A, Goblin Jumper Cables XL |
-
-- No name fills all five. Most fill two.
-- The core is a plain noun far more often than a coined one. The commonest last words are Goggles, Bomb, Rocket, Scope, Dynamite and Rifle.
-- A Gnomish name says what the device does to its target (Shrink Ray, Mind Control Cap, Net-o-Matic Projector).
-- A Goblin name is a blunt tool or a blast (Land Mine, Sapper Charge, Mortar, Rocket Fuel).
-- Function words come before the core, verb or object first (Harm Prevention Belt, Bomb Dispenser, Water Sinking Device).
 
 ### Coined cores
 
 | Shape | Forever | Retail |
 |---|---|---|
-| -o-Matic, -matic | Net-o-Matic Projector, Divino-matic Rod, Optomatic Deflector, Gyromatic Micro-Adjustor. Sparklematic 5200 is a machine, not an item | Pin-o-Matic, Crackle-o-Matic XL |
-| -O-Bot, Bot | Alarm-O-Bot, Field Repair Bot 74A, Reagent Bot | Proximity Alarm-o-Bot 2000 |
+| -o-Matic, -matic | Gnomish Net-o-Matic Projector, Divino-matic Rod, Optomatic Deflector, Gyromatic Micro-Adjustor | Pin-o-Matic, Crackle-o-Matic XL |
+| -O-Bot, Bot | Gnomish Alarm-O-Bot, Field Repair Bot 74A, Reagent Bot | Proximity Alarm-o-Bot 2000 |
 | -tron | PX83-Enigmatron | Blingtron |
-| -ator, -ulator, -izer | Discombobulator Ray, Minor Recombobulator, Kodo Kombobulator, Gnomish Poultryizer, Seed Hybridizer, Harvester Gyrostabilizer | |
-| -scope | Accurascope, Eggscilloscope, Glowing Kaleidoscope | |
+| -ator, -ulator, -izer | Discombobulator Ray, Minor Recombobulator, Kodo Kombobulator, Gnomish Poultryizer, Seed Hybridizer | |
+| -scope | Biznicks 247x128 Accurascope, Eggscilloscope, Glowing Kaleidoscope | |
 | -monitor, -ometer | Mage-tastic Gizmonitor, Krakle's Thermometer | Arcanometer |
-| Gyro-, Gizmo, Widget, Sprocket | Gyrochronatom, Gyrofreeze Ice Reflector, Hypercapacitor Gizmo, Thorium Widget | |
-| Ultra, Mega, Hyper, Super, Xtreme | Ultra-Flash Shadow Reflector, Zorbin's Mega-Slicer, Hyper-Radiant Flame Reflector, Super Reaper 6000, Spellpower Goggles Xtreme | |
-| Firm spellings | EZ-Thro, SAF-T, Tru-Trigger, EZ-Splode, Ultrasafe (31 names carry EZ-Thro or SAF-T) | |
+| Gyro-, Gizmo, Widget | Gyrochronatom, Gyrofreeze Ice Reflector, Hypercapacitor Gizmo, Thorium Widget | |
+| Ultra, Mega, Hyper, Xtreme | Ultra-Flash Shadow Reflector, Zorbin's Mega-Slicer, Hyper-Radiant Flame Reflector, Spellpower Goggles Xtreme | |
+| Firm spellings | EZ-Thro Grenade, SAF-T Bomb, EZ-Thro Tru-Trigger, EZ-Splode Blasting Charge | |
 
-- A coined core joins a real word to the ending (Poultry-izer, Accura-scope, Egg-scilloscope).
-- A hyphen sets off a joining "o" or a prefix (Net-o-Matic, Ultra-Shrinker). A fused word takes none (Optomatic, Gyrochronatom).
+- A coined core joins one real word to the ending (Poultry-izer, Accura-scope).
+- A hyphen sets off a joining "o" or a prefix (Net-o-Matic, Ultra-Shrinker).
+- A fused word takes no hyphen and one capital (Optomatic, Gyrochronatom).
 
 ### Model marks
 
-- A round number after the name: 900, 3000, 5200, 6000, 9000 (Draco-Incarcinatrix 900, Treasure Trowel 3000, Snowmaster 9000).
-- A size mark: XL, Mk XVII, Mod A, Plus.
-- A code before or in the name: OOX-17/TN, NG-5, GG12-082, BKP 2700 "Enforcer", Model 4711-FTZ, FC-5000.
+- A round number after the name (Draco-Incarcinatrix 900, Treasure Trowel 3000, Snowmaster 9000).
+- A size mark (Goblin Jumper Cables XL, Hyper Deluxe Sniper Rifle Mk XVII).
+- A code before the name (OOX-17/TN Distress Beacon, NG-5 Explosives (Red), Model 4711-FTZ Power Source).
 
 ## How a module is named
 
-- Say what the device does (decision 0009).
-- Promise nothing it does not do (decision 0088).
-- Use one word, or two plain ones, with one model mark at most.
-- Build a coined name from one real word and one of the game's shapes above.
-- Never reuse a real item's name. Check the list at the end of this file.
-- In chat the device is "Boltgrip's" and its name. That is the Maker slot.
+1. Say what the device does (decision 0009).
+2. Promise nothing it does not do (decision 0088).
+3. Use one word, or two plain ones.
+4. Join one real word to one of the game's endings for a coined name.
+5. Add one model mark at most.
+6. Never reuse a name from the list below.
 
 | Module | Shape | The game's nearest |
 |---|---|---|
-| Recipe Vacuum | Two plain words, object then tool | Bomb Dispenser, Fish Attractor |
+| Recipe Vacuum | Two plain words, object then tool | Goblin Bomb Dispenser, Aquadynamic Fish Attractor |
 | Tackletron | Real word and -tron | PX83-Enigmatron |
-| Buffulator | Real word and -ulator | Recombobulator, Discombobulator |
-| Omniadjustor | A boast prefix and a plain core | Gyromatic Micro-Adjustor |
-| Sparklescope 6000 | Real word and -scope, with a round number | Accurascope, Super Reaper 6000 |
+| Buffulator | Real word and -ulator | Minor Recombobulator |
+| Omniadjustor | A boast and a plain core | Gyromatic Micro-Adjustor |
+| Sparklescope 6000 | Real word and -scope, with a round number | Biznicks 247x128 Accurascope, Snowmaster 9000 |
 
 ## How the game words a device's text
 
-From the 184 use and flavor texts of the set that are not a bare recipe line. 108 are one sentence and 57 are two. The middle length is 13 words.
+Read from 184 use and flavor texts. 108 are one sentence. 57 are two.
 
 | Shape | Form | One example |
 |---|---|---|
-| Effect | A verb first, no subject, present tense. Then the number and the time | "Absorbs $s1 Fire damage." |
+| Effect | A verb first, no subject, present tense, then the number and the time | "Absorbs $s1 Fire damage." |
 | Enabler | "Allows" who, "to" do what | "Allows you to look far into the distance." |
-| Effect, then the catch | A plain effect sentence. Then a second, dry sentence that admits the fault | "It may not always work and may just root the machine or make it very very angry." |
+| Catch | A second, dry sentence that admits the fault | "It may not always work and may just root the machine or make it very very angry." |
 | Warning | "WARNING:" or "Disclaimer:" and one formal sentence | "Death or Serious Injury may result from use of this device." |
-| Trailing doubt | The effect, then a hedge that ends in an ellipsis | "Thats what it usually does anyway....." |
+| Trailing doubt | A hedge that ends in an ellipsis | "Thats what it usually does anyway....." |
 | Boast | One exclaimed claim of the maker's craft | "Only Gnomish Technology could invent a device that affects the entire world!" |
 | Firm slogan | A short exclaimed line that puns on the firm's name | "Easy to throw, and SAF-T too!" |
-| Dry aside | One flat remark on the item, in quotes on the tooltip | "Might be salvagable...?" (Busted Gizmo) |
+| Dry aside | One flat remark on the item | "Might be salvagable...?" |
 
-- The effect is stated exactly. The humor is in the sentence after it.
-- The fault is understated and formal. It never jokes outright.
-- A gnomish text hedges and warns. A goblin text shrugs ("but that's what Goblin Engineering is all about!").
-- Numbers sit in the effect sentence, never in the catch.
+- The effect comes first and is exact. Numbers sit in it, never in the catch.
+- A module's voiced line follows "Voice", not these shapes.
 
-## How a module words its text
-
-| Where | Shape | Rule |
-|---|---|---|
-| A voiced chat line | The noise, then a report of exclaimed beats with no subject | rules.md, "Voice" |
-| A monitoring line | One fuller diagnostic sentence, two beats at most | rules.md, "Voice" |
-| A line that changes a setting | Ends on the plain effect | rules.md, "Voice" |
-| The short line of a README and the TOC | A question about the chore, then one sentence | decision 0112 |
-| Jig's story | First person, plain speech, no named game item | decision 0112 |
-| A label or a tooltip | Plain words, no voice | rules.md, "Options" |
-
-- A report is the game's Effect shape. A verb or a state first, the exact fact, an end mark ("Intake complete! 2 recipes from Corporal Bluth!").
-- A module's lines take no catch, warning or slogan shape. Voice bars jokes and questions.
-- Keep an invented reading as flavor, never with a number.
-
-### Word bank
-
-Draw a new monitoring line from these. The owner still chooses the line.
+## Word bank
 
 - Readings from the game are resonance, coherence, pressure, polarity, flux, static, anomaly.
 - On-brand readings are vibration, tension, cohesion.
@@ -132,17 +106,9 @@ Draw a new monitoring line from these. The owner still chooses the line.
 - Noises are Recipe Vacuum "whirs and rattles", Sparklescope 6000 "flickers", Tackletron "whirs and clicks", Omniadjustor "clicks and whirs".
 - The bank's sources are a Classic 1.12.1 database dump and build 1.60.1.71091's item and spell names. A word there is not proof a Forever player meets it.
 
-## Known gaps
-
-- Item IDs are not listed. Look a name up in `ItemSparse` for the build above.
-- A quoted use text names no item. The script did not pair the two.
-- NPC names, titles, places and quest titles are not here.
-- The shapes were read from the texts by hand. The counts are the script's.
-- The copying notes are a reading of the pages named, not legal advice.
-
 ## Every device name
 
-The 488 Forever names, to model on and never to reuse.
+Never reuse one of these 488 Forever names.
 
 - A: A Thoroughly Read Copy of "Nat Pagle's Extreme' Anglin."; Accurate Scope; Accurate Slugs; Adaptive Combat Assistant; Advanced Target Dummy; Anarchist's Workbench; Apple Scope; Aquadynamic Fish Attractor; Aquadynamic Fish Lens; Arcane Bomb; Arcanic Systems Manual; Arcanite Dragonling; Arclight Spanner.
 - B: BKP 2700 "Enforcer"; BKP 42 "Ultra"; Bent Goggles; Big Bronze Bomb; Big Iron Bomb; Bingles' Cog Inverter; Bingles' Wrench; Biznicks 247x128 Accurascope; Blasting Hackbut; Bloodpetal Zapper; Bloodvine Goggles; Bloodvine Lens; Blue Firework; Blue Mechanostrider; Blue Punch Card; Blue Rocket Cluster; Bright-Eye Goggles; Broken Cog; Bronze Framework; Bronze Tube; Busted Gizmo.
