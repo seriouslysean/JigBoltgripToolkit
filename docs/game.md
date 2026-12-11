@@ -93,6 +93,10 @@ Tackletron.
 - It sets 0 only in combat with an attackable target (same source). This covers the Deck's Enable Interact Key being off (2026-11-27).
 - Keyboard and mouse reach: `SoftTargetInteractRange` 10, `SoftTargetInteractArc` 0, directly ahead (Ketho/BlizzardInterfaceResources, `forever`).
 - On a controller Blizzard sets temporary 20 and 1 (source, `Blizzard_Gamepad/Core.lua`, `SetupCVarsForInputMode`).
+- `SoftTargetInteractRange` sets how far a target is picked, not how far it is reached (seen, Deck, gamepad, 2026-12-11).
+- Past reach the pick still shows and the Interact button is greyed. A press does nothing (same test).
+- The nearest object takes the pick (same test).
+- Not measured, whether the client accepts a range above 20.
 
 ## Secure buttons and combat
 
