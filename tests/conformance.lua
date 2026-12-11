@@ -289,7 +289,7 @@ end
 
 -- Style rules, as rules.md words them ("Plain text", "Options"): WoW-style plain language, simple
 -- sentences, no colons in settings text, and short notes.
-local SMALL_WORDS = { a = true, an = true, ["and"] = true, as = true, at = true, by = true, ["for"] = true,
+local SMALL_WORDS = { a = true, an = true, ["and"] = true, as = true, at = true, by = true, ["for"] = true, from = true,
 	["in"] = true, of = true, on = true, ["or"] = true, the = true, to = true }
 local NOT_GAME_WORDS = { "addon", "addons", "data", "database", "community", "server", "upload", "sync",
 	"author", "export", "record", "recorded", "records" }
@@ -359,8 +359,8 @@ end
 local COMMAND_TEXT = {
 	{ "description", { "description", "gameTerms", "plain" } },
 	{ "note", { "gameTerms", "plain", "note" } },
-	{ "label", { "gameTerms" } },
-	{ "button", { "gameTerms" } },
+	{ "label", { "titleCase", "gameTerms" } },
+	{ "button", { "titleCase", "gameTerms" } },
 	{ "usage", { "gameTerms" } },
 }
 local TROUBLESHOOTING_TEXT = { { "description", { "description" } } }
@@ -1142,6 +1142,10 @@ check("LICENSE is the GNU General Public License, version 3",
 local embedsAce = false
 for _, file in ipairs(libraries) do embedsAce = embedsAce or file:find("^Libs/Ace") ~= nil or file:find("^Libs/CallbackHandler") ~= nil end
 check("an embedded Ace3 library comes with Libs/Ace3-LICENSE.txt", not embedsAce or Read(addonDir .. "/Libs/Ace3-LICENSE.txt") ~= nil)
+-- The folder, the TOC file and every name built from them are the title without its spaces, so one name serves all.
+local title = tocText:match("## Title:%s*([^\r\n]*)") or ""
+check(("the TOC file is named for its Title without spaces (%s.toc)"):format((title:gsub("%s", ""))),
+	addonName == title:gsub("%s", ""), ("%s.toc has the Title %q"):format(addonName, title))
 local fields = {}
 for _, field in ipairs({ { "Title", "." }, { "Notes", "." }, { "Author", "." }, { "Category", "^Jig Boltgrip's Toolkit$" },
 	{ "Version", "^@project%-version@$" }, { "X-License", "^GPL%-3%.0$" } }) do

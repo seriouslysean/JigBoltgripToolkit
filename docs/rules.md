@@ -552,6 +552,17 @@ Chat lines show a gnomish machine at work, its noise then its report.
 
 Applies to everything a player reads outside the voiced line. Labels, tooltips, notes, option descriptions, command help, window titles.
 
+Case every text as Blizzard cases its own (Ketho/BlizzardInterfaceResources `forever`, e230342).
+
+- Text that names a thing is in Title Case with no end mark.
+  - A label, a heading, a stop, a button, a Commands row, a key binding, a window or panel title.
+  - Blizzard: key binding names 483 of 488, buttons 269 of 292, titles 237 of 249.
+  - Conformance checks labels, headings, stops, Commands rows and buttons.
+- Text that says something is a sentence. Only its first word and names are capitalized.
+  - A tooltip, a note, a stop's description and an error end in a period.
+  - A command's help line has no period, as Blizzard's chat help has none.
+- Use one text for one thing. A panel's title is its setting's label, in the same case.
+
 1. Name the exact game thing (Fishing skill, lure, trainer, recipe).
 2. Never name the addon's machinery. No addon, data, database, community, server, sync, export or record (conformance word list).
 3. Say the number and what it is for ("%d to cast, %d so no fish get away").
@@ -916,6 +927,10 @@ Known gap, mixed generations.
 
 Conformance checks these.
 
+- Name the folder, the TOC file and the repository for the title without its spaces ("Recipe Vacuum" is `RecipeVacuum`).
+  - Capitalize each word of the title. A coined word is one word with one capital (Tackletron, Sparklescope 6000).
+  - The game does the same: Accurascope, Gyrochronatom, Mechanostrider, Snowmaster 9000.
+  - `tools/new-module.sh` refuses another folder name.
 - Keep `README.md`, `AGENTS.md`, a one-line `CLAUDE.md`, `LICENSE`, `.pkgmeta`, `.luacheckrc`, `.busted`, `.gitignore` and `.editorconfig`.
 - Keep `scripts/check`, `scripts/deploy-deck`, `.githooks/pre-push` and `.github/workflows/ci.yml`.
 - Put every other document in lowercase `docs/`.
