@@ -1443,8 +1443,9 @@ local OPTION_RULES = {
 			if Str(text) and text:lower():find("%f[%a]un?tick") then Flag(found, name, "says \"tick\"; a box is checked") end
 		end
 	end },
-	{ "Notes 4: a note is one sentence", function(row, _, _, found, name)
+	{ "Notes 4: a note is one sentence of 120 characters at most", function(row, _, _, found, name)
 		if Str(row.note) and RULES.oneSentence(row.note) then Flag(found, name, "has a note of more than one sentence") end
+		if Str(row.note) and #row.note > 120 then Flag(found, name, "has a note over 120 characters") end
 	end },
 	{ "Notes 6: a keybinding row has no note or tooltip", function(row, _, _, found, name)
 		if row.kind == "keybinding" and (row.note or row.tooltip) then Flag(found, name, "has a note or tooltip the row never shows") end

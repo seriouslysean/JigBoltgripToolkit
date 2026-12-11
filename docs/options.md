@@ -91,22 +91,24 @@ Counts below are of Blizzard's 568 `OPTION_TOOLTIP_*` strings in `tests/globalst
 1. Every `checkbox` has a tooltip (Blizzard: 138 of 148 on its pages). A `choice` has a tooltip, or a description on every stop (`Frame/Social.lua:163-183`).
 2. Find Blizzard's tooltip for the nearest setting first.
    - Search `tests/globalstrings.lua` for the setting's noun or verb.
-   - Copy its shape. That is its opening, its verb form and its order.
+   - Copy its opening, its verb form and its order.
    - Name the string you copied in the pull request.
 3. With none near, say what the setting does, verb first.
-   - Blizzard opens with a bare verb 178 times ("Display", "Show", "Use") and the "-s" form 170 times ("Controls", "Enables", "Shows").
-   - Keep one form on a page.
-   - Open a `choice` with "Choose" (Blizzard: 22).
+   - Keep one verb form on a page. Blizzard uses both ("Display" 41, "Show" 39, "Controls" 33, "Enables" 24).
+   - Open a `choice` with "Choose", "Controls" or "Adjusts". On Blizzard's pages they open 20, 19 and 20 tooltips.
 4. Open with a condition only where the nearest Blizzard tooltip does.
-   - "Check this" and "Check to" 15, "If enabled" 4, "When checked" 3.
-5. Write two sentences at most (Blizzard: 490 are one).
+   - "Check this" and "Check to" 15, "When" 14, "If" 8.
+5. Write two sentences at most (Blizzard: 497 are one).
+   - Use the second for a consequence: "Disabling this can sometimes improve performance." Blizzard opens it "Disabling this" 11 times.
 6. Keep it to 120 characters. Nine in ten of Blizzard's fit.
-7. End with a period (Blizzard: 464).
-8. Put the name of another setting, a key or a button in double quotes (Blizzard: 21).
+7. Start with a capital. End with a period (Blizzard: 459).
+8. Put another setting's label in double quotes (Blizzard: 21).
    - `OPTION_TOOLTIP_AUTO_LOOT_ALT_KEY`: Use the "ALT" key to Loot when "Auto Loot" is checked, and to Auto Loot when it is not.
+   - Quote a modifier key the same way.
+   - Write a key binding's name plain ("the Loot Key").
    - Name another setting by Blizzard's own label.
 9. Say "you" and "your" (Blizzard: 162).
-10. Never state the default. The Defaults button does that work.
+10. Never state the default.
 11. Stop descriptions on one row share one shape (`Frame/Controls.lua:161-164`). Every stop has one or none does.
 
 ## Notes
@@ -114,14 +116,14 @@ Counts below are of Blizzard's 568 `OPTION_TOOLTIP_*` strings in `tests/globalst
 The kit adds a row's `note` as the tooltip's last line, as Blizzard adds its own (`Settings/Blizzard_Settings.lua:490-493`).
 
 1. Use a note only for one of three things:
-   - a cost or consequence: "This will affect performance." (`Shared/Audio.lua:610`)
+   - a cost: "This will affect performance." (`Shared/Audio.lua:610`)
    - a limit or a need (`Frame/Combat.lua:178`)
    - another place to set the same thing (`Frame/ActionBars.lua:102`)
 2. Put anything else in the tooltip's second sentence.
 3. Never say the tooltip again in other words.
 4. One sentence, 120 characters at most, one note for a row.
-5. A note true of several rows goes on each, from one string. Never put it on the first row alone or the heading.
-6. A `keybinding` row shows no tooltip, so it takes no note. The binding's name says what the key does.
+5. A note true of several rows goes on each, from one string.
+6. A `keybinding` row takes no note. It shows no tooltip.
 7. Quote another setting's name as a tooltip does (Tooltips 8).
 
 ## Dependent settings
@@ -235,7 +237,7 @@ Working log (after the Deck pass):
 - Headings 1, for a heading written by us.
 - Tooltips 1, 5, 6, 7, 10 (the word "default", in a note too), 11.
 - A tooltip does not start with its own label.
-- Notes 4 (one sentence) and 6 (none on a `keybinding` row).
+- Notes 4 (one sentence, 120 characters) and 6 (none on a `keybinding` row).
 - Dependent settings 2: a child follows its parent, or its whole section is that parent's.
 - Defaults 1: every `checkbox` and `choice` has one.
 - Allowed controls: a `choice` has 2 to 5 stops. The row kind `button` fails.
