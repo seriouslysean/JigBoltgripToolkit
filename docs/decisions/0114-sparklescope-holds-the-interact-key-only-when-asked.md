@@ -19,7 +19,7 @@ On keyboard and mouse, sparkles need Enable Interact Key (`SoftTargetInteract` w
 
 ## Reasons
 
-- 0072's reopen condition is met (owner, 2026-12-11).
+- 0072's reopen condition is met. Keyboard sparkles kept being missed on the Mac with the key off.
 - `SetCVar` under a temporary value changes only the saved value, so Blizzard's box alone cannot turn a held key off (seen, Mac, keyboard, 2026-12-11; [game.md](../game.md), "Temporary CVars"). The callback restores the player's control, which was 0072's first reason against a hold.
 - A temporary value is never saved, so it does not sync to the player's other machines.
 - The option is off by default, so the player's own choice stands until they make another.
