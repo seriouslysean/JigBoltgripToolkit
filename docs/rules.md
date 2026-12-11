@@ -82,7 +82,7 @@ These outrank everything below. The first three outrank the rest.
 - Mark a value or pattern copied from Blizzard's source once, with its file and no line number.
 - Name a copied value at the top of the file.
 - Never imitate the game's message formats ("says:", "whispers:", bracketed names).
-- Never use color as the only signal.
+- Never use color as the only signal (quality bar).
   - Show a second signal, at least while the `colorblindMode` CVar is on (`AuraUtil.SetAuraSymbol`, `GetMoneyString`).
 
 ## Writing
@@ -1036,14 +1036,17 @@ Check every line before a release. Parts 1 to 3 hold too. These lines add what t
 
 ## Fits the game
 
-- [ ] Every custom frame, control, icon, font, color and label is listed with its reason.
+- [ ] Every frame, control, icon, font, color and label is Blizzard's own, or is listed as custom with its reason.
 - [ ] Nothing native is replaced or restyled.
 - [ ] Wording and capitalization follow Blizzard's.
+- [ ] The options page follows [options.md](options.md), with allowed controls only and its rules for labels, headings, tooltips and notes.
 - [ ] Nothing changes in normal chat.
+- [ ] Color is never the only signal, at least while Blizzard's colorblind mode is on.
 
 ## Every way to play
 
 - [ ] Every feature works with mouse and keyboard and with a gamepad.
+- [ ] Nothing is reachable only one way.
 - [ ] Both were checked in game, mouse and keyboard on a desktop and a gamepad on the Steam Deck.
 - [ ] The options page passed options.md, "Validating a page".
 - [ ] A panel of ours in or beside a Blizzard gamepad window does what the window's own frames do, seen on a gamepad.
@@ -1069,26 +1072,44 @@ Check every line before a release. Parts 1 to 3 hold too. These lines add what t
 
 ## Quiet
 
-- [ ] Each line it speaks can be turned off.
+- [ ] It speaks only when it did something the player wants to know, in one line that can be turned off.
 - [ ] No window opens by itself.
 - [ ] Diagnostics go to a log, not to chat.
+- [ ] Development commands and traces go once their question is answered. A tagged build keeps the rest as a tester build ("Tester build").
 
 ## Correct and honest
 
+- [ ] Everything is identified by ID. Nothing depends on English text.
 - [ ] What is not known shows as unknown, under the game's own word. Nothing is guessed.
+- [ ] Facts are read only from loaded data. Nothing is saved from data that may be incomplete.
+- [ ] Shipped data is generated, never hand-edited.
 - [ ] Edge cases are checked. Several of a thing, the not-yet state, the long name, the other faction, no data.
+
+## Resilient
+
+- [ ] Missing, late or bad data, and a game update, make it slower, never broken.
+- [ ] Every loop is bounded.
+- [ ] It decides before acting, and never hides what the game shows the player.
 
 ## Fast
 
+- [ ] Speed is measured in the game, not judged from the code.
 - [ ] No frame of ours is over its bar (Part 3, "Performance") in a Deck session that used every feature.
 - [ ] `tools/perf-deck` passes.
 - [ ] Login (its first 10 s) is measured and reported apart (decision 0003).
+- [ ] Every cache has a named reason it refreshes.
+- [ ] Per-row and per-redraw work is cached or done only for what is on screen.
+
+## Voiced lines
+
+- [ ] Each line has one action and exact facts, and never explains what the addon will do.
+- [ ] Settings and tooltips are in Blizzard's wording, not in the voice.
 
 ## Proven
 
 - [ ] `scripts/check` passes.
 - [ ] Everything has been seen working in the game. What has not is reported as untested.
-- [ ] Before any Deck copy, the layout diff passes and the last frame-time table has no frame of ours over its bar.
+- [ ] Before any Deck copy, `scripts/check` and the layout diff pass, and the last frame-time table has no frame of ours over its bar.
 - [ ] No new control type goes out without a clean Deck pass.
 - [ ] A bug reported twice gets a test at its cause before the next copy (decision 0071).
 - [ ] Before a release the code audit ran (`module-review`, "Code audit"), each fix in its own commit.
