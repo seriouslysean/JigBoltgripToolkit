@@ -920,6 +920,7 @@ Conformance checks these.
 - Keep only the kit's shared files in the embedded tests folder.
 - Embed the kit's two files unchanged ([setup.md](setup.md)).
 - Raise `MINOR` on a core change. Every module then takes the same files.
+  - Run `tools/sync-modules.sh` after a kit merge. It copies the two files, the shared `tests/` files and the opening into each module, then runs its `scripts/check`. `--dry-run` lists what differs.
 
 ### License
 
