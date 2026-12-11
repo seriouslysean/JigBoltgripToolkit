@@ -529,19 +529,11 @@ Chat lines show a gnomish machine at work, its noise then its report.
 5. Keep an invented reading as flavor, never with a number (decision 0093).
 6. End a line that changes a setting with the plain effect ("A lure for every cast!"). No other line explains what the addon will do.
 7. Read real in-game gnome text first. Model on it without copying.
+   - The game's name and text shapes are in [lingo.md](lingo.md).
    - Homing Robot OOX-17/TN ([Rescue OOX-17/TN!](https://warcraft.wiki.gg/wiki/Rescue_OOX-17/TN!)), the Mobile Alert System, Tinkmaster Overspark.
 8. Let each device speak in the terms of what it does, from the game's own machines (the OOX homing robots, Gnomeregan's Target Acquisition Device copters).
    - Use game terms first. On-brand invented words fit too (decisions 0084, 0093).
-9. Draw a new monitoring line from the word bank. Still choose the line before it ships.
-   - Readings from the game are resonance, coherence, pressure, polarity, flux, static, anomaly.
-   - On-brand readings are vibration, tension, cohesion.
-   - Device words are aquadynamic, gyromatic, gyrostabilizer, hyperconductive, microfilament, sensors, lens, detector.
-   - Tackletron has anti-escape countermeasures, scanning life forms, ripples, velocity quotient.
-   - Recipe Vacuum has flow gauge, collectronic, gizmonitor, triangulated.
-   - Sparklescope 6000 has hyper-radiant, telescopic lens, spatial lock, residue.
-   - Buffulator and Omniadjustor have recalibrating, calibrate, supercharge, overcharge, servo-balancers, combobule rating.
-   - Noises are Recipe Vacuum "whirs and rattles", Sparklescope 6000 "flickers", Tackletron "whirs and clicks", Omniadjustor "clicks and whirs".
-   - The sources are a Classic 1.12.1 database dump and build 1.60.1.71091's item and spell names. A word there is not proof a Forever player meets it.
+9. Draw a new monitoring line from the word bank ([lingo.md](lingo.md), "Word bank"). Still choose the line before it ships.
 10. Never borrow one of the game's chat colors (whisper, emote, system announcement).
 11. Give each device its own shape on the shared theme and structure.
     - Use one noise of its own on its routine lines.
