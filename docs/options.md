@@ -30,9 +30,9 @@ Build every row with `lib:BuildOptions` from one of these, and nothing else.
 - Kit buttons (Commands, Links, Working Build): an action with no saved value. Unproven: a page with button rows blocked once, passed once.
 
 1. On or off is a `checkbox`. Two named modes, neither "off", is a `choice` (Chat Style, `Frame/Social.lua:165-170`).
-2. A `choice` is Blizzard's slider with a name at each stop: our one departure. Blizzard's sliders show numbers (`Frame/Controls.lua:135`).
+2. A `choice` is Blizzard's slider with a name at each stop. It is our one departure. Blizzard's sliders show numbers (`Frame/Controls.lua:135`).
 3. Order stops from least to most, left to right (Self Found, Friends, Public).
-4. Never add a button row: `lib:FinishModule` builds buttons from the command table and TOC links.
+4. Never add a button row. `lib:FinishModule` builds buttons from the command table and TOC links.
 5. No number slider kind exists until a module has a number to set.
 
 ## Banned controls
@@ -69,7 +69,7 @@ A banned control returns only after a clean Deck pass. Update this list in the s
 
 1. A noun of one to three words, in Title Case: "Raid Frames" (`Frame/Interface.lua:138`).
 2. Use Blizzard's own page or section name where one exists (`COMBAT_LABEL`, `AUDIO_LABEL`, `SETTINGS_KEYBINDINGS_LABEL`).
-3. Put nothing a row needs in a heading tooltip: the d-pad may not stop there. Unproven on the Deck. Blizzard: 2 of 36 have one.
+3. Put nothing a row needs in a heading tooltip. The d-pad may not stop there. Unproven on the Deck. Blizzard: 2 of 36 have one.
 4. A section may hold one row (`Shared/Gamepad.lua:144-146`).
 
 ## Tooltips
@@ -97,20 +97,20 @@ The kit adds a row's `note` as the tooltip's last line, as Blizzard adds its own
    - another place to set the same thing (`Frame/ActionBars.lua:102`)
 2. Never say the tooltip again in other words.
 3. One sentence, 120 characters at most, one note for a row.
-4. A note true of several rows goes on each, from one string: never on the first row alone or the heading.
+4. A note true of several rows goes on each, from one string. Never put it on the first row alone or the heading.
 5. A `keybinding` row shows no tooltip, so it takes no note. The binding's name says what the key does.
 6. Name another setting by Blizzard's own label ("Enable Interact Key").
 
 ## Dependent settings
 
-1. A setting that matters only while a checkbox is on is its child: `under`. It stays on the page.
+1. A setting that matters only while a checkbox is on is its child, with `under`. It stays on the page.
    - While the parent is off Blizzard greys the child and takes it out of gamepad navigation (`Settings/Blizzard_SettingControls.lua:309-319`, `:356`).
 2. Children come straight after their parent, in the same section, one level deep.
 3. Never hide a row by state (Banned controls). Blizzard does (`Shared/Gamepad.lua:70-73`).
 4. Leave out a row this client or character can never use (`Frame/Controls.lua:104`).
 5. A need outside the page (a game setting, a profession) goes in the note, by Blizzard's label.
 6. A `checkbox` or a `choice` can be a child. The kit indents it and greys it by a modify predicate.
-   - It sets no parent initializer: a child keeps the full-size font, and Options search lists it without its parent (decision 0100).
+   - It sets no parent initializer. A child keeps the full-size font, and Options search lists it without its parent (decision 0100).
 
 ## Order and grouping
 
@@ -122,17 +122,17 @@ The kit adds a row's `note` as the tooltip's last line, as Blizzard adds its own
    - the kit's Commands, Links and Working Build.
 2. In a section the feature's switch is first, then its children, then its choices (`Frame/Controls.lua:72-98`).
 3. Most used first. Rows on one subject sit together.
-4. Offer a press-to-act action two ways: a key binding row under Keybindings, and a Commands row "<Action> Macro" (Make).
+4. Offer a press-to-act action two ways, a key binding row under Keybindings, and a Commands row "<Action> Macro" (Make).
    - It makes a one-line `/click` macro for bars and radials. Unproven on the Deck until one runs from a gamepad bar slot without taint.
 5. Buttons come last (`Frame/Social.lua:274-283`).
 6. No row for a taste few will change ([rules.md](rules.md), Part 4, "Does one job").
 7. A repeating chat line gets one checkbox, "Show Chat Alerts" (Blizzard's form: `DISPLAY_SPELL_ALERTS`), on by default, in its feature's section. A once-ever line needs none.
-8. A Blizzard heading may hold the module's own feature where the player would look: Tackletron's weapon swap under "Combat".
+8. A Blizzard heading may hold the module's own feature where the player would look, as Tackletron's weapon swap under "Combat".
 
 ## Defaults
 
 1. Every `checkbox` and `choice` has a default. The Defaults button sets every row back to it (`Settings/Blizzard_SettingsPanel.lua:500-521`).
-2. Default to what a player expects from the module just installed: its one job on, extras as the game has them.
+2. Default to what a player expects from the module just installed. Its one job is on, extras as the game has them.
 3. A setting that makes the character speak or emote to other players starts off. Kit pick.
 
 ## Toolkit page
@@ -154,7 +154,7 @@ The kit adds a row's `note` as the tooltip's last line, as Blizzard adds its own
 - A key binding belongs to the device its key is on (decision 0106).
   - A row has two slots. Either slot takes a keyboard key, a mouse button or a pad button (`Blizzard_Settings_Shared/Blizzard_Keybindings.lua:3-8`, `:76`).
   - Bindings save for the account unless Character Specific Keybindings is on (`Blizzard_SettingsDefinitions_Frame/Keybindings.lua:295-303`). A key set on one device is there on the other.
-  - Read the key for the device in use: ask `IsBindingForGamePad(key)` of each key (`Blizzard_ActionBar/Shared/ActionButton.lua:507`).
+  - Read the key for the device in use. Ask `IsBindingForGamePad(key)` of each key (`Blizzard_ActionBar/Shared/ActionButton.lua:507`).
   - A key for the other device never takes this device's default.
 
 ## Validating a page
@@ -206,14 +206,14 @@ Working log (after the Deck pass):
 - Defaults 1: every `checkbox` and `choice` has one.
 - Allowed controls: a `choice` has 2 to 5 stops. The row kind `button` fails.
 - Banned controls, as calls in a module's files: `AddShownPredicate`, `Settings.RegisterInitializer`, `Settings.RegisterCanvasLayoutCategory`, `Settings.RegisterCanvasLayoutSubcategory`, `CreateSettingsCheckboxSliderInitializer`, `CreateSettingsCheckboxDropdownInitializer`, `CreateSettingsExpandableSectionInitializer`, `CreateSettingsButtonInitializer`, `CreateKeybindingEntryInitializer`, `SetParentInitializer`.
-- The text rules skip a section whose heading is not in the locale file: a working-build test page inside `--@debug@`.
+- The text rules skip a section whose heading is not in the locale file, such as a working-build test page inside `--@debug@`.
 
 Left to review: the "-s" verb form, stops from least to most, shared stop shapes, a note that repeats its tooltip, a label that reads by itself.
 
 ## Kit gaps
 
 - A `choice` writes its default into saved data only once changed, so modules repeat it where they read it (Sparklescope 6000 `Finds.lua:11`, Buffulator `Settings.lua:9-13`).
-- Every module page ends in the kit's button rows and two hold key binding rows: both unproven (Allowed controls).
-- rules.md, "Options", gives a choice's tooltip one line "Label: description" per option, Blizzard's format (`Settings/Blizzard_Settings.lua:458`). The code puts the label on its own line: settings text takes no colons.
-- The kit's Commands and Working Build headings hold tooltip text. Not tested: move the d-pad onto one and see whether its tooltip shows.
-- Conformance cannot tell working-build rows: a release section headed by text that is no locale key escapes the text rules.
+- Every module page ends in the kit's button rows and two hold key binding rows. Both are unproven (Allowed controls).
+- rules.md, "Options", gives a choice's tooltip one line "Label: description" per option, Blizzard's format (`Settings/Blizzard_Settings.lua:458`). The code puts the label on its own line. Settings text takes no colons.
+- The kit's Commands and Working Build headings hold tooltip text. Not tested, whether the tooltip shows with the d-pad on one.
+- Conformance cannot tell working-build rows. A release section headed by text that is no locale key escapes the text rules.
