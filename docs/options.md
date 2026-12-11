@@ -68,9 +68,18 @@ A banned control returns only after a clean Deck pass. Update this list in the s
 ## Headings
 
 1. A noun of one to three words, in Title Case: "Raid Frames" (`Frame/Interface.lua:138`).
-2. Use Blizzard's own page or section name where one exists (`COMBAT_LABEL`, `AUDIO_LABEL`, `SETTINGS_KEYBINDINGS_LABEL`).
+2. Use Blizzard's own page or section name where one exists (`COMBAT_LABEL`, `AUDIO_LABEL`).
 3. Put nothing a row needs in a heading tooltip. The d-pad may not stop there. Unproven on the Deck. Blizzard: 2 of 36 have one.
 4. A section may hold one row (`Shared/Gamepad.lua:144-146`).
+5. Give the lead block no heading (`{ place = "lead", rows = { ... } }`).
+   - Put in it only what acts on the whole module.
+   - Give a page one lead block at most.
+   - Blizzard's Controls page opens with nine rows under no header (`Frame/Controls.lua:45-98`). 8 of its 18 Forever pages have none.
+6. Give a pick-several list its own section, straight after its switch's section.
+   - A pick-several list is checkboxes of one kind under one switch.
+   - Split it off when it outnumbers its section's other rows.
+   - Keep its rows children of that switch.
+   - Never use a dropdown for it (Banned controls). Blizzard does (`Frame/Nameplates.lua:548`).
 
 ## Tooltips
 
@@ -105,29 +114,40 @@ The kit adds a row's `note` as the tooltip's last line, as Blizzard adds its own
 
 1. A setting that matters only while a checkbox is on is its child, with `under`. It stays on the page.
    - While the parent is off Blizzard greys the child and takes it out of gamepad navigation (`Settings/Blizzard_SettingControls.lua:309-319`, `:356`).
-2. Children come straight after their parent, in the same section, one level deep.
-3. Never hide a row by state (Banned controls). Blizzard does (`Shared/Gamepad.lua:70-73`).
-4. Leave out a row this client or character can never use (`Frame/Controls.lua:104`).
-5. A need outside the page (a game setting, a profession) goes in the note, by Blizzard's label.
-6. A `checkbox` or a `choice` can be a child. The kit indents it and greys it by a modify predicate.
+2. Put children straight after their parent, one level deep. Blizzard nests no deeper.
+   - A key binding may sit between a switch and its children.
+   - A child sits in its parent's section, or in a pick-several section of its own (Headings).
+3. Replace a switch and its level choice with one choice.
+   - Make its first stop the off state. Blizzard: "None" 13 times, "Disabled" 5.
+   - Levels are steps of one thing. Keep a switch over any other choice as parent and child.
+   - Move the two saved values to the one in a migration.
+4. Never hide a row by state (Banned controls). Blizzard does (`Shared/Gamepad.lua:70-73`).
+5. Leave out a row this client or character can never use (`Frame/Controls.lua:104`).
+6. A need outside the page (a game setting, a profession) goes in the note, by Blizzard's label.
+7. A `checkbox` or a `choice` can be a child. The kit indents it and greys it by a modify predicate.
    - It sets no parent initializer. A child keeps the full-size font, and Options search lists it without its parent (decision 0100).
 
 ## Order and grouping
 
 1. Sections go in one order, which the kit sorts:
+   - the lead block (`place = "lead"`);
    - sources;
    - the module's features;
    - sections Blizzard names (Combat, Audio), in Blizzard's page order;
-   - Keybindings (`SETTINGS_KEYBINDINGS_LABEL`);
    - the kit's Commands, Links and Working Build.
-2. In a section the feature's switch is first, then its children, then its choices (`Frame/Controls.lua:72-98`).
+2. In a section the feature's switch is first, then its key binding, then its children, then its choices (`Frame/Controls.lua:72-98`).
 3. Most used first. Rows on one subject sit together.
-4. Offer a press-to-act action two ways, a key binding row under Keybindings, and a Commands row "<Action> Macro" (Make).
+4. Put a key binding straight after its feature's switch (`Frame/Controls.lua:83-95`).
+   - With no switch, put it first in its section.
+   - Put a key for the whole module in the lead block.
+   - Add no Keybindings section. Blizzard has none outside its Keybindings page.
+   - Unproven on the Deck. Every module with a key reaches it.
+5. Offer a press-to-act action two ways, its key binding row and a Commands row "<Action> Macro" (Make).
    - It makes a one-line `/click` macro for bars and radials. Unproven on the Deck until one runs from a gamepad bar slot without taint.
-5. Buttons come last (`Frame/Social.lua:274-283`).
-6. No row for a taste few will change ([rules.md](rules.md), Part 4, "Does one job").
-7. A repeating chat line gets one checkbox, "Show Chat Alerts" (Blizzard's form: `DISPLAY_SPELL_ALERTS`), on by default, in its feature's section. A once-ever line needs none.
-8. A Blizzard heading may hold the module's own feature where the player would look, as Tackletron's weapon swap under "Combat".
+6. Buttons come last (`Frame/Social.lua:274-283`).
+7. No row for a taste few will change ([rules.md](rules.md), Part 4, "Does one job").
+8. A repeating chat line gets one checkbox, "Show Chat Alerts" (Blizzard's form: `DISPLAY_SPELL_ALERTS`), on by default, in its feature's section. A once-ever line needs none.
+9. A Blizzard heading may hold the module's own feature where the player would look, as Tackletron's weapon swap under "Combat".
 
 ## Defaults
 
@@ -202,7 +222,7 @@ Working log (after the Deck pass):
 - Tooltips 1, 3 (120 characters), 4, 6, 7, 9 (the word "default", in a note too), 10.
 - A tooltip does not start with its own label.
 - Notes 3 (one sentence) and 5 (none on a `keybinding` row).
-- Dependent settings 2: a child follows its parent.
+- Dependent settings 2: a child follows its parent, or its whole section is that parent's.
 - Defaults 1: every `checkbox` and `choice` has one.
 - Allowed controls: a `choice` has 2 to 5 stops. The row kind `button` fails.
 - Banned controls, as calls in a module's files: `AddShownPredicate`, `Settings.RegisterInitializer`, `Settings.RegisterCanvasLayoutCategory`, `Settings.RegisterCanvasLayoutSubcategory`, `CreateSettingsCheckboxSliderInitializer`, `CreateSettingsCheckboxDropdownInitializer`, `CreateSettingsExpandableSectionInitializer`, `CreateSettingsButtonInitializer`, `CreateKeybindingEntryInitializer`, `SetParentInitializer`.

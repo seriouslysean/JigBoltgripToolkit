@@ -982,9 +982,9 @@ end
 
 local VAR_TYPES = { boolean = "Boolean", number = "Number", string = "String" }
 
--- One order on every page; each section says its place. Key bindings come after the game's other settings, as
--- Blizzard's Keybindings page does.
-local SECTION_PLACES = { sources = 1, features = 2, blizzard = 3, keys = 4 }
+-- One order on every page; each section says its place. The lead block is first and has no header, as the rows that
+-- open Blizzard's Controls page have none (Controls.lua). A section still titled Keybindings comes last.
+local SECTION_PLACES = { lead = 0, sources = 1, features = 2, blizzard = 3, keys = 4 }
 
 -- Blizzard's sections in the order of its own Settings pages, read from the game's order table
 -- (GameplaySettingsGroup.lua); a page not in it, such as Audio,
@@ -995,10 +995,17 @@ local function BlizzardOrder(heading)
 end
 
 local function OrderedSections(sections)
-	local ordered = {}
+	local ordered, lead = {}, false
 	for index, section in ipairs(sections) do
-		local rank = assert(SECTION_PLACES[section.place], ("section %q needs a place: sources, features or blizzard"):format(
+		local rank = assert(SECTION_PLACES[section.place], ("section %q needs a place: lead, sources, features or blizzard"):format(
 			tostring(section.heading)))
+		-- One lead block at most, and only it goes without a header: a second unheaded block would read as part of the section above.
+		if section.place == "lead" then
+			assert(not section.heading and not section.tooltip and not lead, "one lead section at most, with no heading")
+			lead = true
+		else
+			assert(section.heading, "only the lead section has no heading")
+		end
 		-- A sources section is exactly one row of the kit's source choices, plus any rows under it (sharing).
 		if section.place == "sources" then
 			assert(section.rows[1] and section.rows[1].kind == "choice",
@@ -1118,7 +1125,7 @@ end
 function work:BuildOptions(module, db, sections)
 	local category, layout, settings, checkboxes = module.category, module.layout, {}, {}
 	for _, section in ipairs(OrderedSections(sections)) do
-		layout:AddInitializer(CreateSettingsListSectionHeaderInitializer(section.heading, section.tooltip))
+		if section.heading then layout:AddInitializer(CreateSettingsListSectionHeaderInitializer(section.heading, section.tooltip)) end
 		for _, row in ipairs(section.rows) do
 			local setting, initializer
 			local store, default = db, row.default

@@ -1441,15 +1441,23 @@ local OPTION_RULES = {
 	{ "Notes 5: a keybinding row has no note or tooltip", function(row, _, _, found, name)
 		if row.kind == "keybinding" and (row.note or row.tooltip) then Flag(found, name, "has a note or tooltip the row never shows") end
 	end },
-	{ "Dependent settings 2: a row with under follows its parent or a sibling in the same section", function(row, section, _, found, name)
+	{ "Dependent settings 2: a row with under follows its parent or a sibling, or its whole section is that parent's", function(row, section, _, found, name)
 		if not row.under then return end
+		-- A pick-several section: every row is a child of one switch in a section above (docs/options.md, "Headings" 6).
+		local shared = true
+		for _, other in ipairs(section.rows) do
+			if other.key == row.under or other.under ~= row.under then shared = false end
+		end
+		if shared then return end
 		local parent
 		for position, other in ipairs(section.rows) do
 			if other.key == row.under then parent = position end
 			if other == row then
 				if not parent then Flag(found, name, "has its parent in another section or below it") return end
 				for between = parent + 1, position - 1 do
-					if section.rows[between].under ~= row.under then Flag(found, name, "is separated from its parent") return end
+					-- A key binding sits straight after its switch, above that switch's children (docs/options.md, "Order and grouping" 4).
+					local middle = section.rows[between]
+					if middle.under ~= row.under and middle.kind ~= "keybinding" then Flag(found, name, "is separated from its parent") return end
 				end
 			end
 		end

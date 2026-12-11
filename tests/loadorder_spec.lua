@@ -944,6 +944,25 @@ describe("load order", function()
 		assert(table.concat(headings, ",") == "Thing Sources,Things,Combat,Audio,Keybindings",
 			"sections follow the toolkit's order whatever order a module lists them in")
 	end)
+	-- Fails if the lead block gets a header or loses first place, or if a second unheaded block is let through.
+	it("the lead section comes first with no header, and only one section may go without", function()
+		buttons = {}
+		tk:BuildOptions(m, {}, {
+			{ heading = "Things", place = "features", rows = {} },
+			{ place = "lead", rows = { { kind = "checkbox", key = "main", label = "Main Thing", tooltip = "t", default = true } } },
+		})
+		local shown = {}
+		for _, row in ipairs(buttons) do shown[#shown + 1] = row.header or row.checkbox or "?" end
+		assert(table.concat(shown, ",") == "main,Things", "the lead rows come first, under no header: " .. table.concat(shown, ","))
+		for name, sections in pairs({
+			["two lead sections"] = { { place = "lead", rows = {} }, { place = "lead", rows = {} } },
+			["a headed lead section"] = { { heading = "Lead", place = "lead", rows = {} } },
+			["a lead section with a tooltip"] = { { tooltip = "Never shown.", place = "lead", rows = {} } },
+			["an unheaded features section"] = { { place = "features", rows = {} } },
+		}) do
+			assert(not pcall(tk.BuildOptions, tk, m, {}, sections), name .. " is refused")
+		end
+	end)
 	-- Fails if a sources section may put another row above its source choice.
 	it("a sources section starts with its source choice", function()
 		local choiceSecond = pcall(tk.BuildOptions, tk, m, {}, { { heading = "Late Sources", place = "sources", rows = {

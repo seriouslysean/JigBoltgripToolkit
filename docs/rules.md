@@ -675,12 +675,13 @@ Calls.
 Sections.
 
 - Keep one section order on every page.
-- Give each section `place = "sources" | "features" | "blizzard"` (the kit).
+- Give each section `place = "lead" | "sources" | "features" | "blizzard"` (the kit).
+  0. The lead block. No heading. The keys and switches that act on the whole module (options.md, "Headings").
   1. Sources. The source choice, headed "<what> Sources", with sharing under it.
   2. The module's own features.
-  3. Sections Blizzard names, titled with its page titles (`COMBAT_LABEL`, `SETTINGS_KEYBINDINGS_LABEL`, `AUDIO_LABEL`), in its page order (`CUSTOM_GAMEPLAY_SETTINGS_ORDER`).
+  3. Sections Blizzard names, titled with its page titles (`COMBAT_LABEL`, `AUDIO_LABEL`), in its page order (`CUSTOM_GAMEPLAY_SETTINGS_ORDER`).
   4. The kit's Commands and Links, added by `lib:FinishModule`.
-- `BuildOptions` errors on a section without a place, or a sources section that does not start with its source choice.
+- `BuildOptions` errors on a section without a place, a second lead block, a heading on the lead block, a section elsewhere without one, or a sources section that does not start with its source choice.
 - Write sections as `sections = { { heading = text, rows = { row, ... } }, ... }`.
 - Give a row a `note` or a section a `tooltip` as needed.
 - Values live in `db[key]`. The setting is named `<addon>_<key>`.
