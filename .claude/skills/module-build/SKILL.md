@@ -32,7 +32,7 @@ From the kit repository (`~/Developer/JigBoltgripToolkit`), the current versions
 
 7. Player-facing words are the owner's. Offer options with a recommendation; do not decide them (`docs/voice.md` in the module).
 
-8. Tests: a spec only for a named bug, seen to fail with the code broken; nothing offline for what only the client decides (rules.md, "Tests", rules 1, 9 and 11).
+8. Tests: a spec only for a named bug, seen to fail with the code broken; nothing offline for what only the client decides (rules.md, "Tests", "Prove each new test can fail" and "Never test offline what only the client decides").
 
 9. Before a commit, `scripts/check` exits 0, read by its exit code. Before a push, a tag or a release, the owner's own yes, each time.
 
