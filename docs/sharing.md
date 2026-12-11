@@ -267,6 +267,13 @@ A working build's lines:
   - Fields: `channel`, then `party_received`, `party_plain`, `party_head` and `raid_received`, `raid_plain`, `raid_head` (`n/a` outside a raid), or `guild_received`, `guild_plain`, `guild_head`.
   - Each says whether the game's lookup (`UnitInParty`, `UnitInRaid`, the guild member lookup) accepts the sender as received, as `Ambiguate` gives it, or by its first part alone.
   - It measures whether `IsTrusted` can know a peer in this client. No name is logged.
+- `realm`: once a session, and once more when a Battle.net friend is first seen online in this game, in a working build.
+  - `own_zero` says whether `GetRealmID()` is 0 (`n/a` for a call the client lacks or a secret value).
+  - `accounts` counts those friends' characters in this game.
+  - `account_zero` counts those whose `realmID` is 0.
+  - `account_equal` counts those whose `realmID` equals ours.
+  - The friends test whispers only a character whose `realmID` equals ours.
+  - No name is logged.
 - `lockdown`: one line with the messages dropped unread when chat lockdown lifts.
 - `session`: one line of counts at logout. The arrival counts are made while the log is on, as the client delivers each message on one of the share's prefixes, before AceComm, any parse or any trust check. A release does not listen to every addon's messages.
   - `probe_party`, `probe_raid`, `probe_instance`, `probe_guild`, `probe_whisper`: messages from other players on the probe prefix, by channel. They count hellos, answers, offers and the group kinds alike.
