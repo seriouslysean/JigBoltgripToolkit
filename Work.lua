@@ -1001,7 +1001,7 @@ local function OrderedSections(sections)
 			tostring(section.heading)))
 		-- One lead block at most, and only it goes without a header: a second unheaded block would read as part of the section above.
 		if section.place == "lead" then
-			assert(not section.heading and not lead, "one lead section at most, with no heading")
+			assert(not section.heading and not section.tooltip and not lead, "one lead section at most, with no heading")
 			lead = true
 		else
 			assert(section.heading, "only the lead section has no heading")

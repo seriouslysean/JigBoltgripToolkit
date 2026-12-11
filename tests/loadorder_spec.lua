@@ -957,6 +957,7 @@ describe("load order", function()
 		for name, sections in pairs({
 			["two lead sections"] = { { place = "lead", rows = {} }, { place = "lead", rows = {} } },
 			["a headed lead section"] = { { heading = "Lead", place = "lead", rows = {} } },
+			["a lead section with a tooltip"] = { { tooltip = "Never shown.", place = "lead", rows = {} } },
 			["an unheaded features section"] = { { place = "features", rows = {} } },
 		}) do
 			assert(not pcall(tk.BuildOptions, tk, m, {}, sections), name .. " is refused")

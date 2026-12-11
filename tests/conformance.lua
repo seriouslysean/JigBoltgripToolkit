@@ -1459,7 +1459,9 @@ local OPTION_RULES = {
 			if other == row then
 				if not parent then Flag(found, name, "has its parent in another section or below it") return end
 				for between = parent + 1, position - 1 do
-					if section.rows[between].under ~= row.under then Flag(found, name, "is separated from its parent") return end
+					-- A key binding sits straight after its switch, above that switch's children (docs/options.md, "Order and grouping" 4).
+					local middle = section.rows[between]
+					if middle.under ~= row.under and middle.kind ~= "keybinding" then Flag(found, name, "is separated from its parent") return end
 				end
 			end
 		end
