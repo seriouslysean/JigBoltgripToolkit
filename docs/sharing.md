@@ -56,7 +56,7 @@ A module shares its player's finds with other players of the module, and takes t
     - A party forms in a burst of roster events, and a hello sent before the other player is in it reaches no one.
     - Only group and guild events restart it.
     - The channels, the friends and who is trusted are read on the next frame.
-    - A friend who comes online is whispered a hello then.
+    - A friend who comes online is whispered a hello at that read.
     - The 3 seconds is common practice and the 15 a chosen multiple of it, neither measured here.
   - No whisper to a name the game said is not playing until that name has been offline.
 - Limits before work:
@@ -175,7 +175,7 @@ A `validate` reason:
 - The kit writes anything but a string or number as `not_text`.
 - The kit cuts a reason to 32 bytes, the longest ID the wire takes. The log does not bound a value.
 - The kit writes a control character, `|`, `,` or `:` as `;`.
-- Past 64 reasons an event, the most one batch can give, the kit counts a reason as `other` with no line in any build, a working build included.
+- The kit counts every reason past 64 an event, the most one batch can give, as `other` with no line in any build, a working build included.
 - Enforced by review.
 
 Batch rules:
@@ -260,7 +260,7 @@ A working build's lines:
   - A value the client marks secret reads `n/a`.
   - One test serves every place the share compares a sender with the player (the probe, the way announce, a group send and the arrival counts).
     - The test is Blizzard's `NameUtil.IsPlayerMe` (`Blizzard_FrameXMLUtil/Camelot/NameUtil.lua`), the unmodified name and its second part both equal.
-    - The sender's parts are joined by the client's surname separator (a space in this client, measured in game) or split at a hyphen, as a realm is.
+    - The test reads the sender's parts joined by the client's surname separator (a space in this client, measured in game) or split at a hyphen, as a realm is.
     - A sender with no second part is ours when it equals our name's first part. It carries no second part to compare.
 - `own id`: once a session, when a probe carries our own collection ID. It gives `own_id=true` and `own_sender`, whether the sender test also took the sender for ours. `own_sender=false` shows a form of sender the test misses.
 - `arrival lookups`: once a session for the group channels and once for the guild, for the first sender that is another player.
@@ -298,7 +298,7 @@ A working build's lines:
 - `share:SelfTest(report, merge, summary)` builds every reply with the real code, checks it against the limits and the header rules, and decodes it.
 - It hands the rows to `merge(rows)`. Merge into a scratch copy of the module's data and return `changed, skipped`.
 - It whispers each reply to the same character over the `<prefix>T` test prefix, to prove it arrives unchanged.
-- Not covered, needing two clients, choosing who to share with, and the probe exchange.
+- Choosing who to share with and the probe exchange are not covered. Each needs two clients.
 - Call it from the module's debug-only command.
 
 ## Known gaps
