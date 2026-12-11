@@ -19,10 +19,10 @@ None is released yet. Each module's README has the same shape, from `tests/readm
 - Rules: [docs/rules.md](docs/rules.md), how every module is written, ending with the checklist before a release.
 - Game: [docs/game.md](docs/game.md), what the client does as measured, and how to act on Blizzard's UI without taint.
 - Jobs:
-  - [docs/setup.md](docs/setup.md): moving a module to a newer kit.
-  - [docs/options.md](docs/options.md): options pages.
-  - [docs/sharing.md](docs/sharing.md): sharing between players of one module.
-  - [docs/assets.md](docs/assets.md): logo, icon, page images and translations.
+  - [docs/setup.md](docs/setup.md), moving a module to a newer kit.
+  - [docs/options.md](docs/options.md), options pages.
+  - [docs/sharing.md](docs/sharing.md), sharing between players of one module.
+  - [docs/assets.md](docs/assets.md), logo, icon, page images and translations.
 - Every choice, one file each: [docs/decisions/](docs/decisions/README.md).
 
 ## What it gives a module
@@ -67,14 +67,29 @@ toolkit:RegisterCommands(module, { -- the kit adds the "open the options" entry 
 toolkit:FinishModule(module)
 ```
 
-Rows are never added by hand: the conformance check rejects it. Row kinds, fields and the section order are in [docs/rules.md](docs/rules.md), "Options". A command entry is `{ action, description, note, run, troubleshooting }`; entries marked `troubleshooting = true` show in the chat help only.
+- Never add a row by hand. The conformance check rejects it.
+- Row kinds, fields and the section order are in [docs/rules.md](docs/rules.md), "Options".
+- A command entry is `{ action, description, note, run, troubleshooting }`.
+- Entries marked `troubleshooting = true` show in the chat help only.
 
 ## Versions
 
-Every module carries its own copy of both files. LibStub keeps the newest core loaded, and each module's work file runs in that module only. Any change to the core raises its `MINOR`, and every module then takes the identical new files. A call of the core is never removed, so a work file keeps working on a newer core ([docs/rules.md](docs/rules.md), "Versions").
+- Every module carries its own copy of both files.
+- LibStub keeps the newest core loaded.
+- Each module's work file runs in that module only.
+- Any change to the core raises its `MINOR`. Every module then takes the identical new files.
+- A call of the core is never removed, so a work file keeps working on a newer core ([docs/rules.md](docs/rules.md), "Versions").
 
 ## Checks
 
-`scripts/check` runs every check: Lua 5.1 syntax, ShellCheck and shfmt, file modes (the execute bit is for scripts only), luacheck, the comment rule on both files, the voice and other-addon checks, and the specs (busted). The pre-push hook and CI run it too; turn the hook on once per clone with `git config core.hooksPath .githooks`.
-
-Each module runs the kit's shared check from its embedded copy, `Libs/JigBoltgripToolkit/tests/module-check.sh`, through its own `scripts/check`, and its CI calls the shared workflow `.github/workflows/module-ci.yml` at a pinned commit. A new module starts from `skeleton/` (see below).
+- `scripts/check` runs every check.
+  - Lua 5.1 syntax, ShellCheck and shfmt, luacheck.
+  - File modes. The execute bit is for scripts only.
+  - The comment rule on both files.
+  - The voice and other-addon checks.
+  - The specs (busted).
+- The pre-push hook and CI run it too.
+- Turn the hook on once per clone with `git config core.hooksPath .githooks`.
+- Each module runs the kit's shared check from its embedded copy, `Libs/JigBoltgripToolkit/tests/module-check.sh`, through its own `scripts/check`.
+- A module's CI calls the shared workflow `.github/workflows/module-ci.yml` at a pinned commit.
+- A new module starts from `skeleton/`.
