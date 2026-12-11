@@ -96,7 +96,9 @@ Tackletron.
 - `SoftTargetInteractRange` sets how far a target is picked, not how far it is reached (seen, Deck, gamepad, 2026-12-11).
 - Past reach the pick still shows and the Interact button is greyed. A press does nothing (same test).
 - The nearest object takes the pick (same test).
-- Not measured, whether the client accepts a range above 20.
+- With the range at 20, a herb stays the pick out to 16.1 yd and is not picked from 17.4 yd (seen, Mac, 2026-12-11).
+- `UnitPosition("player")` returns a position on this client (same test).
+- Not measured, whether the client accepts a range above 20, and how far other kinds of object are picked.
 
 ## Secure buttons and combat
 
@@ -143,6 +145,10 @@ Tackletron.
 - `SetTempCVar` raises `CVAR_UPDATE`. Three sets logged `count=6` nearly every time, two frames listening (Deck and Mac, 71139, 2026-11-27 and 28).
 - `RemoveTempCVar` raised none in 18 of 18 clean removals, 15 Deck and 3 Mac (same logs).
 - Two removals in combat logged one event each, consistent with Blizzard's own `SoftTargetInteract` write. Two others overlapped a set within 2 s (same logs).
+- `SetCVar` under a temporary value changes only the saved value (seen, Mac, keyboard, 2026-12-11).
+  - `GetCVar` and Blizzard's checkbox keep showing the temporary value.
+  - `RemoveTempCVar` then brings back that newest saved value, not the one from before the temporary.
+  - Not measured, whether that `SetCVar` raises `CVAR_UPDATE`.
 - The temporary value is one, shared by every addon. Another addon's set raises `CVAR_UPDATE`. Its removal raises nothing.
 - Changing sound volumes in combat lockdown blocks nothing (Mac, 2026-11-27, 14:58:51, the music came back and `taint.log` held no block).
 

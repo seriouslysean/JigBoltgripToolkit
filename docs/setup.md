@@ -17,6 +17,14 @@ For a module that embeds the one-file kit (`JigBoltgripToolkit-1.0`). The kit is
 - A module still on the one-file kit works beside a moved one, with two toolkit pages.
 - Release the first module on the new form before a second module's first release.
 
+# Adopting MINOR 129
+
+For a module whose heading is a global string (`FISHING`, `COMBAT_LABEL`, `GENERAL`).
+
+- `BuildOptions` refuses a section with no heading, other than the lead block.
+- A spec that builds the page without `tests/stubs.lua` has no global strings. Its heading is nil.
+- Set those globals from `Libs/JigBoltgripToolkit/tests/globalstrings.lua` in that spec before the page is built (Tackletron 117630c).
+
 # Adopting MINOR 57
 
 For a module that embeds an older kit. Do the steps in order, running `scripts/check` after each. An old `-1.0` call keeps working until moved.
