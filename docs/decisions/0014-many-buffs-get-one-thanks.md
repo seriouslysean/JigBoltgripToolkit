@@ -1,7 +1,7 @@
 # 0014. Many buffs get one thanks
 
 - Date: 2026-11-26
-- Status: accepted
+- Status: accepted, the restart for the same player superseded by 0117; one emote for several players and the 10 s limit stand
 - Scope: Buffulator
 - Kind: thanks
 

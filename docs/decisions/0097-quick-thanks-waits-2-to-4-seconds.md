@@ -1,7 +1,7 @@
 # 0097. Quick thanks waits 2 to 4 seconds
 
 - Date: 2026-11-28
-- Status: accepted
+- Status: superseded by 0117; its finding that 1 to 3 seconds felt instant stands
 - Scope: Buffulator
 - Kind: thanks
 - Supersedes: the Quick range in 0013

@@ -130,9 +130,10 @@ One file per decision across the toolkit and its modules, in the MADR shape (adr
 | No. | Decision | Scope | Status |
 |---|---|---|---|
 | 0012 | [Thanks emotes are checkboxes, picked at random](0012-thanks-emotes-are-checkboxes-picked-at-random.md) | Buffulator | accepted |
-| 0013 | [Thanks delay: Quick 1 to 3 s, Relaxed 3 to 5 s](0013-thanks-delay-quick-1-to-3-s-relaxed-3-to-5-s.md) | Buffulator | accepted, Quick superseded by 0097 |
-| 0097 | [Quick thanks waits 2 to 4 seconds](0097-quick-thanks-waits-2-to-4-seconds.md) | Buffulator | accepted |
-| 0014 | [Many buffs get one thanks](0014-many-buffs-get-one-thanks.md) | Buffulator | accepted |
+| 0013 | [Thanks delay: Quick 1 to 3 s, Relaxed 3 to 5 s](0013-thanks-delay-quick-1-to-3-s-relaxed-3-to-5-s.md) | Buffulator | accepted, both ranges superseded by 0117 |
+| 0097 | [Quick thanks waits 2 to 4 seconds](0097-quick-thanks-waits-2-to-4-seconds.md) | Buffulator | superseded by 0117 |
+| 0014 | [Many buffs get one thanks](0014-many-buffs-get-one-thanks.md) | Buffulator | accepted, the same player's restart superseded by 0117 |
+| 0117 | [A thanks waits as long as a typed one](0117-a-thanks-waits-as-long-as-a-typed-one.md) | Buffulator | accepted, not checked in game |
 | 0015 | [A player is thanked once per buff](0015-a-player-is-thanked-once-per-buff.md) | Buffulator | accepted |
 | 0034 | [Thanks on by default, /thank alone](0034-thanks-on-by-default-thank-alone.md) | Buffulator | accepted |
 | 0035 | [No thanks while away or stealthed](0035-no-thanks-while-away-or-stealthed.md) | Buffulator | accepted |
