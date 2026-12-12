@@ -172,9 +172,9 @@ describe("sharing", function()
 	end
 
 	-- Mallory's reply to our request: `value` is what its payload decodes to.
-	local function Reply(id, after, through, value)
+	local function Reply(id, after, through, value, sender)
 		store[#store + 1] = value
-		data(nil, ("D %s PeerGeneration01 %d %d T%d"):format(id, after, through, #store), "WHISPER", "Mallory")
+		data(nil, ("D %s PeerGeneration01 %d %d T%d"):format(id, after, through, #store), "WHISPER", sender or "Mallory")
 	end
 	-- The saved log's lines for one share event, each as its key=value text.
 	local function Logged(event)
@@ -491,16 +491,75 @@ describe("sharing", function()
 		assert(db.exchange.received["1700000000-2"] == 1, "a refused batch was not moved past")
 	end)
 
-	-- Fails if the peer's own claim of how much it has is what ends a request.
-	it("a request ends after a fixed number of replies", function()
+	-- Fails if the peer's own claim of how much it has is what ends a request. The cap ends a turn, not the sync: a sender
+	-- that keeps answering is asked on, as one that offered after each cap always was.
+	it("a request ends after a fixed number of replies, and its sender waits a turn", function()
 		Connect()
 		probe(nil, "O 1700000000-3 PeerGeneration01 4294967295", "PARTY", "Mallory")
+		local first = share.active
+		for _ = 1, 64 do Reply("1700000000-3", share.active.after, share.active.after + 64, Rows(64)) end
+		assert(first.replies == 64 and share.active ~= first, "the request went on past " .. first.replies .. " replies")
+		assert(share.active and share.active.sender == "Mallory" and (share.active.replies or 0) == 0, "its sender was not asked again in a new request")
+	end)
+
+	-- Fails if a sync waits at the cap for an offer that never comes: two players in one group for an hour, nothing found
+	-- and no one joining, sent no offer, and the sync sat idle until a reload.
+	it("a sync goes on past the cap with no offer heard, up to the sender's tip", function()
+		Connect()
+		probe(nil, "O 1700000000-7 PeerGeneration01 200", "PARTY", "Mallory")
 		local replies = 0
-		while share.active and replies < 200 do
-			Reply("1700000000-3", share.active.after, share.active.after + 64, Rows(64))
+		while share.active and replies < 400 do
+			Reply("1700000000-7", share.active.after, share.active.after + 1, Rows(1))
 			replies = replies + 1
 		end
-		assert(share.active == nil and replies == 64, "the request took " .. replies .. " replies")
+		assert(replies == 200 and db.exchange.received["1700000000-7"] == 200,
+			"the sync stopped at revision " .. tostring(db.exchange.received["1700000000-7"]) .. " after " .. replies .. " replies")
+	end)
+
+	-- Fails if a sync stops at the cap when the sender's offer came during the request and not after it: a receiver
+	-- that reloaded 30 batches into the sender's count heard each offer 34 batches into its own request, was capped at
+	-- 64, and asked nothing more that session (Recipe Vacuum, Mac, 2026-12-11).
+	it("a request capped after its sender offered during it is followed by another", function()
+		Connect()
+		probe(nil, "O 1700000000-4 PeerGeneration01 4294967295", "PARTY", "Mallory")
+		for reply = 1, 64 do
+			if reply == 34 then probe(nil, "O 1700000000-4 PeerGeneration01 4294967295", "WHISPER", "Mallory") end
+			Reply("1700000000-4", share.active.after, share.active.after + 64, Rows(64))
+		end
+		assert(share.active and share.active.after == 64 * 64 and (share.active.replies or 0) == 0,
+			"the sync stopped at the cap, though the sender had offered")
+	end)
+
+	-- Fails if a capped sender is asked again ahead of a player already waiting: two long syncs would keep a third out.
+	it("a peer waiting when a request is capped is asked before the capped sender", function()
+		Connect()
+		members.Bob = true
+		probe(nil, "O 1700000000-5 PeerGeneration01 4294967295", "PARTY", "Mallory")
+		probe(nil, "O 1700000000-6 PeerGeneration02 9", "PARTY", "Bob")
+		for reply = 1, 64 do
+			if reply == 34 then probe(nil, "O 1700000000-5 PeerGeneration01 4294967295", "WHISPER", "Mallory") end
+			Reply("1700000000-5", share.active.after, share.active.after + 64, Rows(64))
+		end
+		assert(share.active and share.active.sender == "Bob", "the capped sender was asked again first")
+		assert(share.waiting.Mallory ~= nil, "the capped sender does not wait its turn")
+	end)
+
+	-- Fails if waiting players are asked in any order but the one they queued in: with two long syncs each queued again
+	-- at its cap, a third player was never asked.
+	it("three senders with more than a request holds are asked in turn", function()
+		Connect()
+		members.Bob, members.Carol = true, true
+		local ids = { Mallory = "1700000000-8", Bob = "1700000000-9", Carol = "1700000001-0" }
+		for _, name in ipairs({ "Mallory", "Bob", "Carol" }) do
+			probe(nil, ("O %s PeerGeneration01 4294967295"):format(ids[name]), "PARTY", name)
+		end
+		local turns = {}
+		for _ = 1, 6 do
+			local name = share.active.sender
+			turns[#turns + 1] = name
+			for _ = 1, 64 do Reply(ids[name], share.active.after, share.active.after + 64, Rows(64), name) end
+		end
+		assert(table.concat(turns, " ") == "Mallory Bob Carol Mallory Bob Carol", "the turns went " .. table.concat(turns, " "))
 	end)
 
 	-- Fails if a save holding one revision twice keeps it, or is renumbered on every load: peers would start again
