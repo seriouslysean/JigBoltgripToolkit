@@ -1131,6 +1131,31 @@ describe("load order", function()
 		assert(tips["/epsilon go"] == "Go\nGoes somewhere." and tips["/epsilon stop"] == "Stop",
 			"a command's note joins its button's tooltip, and one without a note repeats nothing")
 	end)
+	-- Fails if a module's page shows more of the kit's rows than its commands: a row for help, whose label is a slash
+	-- command, a button for a development command, or a Links section from the TOC's addresses.
+	it("a module's page gets its commands' rows, and no help row, development command or Links section", function()
+		buttons = {}
+		local metadata = C_AddOns.GetAddOnMetadata
+		C_AddOns.GetAddOnMetadata = function(addon, field)
+			return field == "X-Website" and "https://example.invalid" or field == "X-Curse-Project-ID" and "1" or metadata(addon, field)
+		end
+		-- A working build writes its stamp on the screen.
+		local parent = UIParent
+		UIParent = { CreateFontString = function() return { SetPoint = function() end, SetText = function() end } end }
+		local zeta = toolkit:RegisterModule("Zeta")
+		toolkit:RegisterCommands(zeta, "zeta", {
+			{ action = "go", description = "Go", run = function() end },
+			{ action = "probe", description = "Probe", troubleshooting = true, run = function() end },
+		})
+		toolkit:FinishModule(zeta)
+		C_AddOns.GetAddOnMetadata, UIParent = metadata, parent
+		local shown = {}
+		for _, row in ipairs(buttons) do shown[row.header and ("[" .. row.header .. "]") or row.button or ""] = true end
+		assert(shown["[Commands]"] and shown["/zeta go"], "the command's row is missing")
+		assert(not shown["/zeta help"], "help has a row")
+		assert(not shown["/zeta probe"], "a development command has a button")
+		assert(not shown["[Links]"], "the page has a Links section")
+	end)
 	-- Fails if Run hands the command the clicked button, where typed words would go.
 	it("Run runs the command as if typed with nothing after it", function()
 		goRow.click({ IsObjectType = function() return true end }, "LeftButton", false)

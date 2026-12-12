@@ -1,7 +1,7 @@
 # 0040. Every page follows one order
 
 - Date: 2026-11-27
-- Status: accepted
+- Status: accepted, Working Build and Links on a module's page superseded by 0115
 - Scope: all modules
 - Kind: options pages
 

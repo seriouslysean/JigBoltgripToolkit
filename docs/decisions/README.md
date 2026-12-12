@@ -10,12 +10,13 @@ One file per decision across the toolkit and its modules, in the MADR shape (adr
 | 0027 | [Enable Interact Key is named on each sparkle row](0027-enable-interact-key-is-named-on-each-sparkle-row.md) | Sparklescope 6000 | accepted |
 | 0028 | [Toolkit page: no module rows, no reload, no clear, no watch switch](0028-toolkit-page-no-module-rows-no-reload-no-clear-no-watch-swit.md) | all modules | accepted |
 | 0029 | [Button rows name the thing, verb on the button](0029-button-rows-name-the-thing-verb-on-the-button.md) | all modules | accepted |
-| 0040 | [Every page follows one order](0040-every-page-follows-one-order.md) | all modules | accepted |
+| 0040 | [Every page follows one order](0040-every-page-follows-one-order.md) | all modules | accepted, Working Build and Links superseded by 0115 |
 | 0041 | [Each action gets a key binding and a /click macro](0041-each-action-gets-a-key-binding-and-a-click-macro.md) | all modules | accepted |
 | 0042 | [Labels name the thing](0042-labels-name-the-thing.md) | all modules | accepted |
 | 0043 | [A repeating chat line gets an Announce checkbox](0043-a-repeating-chat-line-gets-an-announce-checkbox.md) | all modules | accepted |
 | 0062 | [Fishing levels come from Fishing Sources cards, one setting like Recipe Vacuum](0062-fishing-levels-come-from-fishing-sources-cards-one-setting-l.md) | Tackletron | accepted |
 | 0107 | [Sharing waits while chat is unavailable](0107-sharing-waits-while-chat-is-unavailable.md) | all sharing modules | accepted, not checked in game |
+| 0115 | [A module's page holds no Links, development commands or help row](0115-a-modules-page-holds-no-links-development-commands-or-help-row.md) | all modules | accepted, not checked in game |
 
 ## Gamepad and taint
 

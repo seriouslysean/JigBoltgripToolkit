@@ -27,12 +27,12 @@ Build every row with `lib:BuildOptions` from one of these, and nothing else.
 - `choice`: one of 2 to 5 named values. Deck: passed with 2 and 3 stops, unproven with 4 and 5.
 - `choice` with `under`: unproven. Blizzard's slider child greys under a dropdown (`Frame/Colorblind.lua:22-34`), never under a checkbox.
 - `keybinding`: a key for an action in `Bindings.xml`. Unproven.
-- Kit buttons (Commands, Links, Working Build): an action with no saved value. Unproven: a page with button rows blocked once, passed once.
+- Kit buttons (Commands): an action with no saved value. Unproven: a page with button rows blocked once, passed once.
 
 1. On or off is a `checkbox`. Two named modes, neither "off", is a `choice` (Chat Style, `Frame/Social.lua:165-170`).
 2. A `choice` is Blizzard's slider with a name at each stop. It is our one departure. Blizzard's sliders show numbers (`Frame/Controls.lua:135`).
 3. Order stops from least to most, left to right (Self Found, Friends, Public).
-4. Never add a button row. `lib:FinishModule` builds buttons from the command table and TOC links.
+4. Never add a button row. `lib:FinishModule` builds buttons from the command table.
 5. No number slider kind exists until a module has a number to set.
 
 ## Banned controls
@@ -150,7 +150,7 @@ The kit adds a row's `note` as the tooltip's last line, as Blizzard adds its own
    - sources;
    - the module's features;
    - sections Blizzard names (Combat, Audio), in Blizzard's page order;
-   - the kit's Commands, Links and Working Build.
+   - the kit's Commands.
 2. In a section the feature's switch is first, then its key binding, then its children, then its choices (`Frame/Controls.lua:72-98`).
 3. Most used first. Rows on one subject sit together.
 4. Put a key binding straight after its feature's switch (`Frame/Controls.lua:83-95`).
@@ -216,7 +216,7 @@ Mouse and keyboard:
 Gamepad (Steam Deck, Gamepad UI, other addons off, after a reload):
 
 - [ ] Open the page, switch to another page and back.
-- [ ] D-pad down stops on every row in order, to the last Links button, skipping only greyed children.
+- [ ] D-pad down stops on every row in order, to the last Commands button, skipping only greyed children.
 - [ ] A toggles each checkbox, left and right step each choice, and each button runs.
 - [ ] Each tooltip shows while the d-pad is on its row.
 - [ ] A key binding row can be reached and set.
@@ -251,5 +251,5 @@ Left to review: the "-s" verb form, stops from least to most, shared stop shapes
 - A `choice` writes its default into saved data only once changed, so modules repeat it where they read it (Sparklescope 6000 `Finds.lua:11`, Buffulator `Settings.lua:9-13`).
 - Every module page ends in the kit's button rows and two hold key binding rows. Both are unproven (Allowed controls).
 - rules.md, "Options", gives a choice's tooltip one line "Label: description" per option, Blizzard's format (`Settings/Blizzard_Settings.lua:458`). The code puts the label on its own line. Settings text takes no colons.
-- The kit's Commands and Working Build headings hold tooltip text. Not tested, whether the tooltip shows with the d-pad on one.
+- The kit's Commands heading holds tooltip text. Not tested, whether the tooltip shows with the d-pad on one.
 - Conformance cannot tell working-build rows. A release section headed by text that is no locale key escapes the text rules.

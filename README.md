@@ -30,7 +30,7 @@ None is released yet. Each module's README has the same shape, from `tests/readm
 
 - One "Jig Boltgrip's Toolkit" category in Blizzard's Settings panel, with a page per installed module.
 - Slash commands: `/boltgrip <module> <command>` and `/<module> <command>`, with a `help` command built from the module's command table.
-- A Commands section and a Links section on each module's page, built from the same table and from the TOC's `X-Website` and `X-Curse-Project-ID` fields.
+- A Commands section on each module's page, built from the same table.
 - A window with selectable text, for copying text out of the game.
 - Sharing between players of one module: party, raid, guild and friends.
 - A shared key binding header, `BINDING_HEADER_JIGBOLTGRIPTOOLKIT`.
