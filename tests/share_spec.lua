@@ -2070,7 +2070,7 @@ describe("sharing", function()
 		assert(count.sharetest == 1 and count.shareway == 1, "a command is missing")
 		local before = #sent
 		toolkit:Dispatch("alpha", "sharetest")
-		assert(table.concat(said, "\n"):find("3 of this player's 3 finds arrive", 1, true), table.concat(said, "\n"))
+		assert(table.concat(said, "\n"):find("3 of this player's 3 finds pass the receiver's checks", 1, true), table.concat(said, "\n"))
 		assert(#sent > before and sent[#sent].target == "Tester" and #merged == 0, "the test wrote to the module's data")
 		-- A second run while the first waits took its replies, and the first then failed.
 		toolkit:Dispatch("alpha", "sharetest")

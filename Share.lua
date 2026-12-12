@@ -1910,7 +1910,7 @@ function Share:SelfTest(report, merge, summary)
 	report(("Whispering %d replies to %s; the result follows"):format(#messages, me))
 end
 
--- SelfTest with the module's own checks and no merge: the received rows are counted and dropped, so neither the module's
+-- SelfTest with the module's own checks and no merge: the decoded rows are counted and dropped, so neither the module's
 -- data nor the session's counts are touched. How rows merge is the module's specs' to prove.
 function Share:TestCommand()
 	local function report(line)
@@ -1919,7 +1919,7 @@ function Share:TestCommand()
 	end
 	if not self.exchange then return report("FAIL: the saved finds are not loaded") end
 	if self.testing then return report("A test is still running") end
-	local own, arrived = 0, 0
+	local own, passed = 0, 0
 	for _, row in ipairs(self.revisions) do
 		if row.entry.rev == row.rev then own = own + 1 end
 	end
@@ -1929,10 +1929,10 @@ function Share:TestCommand()
 		for _, row in ipairs(rows) do
 			if self.spec.kinds[row.k] and self.spec.validate(row) then good = good + 1 end
 		end
-		arrived = arrived + good
+		passed = passed + good
 		return good > 0, #rows - good
 	end, function()
-		return ("%d of this player's %d finds arrive%s"):format(arrived, own, arrived == own and "" or " (MISMATCH)")
+		return ("%d of this player's %d finds pass the receiver's checks%s"):format(passed, own, passed == own and "" or " (MISMATCH)")
 	end)
 end
 
