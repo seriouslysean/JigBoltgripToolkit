@@ -1904,6 +1904,11 @@ describe("sharing", function()
 			names = Lift(true, secret, secret.HIDDEN and "HIDDEN" or "WHISPER")
 			assert(names == "Bob Carol Dave", "after a friend's dropped hello the lift greeted: " .. names)
 		end
+		local trusted = share.IsTrusted
+		share.IsTrusted = function() return false end
+		names = Lift(true, {}, "WHISPER")
+		share.IsTrusted = trusted
+		assert(names == "Bob", "after a stranger's dropped whisper the lift greeted: " .. names)
 		names = Lift(true, {}, "PARTY")
 		assert(names == "Bob", "after a channel's dropped hello the lift greeted: " .. names)
 		names = Lift(false, { Carol = true }, "WHISPER")
@@ -1983,6 +1988,11 @@ describe("sharing", function()
 		C_ChatInfo.InChatMessagingLockdown = function() return false end
 		Fire("PLAYER_REGEN_ENABLED")
 		assert(Asks("1700000003-1", 0) == asks + 2, "a player heard from in lockdown was not asked when it lifted")
+		-- Mallory is a friend in the party too, so coming online sends no hello whose answer would ask.
+		Pause()
+		friendsOnline = { "Mallory" }
+		share:RefreshFriends()
+		assert(Asks("1700000003-1", 0) == asks + 3, "a friend who came online was left waiting")
 	end)
 
 	-- Fails if a friend refresh ends the pause on a player who is no friend: a guild or group member who logged out was

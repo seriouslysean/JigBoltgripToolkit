@@ -2399,7 +2399,7 @@ end
 function Share:OnProbe(message, channel, sender)
 	if issecretvalue(sender) or issecretvalue(message) then return self:Dropped(channel) end
 	self:Heard(sender, channel)
-	if not self:Ready() then return self:Dropped(channel) end
+	if not self:Ready() then return self:Dropped(self:IsTrusted(sender) and channel) end
 	if channel == "WHISPER" then
 		if not self:IsTrusted(sender) then
 			Ignored(self, "probe ignored", "not_friend_guild_or_group", "name", sender)
@@ -2924,8 +2924,9 @@ function Share:RefreshFriends(force)
 	self:TraceRealm(realms)
 	-- A friend the game could not reach is tried again when the list shows them come online. Anyone else, and a friend
 	-- the list never showed offline, is tried again once they are heard from (Share:Heard).
+	local back = false
 	for name in pairs(self.unreachable) do
-		if online[name] and not self.friends[name] then self.unreachable[name], self.whispered[name] = nil, nil end
+		if online[name] and not self.friends[name] then self.unreachable[name], self.whispered[name], back = nil, nil, true end
 	end
 	local probe = self:Offer(KIND.HELLO)
 	local previous = self.friends
@@ -2935,6 +2936,8 @@ function Share:RefreshFriends(force)
 			self:Send(probe, "WHISPER", name)
 		end
 	end
+	-- One who is also in the guild or group gets no hello here, and may be waiting to be asked.
+	if back then self:NextPeer() end
 end
 
 function Share:Refresh()
