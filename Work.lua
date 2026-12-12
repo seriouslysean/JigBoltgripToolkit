@@ -2819,6 +2819,18 @@ function Share:RefreshChannels(force)
 end
 
 -- BN_FRIEND_INFO_CHANGED also fires for zone or status changes, so reachable character names are compared before the roster is rebuilt.
+-- This client gives realm 0 for the player, so realm IDs cannot be compared. Blizzard's friends tooltip asks the client
+-- instead, for a character of this game (Blizzard_FriendsFrame/Camelot/FriendsFrame.lua:2062-2063). The call is not yet
+-- seen from an addon, so an error or a secret answer counts as another realm and the refresh goes on. Returns whether
+-- the character is on our realm, and whether the call failed.
+local function SameRealm(game)
+	local id = game.gameAccountID
+	if type(C_BattleNet.IsGameAccountOnSameRealm) ~= "function" or issecretvalue(id) or type(id) ~= "number" then return false, true end
+	local ok, same = pcall(C_BattleNet.IsGameAccountOnSameRealm, id)
+	if not ok or issecretvalue(same) then return false, true end
+	return same == true, false
+end
+
 -- `realms` counts the characters of this game, and how many give realm 0, ours, or the client's same-realm answer, for
 -- the log.
 local function BattleNetCharacters(index, online, realms)
@@ -2826,15 +2838,17 @@ local function BattleNetCharacters(index, online, realms)
 	local own = realms and GetRealmID()
 	for j = 1, C_BattleNet.GetFriendNumGameAccounts(index) do
 		local game = C_BattleNet.GetFriendGameAccountInfo(index, j)
-		-- This client gives realm 0 for the player, so realm IDs cannot be compared. Blizzard's friends tooltip asks the
-		-- client instead (Blizzard_FriendsFrame/Camelot/FriendsFrame.lua:2063).
-		local same = game and Reading(C_BattleNet.IsGameAccountOnSameRealm, game.gameAccountID) == true
+		local same, failed = false, false
+		if game and game.isOnline and game.clientProgram == BNET_CLIENT_WOW and game.wowProjectID == WOW_PROJECT_ID then
+			same, failed = SameRealm(game)
+		end
 		if realms and game and game.isOnline and game.clientProgram == BNET_CLIENT_WOW and game.wowProjectID == WOW_PROJECT_ID
 			and not issecretvalue(game.realmID) and not issecretvalue(own) then
 			realms.accounts = realms.accounts + 1
 			if game.realmID == 0 then realms.zero = realms.zero + 1 end
 			if game.realmID == own then realms.equal = realms.equal + 1 end
 			if same then realms.same = realms.same + 1 end
+			if failed then realms.failed = realms.failed + 1 end
 		end
 		-- A whisper only goes to a character it can reach: online in this game, on this realm, same faction.
 		if game and game.isOnline and game.isInCurrentRegion and game.clientProgram == BNET_CLIENT_WOW
@@ -2858,7 +2872,7 @@ function Share:TraceRealm(realms)
 	local own = Reading(GetRealmID)
 	Trace(self, "realm", "own_zero", own == "n/a" and own or own == 0, "accounts", realms.accounts,
 		"account_zero", realms.zero, "account_equal", realms.equal, "account_same", realms.same,
-		"same_call", type(C_BattleNet.IsGameAccountOnSameRealm) == "function")
+		"same_failed", realms.failed)
 end
 
 function Share:RefreshFriends(force)
@@ -2868,7 +2882,7 @@ function Share:RefreshFriends(force)
 		if info and info.connected then online[Ambiguate(info.name, "none")] = true end
 	end
 	wipe(self.bnetPresence)
-	local realms = { accounts = 0, zero = 0, equal = 0, same = 0 }
+	local realms = { accounts = 0, zero = 0, equal = 0, same = 0, failed = 0 }
 	for i = 1, BNGetNumFriends() do self.bnetPresence[i] = BattleNetCharacters(i, online, realms) end
 	self:TraceRealm(realms)
 	-- A friend the game could not reach is tried again when the list shows them come online. Anyone else, and a friend

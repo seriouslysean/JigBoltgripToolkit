@@ -1030,11 +1030,13 @@ describe("sharing", function()
 	-- Fails if a Battle.net friend the client says is on our realm gets no hello, as when realm IDs were compared and
 	-- ours is 0; if one it says is elsewhere gets one; or if the log does not count them, so a friend never whispered
 	-- looks the same as one with nothing to share.
-	for _, row in ipairs({ { friend = 7, same = true, zero = "0", equal = "0", counted = "1" },
-		{ friend = 7, same = false, zero = "0", equal = "0", counted = "0" },
-		{ friend = 0, same = false, zero = "1", equal = "1", counted = "0" } }) do
-		it("a Battle.net friend gets a hello when the client says same realm (" .. tostring(row.same) .. "), and the log counts realm "
-			.. row.friend .. " against our 0 with no name", function()
+	-- A call that errors, as a client that refuses it to an addon might, whispers no one, is counted, and stops nothing.
+	for _, row in ipairs({ { friend = 7, same = true, zero = "0", equal = "0", counted = "1", failed = "0" },
+		{ friend = 7, same = false, zero = "0", equal = "0", counted = "0", failed = "0" },
+		{ friend = 0, same = false, zero = "1", equal = "1", counted = "0", failed = "0" },
+		{ friend = 7, same = false, refused = true, zero = "0", equal = "0", counted = "0", failed = "1" } }) do
+		it("a Battle.net friend gets a hello when the client says same realm (" .. (row.refused and "refused" or tostring(row.same))
+			.. "), and the log counts realm " .. row.friend .. " against our 0 with no name", function()
 			Connect()
 			BNET_CLIENT_WOW, WOW_PROJECT_ID = "WoW", 1
 			GetRealmID, UnitFactionGroup = function() return 0 end, function() return "Alliance" end
@@ -1042,7 +1044,10 @@ describe("sharing", function()
 			C_BattleNet = { GetFriendNumGameAccounts = function() return 1 end, GetFriendGameAccountInfo = function()
 				return { isOnline = true, isInCurrentRegion = true, clientProgram = "WoW", wowProjectID = 1, characterName = "Carol",
 					realmID = row.friend, factionName = "Alliance", gameAccountID = 42 }
-			end, IsGameAccountOnSameRealm = function(id) return id == 42 and row.same end }
+			end, IsGameAccountOnSameRealm = function(id)
+				if row.refused then error("refused") end
+				return id == 42 and row.same
+			end }
 			share:OnEvent("FRIENDLIST_UPDATE")
 			Advance(0)
 			share:OnEvent("FRIENDLIST_UPDATE")
@@ -1050,7 +1055,7 @@ describe("sharing", function()
 			local lines = Logged("realm")
 			local last = lines[#lines] or ""
 			for key, value in pairs({ own_zero = "true", accounts = "1", account_zero = row.zero, account_equal = row.equal,
-				account_same = row.counted, same_call = "true" }) do
+				account_same = row.counted, same_failed = row.failed }) do
 				assert(Field(last, key) == value, key .. " is " .. tostring(Field(last, key)))
 			end
 			local hello = false
