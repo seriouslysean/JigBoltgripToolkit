@@ -69,6 +69,7 @@ describe("wire exchange", function()
 		issecretvalue = function() return false end
 		debugprofilestop, GetTime, GetServerTime = function() return 0 end, function() return 1000 end, function() return 1700000000 end
 		UnitName = function() return "Tester" end
+		Ambiguate = function(name) return name end
 		UnitInParty = function(name) return name == "Mallory" end
 		UnitInRaid, IsInGuild, IsInGroup, IsInRaid = function() end, function() return false end, function() return false end, function() return false end
 		BNGetNumFriends = function() return 0 end

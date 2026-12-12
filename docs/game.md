@@ -230,8 +230,8 @@ Read from source, `forever` branch, 2026-11-30.
 - `C_MapExplorationInfo.GetExploredAreaIDsAtPosition` is often nil at a shore or dock. It knows explored areas only (Tackletron, 2026-11-25).
 - Whispers do not reach a Battle.net friend's character on another realm.
 - Blizzard's Live Update 2 (2026-11-19) says the calls that give a realm name or ID give an empty string or zero on Forever, `GetRealmName`, `GetRealmID` and the Battle.net game account fields among them ([Patch 1.60.1 API changes](https://warcraft.wiki.gg/wiki/Patch_1.60.1/API_changes)).
-  - Not seen in game. The share's `realm` line reads it (sharing.md, "Logging").
-  - Known gap. If `GetRealmID()` is 0 and a friend's `realmID` is not, the share whispers no Battle.net friend. Who reaches it, any player sharing with Battle.net friends. Guild and group sharing do not use the test.
+  - `GetRealmID()` is 0. Three Battle.net friends in this game each gave a `realmID` that is not 0 (seen, Mac, Recipe Vacuum's `realm` line, 2026-12-11).
+  - Known gap. The share whispers no Battle.net friend, since the two never match. Who reaches it, any player sharing with Battle.net friends. Guild and group sharing do not use the test.
 
 ## Professions and trainers
 
