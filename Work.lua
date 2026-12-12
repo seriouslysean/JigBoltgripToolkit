@@ -2287,7 +2287,14 @@ end
 -- One request at a time; the rest wait.
 function Share:NextPeer()
 	if self.active or not self:Ready() then return end
-	for sender, peer in pairs(self.waiting) do
+	-- The longest waiting first: a sender queued again at its cap goes behind every player already waiting, so two long
+	-- syncs cannot keep a third out.
+	while true do
+		local sender, peer
+		for name, waiting in pairs(self.waiting) do
+			if not peer or waiting.order < peer.order then sender, peer = name, waiting end
+		end
+		if not peer then return end
 		self.waiting[sender] = nil
 		local position = self:Position(peer.id, peer.generation)
 		peer.after, peer.validate = position or 0, position == nil or nil
@@ -2327,7 +2334,9 @@ function Share:QueuePeer(sender, id, generation, tip, repair)
 		peer.tip = math.max(peer.tip, tip)
 		return self:NextPeer()
 	end
-	self.waiting[sender] = { sender = sender, id = id, generation = generation, tip = tip, retries = REQUEST_RETRIES, repair = repair }
+	self.queued = (self.queued or 0) + 1
+	self.waiting[sender] = { sender = sender, id = id, generation = generation, tip = tip, retries = REQUEST_RETRIES, repair = repair,
+		order = self.queued }
 	Trace(self, "peer queued", "name", sender, "collection", id, "generation", generation, "tip", tip, "have", position,
 		"behind_request", active and true or false)
 	-- A request open under the sender's earlier generation can only be refused now.

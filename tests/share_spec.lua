@@ -172,9 +172,9 @@ describe("sharing", function()
 	end
 
 	-- Mallory's reply to our request: `value` is what its payload decodes to.
-	local function Reply(id, after, through, value)
+	local function Reply(id, after, through, value, sender)
 		store[#store + 1] = value
-		data(nil, ("D %s PeerGeneration01 %d %d T%d"):format(id, after, through, #store), "WHISPER", "Mallory")
+		data(nil, ("D %s PeerGeneration01 %d %d T%d"):format(id, after, through, #store), "WHISPER", sender or "Mallory")
 	end
 	-- The saved log's lines for one share event, each as its key=value text.
 	local function Logged(event)
@@ -499,6 +499,7 @@ describe("sharing", function()
 		local first = share.active
 		for _ = 1, 64 do Reply("1700000000-3", share.active.after, share.active.after + 64, Rows(64)) end
 		assert(first.replies == 64 and share.active ~= first, "the request went on past " .. first.replies .. " replies")
+		assert(share.active and share.active.sender == "Mallory" and (share.active.replies or 0) == 0, "its sender was not asked again in a new request")
 	end)
 
 	-- Fails if a sync waits at the cap for an offer that never comes: two players in one group for an hour, nothing found
@@ -541,6 +542,24 @@ describe("sharing", function()
 		end
 		assert(share.active and share.active.sender == "Bob", "the capped sender was asked again first")
 		assert(share.waiting.Mallory ~= nil, "the capped sender does not wait its turn")
+	end)
+
+	-- Fails if waiting players are asked in any order but the one they queued in: with two long syncs each queued again
+	-- at its cap, a third player was never asked.
+	it("three senders with more than a request holds are asked in turn", function()
+		Connect()
+		members.Bob, members.Carol = true, true
+		local ids = { Mallory = "1700000000-8", Bob = "1700000000-9", Carol = "1700000001-0" }
+		for _, name in ipairs({ "Mallory", "Bob", "Carol" }) do
+			probe(nil, ("O %s PeerGeneration01 4294967295"):format(ids[name]), "PARTY", name)
+		end
+		local turns = {}
+		for _ = 1, 6 do
+			local name = share.active.sender
+			turns[#turns + 1] = name
+			for _ = 1, 64 do Reply(ids[name], share.active.after, share.active.after + 64, Rows(64), name) end
+		end
+		assert(table.concat(turns, " ") == "Mallory Bob Carol Mallory Bob Carol", "the turns went " .. table.concat(turns, " "))
 	end)
 
 	-- Fails if a save holding one revision twice keeps it, or is renumbered on every load: peers would start again
