@@ -1286,6 +1286,8 @@ function work:RegisterCommands(module, name, entries)
 			if entries[index].troubleshooting then table.remove(entries, index) end
 		end
 	end
+	local share = self.shares[module.addon]
+	if share and not work.IsTester(module) then share:AddCommands(entries) end
 	local hasHelp, hasOptions = false, false
 	for _, entry in ipairs(entries) do
 		hasHelp = hasHelp or entry.action == "help"
@@ -2026,8 +2028,8 @@ function Share:Way()
 	return WAY_WHISPER
 end
 
--- Switches the way this player sends, for the account, and tells every channel joined. Call it from the module's
--- debug-only command. Returns the way now used.
+-- Switches the way this player sends, for the account, and tells every channel joined. The working build's
+-- `shareway` command calls it. Returns the way now used.
 function Share:SetWay(way)
 	assert(way == WAY_WHISPER or way == WAY_GROUP, "SetWay: the way is \"whisper\" or \"group\"")
 	if work.IsTester(self.module) then
@@ -3182,21 +3184,26 @@ function Share:SelfTest(report, merge, summary)
 		LibStub("AceComm-3.0"):Embed(self.comm)
 	end
 	local comm, received, started = self.comm, 0, GetTime()
-	local timeout = C_Timer.NewTimer(TEST_TIMEOUT, function()
+	self.testing = true
+	local timeout
+	local function Finish()
+		timeout:Cancel()
 		comm:UnregisterComm(self.testPrefix)
+		self.testing = nil
+	end
+	timeout = C_Timer.NewTimer(TEST_TIMEOUT, function()
+		Finish()
 		report(("FAIL: %d of %d replies came back within %d s (the game may not deliver a whisper to yourself)"):format(
 			received, #messages, TEST_TIMEOUT))
 	end)
 	comm:RegisterComm(self.testPrefix, function(_, message, channel)
 		received = received + 1
 		if channel ~= "WHISPER" or message ~= messages[received] then
-			timeout:Cancel()
-			comm:UnregisterComm(self.testPrefix)
+			Finish()
 			return report("FAIL: reply " .. received .. " arrived changed")
 		end
 		if received == #messages then
-			timeout:Cancel()
-			comm:UnregisterComm(self.testPrefix)
+			Finish()
 			report(("Through the game and back: %d of %d replies arrived unchanged in %.1f s"):format(
 				received, #messages, GetTime() - started))
 		end
@@ -3206,4 +3213,51 @@ function Share:SelfTest(report, merge, summary)
 		comm:SendCommMessage(self.testPrefix, message, "WHISPER", me, "BULK")
 	end
 	report(("Whispering %d replies to %s; the result follows"):format(#messages, me))
+end
+
+-- SelfTest with the module's own checks and no merge: the decoded rows are counted and dropped, so neither the module's
+-- data nor the session's counts are touched. How rows merge is the module's specs' to prove.
+function Share:TestCommand()
+	local function report(line)
+		Trace(self, "self test", "result", line)
+		work:Debug(line)
+	end
+	if not self.exchange then return report("FAIL: the saved finds are not loaded") end
+	if self.testing then return report("A test is still running") end
+	local own, passed = 0, 0
+	for _, row in ipairs(self.revisions) do
+		if row.entry.rev == row.rev then own = own + 1 end
+	end
+	-- Not Share:Merge, which would count and log the rows as a peer's.
+	self:SelfTest(report, function(rows)
+		local good = 0
+		for _, row in ipairs(rows) do
+			if self.spec.kinds[row.k] and self.spec.validate(row) then good = good + 1 end
+		end
+		passed = passed + good
+		return good > 0, #rows - good
+	end, function()
+		return ("%d of this player's %d finds pass the receiver's checks%s"):format(passed, own, passed == own and "" or " (MISMATCH)")
+	end)
+end
+
+-- The working build's commands for every module that shares. One the module lists itself stays the module's.
+function Share:AddCommands(entries)
+	local listed = {}
+	for _, entry in ipairs(entries) do listed[entry.action] = true end
+	for _, entry in ipairs({
+		{ action = "sharetest", troubleshooting = true, description = "Test sharing without a second player",
+			run = function() self:TestCommand() end },
+		{ action = "shareway", usage = "[group | whisper]", troubleshooting = true,
+			description = "Show or set the way this account sends shared finds", run = function(arguments)
+				local way = arguments:lower()
+				if way ~= "" and way ~= WAY_GROUP and way ~= WAY_WHISPER then
+					return work:Debug("share way needs=group_or_whisper")
+				end
+				if not self.exchange then return work:Debug("share way needs=saved_finds") end
+				work:Debug(("share way=%s"):format(way == "" and self:Way() or self:SetWay(way)))
+			end },
+	}) do
+		if not listed[entry.action] then table.insert(entries, entry) end
+	end
 end
