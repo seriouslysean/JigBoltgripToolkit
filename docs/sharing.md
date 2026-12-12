@@ -59,8 +59,8 @@ A module shares its player's finds with other players of the module, and takes t
     - A friend who comes online is whispered a hello at that read.
     - The 3 seconds is common practice and the 15 a chosen multiple of it, neither measured here.
   - No whisper to a name the game said is not playing.
-    - A friend is tried again once the friends list has shown them offline.
-    - A guild or group member is tried again once a message from them arrives.
+    - A friend is tried again when the friends list shows them come online.
+    - Anyone is tried again once a message from them arrives.
 - Limits before work:
   - An encoded reply over 6000 bytes is not decoded, nor a decompressed one over 65536 bytes read.
   - A header names a collection ID of at most 32 characters and numbers below 2^32.
