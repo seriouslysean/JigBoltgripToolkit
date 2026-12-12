@@ -1312,6 +1312,8 @@ for _, entry in ipairs(questions) do
 		table.concat(loose, ", "))
 end
 
+-- The text with each spell's name, which is the game's own words, as two plain ones: "Power Word: Fortitude" is a label.
+local function OwnWords(text) return (text:gsub(client.SPELL_NAME, "Spell Name")) end
 -- Text checked against the named rules. A Blizzard global string (an all-caps name the stand-ins do not
 -- define) is Blizzard's own words and passes; anything else that is not a string fails, so no check can
 -- loop on a stand-in.
@@ -1325,7 +1327,7 @@ local function Text(what, text, rules)
 		check(what .. " is text", false, "got " .. type(text))
 		return
 	end
-	local problems = TextProblems(text, rules)
+	local problems = TextProblems(OwnWords(text), rules)
 	check(("%s %q"):format(what, text), problems == nil, problems)
 end
 
@@ -1380,7 +1382,7 @@ local OPTION_RULES = {
 		if label and Words(label) > 5 then Flag(found, name, "has " .. Words(label) .. " words") end
 	end },
 	{ "Labels 4: a label has no colon and no end punctuation", function(row, _, _, found, name)
-		local label = Str(row.label)
+		local label = Str(row.label) and OwnWords(row.label)
 		if label and (label:find("[:;]") or label:find("[%.!?,]$")) then Flag(found, name, "has a colon or end punctuation") end
 	end },
 	{ "Labels 8: a label differs from its heading", function(row, section, _, found, name)

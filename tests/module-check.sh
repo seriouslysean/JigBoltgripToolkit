@@ -15,6 +15,13 @@ ours() {
 	echo Libs/JigBoltgripToolkit/Work.lua
 }
 
+# The classes the module's own code names, each a run of its page and commands as that class. The class given to NewModule
+# is the addon's color. The plain run is a warrior.
+classes() {
+	git ls-files '*.lua' | grep -v '^Libs/\|^tests/' | tr '\n' '\0' | xargs -0 sed -e 's/--.*//' -e '/NewModule(/d' |
+		grep -oE '"(DRUID|HUNTER|MAGE|PALADIN|PRIEST|ROGUE|SHAMAN|WARLOCK)"' | tr -d '"' | sort -u
+}
+
 syntax() { ours | tr '\n' '\0' | xargs -0 "$luac" -p; }
 
 # The release build: the addon as packaged, with --@debug@ blocks dropped, so every shipped file must
@@ -58,6 +65,9 @@ step "XML well-formed" xml
 step "file modes" modes
 step "luacheck" luacheck . -q
 step "conformance" "$lua" Libs/JigBoltgripToolkit/tests/conformance.lua .
+for class in $(classes); do
+	step "conformance as a $class" env JBT_CLASS="$class" "$lua" Libs/JigBoltgripToolkit/tests/conformance.lua .
+done
 step "release build compiles" release_build
 step "specs" specs
 step "specs, release build" release_specs

@@ -79,4 +79,19 @@ describe("stand-ins", function()
 		setting:SetValueToDefault()
 		assert(value == true and client.settings.V_d == setting, "a proxy setting did not take its default on Defaults")
 	end)
+
+	-- Every module was checked as a warrior alone, so a page another class sees was never built.
+	it("answer the class JBT_CLASS names, a warrior with none, and refuse a class the client lacks", function()
+		local lua = assert(io.popen("command -v lua5.1 || command -v lua")):read("*l")
+		local function Player(class)
+			local pipe = assert(io.popen(("%s %q -e 'dofile(%q) print(UnitClassBase(\"player\")) print(UnitClass(\"player\"))' 2>&1"):format(
+				class and "JBT_CLASS=" .. class or "env -u JBT_CLASS", lua, here .. "/stubs.lua")))
+			local said = pipe:read("*a")
+			pipe:close()
+			return said
+		end
+		assert(Player("DRUID") == "DRUID\t11\nDruid\tDRUID\t11\n", Player("DRUID"))
+		assert(Player() == "WARRIOR\t1\nWarrior\tWARRIOR\t1\n", Player())
+		assert(Player("MONK"):find("JBT_CLASS names no class", 1, true), Player("MONK"))
+	end)
 end)
