@@ -723,8 +723,8 @@ function Share:Way()
 	return WAY_WHISPER
 end
 
--- Switches the way this player sends, for the account, and tells every channel joined. Call it from the module's
--- debug-only command. Returns the way now used.
+-- Switches the way this player sends, for the account, and tells every channel joined. The working build's
+-- `shareway` command calls it. Returns the way now used.
 function Share:SetWay(way)
 	assert(way == WAY_WHISPER or way == WAY_GROUP, "SetWay: the way is \"whisper\" or \"group\"")
 	if work.IsTester(self.module) then
@@ -1879,21 +1879,26 @@ function Share:SelfTest(report, merge, summary)
 		LibStub("AceComm-3.0"):Embed(self.comm)
 	end
 	local comm, received, started = self.comm, 0, GetTime()
-	local timeout = C_Timer.NewTimer(TEST_TIMEOUT, function()
+	self.testing = true
+	local timeout
+	local function Finish()
+		timeout:Cancel()
 		comm:UnregisterComm(self.testPrefix)
+		self.testing = nil
+	end
+	timeout = C_Timer.NewTimer(TEST_TIMEOUT, function()
+		Finish()
 		report(("FAIL: %d of %d replies came back within %d s (the game may not deliver a whisper to yourself)"):format(
 			received, #messages, TEST_TIMEOUT))
 	end)
 	comm:RegisterComm(self.testPrefix, function(_, message, channel)
 		received = received + 1
 		if channel ~= "WHISPER" or message ~= messages[received] then
-			timeout:Cancel()
-			comm:UnregisterComm(self.testPrefix)
+			Finish()
 			return report("FAIL: reply " .. received .. " arrived changed")
 		end
 		if received == #messages then
-			timeout:Cancel()
-			comm:UnregisterComm(self.testPrefix)
+			Finish()
 			report(("Through the game and back: %d of %d replies arrived unchanged in %.1f s"):format(
 				received, #messages, GetTime() - started))
 		end
@@ -1905,23 +1910,28 @@ function Share:SelfTest(report, merge, summary)
 	report(("Whispering %d replies to %s; the result follows"):format(#messages, me))
 end
 
--- SelfTest with the module's own checks and no merge: the received rows are counted and dropped, so the module's data is
--- never touched. How rows merge is the module's specs' to prove.
+-- SelfTest with the module's own checks and no merge: the received rows are counted and dropped, so neither the module's
+-- data nor the session's counts are touched. How rows merge is the module's specs' to prove.
 function Share:TestCommand()
 	local function report(line)
 		Trace(self, "self test", "result", line)
 		work:Debug(line)
 	end
 	if not self.exchange then return report("FAIL: the saved finds are not loaded") end
+	if self.testing then return report("A test is still running") end
 	local own, arrived = 0, 0
 	for _, row in ipairs(self.revisions) do
 		if row.entry.rev == row.rev then own = own + 1 end
 	end
-	local receiver = setmetatable({ spec = setmetatable({ merge = function(rows)
-		arrived = arrived + #rows
-		return true
-	end }, { __index = self.spec }) }, { __index = self })
-	self:SelfTest(report, function(rows) return receiver:Merge(rows) end, function()
+	-- Not Share:Merge, which would count and log the rows as a peer's.
+	self:SelfTest(report, function(rows)
+		local good = 0
+		for _, row in ipairs(rows) do
+			if self.spec.kinds[row.k] and self.spec.validate(row) then good = good + 1 end
+		end
+		arrived = arrived + good
+		return good > 0, #rows - good
+	end, function()
 		return ("%d of this player's %d finds arrive%s"):format(arrived, own, arrived == own and "" or " (MISMATCH)")
 	end)
 end

@@ -75,10 +75,11 @@ local function Load(minor)
 end
 
 -- An addon's work file in its own namespace, as the client loads each file of a TOC.
-local function LoadWork(addon, text, alone)
+local function LoadWork(addon, text, alone, sharing)
 	local ns = {}
 	assert(loadstring(text or workSource, "Work@" .. addon))(addon, ns)
-	if not (text or alone) then assert(loadstring(shareSource, "Share@" .. addon))(addon, ns) end
+	if not (text or alone) then sharing = shareSource end
+	if sharing then assert(loadstring(sharing, "Share@" .. addon))(addon, ns) end
 	return ns.toolkit, ns
 end
 
@@ -156,7 +157,7 @@ describe("load order", function()
 
 	-- Each kit commit that a module release has put in players' hands is loaded beside the current core and work file, in both
 	-- orders (tests/released.txt). Guards: a kit change that breaks a released module. A commit with one file is a whole kit
-	-- under its own name; one with two files is a core and a work file.
+	-- under its own name; one with a work file has its core beside it, and from MINOR 137 a sharing file.
 	local function Released(commit, file)
 		local pipe = assert(io.popen("git show " .. commit .. ":" .. file .. " 2>/dev/null"))
 		local text = pipe:read("*a")
@@ -167,7 +168,7 @@ describe("load order", function()
 		local core = assert(Released(commit, "JigBoltgripToolkit.lua"), "no kit at " .. commit .. ": the checkout needs the repository's history")
 		local work = Released(commit, "Work.lua")
 		if loadCore then assert(loadstring(core, "JigBoltgripToolkit@released"))() end
-		local tk = work and LoadWork(addon, work) or LibStub(core:match('"(JigBoltgripToolkit%-%d%.0)", %d+'))
+		local tk = work and LoadWork(addon, work, nil, Released(commit, "Share.lua")) or LibStub(core:match('"(JigBoltgripToolkit%-%d%.0)", %d+'))
 		local module = tk:RegisterModule(addon)
 		tk:RegisterCommands(module, slash, {
 			{ action = "go", description = "Go", run = function(arguments) ran = addon .. ":" .. arguments end },
