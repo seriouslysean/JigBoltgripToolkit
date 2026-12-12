@@ -526,7 +526,7 @@ local function KitCommand(name, word)
 end
 
 -- Working builds get buttons, since a gamepad has no keyboard; no reload row, the game menu has one. A module's own
--- development commands go on its own page.
+-- development commands are typed in chat (decision 0115).
 local function AddKitWorkingRows()
 	local _, layout = GetCategory()
 	layout:AddInitializer(CreateSettingsListSectionHeaderInitializer(L["Working Build"],
