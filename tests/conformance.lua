@@ -1312,7 +1312,8 @@ for _, entry in ipairs(questions) do
 		table.concat(loose, ", "))
 end
 
--- The text with each spell's name, which is the game's own words, as two plain ones: "Power Word: Fortitude" is a label.
+-- The text with each name C_Spell.GetSpellName gave, the game's own words, as two plain ones: in game a label may read
+-- "Power Word: Fortitude".
 local function OwnWords(text) return (text:gsub(client.SPELL_NAME, "Spell Name")) end
 -- Text checked against the named rules. A Blizzard global string (an all-caps name the stand-ins do not
 -- define) is Blizzard's own words and passes; anything else that is not a string fails, so no check can

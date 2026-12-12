@@ -92,6 +92,7 @@ describe("stand-ins", function()
 		end
 		assert(Player("DRUID") == "DRUID\t11\nDruid\tDRUID\t11\n", Player("DRUID"))
 		assert(Player() == "WARRIOR\t1\nWarrior\tWARRIOR\t1\n", Player())
+		assert(C_Spell.GetSpellName(1243):find("^" .. client.SPELL_NAME .. "$"), "conformance would not know a spell's name")
 		assert(Player("MONK"):find("JBT_CLASS names no class", 1, true), Player("MONK"))
 	end)
 end)

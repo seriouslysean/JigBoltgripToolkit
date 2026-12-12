@@ -248,7 +248,7 @@ These follow community practice for WoW addons and Lua. Blizzard publishes no st
 - The player is a warrior. `module-check.sh` runs it once more as each class the module's code names in quotes (`"DRUID"`).
   - Run one class alone with `JBT_CLASS=DRUID` before the command.
   - A class named only as a table key, or reached only by class ID, gets no run of its own.
-- A spell's name in a text is the game's own. The text rules pass over it.
+- A spell's name read with `C_Spell.GetSpellName` is the game's own. The rules on words and punctuation pass over it. A name typed into the module's text gets no pass.
 
 It also checks these.
 

@@ -64,7 +64,7 @@ step "shell (ShellCheck, shfmt)" shell
 step "XML well-formed" xml
 step "file modes" modes
 step "luacheck" luacheck . -q
-step "conformance" "$lua" Libs/JigBoltgripToolkit/tests/conformance.lua .
+step "conformance" env -u JBT_CLASS "$lua" Libs/JigBoltgripToolkit/tests/conformance.lua .
 for class in $(classes); do
 	step "conformance as a $class" env JBT_CLASS="$class" "$lua" Libs/JigBoltgripToolkit/tests/conformance.lua .
 done
