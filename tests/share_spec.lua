@@ -517,6 +517,20 @@ describe("sharing", function()
 			"the sync stopped at the cap, though the sender had offered")
 	end)
 
+	-- Fails if a capped sender is asked again ahead of a player already waiting: two long syncs would keep a third out.
+	it("a peer waiting when a request is capped is asked before the capped sender", function()
+		Connect()
+		members.Bob = true
+		probe(nil, "O 1700000000-5 PeerGeneration01 4294967295", "PARTY", "Mallory")
+		probe(nil, "O 1700000000-6 PeerGeneration02 9", "PARTY", "Bob")
+		for reply = 1, 64 do
+			if reply == 34 then probe(nil, "O 1700000000-5 PeerGeneration01 4294967295", "WHISPER", "Mallory") end
+			Reply("1700000000-5", share.active.after, share.active.after + 64, Rows(64))
+		end
+		assert(share.active and share.active.sender == "Bob", "the capped sender was asked again first")
+		assert(share.waiting.Mallory ~= nil, "the capped sender does not wait its turn")
+	end)
+
 	-- Fails if a save holding one revision twice keeps it, or is renumbered on every load: peers would start again
 	-- from 0 at each login.
 	it("entries sharing a revision are numbered again once, under a new collection ID", function()
