@@ -1314,7 +1314,7 @@ local RECEIVE_LIMIT = 6000 -- larger replies are rejected before decoding
 local MAX_ROWS = 64
 local REQUEST_TIMEOUT = 30
 local REQUEST_RETRIES = 2 -- re-asks after a timeout
-local MAX_CHAIN_REPLIES = 64 -- replies taken for one request, by every released kit; then it waits for a probe
+local MAX_CHAIN_REPLIES = 64 -- replies taken for one request; then the peer waits its turn again (a probe, before MINOR 134)
 local NO_COLLECTION_ID = "0-0" -- what a player who does not share sends in place of their collection's ID
 local MAX_COLLECTION_ID_LENGTH = 32
 local COLLECTION_ID_RANGE = 1000000000 -- a collection ID is its creation time and a random number below this
@@ -2325,8 +2325,6 @@ function Share:QueuePeer(sender, id, generation, tip, repair)
 	local peer = active and active.sender == sender and active or self.waiting[sender]
 	if peer and peer.id == id and peer.generation == generation then
 		peer.tip = math.max(peer.tip, tip)
-		-- An offer heard while its request is open is the only one that may come: see TakeReply at the cap.
-		if peer == active then peer.offered = true end
 		return self:NextPeer()
 	end
 	self.waiting[sender] = { sender = sender, id = id, generation = generation, tip = tip, retries = REQUEST_RETRIES, repair = repair }
@@ -2585,13 +2583,11 @@ function Share:TakeReply(peer, sender, way, channel, id, after, rest)
 				self:CatchUp(sender, id, peer.generation, peer.tip)
 				return
 			end
-			-- The sender offers again after every MAX_CHAIN_REPLIES replies it sends, counted from before a reload of
-			-- ours, so its offer can come while this request is open and no other follows the cap. One heard here stands
-			-- for it: the peer waits its turn again.
-			if peer.offered then
-				self:FinishRequest()
-				return self:QueuePeer(sender, id, peer.generation, peer.tip)
-			end
+			-- The sender's next offer may never come: it counts its replies from before a reload of ours, so the offer
+			-- can arrive while this request is open, and a steady group sends no other. The peer waits its turn again
+			-- behind anyone already waiting.
+			self:FinishRequest()
+			return self:QueuePeer(sender, id, peer.generation, peer.tip)
 		end
 		self:FinishRequest()
 	end

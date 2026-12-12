@@ -47,8 +47,8 @@ A module shares its player's finds with other players of the module, and takes t
 - Pacing:
   - One request in flight, a 30 second timeout, two retries.
   - One reply in flight per sender. A request arriving before it has left is dropped.
-  - At most 64 replies taken for one request. A peer with more is asked again at its next probe.
-    - A probe heard during the request counts. The peer is queued again at the cap.
+  - At most 64 replies taken for one request. A peer with more waits its turn again, behind any player already waiting.
+    - No probe is needed. A steady group sends none, and a sync once sat idle at the cap until a reload.
   - The sender counts each requester's replies. It whispers an offer after every 64th once it has gone, so a first sync goes on.
   - One answer per channel after 3 seconds of quiet (our choice, not measured with more than one client).
   - A hello for a group or guild goes out once its roster has stopped changing for 3 seconds.
@@ -331,7 +331,7 @@ Each gap, who can reach it today, and what would make it worth fixing.
 - A working build writes an ignored-message line for every message that reaches the prefix, trusted or not. A tester build counts them in the `session` line and writes only the first of each reason it keeps.
   - Reach: working builds only. Fix on: a log filling with strangers' traffic.
 - Any group member is trusted, random dungeon groups included, and no row's source can be checked against game data. A modified client can add made-up sources.
-  - One request takes at most 64 replies of 64 rows, and a module caps what one entry keeps. A peer can still fill many entries over many probes.
+  - One request takes at most 64 replies of 64 rows, and a module caps what one entry keeps. A peer that keeps answering can still fill many entries.
   - Reach: a group or guild member on a modified client. Never seen. Fix on: a report of invented sources.
 - Every client that hears a guild or group probe answers 3 seconds later. One login among N copies makes N answers.
   - Reach: a guild or raid with many copies. Not measured with more than one client. Fix on: a burst seen in a guild-size test.
