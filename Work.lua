@@ -1975,8 +1975,13 @@ function Share:OnSystem(message)
 			if (names .. "\n"):find("\n" .. name .. "\n", 1, true) then battleNet = true end
 		end
 		Trace(self, "whisper paused", "name", name, "reason", "not_playing", "battle_net", battleNet)
-		-- Asked again it would be sent nothing, while every player waiting stood behind its timeouts.
-		if self.active and self.active.sender == name then self:FinishRequest() end
+		-- Asked again it would be sent nothing, while every player waiting stood behind its timeouts. It waits instead:
+		-- the line can be late, for a whisper from before they came back, and the next message from them asks again.
+		local peer = self.active
+		if peer and peer.sender == name then
+			self:FinishRequest()
+			self:QueuePeer(name, peer.id, peer.generation, peer.tip)
+		end
 	end
 end
 
@@ -2298,22 +2303,22 @@ end
 function Share:NextPeer()
 	if self.active or not self:Ready() then return end
 	-- The longest waiting first: a sender queued again at its cap goes behind every player already waiting, so two long
-	-- syncs cannot keep a third out.
+	-- syncs cannot keep a third out. A player the game says is not playing keeps their place until heard from.
 	while true do
 		local sender, peer
 		for name, waiting in pairs(self.waiting) do
-			if not peer or waiting.order < peer.order then sender, peer = name, waiting end
+			if not self.unreachable[name] and (not peer or waiting.order < peer.order) then sender, peer = name, waiting end
 		end
 		if not peer then return end
 		self.waiting[sender] = nil
 		local position = self:Position(peer.id, peer.generation)
 		peer.after, peer.validate = position or 0, position == nil or nil
-		if (peer.validate or peer.after < peer.tip) and self:IsTrusted(sender) and not self.unreachable[sender] then
+		if (peer.validate or peer.after < peer.tip) and self:IsTrusted(sender) then
 			self.active = peer
 			self:Ask(peer)
 			return
 		end
-		Trace(self, "wait dropped", "name", sender, "reason", "nothing_to_ask_untrusted_or_unreachable")
+		Trace(self, "wait dropped", "name", sender, "reason", "nothing_to_ask_or_untrusted")
 	end
 end
 
@@ -2372,21 +2377,27 @@ function Share:ScheduleChannelReply(channel)
 	end)
 end
 
--- A message the client held back (chat lockdown) or hid (a secret sender) is dropped unread; only counted.
-function Share:Dropped()
-	if self.enabled then Count(self, "dropped") end
+-- A message the client held back (chat lockdown) or hid (a secret sender) is dropped unread; only counted. A probe by
+-- whisper is a friend's, so the lockdown's end greets every friend: which one it was may be secret.
+function Share:Dropped(probeChannel)
+	if not self.enabled then return end
+	Count(self, "dropped")
+	if probeChannel and (issecretvalue(probeChannel) or probeChannel == "WHISPER") then self.missedWhisper = true end
 end
 
 -- A message from a player shows they are playing, which ends a pause on whispers to them.
 -- The pause is kept under the name as it was whispered, which is the sender as chat gave it or its short form.
 function Share:Heard(sender)
-	self.unreachable[sender], self.unreachable[Ambiguate(sender, "none")] = nil, nil
+	local short = Ambiguate(sender, "none")
+	if not (self.unreachable[sender] or self.unreachable[short]) then return end
+	self.unreachable[sender], self.unreachable[short] = nil, nil
+	self:NextPeer()
 end
 
 function Share:OnProbe(message, channel, sender)
-	if issecretvalue(sender) or issecretvalue(message) then return self:Dropped() end
+	if issecretvalue(sender) or issecretvalue(message) then return self:Dropped(channel) end
 	self:Heard(sender)
-	if not self:Ready() then return self:Dropped() end
+	if not self:Ready() then return self:Dropped(channel) end
 	if channel == "WHISPER" then
 		if not self:IsTrusted(sender) then
 			Ignored(self, "probe ignored", "not_friend_guild_or_group", "name", sender)
@@ -2962,8 +2973,9 @@ function Share:OnEvent(event, index)
 			Trace(self, "lockdown", "dropped", self.counts.dropped - (self.droppedLogged or 0))
 			self.droppedLogged = self.counts.dropped
 		end
-		self.deferred = nil
-		return self:Hello(event ~= "CHAT_SERVER_RECONNECTED")
+		local all = event == "CHAT_SERVER_RECONNECTED" or self.missedWhisper
+		self.deferred, self.missedWhisper = nil, nil
+		return self:Hello(not all)
 	elseif event == "GROUP_JOINED" then
 		self.home, self.instance = nil, nil
 		self:Prune()
@@ -2983,10 +2995,11 @@ function Share:OnEvent(event, index)
 end
 
 -- Every channel and friend is probed again: peers answer a hello with what they hold. A lockdown can lift many times a
--- session, so after one only the friends who have the addon are, and any who came online during it.
-function Share:Hello(lifted)
+-- session, so after one that dropped no friend's probe only the friends who have the addon are (`answered`), and any who
+-- came online during it.
+function Share:Hello(answered)
 	self.channelDirty, self.friendDirty, self.forceChannels = true, true, true
-	self.forceFriends = lifted and (self.forceFriends or FRIENDS_ANSWERED) or FRIENDS_ALL
+	self.forceFriends = answered and (self.forceFriends or FRIENDS_ANSWERED) or FRIENDS_ALL
 	self:ScheduleRefresh()
 end
 

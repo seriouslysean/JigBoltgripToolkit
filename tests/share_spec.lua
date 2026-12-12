@@ -1843,7 +1843,11 @@ describe("sharing", function()
 		assert(#paused == 2 and paused[1]:find("battle_net=true", 1, true) and paused[2]:find("battle_net=false", 1, true),
 			"the log does not say which name came from Battle.net: " .. table.concat(paused, " | "))
 		Reply("1700000002-2", 0, 9, Rows(1), "Bob")
-		assert(share.active == nil and next(share.waiting) == nil, "a player who is not playing took the request")
+		assert(share.active == nil, "a player who is not playing took the request")
+		-- The line was late: Mallory is playing, and the reply already on its way to us still counts.
+		Reply("1700000002-1", 0, 4, Rows(1))
+		assert(db.exchange.received["1700000002-1"] == 4, "a reply in flight when the line came was lost")
+		assert(share.active and share.active.sender == "Mallory" and share.active.after == 4, "a player heard from again was not asked on")
 	end)
 
 	-- Fails if each hello puts the channel's answer off again: hellos every 2 seconds for 2 minutes got none.
@@ -1884,6 +1888,25 @@ describe("sharing", function()
 		assert(names == "Bob Dave", "the lift greeted: " .. names)
 		names = Greeted("CHAT_SERVER_RECONNECTED")
 		assert(names == "Bob Carol Dave", "the reconnect greeted: " .. names)
+		-- Carol's hello is dropped in lockdown; then a message whose sender is secret.
+		for _, secret in ipairs({ false, true }) do
+			C_ChatInfo.InChatMessagingLockdown = function() return not secret end
+			share.deferred = true
+			issecretvalue = function(value) return secret and value == "Carol" end
+			probe(nil, "H 1700000000-1 PeerGeneration01 5", "WHISPER", "Carol")
+			issecretvalue = function() return false end
+			C_ChatInfo.InChatMessagingLockdown = function() return false end
+			names = Greeted("PLAYER_REGEN_ENABLED")
+			assert(names == "Bob Carol Dave", "after a friend's dropped hello the lift greeted: " .. names)
+		end
+		share.deferred = true
+		names = Greeted("PLAYER_REGEN_ENABLED")
+		assert(names == "Bob", "a later lift with nothing dropped greeted: " .. names)
+		-- A reconnect and a lift before one refresh: the reconnect's greeting of everyone stands.
+		share:OnEvent("CHAT_SERVER_RECONNECTED")
+		share.deferred = true
+		names = Greeted("PLAYER_REGEN_ENABLED")
+		assert(names == "Bob Carol Dave", "a lift after a reconnect greeted: " .. names)
 	end)
 
 	-- Fails if a roster event with no hello due starts the hello's wait: 100 events made 100 timers and no message.
@@ -1903,6 +1926,11 @@ describe("sharing", function()
 		share.helloDue.PARTY = true
 		Fire("GROUP_ROSTER_UPDATE")
 		assert(holds == 1, "a change while a hello is due did not restart its wait")
+		share.helloDue.PARTY = nil
+		Fire("GROUP_JOINED")
+		assert(holds == 1, "joining a group started the wait before the refresh read the channel")
+		Refreshed()
+		assert(holds == 2, "the refresh after joining a group did not start the wait")
 	end)
 
 	-- Fails if a message dropped in lockdown leaves its sender paused: they are playing, whatever this player may read.
@@ -1912,6 +1940,9 @@ describe("sharing", function()
 		C_ChatInfo.InChatMessagingLockdown = function() return true end
 		probe(nil, "H 1700000000-1 PeerGeneration01 0", "PARTY", "Mallory")
 		assert(share.unreachable.Mallory == nil and share.counts.dropped == 1, "the pause outlasted a message heard in lockdown")
+		share.unreachable.Mallory = true
+		data(nil, "G 1700000000-1 PeerGeneration01 0", "WHISPER", "Mallory")
+		assert(share.unreachable.Mallory == nil and share.counts.dropped == 2, "the pause outlasted data heard in lockdown")
 	end)
 
 	-- Fails if a friend refresh ends the pause on a player who is no friend: a guild or group member who logged out was

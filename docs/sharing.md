@@ -37,7 +37,8 @@ A module shares its player's finds with other players of the module, and takes t
 - Every send is BULK through AceComm. The kit never calls `SendAddonMessage`.
 - Nothing is sent during chat lockdown. The share retries when it ends.
   - It greets its channels, the friends who have answered this session and any who came online meanwhile.
-  - Known gap: a friend whose only answer was lost to a lockdown is not greeted again until they come online or their own hello arrives. Reach: a lockdown that starts within seconds of a hello. Never seen. Fix on: a friend's finds missing after one.
+  - A probe whispered during the lockdown and dropped unread makes it greet every friend.
+  - Known gap: the client may not deliver a message at all in lockdown. A friend whose first hello or answer went that way is not greeted until they come online again or greet us later. Never seen. Fix on: a friend's finds missing after a lockdown.
 - A failed `C_EncodingUtil` step drops the message.
 - Size:
   - A reply is one message. AceComm-3.0 sends up to 255 bytes unsplit (`SendCommMessage`). It splits a longer text into chunks of 254 marked only first, next or last, and glues the chunks around a lost one into a shorter message.
@@ -61,7 +62,7 @@ A module shares its player's finds with other players of the module, and takes t
     - The channels, the friends and who is trusted are read on the next frame.
     - A friend who comes online is whispered a hello at that read.
     - The 3 seconds is common practice and the 15 a chosen multiple of it, neither measured here.
-  - No whisper to a name the game said is not playing. A request to them ends at once, and the next player waiting is asked.
+  - No whisper to a name the game said is not playing. A request to them ends at once, and the next player waiting is asked. They keep a place and are asked again once heard from.
     - A friend is tried again when the friends list shows them come online.
     - Anyone is tried again once a message from them arrives.
 - Limits before work:
@@ -282,7 +283,7 @@ A working build's lines:
   - The friends test whispers only a character the client says is on our realm.
   - No name is logged.
 - `lockdown`: one line with the messages dropped unread when chat lockdown lifts.
-- `session`: one line of counts at logout. The arrival counts are made while the log is on, as the client delivers each message on one of the share's prefixes, before AceComm, any parse or any trust check. A release does not listen to every addon's messages.
+- `session`: one line of counts at logout. The arrival counts are made while the log is on, as the client delivers each message on one of the share's prefixes, before AceComm, any parse or any trust check. A release does not listen to every addon's messages, so its arrival counts are always 0 and prove nothing.
   - `probe_party`, `probe_raid`, `probe_instance`, `probe_guild`, `probe_whisper`: messages from other players on the probe prefix, by channel. They count hellos, answers, offers and the group kinds alike.
   - `own_party`, `own_raid`, `own_instance`, `own_guild`: our own probe messages coming back on a channel.
   - `data_arrived`: messages from other players on the data prefix, a split message counting each chunk.
@@ -335,6 +336,9 @@ Each gap, who can reach it today, and what would make it worth fixing.
 - Any group member is trusted, random dungeon groups included, and no row's source can be checked against game data. A modified client can add made-up sources.
   - One request takes at most 64 replies of 64 rows, and a module caps what one entry keeps. A peer that keeps answering can still fill many entries.
   - Reach: a group or guild member on a modified client. Never seen. Fix on: a report of invented sources.
+- While the client hides who a unit is, `UnitInRaid` can be secret (`UnitDocumentation.lua:1683-1685`) and counts as not in the raid. Such a raid member is trusted only if `UnitInParty`, a friend or the guild says so.
+  - Not seen, whether `UnitInParty` is true for another raid subgroup. If not, their messages are refused until the restriction ends.
+  - Reach: a raid with a member who is no friend or guild member. Fix on: `not_friend_guild_or_group` for a raid member in a log.
 - Every client that hears a guild or group probe answers 3 seconds later. One login among N copies makes N answers.
   - Reach: a guild or raid with many copies. Not measured with more than one client. Fix on: a burst seen in a guild-size test.
   - The fix is a random delay, the answer dropped when another at or past our revision arrives first.
