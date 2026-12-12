@@ -2412,8 +2412,14 @@ function Share:Dropped()
 	if self.enabled then Count(self, "dropped") end
 end
 
+-- A message from a player shows they are playing, which ends a pause on whispers to them.
+function Share:Heard(sender)
+	self.unreachable[Ambiguate(sender, "none")] = nil
+end
+
 function Share:OnProbe(message, channel, sender)
 	if not self:Ready() or issecretvalue(sender) or issecretvalue(message) then return self:Dropped() end
+	self:Heard(sender)
 	if channel == "WHISPER" then
 		if not self:IsTrusted(sender) then
 			Ignored(self, "probe ignored", "not_friend_guild_or_group", "name", sender)
@@ -2464,6 +2470,7 @@ end
 
 function Share:OnData(message, channel, sender)
 	if not self:Ready() or issecretvalue(sender) or issecretvalue(message) then return self:Dropped() end
+	self:Heard(sender)
 	local started = debugprofilestop()
 	self:HandleData(message, channel, sender)
 	work:Time(self.module, "share data", started)
@@ -2899,18 +2906,23 @@ function Share:TraceRealm(realms)
 end
 
 function Share:RefreshFriends(force)
-	local online = {}
+	local online, listed = {}, {}
 	for i = 1, C_FriendList.GetNumFriends() do
 		local info = C_FriendList.GetFriendInfoByIndex(i)
-		if info and info.connected then online[Ambiguate(info.name, "none")] = true end
+		if info then
+			local name = Ambiguate(info.name, "none")
+			listed[name] = true
+			if info.connected then online[name] = true end
+		end
 	end
 	wipe(self.bnetPresence)
 	local realms = { accounts = 0, zero = 0, equal = 0 }
 	for i = 1, BNGetNumFriends() do self.bnetPresence[i] = BattleNetCharacters(i, online, realms) end
 	self:TraceRealm(realms)
-	-- A name the game could not reach is tried again once it has been offline.
+	-- A friend the game could not reach is tried again once the list has shown them offline. The list says nothing of a
+	-- guild or group member who is no friend, so their pause lasts until they are heard from (Share:Heard).
 	for name in pairs(self.unreachable) do
-		if not online[name] then self.unreachable[name], self.whispered[name] = nil, nil end
+		if (listed[name] or self.friends[name]) and not online[name] then self.unreachable[name], self.whispered[name] = nil, nil end
 	end
 	local probe = self:Offer(KIND.HELLO)
 	local previous = self.friends

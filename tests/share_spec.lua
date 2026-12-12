@@ -1739,4 +1739,26 @@ describe("sharing", function()
 		probe(nil, ("W %s 1 group"):format(MALLORY_ID), "PARTY", "Mallory")
 		assert(sent[#sent].text == "F 1700000000-1 1 group PARTY", "a tagged build did not follow")
 	end)
+	-- Fails if a friend refresh ends the pause on a player who is no friend: a guild or group member who logged out was
+	-- whispered again every 30 seconds, each raising the game's "No player named" line (Recipe Vacuum, Mac, 2026-12-11).
+	it("a whisper the game could not deliver pauses that player through a friend refresh, until they are heard from", function()
+		Connect(1)
+		G.ERR_CHAT_PLAYER_NOT_FOUND_S = "No player named '%s' is currently playing."
+		local function Whispers()
+			local count = 0
+			for _, message in ipairs(sent) do
+				if message.channel == "WHISPER" and message.target == "Mallory" and message.text == "Z ping" then count = count + 1 end
+			end
+			return count
+		end
+		share:Send("Z ping", "WHISPER", "Mallory")
+		sent[#sent].delivered()
+		Fire("CHAT_MSG_SYSTEM", "No player named 'Mallory' is currently playing.")
+		share:RefreshFriends()
+		share:Send("Z ping", "WHISPER", "Mallory")
+		assert(Whispers() == 1, "a friend refresh ended the pause on a player who is no friend")
+		probe(nil, ("W %s 1 group"):format(MALLORY_ID), "PARTY", "Mallory")
+		share:Send("Z ping", "WHISPER", "Mallory")
+		assert(Whispers() == 2, "a player heard from again was still paused")
+	end)
 end)
