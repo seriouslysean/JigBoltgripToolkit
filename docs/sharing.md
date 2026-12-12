@@ -2,7 +2,8 @@
 
 A module shares its player's finds with other players of the module, and takes theirs in. The library holds the transport. A module supplies its row shape.
 
-- API: `lib:NewShare` and `lib.wire` on the module's toolkit, the last block of `Work.lua`, since `MINOR` 48.
+- API: `lib:NewShare` and `lib.wire` on the module's toolkit, in `Share.lua` since `MINOR` 137, before that in `Work.lua`.
+  - List `Libs\JigBoltgripToolkit\Share.lua` in the TOC after `Work.lua`. A module that does not share leaves it out (conformance).
 - Each share has its own frame and AceComm object.
 - Scope (`cairn:h1qwg`) is party, raid, guild and friends. Public channels are out of scope.
 - Finds (found) and what others sent (shared) stay apart.
@@ -22,7 +23,8 @@ A module shares its player's finds with other players of the module, and takes t
   - It must fit 16 characters with the `D`, or `NewShare` errors. A longer addon name passes a shorter `spec.prefix`.
 - The module's protocol number and the kit's transport letter (`g`) are the wire version. Copies with a different number or letter never hear each other.
   - A new row kind or field needs no bump. An unread kind is skipped and the rest of the batch kept.
-  - The letter keeps every released kit apart. Their prefixes end in the protocol's digits. `tests/wire_spec.lua` checks that each takes nothing from the current kit.
+  - A released kit before transport `g` (`MINOR` 122 and older) has prefixes that end in the protocol's digits. `tests/wire_spec.lua` checks that each takes nothing from the current kit.
+  - Released kits from `MINOR` 126 on speak `g` and share with the current one. The same spec holds them to its wire-format source. Change the format only with a new letter.
 - One collection per module, saved as `db.exchange`:
   - `id` and `revision`: the collection and its revision counter.
   - `received` and `receivedGeneration`: the revision taken so far from each peer's collection, and the generation it was taken under.
@@ -109,7 +111,7 @@ The game writes saves only at logout or `/reload` ([game.md](game.md), "Saved da
 A second way to send, beside whisper, to compare the two in play. Three peers each asked 266 times for the same revisions, so the same rows were whispered three times.
 
 - The sender picks the way for its account in `db.exchange.delivery`, `"group"` or absent for whisper.
-  - Switch it with `share:SetWay(way)` from the module's debug-only command. No player option.
+  - Switch it in a working build with `/<command> shareway group` or `/<command> shareway whisper`. No player option.
   - A tagged build always sends by whisper, whatever the save says, and still follows as a receiver.
 - Messages, all one message each:
   - `W <id> 1 <way>`: the sender's way, on each group or guild channel. Sent on joining a channel, with each answer to a hello there, after a reconnect, and on every switch, back to whisper included. A switch made in chat lockdown is announced when it lifts.
@@ -315,7 +317,11 @@ A working build's lines:
 - It hands the rows to `merge(rows)`. Merge into a scratch copy of the module's data and return `changed, skipped`.
 - It whispers each reply to the same character over the `<prefix>T` test prefix, to prove it arrives unchanged.
 - Choosing who to share with and the probe exchange are not covered. Each needs two clients.
-- Call it from the module's debug-only command.
+- `RegisterCommands` gives every module that shares two commands in a working build. Call `NewShare` before it.
+  - `sharetest` runs `SelfTest` with the module's `validate` and no merge, and counts the rows that pass against the player's own finds. A later line says how many replies came back through the game. Its lines go to the log as `share self test`.
+  - `shareway` shows the way this account sends, and sets it when given one.
+  - A command of the same name in the module's own table stays the module's.
+  - A tagged build has neither.
 
 ## Known gaps
 
