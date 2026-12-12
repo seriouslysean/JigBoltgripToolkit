@@ -2049,4 +2049,50 @@ describe("sharing", function()
 		G.Ambiguate = ambiguate
 		assert(#sent == before + 1, "a long-form sender heard from was still paused")
 	end)
+
+	-- One module wrote its own test commands and the other had none, so only one could be tested without a second player.
+	it("gives a sharing module the test commands in a working build, its own kept, and a tagged build none", function()
+		local said = {}
+		local function Register(entries)
+			InputUtil = { IsGamepadUIEnabled = function() return false end }
+			strtrim = function(text) return (text:gsub("^%s+", ""):gsub("%s+$", "")) end
+			toolkit.Debug = function(_, line) said[#said + 1] = line end
+			toolkit:RegisterCommands(share.module, "alpha", entries)
+			local count = {}
+			for _, entry in ipairs(entries) do count[entry.action] = (count[entry.action] or 0) + 1 end
+			return count
+		end
+		Connect(3)
+		local count = Register({})
+		assert(count.sharetest == 1 and count.shareway == 1, "a command is missing")
+		local before = #sent
+		toolkit:Dispatch("alpha", "sharetest")
+		assert(table.concat(said, "\n"):find("3 of this player's 3 finds arrive", 1, true), table.concat(said, "\n"))
+		assert(#sent > before and sent[#sent].target == "Tester" and #merged == 0, "the test wrote to the module's data")
+		toolkit:Dispatch("alpha", "shareway")
+		assert(said[#said] == "share way=whisper", said[#said])
+		toolkit:Dispatch("alpha", "shareway Group")
+		assert(said[#said] == "share way=group" and share:Way() == "group", said[#said])
+		toolkit:Dispatch("alpha", "shareway loud")
+		assert(said[#said] == "share way needs=group_or_whisper" and share:Way() == "group", said[#said])
+
+		Connect(1)
+		local ran
+		count = Register({ { action = "sharetest", description = "Own", troubleshooting = true, run = function() ran = true end } })
+		toolkit:Dispatch("alpha", "sharetest")
+		assert(count.sharetest == 1 and ran, "the module's own command was replaced")
+
+		-- A row the module's own check refuses fails the test.
+		Connect({ {}, {} })
+		share.spec.validate = function(row) return row.n ~= 2 end
+		said = {}
+		Register({})
+		toolkit:Dispatch("alpha", "sharetest")
+		assert(said[1] and said[1]:find("FAIL: the receiver's validation rejects", 1, true), said[1])
+
+		Connect(1)
+		tagged = true
+		count = Register({})
+		assert(not count.sharetest and not count.shareway, "a tagged build has a development command")
+	end)
 end)

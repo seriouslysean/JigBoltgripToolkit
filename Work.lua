@@ -1286,6 +1286,8 @@ function work:RegisterCommands(module, name, entries)
 			if entries[index].troubleshooting then table.remove(entries, index) end
 		end
 	end
+	local share = self.shares[module.addon]
+	if share and not work.IsTester(module) then share:AddCommands(entries) end
 	local hasHelp, hasOptions = false, false
 	for _, entry in ipairs(entries) do
 		hasHelp = hasHelp or entry.action == "help"
@@ -3206,4 +3208,46 @@ function Share:SelfTest(report, merge, summary)
 		comm:SendCommMessage(self.testPrefix, message, "WHISPER", me, "BULK")
 	end
 	report(("Whispering %d replies to %s; the result follows"):format(#messages, me))
+end
+
+-- SelfTest with the module's own checks and no merge: the received rows are counted and dropped, so the module's data is
+-- never touched. How rows merge is the module's specs' to prove.
+function Share:TestCommand()
+	local function report(line)
+		Trace(self, "self test", "result", line)
+		work:Debug(line)
+	end
+	if not self.exchange then return report("FAIL: the saved finds are not loaded") end
+	local own, arrived = 0, 0
+	for _, row in ipairs(self.revisions) do
+		if row.entry.rev == row.rev then own = own + 1 end
+	end
+	local receiver = setmetatable({ spec = setmetatable({ merge = function(rows)
+		arrived = arrived + #rows
+		return true
+	end }, { __index = self.spec }) }, { __index = self })
+	self:SelfTest(report, function(rows) return receiver:Merge(rows) end, function()
+		return ("%d of this player's %d finds arrive%s"):format(arrived, own, arrived == own and "" or " (MISMATCH)")
+	end)
+end
+
+-- The working build's commands for every module that shares. One the module lists itself stays the module's.
+function Share:AddCommands(entries)
+	local listed = {}
+	for _, entry in ipairs(entries) do listed[entry.action] = true end
+	for _, entry in ipairs({
+		{ action = "sharetest", troubleshooting = true, description = "Test sharing without a second player",
+			run = function() self:TestCommand() end },
+		{ action = "shareway", usage = "[group | whisper]", troubleshooting = true,
+			description = "Show or set the way this account sends shared finds", run = function(arguments)
+				local way = arguments:lower()
+				if way ~= "" and way ~= WAY_GROUP and way ~= WAY_WHISPER then
+					return work:Debug("share way needs=group_or_whisper")
+				end
+				if not self.exchange then return work:Debug("share way needs=saved_finds") end
+				work:Debug(("share way=%s"):format(way == "" and self:Way() or self:SetWay(way)))
+			end },
+	}) do
+		if not listed[entry.action] then table.insert(entries, entry) end
+	end
 end

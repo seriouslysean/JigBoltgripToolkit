@@ -109,7 +109,7 @@ The game writes saves only at logout or `/reload` ([game.md](game.md), "Saved da
 A second way to send, beside whisper, to compare the two in play. Three peers each asked 266 times for the same revisions, so the same rows were whispered three times.
 
 - The sender picks the way for its account in `db.exchange.delivery`, `"group"` or absent for whisper.
-  - Switch it with `share:SetWay(way)` from the module's debug-only command. No player option.
+  - Switch it in a working build with `/<command> shareway group` or `/<command> shareway whisper`. No player option.
   - A tagged build always sends by whisper, whatever the save says, and still follows as a receiver.
 - Messages, all one message each:
   - `W <id> 1 <way>`: the sender's way, on each group or guild channel. Sent on joining a channel, with each answer to a hello there, after a reconnect, and on every switch, back to whisper included. A switch made in chat lockdown is announced when it lifts.
@@ -315,7 +315,11 @@ A working build's lines:
 - It hands the rows to `merge(rows)`. Merge into a scratch copy of the module's data and return `changed, skipped`.
 - It whispers each reply to the same character over the `<prefix>T` test prefix, to prove it arrives unchanged.
 - Choosing who to share with and the probe exchange are not covered. Each needs two clients.
-- Call it from the module's debug-only command.
+- `RegisterCommands` gives every module that shares two commands in a working build. Call `NewShare` before it.
+  - `sharetest` runs `SelfTest` with the module's `validate` and no merge, and counts the rows that arrive against the player's own finds. Its lines go to the log as `share self test`.
+  - `shareway` shows the way this account sends, and sets it when given one.
+  - A command of the same name in the module's own table stays the module's.
+  - A tagged build has neither.
 
 ## Known gaps
 
