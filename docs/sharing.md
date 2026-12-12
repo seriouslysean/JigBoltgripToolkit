@@ -22,7 +22,8 @@ A module shares its player's finds with other players of the module, and takes t
   - It must fit 16 characters with the `D`, or `NewShare` errors. A longer addon name passes a shorter `spec.prefix`.
 - The module's protocol number and the kit's transport letter (`g`) are the wire version. Copies with a different number or letter never hear each other.
   - A new row kind or field needs no bump. An unread kind is skipped and the rest of the batch kept.
-  - The letter keeps every released kit apart. Their prefixes end in the protocol's digits. `tests/wire_spec.lua` checks that each takes nothing from the current kit.
+  - A released kit before transport `g` (`MINOR` 122 and older) has prefixes that end in the protocol's digits. `tests/wire_spec.lua` checks that each takes nothing from the current kit.
+  - Released kits from `MINOR` 126 on speak `g` and share with the current one. The same spec holds them to its wire-format source. Change the format only with a new letter.
 - One collection per module, saved as `db.exchange`:
   - `id` and `revision`: the collection and its revision counter.
   - `received` and `receivedGeneration`: the revision taken so far from each peer's collection, and the generation it was taken under.
