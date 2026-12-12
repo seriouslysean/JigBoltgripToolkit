@@ -8,11 +8,12 @@
 # shellcheck source=tests/check-steps.sh
 source Libs/JigBoltgripToolkit/tests/check-steps.sh
 
-# The module's own Lua and the kit's two files; other embedded libraries are checked by their authors.
+# The module's own Lua and the kit's files; other embedded libraries are checked by their authors.
 ours() {
 	git ls-files '*.lua' | grep -v '^Libs/' || true
 	echo Libs/JigBoltgripToolkit/JigBoltgripToolkit.lua
 	echo Libs/JigBoltgripToolkit/Work.lua
+	echo Libs/JigBoltgripToolkit/Share.lua
 }
 
 syntax() { ours | tr '\n' '\0' | xargs -0 "$luac" -p; }

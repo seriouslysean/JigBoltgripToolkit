@@ -553,8 +553,9 @@ for _, file in ipairs(files) do
 		check(file .. ": comments carry no history", #comments == 0, table.concat(comments, "; "))
 	end
 end
--- The kit is two files: the core, which exists once per game session, and the work file each addon loads into its own namespace.
-local KIT_FILES = { "JigBoltgripToolkit.lua", "Work.lua" }
+-- The kit's files: the core, which exists once per game session, the work file each addon loads into its own namespace, and
+-- sharing, which only a module that shares loads after it.
+local KIT_FILES = { "JigBoltgripToolkit.lua", "Work.lua", "Share.lua" }
 
 -- A file-level constant read above its own `local NAME =` line reads the global of that name instead: nil, and the
 -- lint cannot see it because reading globals is allowed (113). Found in the kit, 2026-11-27 (MEMORY_SETTLE_SECONDS).
@@ -959,7 +960,7 @@ do
 	local kitOwned = Fields({ path = "Work.lua", bare = Scan(kitText), alias = Alias(kitText) })
 	local defined, order, readAnywhere = {}, {}, {}
 	local members, whole, memberRead, kitReads = {}, {}, {}, {}
-	for _, file in ipairs({ kitText, Read(kitDir .. "/JigBoltgripToolkit.lua") or "" }) do
+	for _, file in ipairs({ kitText, Read(kitDir .. "/Share.lua") or "", Read(kitDir .. "/JigBoltgripToolkit.lua") or "" }) do
 		local bare, strings = Scan(file)
 		for name in bare:gmatch("[.:]([%a_][%w_]*)") do kitReads[name] = true end
 		for value in pairs(strings) do kitReads[value] = true end
@@ -1238,19 +1239,29 @@ end
 -- The embedded libraries, in the TOC's order (LibStub, the kit's core, its work file, AceComm and so on). The work file
 -- is loaded as the client loads every TOC file, into the addon's namespace.
 local ns = {}
-local workAt, coreAt
+local workAt, coreAt, shareAt
 for index, file in ipairs(libraries) do
 	if file == "Libs/JigBoltgripToolkit/JigBoltgripToolkit.lua" then coreAt = index end
 	if file == "Libs/JigBoltgripToolkit/Work.lua" then
 		workAt = index
 		local ok, problem = pcall(assert(loadfile(addonDir .. "/" .. file)), addonName, ns)
 		check("the work file loads after the core", ok, tostring(problem))
+	elseif file == "Libs/JigBoltgripToolkit/Share.lua" then
+		shareAt = index
+		local ok, problem = pcall(assert(loadfile(addonDir .. "/" .. file)), addonName, ns)
+		check("the sharing file loads after the work file", ok, tostring(problem))
 	elseif file:find("%.lua$") then
 		dofile(addonDir .. "/" .. file)
 	end
 end
 check("the TOC loads the kit's core, then its work file", coreAt ~= nil and workAt ~= nil and coreAt < workAt,
 	"list Libs\\JigBoltgripToolkit\\JigBoltgripToolkit.lua and then Libs\\JigBoltgripToolkit\\Work.lua")
+local shares = false
+for _, file in ipairs(files) do
+	if file:find("%.lua$") and (Read(addonDir .. "/" .. file) or ""):gsub("%-%-[^\n]*", ""):find(":NewShare%f[%W]") then shares = true end
+end
+check("the TOC loads the kit's sharing file when the addon shares, and only then", shares == (shareAt ~= nil),
+	shares and "list Libs\\JigBoltgripToolkit\\Share.lua after Work.lua" or "nothing calls NewShare: drop Libs\\JigBoltgripToolkit\\Share.lua")
 local kit = ns.toolkit or {}
 -- One page and one command table per module: a second call replaces the first, so nothing is checked twice.
 local pages, commandTables = {}, {}

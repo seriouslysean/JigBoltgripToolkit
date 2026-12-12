@@ -1,14 +1,16 @@
 -- Offline specs: the core and the work file loaded more than once through the real LibStub, as happens when two addons
 -- embed copies. Client functions are stubs.
--- busted        (JBT_LIBRARY defaults to JigBoltgripToolkit.lua, JBT_WORK to Work.lua, JBT_LIBSTUB to tests/LibStub.lua)
+-- busted        (JBT_LIBRARY defaults to JigBoltgripToolkit.lua, JBT_WORK to Work.lua, JBT_SHARE to Share.lua,
+--               JBT_LIBSTUB to tests/LibStub.lua)
 -- The specs build one client step by step, so `it` blocks run in file order and later ones read what
 -- earlier ones set up.
 local LIBRARY = os.getenv("JBT_LIBRARY") or "JigBoltgripToolkit.lua"
 local WORK = os.getenv("JBT_WORK") or "Work.lua"
+local SHARE = os.getenv("JBT_SHARE") or "Share.lua"
 -- LibStub (public domain) is kept in tests/ so the library's checks need nothing beside it.
 local LIBSTUB = os.getenv("JBT_LIBSTUB") or "tests/LibStub.lua"
 
-local source, workSource, CURRENT, toolkit, ran
+local source, workSource, shareSource, CURRENT, toolkit, ran
 
 -- The client's globals must be the real ones: the library is loaded through the real LibStub and reads
 -- them from there, while busted gives each spec function a private environment that would hide them.
@@ -73,9 +75,11 @@ local function Load(minor)
 end
 
 -- An addon's work file in its own namespace, as the client loads each file of a TOC.
-local function LoadWork(addon, text)
+local function LoadWork(addon, text, alone, sharing)
 	local ns = {}
 	assert(loadstring(text or workSource, "Work@" .. addon))(addon, ns)
+	if not (text or alone) then sharing = shareSource end
+	if sharing then assert(loadstring(sharing, "Share@" .. addon))(addon, ns) end
 	return ns.toolkit, ns
 end
 
@@ -105,7 +109,7 @@ describe("load order", function()
 
 	setup(function()
 		source = assert(io.open(LIBRARY)):read("*a")
-		workSource = assert(io.open(WORK)):read("*a")
+		workSource, shareSource = assert(io.open(WORK)):read("*a"), assert(io.open(SHARE)):read("*a")
 		CURRENT = tonumber(source:match('"JigBoltgripToolkit%-2%.0", (%d+)'))
 	end)
 
@@ -153,7 +157,7 @@ describe("load order", function()
 
 	-- Each kit commit that a module release has put in players' hands is loaded beside the current core and work file, in both
 	-- orders (tests/released.txt). Guards: a kit change that breaks a released module. A commit with one file is a whole kit
-	-- under its own name; one with two files is a core and a work file.
+	-- under its own name; one with a work file has its core beside it, and from MINOR 137 a sharing file.
 	local function Released(commit, file)
 		local pipe = assert(io.popen("git show " .. commit .. ":" .. file .. " 2>/dev/null"))
 		local text = pipe:read("*a")
@@ -164,7 +168,7 @@ describe("load order", function()
 		local core = assert(Released(commit, "JigBoltgripToolkit.lua"), "no kit at " .. commit .. ": the checkout needs the repository's history")
 		local work = Released(commit, "Work.lua")
 		if loadCore then assert(loadstring(core, "JigBoltgripToolkit@released"))() end
-		local tk = work and LoadWork(addon, work) or LibStub(core:match('"(JigBoltgripToolkit%-%d%.0)", %d+'))
+		local tk = work and LoadWork(addon, work, nil, Released(commit, "Share.lua")) or LibStub(core:match('"(JigBoltgripToolkit%-%d%.0)", %d+'))
 		local module = tk:RegisterModule(addon)
 		tk:RegisterCommands(module, slash, {
 			{ action = "go", description = "Go", run = function(arguments) ran = addon .. ":" .. arguments end },
@@ -278,13 +282,13 @@ describe("load order", function()
 		table.sort(problems)
 		assert(#problems == 0, table.concat(problems, ", "))
 	end)
-	it("the work file calls only calls of the core that are listed", function()
+	it("the work and sharing files call only calls of the core that are listed", function()
 		local listed, problems = Listed(), {}
-		for name in (workSource:gsub("%-%-[^\n]*", "")):gmatch("%f[%w_]core[:.]([%a_][%w_]*)") do
+		for name in ((workSource .. shareSource):gsub("%-%-[^\n]*", "")):gmatch("%f[%w_]core[:.]([%a_][%w_]*)") do
 			if not listed[name] then problems[#problems + 1] = name end
 		end
 		table.sort(problems)
-		assert(#problems == 0, "the work file calls what the core does not list: " .. table.concat(problems, ", "))
+		assert(#problems == 0, "the work or sharing file calls what the core does not list: " .. table.concat(problems, ", "))
 	end)
 
 	-- These specs run without AceLocale, where an unlisted string still reads; with it, as in the game, reading one is an error.
@@ -301,6 +305,21 @@ describe("load order", function()
 			assert(next(listed) and #missing == 0, "not in the file's string list: " .. table.concat(missing, "; "))
 		end)
 	end
+
+	-- Every module loaded the sharing code, shared or not. Fails if the work file needs it, so a module without it breaks.
+	it("a module that does not load the sharing file gets its page and commands", function()
+		NewClient()
+		Load(CURRENT)
+		local tk = LoadWork("Alpha", nil, true)
+		assert(tk.NewShare == nil and tk.wire == nil)
+		local module = tk:RegisterModule("Alpha")
+		tk:BuildOptions(module, {}, {})
+		local went
+		tk:RegisterCommands(module, "alpha", { { action = "go", description = "Go", run = function() went = true end } })
+		tk:FinishModule(module)
+		tk:Dispatch("alpha", "go")
+		assert(went and #tk.commands.alpha.entries == 3, "a command is missing, or one for sharing was added")
+	end)
 
 	-- Fails if two modules that keep finds could differ in keys, defaults or the rules of sending and taking in.
 	it("the source rows and the share's rules are the kit's", function()
@@ -1339,7 +1358,7 @@ describe("load order", function()
 
 	-- Fails if either file holds a packager token, even in a comment: the packager turns "--@debug@" into the
 	-- start of a block comment, so everything after it would vanish from release builds.
-	for _, path in ipairs({ LIBRARY, WORK }) do
+	for _, path in ipairs({ LIBRARY, WORK, SHARE }) do
 		it(path .. " holds no packager tokens", function()
 			local file = assert(io.open(path))
 			local text = file:read("*a")

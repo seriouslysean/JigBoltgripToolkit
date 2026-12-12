@@ -1,8 +1,10 @@
 -- Offline specs for the split: two addons each load the work file into their own namespace, over the one core. Each gets
 -- its own toolkit and its own state; the toolkit's page list and /boltgrip stay one.
--- busted        (JBT_LIBRARY defaults to JigBoltgripToolkit.lua, JBT_WORK to Work.lua, JBT_LIBSTUB to tests/LibStub.lua)
+-- busted        (JBT_LIBRARY defaults to JigBoltgripToolkit.lua, JBT_WORK to Work.lua, JBT_SHARE to Share.lua,
+--               JBT_LIBSTUB to tests/LibStub.lua)
 local LIBRARY = os.getenv("JBT_LIBRARY") or "JigBoltgripToolkit.lua"
 local WORK = os.getenv("JBT_WORK") or "Work.lua"
+local SHARE = os.getenv("JBT_SHARE") or "Share.lua"
 local LIBSTUB = os.getenv("JBT_LIBSTUB") or "tests/LibStub.lua"
 
 local G = getfenv(0)
@@ -57,6 +59,7 @@ describe("two addons on one core", function()
 	local function Start(addon)
 		local ns = {}
 		assert(loadstring(Read(WORK), "Work@" .. addon))(addon, ns)
+		assert(loadstring(Read(SHARE), "Share@" .. addon))(addon, ns)
 		local tk = ns.toolkit
 		local module = tk:RegisterModule(addon)
 		tk:RegisterCommands(module, addon:lower(), { { action = "go", description = "Go", run = function() end } })
