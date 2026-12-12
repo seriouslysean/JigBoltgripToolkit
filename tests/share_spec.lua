@@ -1760,7 +1760,7 @@ describe("sharing", function()
 		probe(nil, ("W %s 1 group"):format(MALLORY_ID), "PARTY", "Mallory")
 		share:Send("Z ping", "WHISPER", "Mallory")
 		assert(Whispers() == 2, "a player heard from again was still paused")
-		-- A friend is tried again once the friends list has shown them offline.
+		-- A friend is tried again when the friends list shows them come online, and not while it shows them offline.
 		friendsOnline = { "Bob" }
 		share:RefreshFriends()
 		local function ToBob()
@@ -1774,6 +1774,23 @@ describe("sharing", function()
 		assert(not ToBob(), "a friend the game could not reach was whispered again")
 		friendsOnline = {}
 		share:RefreshFriends()
-		assert(ToBob(), "a friend seen offline was still paused")
+		assert(not ToBob(), "a friend the list shows offline was whispered")
+		friendsOnline = { "Bob" }
+		share:RefreshFriends()
+		assert(ToBob(), "a friend who came online was still paused")
+		-- The pause is kept under the name as whispered, so a sender in chat's long form ends it too.
+		local ambiguate = G.Ambiguate
+		G.Ambiguate = function(name) return (name:gsub("%-.*", "")) end
+		share:Send("Z ping", "WHISPER", "Mallory-Smith")
+		sent[#sent].delivered()
+		Fire("CHAT_MSG_SYSTEM", "No player named 'Mallory-Smith' is currently playing.")
+		local before = #sent
+		share:Send("Z ping", "WHISPER", "Mallory-Smith")
+		assert(#sent == before, "a long-form name the game could not reach was whispered again")
+		probe(nil, ("W %s 1 group"):format(MALLORY_ID), "PARTY", "Mallory-Smith")
+		before = #sent
+		share:Send("Z ping", "WHISPER", "Mallory-Smith")
+		G.Ambiguate = ambiguate
+		assert(#sent == before + 1, "a long-form sender heard from was still paused")
 	end)
 end)
