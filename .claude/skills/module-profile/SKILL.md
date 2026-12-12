@@ -23,7 +23,7 @@ From the kit repository (`~/Developer/JigBoltgripToolkit`), the current versions
 
 3. Deploy a working build with `scripts/deploy-deck` from any checkout or worktree of the module. The script names the Deck folder from the `.toc`.
 
-4. In game, the owner does one action per message from you. Nothing is typed on the Deck. Other addons are disabled when attributing taint or cost. The owner logs out to save the log.
+4. In game, the owner does one action per message from you. A development command is typed with the Deck's on-screen keyboard. Other addons are disabled when attributing taint or cost. The owner logs out to save the log.
 
 5. Collect the session:
 
