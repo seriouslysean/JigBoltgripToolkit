@@ -1136,11 +1136,18 @@ describe("sharing", function()
 		Connect()
 		share:Connect(false)
 		assert(not share.frame.events.CHAT_MSG_ADDON, "a disconnected share still listens")
-		LibStub("JigBoltgripToolkit-2.0").logs.Alpha = nil
+		local logs = LibStub("JigBoltgripToolkit-2.0").logs
+		local log = logs.Alpha
+		logs.Alpha = nil
 		share:Connect(true)
 		assert(not share.frame.events.CHAT_MSG_ADDON, "a share with the log off listens")
 		Fire("CHAT_MSG_ADDON", share.prefix, "not a header", "PARTY", "Mallory")
 		assert(share.counts.probe_party == 0, "a message was counted with the log off")
+		-- A release keeps a log for a player to send, and counts nothing.
+		share:Connect(false)
+		logs.Alpha, share.module.release = log, true
+		share:Connect(true)
+		assert(not share.frame.events.CHAT_MSG_ADDON, "a release listens to every addon's messages")
 	end)
 
 	-- Fails if the log does not say whether the client took each prefix, which tells a registration that failed from a
@@ -1814,6 +1821,99 @@ describe("sharing", function()
 		probe(nil, ("W %s 1 group"):format(MALLORY_ID), "PARTY", "Mallory")
 		assert(sent[#sent].text == "F 1700000000-1 1 group PARTY", "a tagged build did not follow")
 	end)
+	-- Fails if a player who logs out while asked keeps the one request: every player waiting started 90 seconds late
+	-- (Recipe Vacuum, Mac, 2026-12-11).
+	it("a request to a player the game says is not playing ends at once, and the next player waiting is asked", function()
+		Connect()
+		G.ERR_CHAT_PLAYER_NOT_FOUND_S = "No player named '%s' is currently playing."
+		members.Bob, members.Carol = true, true
+		for index, name in ipairs({ "Mallory", "Bob", "Carol" }) do
+			probe(nil, ("O 1700000002-%d PeerGeneration01 9"):format(index), "PARTY", name)
+		end
+		sent[#sent].delivered()
+		-- Carol is waiting when a whisper to her fails too.
+		share:Send("Z ping", "WHISPER", "Carol")
+		sent[#sent].delivered()
+		share.bnetPresence[1] = "\nCarola\nCarol"
+		Fire("CHAT_MSG_SYSTEM", "No player named 'Carol' is currently playing.")
+		assert(share.active and share.active.sender == "Mallory", "another player's failure ended the request")
+		Fire("CHAT_MSG_SYSTEM", "No player named 'Mallory' is currently playing.")
+		assert(share.active and share.active.sender == "Bob", "Bob waits behind a player who logged out")
+		local paused = Logged("whisper paused")
+		assert(#paused == 2 and paused[1]:find("battle_net=true", 1, true) and paused[2]:find("battle_net=false", 1, true),
+			"the log does not say which name came from Battle.net: " .. table.concat(paused, " | "))
+		Reply("1700000002-2", 0, 9, Rows(1), "Bob")
+		assert(share.active == nil and next(share.waiting) == nil, "a player who is not playing took the request")
+	end)
+
+	-- Fails if each hello puts the channel's answer off again: hellos every 2 seconds for 2 minutes got none.
+	it("hellos that keep coming on a channel are answered 3 seconds after the first", function()
+		Connect(1)
+		InParty()
+		local function Answers() return #Sends("^A ") end
+		for _ = 1, 6 do
+			probe(nil, "H 1700000000-1 PeerGeneration01 0", "PARTY", "Mallory")
+			Advance(2)
+		end
+		assert(Answers() == 3, Answers() .. " answers to six hellos over 12 seconds")
+	end)
+
+	-- Fails if each lockdown that lifts whispers every friend online: most have no copy of the addon, and 30 friends and 5
+	-- lifts made 150 whispers.
+	it("a lockdown that lifts greets the friends who have answered and those who came online, a reconnect every friend", function()
+		Connect(1)
+		friendsOnline = { "Bob", "Carol" }
+		share.friendDirty = true
+		Refreshed()
+		probe(nil, "A 1700000000-1 PeerGeneration01 0", "WHISPER", "Bob")
+		local function Greeted(event)
+			local from, names = #sent, {}
+			share:OnEvent(event)
+			Refreshed()
+			for index = from + 1, #sent do
+				if sent[index].channel == "WHISPER" and sent[index].text:find("^H ") then names[#names + 1] = sent[index].target end
+			end
+			table.sort(names)
+			return table.concat(names, " ")
+		end
+		C_ChatInfo.InChatMessagingLockdown = function() return true end
+		friendsOnline = { "Bob", "Carol", "Dave" }
+		Greeted("FRIENDLIST_UPDATE")
+		C_ChatInfo.InChatMessagingLockdown = function() return false end
+		local names = Greeted("PLAYER_REGEN_ENABLED")
+		assert(names == "Bob Dave", "the lift greeted: " .. names)
+		names = Greeted("CHAT_SERVER_RECONNECTED")
+		assert(names == "Bob Carol Dave", "the reconnect greeted: " .. names)
+	end)
+
+	-- Fails if a roster event with no hello due starts the hello's wait: 100 events made 100 timers and no message.
+	it("a roster event starts the hello's wait only while a hello is due", function()
+		Connect(1)
+		InParty()
+		Advance(20)
+		local started, hellos = #timers + #afters, #Sends("^H ")
+		local holds, Hold = 0, share.HoldHello
+		share.HoldHello = function(...) holds = holds + 1 return Hold(...) end
+		for _ = 1, 10 do
+			Fire("GROUP_ROSTER_UPDATE")
+			Advance(1)
+		end
+		assert(holds == 0 and #Sends("^H ") == hellos, holds .. " waits started with no hello due")
+		assert(#timers + #afters > started, "no refresh ran, so the spec proves nothing")
+		share.helloDue.PARTY = true
+		Fire("GROUP_ROSTER_UPDATE")
+		assert(holds == 1, "a change while a hello is due did not restart its wait")
+	end)
+
+	-- Fails if a message dropped in lockdown leaves its sender paused: they are playing, whatever this player may read.
+	it("a player heard from in lockdown is no longer paused", function()
+		Connect(1)
+		share.unreachable.Mallory = true
+		C_ChatInfo.InChatMessagingLockdown = function() return true end
+		probe(nil, "H 1700000000-1 PeerGeneration01 0", "PARTY", "Mallory")
+		assert(share.unreachable.Mallory == nil and share.counts.dropped == 1, "the pause outlasted a message heard in lockdown")
+	end)
+
 	-- Fails if a friend refresh ends the pause on a player who is no friend: a guild or group member who logged out was
 	-- whispered again every 30 seconds, each raising the game's "No player named" line (Recipe Vacuum, Mac, 2026-12-11).
 	it("a whisper the game could not deliver pauses that player through a friend refresh, until they are heard from", function()

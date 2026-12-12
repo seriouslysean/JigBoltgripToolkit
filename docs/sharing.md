@@ -36,6 +36,8 @@ A module shares its player's finds with other players of the module, and takes t
   - Group delivery adds `W`, `F`, `Q` and `B` ("Group delivery").
 - Every send is BULK through AceComm. The kit never calls `SendAddonMessage`.
 - Nothing is sent during chat lockdown. The share retries when it ends.
+  - It greets its channels, the friends who have answered this session and any who came online meanwhile.
+  - Known gap: a friend whose only answer was lost to a lockdown is not greeted again until they come online or their own hello arrives. Reach: a lockdown that starts within seconds of a hello. Never seen. Fix on: a friend's finds missing after one.
 - A failed `C_EncodingUtil` step drops the message.
 - Size:
   - A reply is one message. AceComm-3.0 sends up to 255 bytes unsplit (`SendCommMessage`). It splits a longer text into chunks of 254 marked only first, next or last, and glues the chunks around a lost one into a shorter message.
@@ -50,16 +52,16 @@ A module shares its player's finds with other players of the module, and takes t
   - At most 64 replies taken for one request. A peer with more waits its turn again, behind any player already waiting.
     - No probe is needed. A steady group sends none, and a sync once sat idle at the cap until a reload.
   - The sender counts each requester's replies. It whispers an offer after every 64th once it has gone, so a first sync goes on.
-  - One answer per channel after 3 seconds of quiet (our choice, not measured with more than one client).
+  - One answer per channel, 3 seconds after the first hello (our choice, not measured with more than one client). A later hello does not put it off.
   - A hello for a group or guild goes out once its roster has stopped changing for 3 seconds.
-    - Each roster event restarts the wait.
+    - Joining a channel starts the wait. A roster event restarts it while a hello is due.
     - It never goes more than 15 seconds after the first change.
     - A party forms in a burst of roster events, and a hello sent before the other player is in it reaches no one.
     - Only group and guild events restart it.
     - The channels, the friends and who is trusted are read on the next frame.
     - A friend who comes online is whispered a hello at that read.
     - The 3 seconds is common practice and the 15 a chosen multiple of it, neither measured here.
-  - No whisper to a name the game said is not playing.
+  - No whisper to a name the game said is not playing. A request to them ends at once, and the next player waiting is asked.
     - A friend is tried again when the friends list shows them come online.
     - Anyone is tried again once a message from them arrives.
 - Limits before work:
