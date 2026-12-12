@@ -231,7 +231,8 @@ Read from source, `forever` branch, 2026-11-30.
 - Whispers do not reach a Battle.net friend's character on another realm.
 - Blizzard's Live Update 2 (2026-11-19) says the calls that give a realm name or ID give an empty string or zero on Forever, `GetRealmName`, `GetRealmID` and the Battle.net game account fields among them ([Patch 1.60.1 API changes](https://warcraft.wiki.gg/wiki/Patch_1.60.1/API_changes)).
   - `GetRealmID()` is 0. Three Battle.net friends in this game each gave a `realmID` that is not 0 (seen, Mac, Recipe Vacuum's `realm` line, 2026-12-11).
-  - Known gap. The share whispers no Battle.net friend, since the two never match. Who reaches it, any player sharing with Battle.net friends. Guild and group sharing do not use the test.
+  - Blizzard's friends tooltip asks `C_BattleNet.IsGameAccountOnSameRealm(gameAccountID)` where it compared realm IDs (source, `Blizzard_FriendsFrame/Camelot/FriendsFrame.lua:2062-2063`). The share's friends test asks it too.
+  - Not seen in game, what that call gives for a friend, and whether an addon may call it. The share's `realm` line reads `account_same` and `same_failed`.
 
 ## Professions and trainers
 

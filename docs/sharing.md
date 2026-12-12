@@ -274,7 +274,9 @@ A working build's lines:
   - `accounts` counts those friends' characters in this game.
   - `account_zero` counts those whose `realmID` is 0.
   - `account_equal` counts those whose `realmID` equals ours.
-  - The friends test whispers only a character whose `realmID` equals ours.
+  - `account_same` counts those `C_BattleNet.IsGameAccountOnSameRealm` says are on our realm.
+  - `same_failed` counts those the call is missing for, errors on, or answers with a secret.
+  - The friends test whispers only a character the client says is on our realm.
   - No name is logged.
 - `lockdown`: one line with the messages dropped unread when chat lockdown lifts.
 - `session`: one line of counts at logout. The arrival counts are made while the log is on, as the client delivers each message on one of the share's prefixes, before AceComm, any parse or any trust check. A release does not listen to every addon's messages.
