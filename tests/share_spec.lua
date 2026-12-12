@@ -1888,20 +1888,34 @@ describe("sharing", function()
 		assert(names == "Bob Dave", "the lift greeted: " .. names)
 		names = Greeted("CHAT_SERVER_RECONNECTED")
 		assert(names == "Bob Carol Dave", "the reconnect greeted: " .. names)
-		-- Carol's hello is dropped in lockdown; then a message whose sender is secret.
-		for _, secret in ipairs({ false, true }) do
-			C_ChatInfo.InChatMessagingLockdown = function() return not secret end
-			share.deferred = true
-			issecretvalue = function(value) return secret and value == "Carol" end
-			probe(nil, "H 1700000000-1 PeerGeneration01 5", "WHISPER", "Carol")
+		-- Carol's hello is dropped in lockdown, then one whose sender is secret, then one whose channel is too. A hello on a
+		-- channel is no friend's, and one hidden outside lockdown or before a disconnect is not this lockdown's.
+		local function Lift(locked, secret, channel, between)
+			C_ChatInfo.InChatMessagingLockdown = function() return locked end
+			issecretvalue = function(value) return secret[value] == true end
+			probe(nil, "H 1700000000-1 PeerGeneration01 5", channel, "Carol")
 			issecretvalue = function() return false end
+			if between then between() end
 			C_ChatInfo.InChatMessagingLockdown = function() return false end
-			names = Greeted("PLAYER_REGEN_ENABLED")
+			share.deferred = share.deferred or between ~= nil or not locked
+			return Greeted("PLAYER_REGEN_ENABLED")
+		end
+		for _, secret in ipairs({ {}, { Carol = true }, { Carol = true, HIDDEN = true } }) do
+			names = Lift(true, secret, secret.HIDDEN and "HIDDEN" or "WHISPER")
 			assert(names == "Bob Carol Dave", "after a friend's dropped hello the lift greeted: " .. names)
 		end
-		share.deferred = true
-		names = Greeted("PLAYER_REGEN_ENABLED")
-		assert(names == "Bob", "a later lift with nothing dropped greeted: " .. names)
+		names = Lift(true, {}, "PARTY")
+		assert(names == "Bob", "after a channel's dropped hello the lift greeted: " .. names)
+		names = Lift(false, { Carol = true }, "WHISPER")
+		assert(names == "Bob", "after a hello hidden outside lockdown the lift greeted: " .. names)
+		names = Lift(true, {}, "WHISPER", function()
+			share:Connect(false)
+			C_ChatInfo.InChatMessagingLockdown = function() return false end
+			share:Connect(true)
+			Refreshed()
+			share.replied.Bob = clock
+		end)
+		assert(names == "Bob", "a hello dropped before a disconnect made the next lift greet: " .. names)
 		-- A reconnect and a lift before one refresh: the reconnect's greeting of everyone stands.
 		share:OnEvent("CHAT_SERVER_RECONNECTED")
 		share.deferred = true
@@ -1943,6 +1957,32 @@ describe("sharing", function()
 		share.unreachable.Mallory = true
 		data(nil, "G 1700000000-1 PeerGeneration01 0", "WHISPER", "Mallory")
 		assert(share.unreachable.Mallory == nil and share.counts.dropped == 2, "the pause outlasted data heard in lockdown")
+	end)
+
+	-- Fails if a player who can be heard on a channel and not whispered is asked at every message: party batches every 2
+	-- seconds made 30 whispers and 30 of the game's lines a minute.
+	it("a paused player heard on a channel is asked at their next offer, and after a lockdown when it lifts", function()
+		Connect()
+		InParty()
+		G.ERR_CHAT_PLAYER_NOT_FOUND_S = "No player named '%s' is currently playing."
+		local function Pause()
+			sent[#sent].delivered()
+			Fire("CHAT_MSG_SYSTEM", "No player named 'Mallory' is currently playing.")
+			assert(share.active == nil and share.waiting.Mallory, "the request did not end and wait")
+		end
+		probe(nil, "O 1700000003-1 PeerGeneration01 9", "PARTY", "Mallory")
+		Pause()
+		local asks = Asks("1700000003-1", 0)
+		for _ = 1, 5 do data(nil, "B 1700000003-9 PeerGeneration01 0 1 T1", "PARTY", "Mallory") end
+		assert(Asks("1700000003-1", 0) == asks, "a channel message asked a player no whisper reaches")
+		probe(nil, "O 1700000003-1 PeerGeneration01 9", "PARTY", "Mallory")
+		assert(Asks("1700000003-1", 0) == asks + 1, "the next offer did not ask")
+		Pause()
+		C_ChatInfo.InChatMessagingLockdown = function() return true end
+		probe(nil, "O 1700000003-1 PeerGeneration01 9", "PARTY", "Mallory")
+		C_ChatInfo.InChatMessagingLockdown = function() return false end
+		Fire("PLAYER_REGEN_ENABLED")
+		assert(Asks("1700000003-1", 0) == asks + 2, "a player heard from in lockdown was not asked when it lifted")
 	end)
 
 	-- Fails if a friend refresh ends the pause on a player who is no friend: a guild or group member who logged out was

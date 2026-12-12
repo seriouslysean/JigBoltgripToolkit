@@ -2303,7 +2303,7 @@ end
 function Share:NextPeer()
 	if self.active or not self:Ready() then return end
 	-- The longest waiting first: a sender queued again at its cap goes behind every player already waiting, so two long
-	-- syncs cannot keep a third out. A player the game says is not playing keeps their place until heard from.
+	-- syncs cannot keep a third out. A player the game says is not playing is passed over until heard from.
 	while true do
 		local sender, peer
 		for name, waiting in pairs(self.waiting) do
@@ -2382,21 +2382,23 @@ end
 function Share:Dropped(probeChannel)
 	if not self.enabled then return end
 	Count(self, "dropped")
-	if probeChannel and (issecretvalue(probeChannel) or probeChannel == "WHISPER") then self.missedWhisper = true end
+	if probeChannel and not self:Ready() and (issecretvalue(probeChannel) or probeChannel == "WHISPER") then self.missedWhisper = true end
 end
 
 -- A message from a player shows they are playing, which ends a pause on whispers to them.
 -- The pause is kept under the name as it was whispered, which is the sender as chat gave it or its short form.
-function Share:Heard(sender)
+function Share:Heard(sender, channel)
 	local short = Ambiguate(sender, "none")
 	if not (self.unreachable[sender] or self.unreachable[short]) then return end
 	self.unreachable[sender], self.unreachable[short] = nil, nil
-	self:NextPeer()
+	-- Asked on at once only for a whisper. One heard on a channel may still be out of a whisper's reach, and each ask
+	-- would raise the game's line again; their next offer asks.
+	if channel == "WHISPER" then self:NextPeer() end
 end
 
 function Share:OnProbe(message, channel, sender)
 	if issecretvalue(sender) or issecretvalue(message) then return self:Dropped(channel) end
-	self:Heard(sender)
+	self:Heard(sender, channel)
 	if not self:Ready() then return self:Dropped(channel) end
 	if channel == "WHISPER" then
 		if not self:IsTrusted(sender) then
@@ -2448,7 +2450,7 @@ end
 
 function Share:OnData(message, channel, sender)
 	if issecretvalue(sender) or issecretvalue(message) then return self:Dropped() end
-	self:Heard(sender)
+	self:Heard(sender, channel)
 	if not self:Ready() then return self:Dropped() end
 	local started = debugprofilestop()
 	self:HandleData(message, channel, sender)
@@ -2975,6 +2977,8 @@ function Share:OnEvent(event, index)
 		end
 		local all = event == "CHAT_SERVER_RECONNECTED" or self.missedWhisper
 		self.deferred, self.missedWhisper = nil, nil
+		-- A player heard from during it may be waiting to be asked.
+		self:NextPeer()
 		return self:Hello(not all)
 	elseif event == "GROUP_JOINED" then
 		self.home, self.instance = nil, nil
@@ -3128,6 +3132,7 @@ function Share:Connect(value)
 			catchUp.timer:Cancel()
 			self.catchUp[sender] = nil
 		end
+		self.missedWhisper = nil
 		self.home, self.instance, self.guild, self.deferred, self.rosterRequested, self.changedDirty = nil, nil, nil, nil, nil, nil
 	end
 end

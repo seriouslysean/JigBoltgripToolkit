@@ -62,7 +62,8 @@ A module shares its player's finds with other players of the module, and takes t
     - The channels, the friends and who is trusted are read on the next frame.
     - A friend who comes online is whispered a hello at that read.
     - The 3 seconds is common practice and the 15 a chosen multiple of it, neither measured here.
-  - No whisper to a name the game said is not playing. A request to them ends at once, and the next player waiting is asked. They keep a place and are asked again once heard from.
+  - No whisper to a name the game said is not playing. A request to them ends at once, and the next player waiting is asked. They wait, and are asked again at their next whisper or offer.
+    - A player heard on a channel whom no whisper reaches raises the game's line once for each offer. Reach: none known. Fix on: repeated `whisper paused` lines for a player still heard.
     - A friend is tried again when the friends list shows them come online.
     - Anyone is tried again once a message from them arrives.
 - Limits before work:
