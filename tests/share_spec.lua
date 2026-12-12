@@ -1760,5 +1760,20 @@ describe("sharing", function()
 		probe(nil, ("W %s 1 group"):format(MALLORY_ID), "PARTY", "Mallory")
 		share:Send("Z ping", "WHISPER", "Mallory")
 		assert(Whispers() == 2, "a player heard from again was still paused")
+		-- A friend is tried again once the friends list has shown them offline.
+		friendsOnline = { "Bob" }
+		share:RefreshFriends()
+		local function ToBob()
+			share:Send("Z ping", "WHISPER", "Bob")
+			return sent[#sent].target == "Bob" and sent[#sent].text == "Z ping"
+		end
+		assert(ToBob(), "a friend online was not whispered")
+		sent[#sent].delivered()
+		Fire("CHAT_MSG_SYSTEM", "No player named 'Bob' is currently playing.")
+		sent[#sent + 1] = { text = "mark" }
+		assert(not ToBob(), "a friend the game could not reach was whispered again")
+		friendsOnline = {}
+		share:RefreshFriends()
+		assert(ToBob(), "a friend seen offline was still paused")
 	end)
 end)
