@@ -690,7 +690,7 @@ Sections.
   1. Sources. The source choice, headed "<what> Sources", with sharing under it.
   2. The module's own features.
   3. Sections Blizzard names, titled with its page titles (`COMBAT_LABEL`, `AUDIO_LABEL`), in its page order (`CUSTOM_GAMEPLAY_SETTINGS_ORDER`).
-  4. The kit's Commands and Links, added by `lib:FinishModule`.
+  4. The kit's Commands, added by `lib:FinishModule`. `help` and development commands get no row.
 - `BuildOptions` errors on a section without a place, a second lead block, a heading on the lead block, a section elsewhere without one, or a sources section that does not start with its source choice.
 - Write sections as `sections = { { heading = text, rows = { row, ... } }, ... }`.
 - Give a row a `note` or a headed section a `tooltip` as needed.
@@ -802,8 +802,9 @@ Test copies.
   - `JBT_DECK_HOST` is the ssh host.
   - `JBT_DECK_ADDONS` is the game's `Interface/AddOns` folder.
   - `JBT_DECK_SAVED` is the account's `SavedVariables` folder.
-- Make every test step a button or a menu action (the kit).
-- Put a module's development commands as buttons in a "Working Build" section on its own page (the kit).
+- Type a module's development commands in chat. `/<module> help` lists them.
+  - On the Deck that is the on-screen keyboard.
+  - The toolkit page keeps Working Log and Once-Only Lines.
 - A working build names itself in the top-left corner, `jbg<MINOR> / <short>.<token> / ...` (`jbg57 / rv.a81c4ef@08`). Releases never show it (the kit).
 - Start a working build's log through `ns.StartWorkingLog`.
   - Define it in `Troubleshooting.lua`.
