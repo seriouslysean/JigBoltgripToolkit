@@ -245,6 +245,10 @@ These follow community practice for WoW addons and Lua. Blizzard publishes no st
 - `tests/conformance.lua` runs every rule marked conformance on each addon's own files. A rule lands in every addon at once.
 - It travels in `Libs/JigBoltgripToolkit/tests/` with `tests/stubs.lua` and `tests/clientapi.lua`. Packaging leaves that folder out.
 - Run it with `lua Libs/JigBoltgripToolkit/tests/conformance.lua .` on PUC Lua 5.1, with its `luac` beside it. It refuses another compiler.
+- The player is a warrior. `module-check.sh` runs it once more as each class the module's code names in quotes (`"DRUID"`).
+  - Run one class alone with `JBT_CLASS=DRUID` before the command.
+  - A class named only as a table key, or reached only by class ID, gets no run of its own.
+- A spell's name read with `C_Spell.GetSpellName` is the game's own. The rules on words and punctuation pass over it. A name typed into the module's text gets no pass.
 
 It also checks these.
 
