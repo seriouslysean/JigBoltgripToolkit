@@ -32,6 +32,8 @@ end
 -- comments dropped and the library table named `work`.
 local function WireText(text)
 	text = text:gsub("%-%-[^\n]*", ""):gsub("%f[%w_]lib%f[^%w_]", "work")
+	-- Which friends a refresh greets sits among the limits and never goes on the wire.
+	text = text:gsub("local FRIENDS_ALL[^\n]*\n", "")
 	local pieces = { text:match("local MAX_WIRE_NUMBER.-\nlocal SHARE_EVENTS") }
 	for _, name in ipairs({ "Encode", "Decode", "ParseHeader" }) do
 		pieces[#pieces + 1] = text:match("local function " .. name .. "%(.-\nend\n")
