@@ -12,6 +12,7 @@ For a module that embeds the one-file kit (`JigBoltgripToolkit-1.0`). The kit is
    - Each load of the addon makes its own `ns.toolkit`. Place a stand-in on the load under test's, or on `LibStub("JigBoltgripToolkit-2.0")` for a core function (`tests/public-api.txt`).
    - Break the code each such spec guards. See it fail.
    - A spec that loads the kit file directly loads the work file after it, with `assert(loadfile(repo .. "/Libs/JigBoltgripToolkit/Work.lua"))(addonName, ns)`. Make `ns` first. Replace `ns.toolkit` after.
+   - In a module that shares, such a spec loads `Share.lua` the same way, right after `Work.lua`.
 5. Update the `Libs/JigBoltgripToolkit` row in the module's `AGENTS.md`, and its `docs/dev.md` where it calls the kit one file.
 6. Run `scripts/check`.
 
