@@ -73,6 +73,7 @@ describe("sharing", function()
 		UnitInParty = function(name) return members[name] == true end
 		UnitInRaid, IsInGuild, IsInGroup, IsInRaid = function() end, function() return false end, function() return false end, function() return false end
 		BNGetNumFriends = function() return 0 end
+		C_BattleNet = {}
 		C_FriendList = { GetNumFriends = function() return #friendsOnline end, ShowFriends = function() end,
 			GetFriendInfoByIndex = function(index) return { name = friendsOnline[index], connected = true } end }
 		C_ChatInfo = { InChatMessagingLockdown = function() return false end,
@@ -1026,27 +1027,37 @@ describe("sharing", function()
 		end
 	end)
 
-	-- Fails if the log does not say whether the client gives realm 0 for the player and for a Battle.net friend: the
-	-- friends test compares the two, so a friend never whispered looks the same as one with nothing to share.
-	for _, row in ipairs({ { friend = 7, zero = "0", equal = "0" }, { friend = 0, zero = "1", equal = "1" } }) do
-		it("the log counts Battle.net friends in this game by realm, with realm " .. row.friend .. " against our 0, and no name", function()
+	-- Fails if a Battle.net friend the client says is on our realm gets no hello, as when realm IDs were compared and
+	-- ours is 0; if one it says is elsewhere gets one; or if the log does not count them, so a friend never whispered
+	-- looks the same as one with nothing to share.
+	for _, row in ipairs({ { friend = 7, same = true, zero = "0", equal = "0", counted = "1" },
+		{ friend = 7, same = false, zero = "0", equal = "0", counted = "0" },
+		{ friend = 0, same = false, zero = "1", equal = "1", counted = "0" } }) do
+		it("a Battle.net friend gets a hello when the client says same realm (" .. tostring(row.same) .. "), and the log counts realm "
+			.. row.friend .. " against our 0 with no name", function()
 			Connect()
 			BNET_CLIENT_WOW, WOW_PROJECT_ID = "WoW", 1
 			GetRealmID, UnitFactionGroup = function() return 0 end, function() return "Alliance" end
 			BNGetNumFriends = function() return 1 end
 			C_BattleNet = { GetFriendNumGameAccounts = function() return 1 end, GetFriendGameAccountInfo = function()
 				return { isOnline = true, isInCurrentRegion = true, clientProgram = "WoW", wowProjectID = 1, characterName = "Carol",
-					realmID = row.friend, factionName = "Alliance" }
-			end }
+					realmID = row.friend, factionName = "Alliance", gameAccountID = 42 }
+			end, IsGameAccountOnSameRealm = function(id) return id == 42 and row.same end }
 			share:OnEvent("FRIENDLIST_UPDATE")
 			Advance(0)
 			share:OnEvent("FRIENDLIST_UPDATE")
 			Advance(0)
 			local lines = Logged("realm")
 			local last = lines[#lines] or ""
-			for key, value in pairs({ own_zero = "true", accounts = "1", account_zero = row.zero, account_equal = row.equal }) do
+			for key, value in pairs({ own_zero = "true", accounts = "1", account_zero = row.zero, account_equal = row.equal,
+				account_same = row.counted, same_call = "true" }) do
 				assert(Field(last, key) == value, key .. " is " .. tostring(Field(last, key)))
 			end
+			local hello = false
+			for _, message in ipairs(sent) do
+				if message.channel == "WHISPER" and message.target == "Carol" then hello = true end
+			end
+			assert(hello == row.same, "a hello to the friend: " .. tostring(hello))
 			local withFriend = 0
 			for _, line in ipairs(lines) do
 				if Field(line, "accounts") == "1" then withFriend = withFriend + 1 end
