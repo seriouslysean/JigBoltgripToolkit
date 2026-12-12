@@ -32,7 +32,7 @@ ADDON=$1 TITLE=$2 COMMAND=$3 NOTES=$4 KIT_COMMIT=$(git -C "$kit" rev-parse HEAD)
 		s/__COMMAND__/$ENV{COMMAND}/g; s/__NOTES__/$ENV{NOTES}/g; s/__KIT_COMMIT__/$ENV{KIT_COMMIT}/g' {} +
 
 mkdir -p Libs/JigBoltgripToolkit/tests Libs/LibStub Libs/AceLocale-3.0 .githooks
-cp "$kit/JigBoltgripToolkit.lua" "$kit/Work.lua" Libs/JigBoltgripToolkit/
+cp "$kit/JigBoltgripToolkit.lua" "$kit/Work.lua" "$kit/Share.lua" Libs/JigBoltgripToolkit/
 cp "$kit"/tests/{stubs.lua,conformance.lua,module-check.sh,check-steps.sh,deploy-deck.sh,agents-opening.md,deprecated.lua,globalstrings.lua,clientapi.lua,listing.lua} Libs/JigBoltgripToolkit/tests/
 cp "$kit/tests/LibStub.lua" Libs/LibStub/
 cp "$kit/.githooks/pre-push" .githooks/

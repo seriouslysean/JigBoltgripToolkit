@@ -2,7 +2,8 @@
 
 A module shares its player's finds with other players of the module, and takes theirs in. The library holds the transport. A module supplies its row shape.
 
-- API: `lib:NewShare` and `lib.wire` on the module's toolkit, the last block of `Work.lua`, since `MINOR` 48.
+- API: `lib:NewShare` and `lib.wire` on the module's toolkit, in `Share.lua` since `MINOR` 137, before that in `Work.lua`.
+  - List `Libs\JigBoltgripToolkit\Share.lua` in the TOC after `Work.lua`. A module that does not share leaves it out (conformance).
 - Each share has its own frame and AceComm object.
 - Scope (`cairn:h1qwg`) is party, raid, guild and friends. Public channels are out of scope.
 - Finds (found) and what others sent (shared) stay apart.

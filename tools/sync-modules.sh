@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Brings each module's embedded kit up to this checkout in one command, so a kit merge does not leave every module's
-# scripts/check failing until its files are copied by hand (docs/setup.md, step 1): the two Lua files and the shared
+# scripts/check failing until its files are copied by hand (docs/setup.md, step 1): the kit's Lua files and the shared
 # files of tests/ byte for byte, and the first ## section of AGENTS.md, which is tests/agents-opening.md. Then it runs
 # each module's scripts/check and prints one line per module. Nothing else in a module changes, and no git command runs
 # there: a module may be dirty, on a feature branch, with another session in it.

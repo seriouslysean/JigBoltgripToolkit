@@ -1,16 +1,18 @@
-# Moving to the two-file kit (core MINOR 113)
+# Moving off the one-file kit (core MINOR 113)
 
-For a module that embeds the one-file kit (`JigBoltgripToolkit-1.0`). The kit is a core, `JigBoltgripToolkit-2.0`, and `Work.lua`, which sets `ns.toolkit` ([rules.md](rules.md), "Versions"). Calls on `ns.toolkit` stay as written.
+For a module that embeds the one-file kit (`JigBoltgripToolkit-1.0`). The kit is a core, `JigBoltgripToolkit-2.0`, `Work.lua`, which sets `ns.toolkit`, and `Share.lua` for a module that shares ([rules.md](rules.md), "Versions"). Calls on `ns.toolkit` stay as written.
 
-1. Copy `JigBoltgripToolkit.lua`, `Work.lua` and the shared files of `tests/` byte for byte into `Libs/JigBoltgripToolkit`.
-   - For a module already on the two-file kit, `tools/sync-modules.sh` does this step and the opening of `AGENTS.md`. It skips a module on the one-file kit.
+1. Copy `JigBoltgripToolkit.lua`, `Work.lua`, `Share.lua` and the shared files of `tests/` byte for byte into `Libs/JigBoltgripToolkit`.
+   - For a module already on `JigBoltgripToolkit-2.0`, `tools/sync-modules.sh` does this step and the opening of `AGENTS.md`. It skips a module on the one-file kit.
    - Shared: `stubs.lua`, `conformance.lua`, `module-check.sh`, `check-steps.sh`, `deploy-deck.sh`, `agents-opening.md`, `deprecated.lua`, `globalstrings.lua`, `clientapi.lua`, `listing.lua`.
 2. In the TOC, add `Libs\JigBoltgripToolkit\Work.lua` on the line after `JigBoltgripToolkit.lua`, before the module's own files.
+   - A module that shares adds `Libs\JigBoltgripToolkit\Share.lua` on the line after that.
 3. In `Core.lua`, delete `ns.toolkit = LibStub("JigBoltgripToolkit-1.0")`. Keep `local toolkit = ns.toolkit`.
 4. Fix the specs:
    - Each load of the addon makes its own `ns.toolkit`. Place a stand-in on the load under test's, or on `LibStub("JigBoltgripToolkit-2.0")` for a core function (`tests/public-api.txt`).
    - Break the code each such spec guards. See it fail.
    - A spec that loads the kit file directly loads the work file after it, with `assert(loadfile(repo .. "/Libs/JigBoltgripToolkit/Work.lua"))(addonName, ns)`. Make `ns` first. Replace `ns.toolkit` after.
+   - In a module that shares, such a spec loads `Share.lua` the same way, right after `Work.lua`.
 5. Update the `Libs/JigBoltgripToolkit` row in the module's `AGENTS.md`, and its `docs/dev.md` where it calls the kit one file.
 6. Run `scripts/check`.
 

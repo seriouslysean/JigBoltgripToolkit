@@ -55,6 +55,7 @@ One file per decision across the toolkit and its modules, in the MADR shape (adr
 |---|---|---|---|
 | 0003 | [A split always advances; no frame of ours over 5 ms](0003-a-split-always-advances-no-frame-of-ours-over-5-ms.md) | all modules | accepted, the 5 ms bar for first opens superseded by the tiers |
 | 0089 | [A burst of calls shares one run through the kit](0089-a-burst-of-calls-shares-one-run-through-the-kit.md) | all modules | accepted |
+| 0116 | [Each module keeps its own sharing connection, in a file only sharers load](0116-each-module-keeps-its-own-sharing-connection.md) | all sharing modules | accepted, not checked in game |
 
 ## Scope
 
