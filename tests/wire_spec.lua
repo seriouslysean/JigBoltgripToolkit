@@ -3,9 +3,11 @@
 -- it. Players on the current kit exchange their rows through crashes and relaunches. Every share runs in one Lua state;
 -- AceComm, the client's encoding calls and its timers are stand-ins, so the exchange checks headers, kinds and
 -- revisions, not bytes.
--- busted        (JBT_LIBRARY defaults to JigBoltgripToolkit.lua, JBT_WORK to Work.lua, JBT_LIBSTUB to tests/LibStub.lua)
+-- busted        (JBT_LIBRARY defaults to JigBoltgripToolkit.lua, JBT_WORK to Work.lua, JBT_SHARE to Share.lua,
+--               JBT_LIBSTUB to tests/LibStub.lua)
 local LIBRARY = os.getenv("JBT_LIBRARY") or "JigBoltgripToolkit.lua"
 local WORK = os.getenv("JBT_WORK") or "Work.lua"
+local SHARE = os.getenv("JBT_SHARE") or "Share.lua"
 local LIBSTUB = os.getenv("JBT_LIBSTUB") or "tests/LibStub.lua"
 
 local G = getfenv(0)
@@ -107,6 +109,7 @@ describe("wire exchange", function()
 			assert(loadstring(Read(LIBRARY), "JigBoltgripToolkit"))()
 			local ns = {}
 			assert(loadstring(Read(WORK), "Work"))("Alpha", ns)
+			assert(loadstring(Read(SHARE), "Share"))("Alpha", ns)
 			tk = ns.toolkit
 		else
 			local core = assert(Released(commit, "JigBoltgripToolkit.lua"), "no kit at " .. commit .. ": the checkout needs the repository's history")
@@ -115,6 +118,8 @@ describe("wire exchange", function()
 			if work then
 				local ns = {}
 				assert(loadstring(work, "Work@released"))("Alpha", ns)
+				local sharing = Released(commit, "Share.lua")
+				if sharing then assert(loadstring(sharing, "Share@released"))("Alpha", ns) end
 				tk = ns.toolkit
 			else
 				tk = LibStub(core:match('"(JigBoltgripToolkit%-%d%.0)", %d+'))
@@ -267,8 +272,8 @@ describe("wire exchange", function()
 				rowBytes = 100
 				local old, new = unpack(Party(false, { "Ann", "released", commit, 30 }, { "Bob", "current", nil, 30 }))
 				if old.share.prefix == new.share.prefix or old.share.dataPrefix == new.share.dataPrefix then
-					local theirs = assert(Released(commit, "Work.lua") or Released(commit, "JigBoltgripToolkit.lua"))
-					assert(WireText(Read(WORK)) == WireText(theirs), "the released kit shares the prefixes and reads another wire format")
+					local theirs = assert(Released(commit, "Share.lua") or Released(commit, "Work.lua") or Released(commit, "JigBoltgripToolkit.lua"))
+					assert(WireText(Read(SHARE)) == WireText(theirs), "the released kit shares the prefixes and reads another wire format")
 					return
 				end
 				Route({ old, new })

@@ -222,7 +222,7 @@ These follow community practice for WoW addons and Lua. Blizzard publishes no st
 - Run a workflow change with act on the local Podman before pushing it.
 - Lint the kit's workflows with actionlint in its `scripts/check`.
 - Let Dependabot (`.github/dependabot.yml`) alone refresh actions pinned by commit, weekly, as splitleafhq/.github sets.
-- Start a new module with `tools/new-module.sh`. It copies `skeleton/`, embeds the kit's two files, LibStub and AceLocale, turns the hook on and runs the check.
+- Start a new module with `tools/new-module.sh`. It copies `skeleton/`, embeds the kit's three files, LibStub and AceLocale, turns the hook on and runs the check.
 - Name specs `tests/*_spec.lua`.
 - Wrap a spec's `it` and `setup` functions to set the client's globals on the real global table.
 - Never let a stand-in share a value with the code under test.
@@ -279,8 +279,8 @@ It also checks these.
 - Packager markers alone on their lines and in pairs.
 - A log call with a call or `...` as its last value is parenthesized.
 - `Debug` takes a finished string.
-- The embedded kit is the same two files as the toolkit checkout beside the addon.
-- The TOC loads the core, then `Work.lua`.
+- The embedded kit is the same three files as the toolkit checkout beside the addon.
+- The TOC loads the core, then `Work.lua`. It loads `Share.lua` after them when the module calls `NewShare`, and only then.
 - No module file looks the kit up.
 - `AGENTS.md` opens with the kit's `tests/agents-opening.md` as its first `##` section, word for word.
 - Every field set on the module's namespace is read elsewhere in the module.
@@ -881,7 +881,7 @@ Rules.
 
 ## Versions
 
-The kit is two files (the load-order, split and wire specs).
+The kit is three files (the load-order, split and wire specs).
 
 - `JigBoltgripToolkit.lua` is the core. It holds what can exist once per session.
   - The registry, the toolkit page, `/boltgrip`, the copy window, the log's storage and views, the fault listeners, the corner label.
@@ -889,10 +889,13 @@ The kit is two files (the load-order, split and wire specs).
 - `Work.lua` holds everything a module calls.
   - Each addon loads it into its own namespace, where it sets `ns.toolkit`.
   - Another addon's copy never replaces it.
+- `Share.lua` holds sharing ([sharing.md](sharing.md)). Only a module that shares loads it, after `Work.lua`, into the same namespace.
+  - Every module embeds it, so the embedded kit is the same everywhere.
+  - Left out of the TOC it saves about 146 KB of memory, measured on PUC Lua 5.1 outside the game.
 - Never remove a core call or change what it takes or returns. Make new behavior a new call.
 - Make a new major only as the last resort.
 - List every core call in `tests/public-api.txt`.
-  - The load-order spec fails on a listed call gone, a declared call unlisted, or `Work.lua` calling an unlisted one.
+  - The load-order spec fails on a listed call gone, a declared call unlisted, or `Work.lua` or `Share.lua` calling an unlisted one.
 - Treat the fields the core reads on a module's record as promised. `addon`, `title`, `short`, `workingSection`, `tester`, `once`, `state`, `stateCVars`.
 - Treat the fields it writes as promised. `category`, `layout`.
 - Make a new need a new field.
@@ -933,9 +936,9 @@ Conformance checks these.
 - Open `AGENTS.md` with the kit's opening, then rules, file layout and a table of the docs.
 - Ship `Libs/Ace3-LICENSE.txt` with embedded Ace3.
 - Keep only the kit's shared files in the embedded tests folder.
-- Embed the kit's two files unchanged ([setup.md](setup.md)).
+- Embed the kit's three files unchanged ([setup.md](setup.md)).
 - Raise `MINOR` on a core change. Every module then takes the same files.
-  - Run `tools/sync-modules.sh` after a kit merge. It copies the two files, the shared `tests/` files and the opening into each module, then runs its `scripts/check`. `--dry-run` lists what differs.
+  - Run `tools/sync-modules.sh` after a kit merge. It copies the three files, the shared `tests/` files and the opening into each module, then runs its `scripts/check`. `--dry-run` lists what differs.
 
 ### License
 

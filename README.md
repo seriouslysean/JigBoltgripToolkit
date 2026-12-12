@@ -37,13 +37,15 @@ None is released yet. Each module's README has the same shape, from `tests/readm
 
 ## Using it in a module
 
-Embed `LibStub` and the two files, and load them before the module's own files:
+Embed `LibStub` and the kit's three files, and load them before the module's own files:
 
 ```
 Libs\LibStub\LibStub.lua
 Libs\JigBoltgripToolkit\JigBoltgripToolkit.lua
 Libs\JigBoltgripToolkit\Work.lua
 ```
+
+A module that shares finds also loads `Libs\JigBoltgripToolkit\Share.lua` after `Work.lua` ([docs/sharing.md](docs/sharing.md)). No other module lists it.
 
 Set `## Category: Jig Boltgrip's Toolkit` in the TOC. `Work.lua` sets `ns.toolkit`, so no file looks the kit up. Then, once saved variables have loaded:
 
@@ -75,7 +77,7 @@ toolkit:FinishModule(module)
 
 ## Versions
 
-- Every module carries its own copy of both files.
+- Every module carries its own copy of the three files.
 - LibStub keeps the newest core loaded.
 - Each module's work file runs in that module only.
 - Any change to the core raises its `MINOR`. Every module then takes the identical new files.
@@ -86,7 +88,7 @@ toolkit:FinishModule(module)
 - `scripts/check` runs every check.
   - Lua 5.1 syntax, ShellCheck and shfmt, luacheck.
   - File modes. The execute bit is for scripts only.
-  - The comment rule on both files.
+  - The comment rule on the three files.
   - The voice and other-addon checks.
   - The specs (busted).
 - The pre-push hook and CI run it too.

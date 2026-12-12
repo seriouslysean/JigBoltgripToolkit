@@ -1,8 +1,10 @@
 -- Offline specs for sharing between players: the real work file's share, fed the messages a hostile friend, guild
 -- or group member could send. AceComm, the client's encoding calls and its timers are stand-ins.
--- busted        (JBT_LIBRARY defaults to JigBoltgripToolkit.lua, JBT_WORK to Work.lua, JBT_LIBSTUB to tests/LibStub.lua)
+-- busted        (JBT_LIBRARY defaults to JigBoltgripToolkit.lua, JBT_WORK to Work.lua, JBT_SHARE to Share.lua,
+--               JBT_LIBSTUB to tests/LibStub.lua)
 local LIBRARY = os.getenv("JBT_LIBRARY") or "JigBoltgripToolkit.lua"
 local WORK = os.getenv("JBT_WORK") or "Work.lua"
+local SHARE = os.getenv("JBT_SHARE") or "Share.lua"
 local LIBSTUB = os.getenv("JBT_LIBSTUB") or "tests/LibStub.lua"
 
 -- The client's globals must be the real ones: the library reads them from there, while busted gives each spec
@@ -114,6 +116,7 @@ describe("sharing", function()
 		assert(loadstring(assert(io.open(LIBRARY)):read("*a"), "JigBoltgripToolkit"))()
 		local ns = {}
 		assert(loadstring(assert(io.open(WORK)):read("*a"), "Work"))("Alpha", ns)
+		assert(loadstring(assert(io.open(SHARE)):read("*a"), "Share"))("Alpha", ns)
 		toolkit = ns.toolkit
 		-- A working build's log, which keeps every step; C_CVar takes the settings a working build turns on.
 		C_CVar = { GetCVar = function() end, SetTempCVar = function() end }
