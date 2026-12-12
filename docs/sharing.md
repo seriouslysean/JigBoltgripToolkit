@@ -48,6 +48,7 @@ A module shares its player's finds with other players of the module, and takes t
   - One request in flight, a 30 second timeout, two retries.
   - One reply in flight per sender. A request arriving before it has left is dropped.
   - At most 64 replies taken for one request. A peer with more is asked again at its next probe.
+    - A probe heard during the request counts. The peer is queued again at the cap.
   - The sender counts each requester's replies. It whispers an offer after every 64th once it has gone, so a first sync goes on.
   - One answer per channel after 3 seconds of quiet (our choice, not measured with more than one client).
   - A hello for a group or guild goes out once its roster has stopped changing for 3 seconds.

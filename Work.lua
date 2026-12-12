@@ -2325,6 +2325,8 @@ function Share:QueuePeer(sender, id, generation, tip, repair)
 	local peer = active and active.sender == sender and active or self.waiting[sender]
 	if peer and peer.id == id and peer.generation == generation then
 		peer.tip = math.max(peer.tip, tip)
+		-- An offer heard while its request is open is the only one that may come: see TakeReply at the cap.
+		if peer == active then peer.offered = true end
 		return self:NextPeer()
 	end
 	self.waiting[sender] = { sender = sender, id = id, generation = generation, tip = tip, retries = REQUEST_RETRIES, repair = repair }
@@ -2582,6 +2584,13 @@ function Share:TakeReply(peer, sender, way, channel, id, after, rest)
 				self:FinishRequest()
 				self:CatchUp(sender, id, peer.generation, peer.tip)
 				return
+			end
+			-- The sender offers again after every MAX_CHAIN_REPLIES replies it sends, counted from before a reload of
+			-- ours, so its offer can come while this request is open and no other follows the cap. One heard here stands
+			-- for it: the peer waits its turn again.
+			if peer.offered then
+				self:FinishRequest()
+				return self:QueuePeer(sender, id, peer.generation, peer.tip)
 			end
 		end
 		self:FinishRequest()

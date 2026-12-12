@@ -503,6 +503,20 @@ describe("sharing", function()
 		assert(share.active == nil and replies == 64, "the request took " .. replies .. " replies")
 	end)
 
+	-- Fails if a first sync stops at the cap when the sender's offer came during the request and not after it: a receiver
+	-- that reloaded 30 batches into the sender's count heard each offer 34 batches into its own request, was capped at
+	-- 64, and asked nothing more that session (Recipe Vacuum, Mac, 2026-12-11).
+	it("a request capped after its sender offered during it is followed by another", function()
+		Connect()
+		probe(nil, "O 1700000000-4 PeerGeneration01 4294967295", "PARTY", "Mallory")
+		for reply = 1, 64 do
+			if reply == 34 then probe(nil, "O 1700000000-4 PeerGeneration01 4294967295", "WHISPER", "Mallory") end
+			Reply("1700000000-4", share.active.after, share.active.after + 64, Rows(64))
+		end
+		assert(share.active and share.active.after == 64 * 64 and (share.active.replies or 0) == 0,
+			"the sync stopped at the cap, though the sender had offered")
+	end)
+
 	-- Fails if a save holding one revision twice keeps it, or is renumbered on every load: peers would start again
 	-- from 0 at each login.
 	it("entries sharing a revision are numbered again once, under a new collection ID", function()
