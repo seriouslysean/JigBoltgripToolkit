@@ -428,8 +428,11 @@ Known gaps.
   - "Current CPU" is `RecentAverageTime`. "Peak CPU" is `PeakTime` (`Blizzard_AddOnList/AddonList.lua`).
   - The game's warning is `C_AddOnProfiler.CheckForPerformanceMessage`, polled every 10 s out of combat (`Blizzard_AddOnPerformance/AddOnPerformance.lua`).
   - It counts all of an addon's code in a frame, in buckets over 1, 5, 10, 50, 100, 500 and 1000 ms (`Enum.AddOnProfilerMetric`).
-  - Its number is the truth. The kit's timing (`slow frame`, `timing`) says where the time went.
-  - A counted frame the kit's timing does not explain is untimed code (`peak rose`).
+  - It charges a frame or timer to the addon whose code path made it. It counts nothing on a path that Blizzard's code starts ([warcraft.wiki.gg](https://warcraft.wiki.gg/wiki/API_C_AddOnProfiler.GetAddOnMetric), not yet tested in game).
+  - A module's number can miss its own work. Bindarang's read 0.0 while its own timing had 13 frames over 10 ms (Deck, 2026-12-12).
+  - A module's number can hold another module's work. Match the frame's time and size against every module's log first.
+  - Judge a module by its own `slow frame` and `timing` lines.
+  - A counted frame no module's timing explains is untimed code (`peak rose`), another addon or the game. Call it unknown.
 - Tier a frame by its milliseconds.
   - Under 5 is not logged.
   - 5 to 10 is `watch`.
@@ -453,6 +456,7 @@ Known gaps.
 - Log per module in each working-build session.
   - The profiler's session average, peak and frames over 1, 5, 10, 50 and 100 ms.
   - Memory as Blizzard's AddOns list reads it (`UpdateAddOnMemoryUsage`, `GetAddOnMemoryUsage`), at login plus 10 s and at logout, with the growth and all addons' Lua total.
+- Never read addon memory during play in a tester build. The game reads every addon in one frame.
 - Measure a change that moves either on the Deck before and after.
 - Set memory budgets from the first week of logged play.
 - Cache what is expensive, with a named event that clears it.

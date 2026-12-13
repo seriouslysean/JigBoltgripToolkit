@@ -36,7 +36,7 @@ From the kit repository (`~/Developer/JigBoltgripToolkit`), the current versions
 
 6. Read in this order:
    - Errors and blocked actions with their stacks. A refusal names Blizzard's own function: read that function in the UI source (`~/.cache/wow-ui-source`, branch `forever`) before guessing.
-   - The `cpu` line and its tiers (`over_5ms`, `over_10ms`, `over_50ms`, `over_100ms`).
+   - The `cpu` line and its tiers (`over_5ms`, `over_10ms`, `over_50ms`, `over_100ms`). It can miss the module's work or hold another's (rules.md, "Performance"), so the `slow frame` and `timing` lines decide.
    - Each `peak rose` against its `timed_ms`: a large `to_ms` beside a small `timed_ms` is code the kit does not time (hooks, frame scripts, template setup, tooltip callbacks).
    - Then the `slow frame` parts and the `timing` lines by `max_ms`.
 
