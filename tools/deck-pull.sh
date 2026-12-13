@@ -2,7 +2,7 @@
 # Copies what the game saved on the Steam Deck to one folder on this machine, in one connection, and adds each module's
 # new log lines to the log kept there. Every session reads that folder, so none logs in to the Deck for a log. It only
 # reads from the Deck. The game writes its saved files at logout and reload, so run it when the owner asks or says
-# the game is closed.
+# they have played; the game may be running.
 #   tools/deck-pull.sh
 # The folder holds:
 #   logs/<Module>.log   every line collected, each with its date; lines the game has dropped since stay

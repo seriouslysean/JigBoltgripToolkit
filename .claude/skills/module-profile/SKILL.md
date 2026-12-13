@@ -25,7 +25,7 @@ From the kit repository (`~/Developer/JigBoltgripToolkit`), the current versions
 
 4. In game, the owner does one action per message from you. A development command is typed with the Deck's on-screen keyboard. Other addons are disabled when attributing taint or cost. The owner logs out to save the log.
 
-5. Collect the session once the owner says the game is closed or asks for it. The first command is the only one that logs in to the Deck, and it copies every module's log:
+5. Collect the session once the owner says they have played or asks for it. The first command is the only one that logs in to the Deck, and it copies every module's log:
 
    ```sh
    ~/Developer/JigBoltgripToolkit/tools/deck-pull.sh

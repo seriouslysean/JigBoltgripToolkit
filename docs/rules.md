@@ -812,12 +812,12 @@ Test copies.
   - `JBT_DECK_SAVED` is the account's `SavedVariables` folder.
 - Read the Deck's logs on the Mac. Do not log in to the Deck for a log.
   - `tools/deck-pull.sh` copies every module's saved file, `taint.log` and the screenshots in one login.
-  - Run it only when the owner asks or says the game is closed. The game saves its logs only at logout and reload.
+  - Run it when the owner asks or says they have played. The game may be running. It saves its logs only at logout and reload, so never poll.
   - Read `~/.local/share/jig-boltgrip-toolkit/deck/logs/<Module>.log`. Every line carries its date. Lines the game has dropped since stay.
   - A line dated `0000-00-00` came before the first dated line. Its day is not known.
   - A `-- gap` line marks lines the game dropped before they were copied.
   - The folder holds character names. Keep it out of every repository.
-  - Copy a build to the Deck only when the owner asks.
+  - Copy a build to the Deck when the owner asks, with the game running or not. A reload loads it. A new addon's folder needs the game restarted.
 - Type a module's development commands in chat. `/<module> help` lists them.
   - On the Deck that is the on-screen keyboard.
   - The toolkit page keeps Working Log and Once-Only Lines.
