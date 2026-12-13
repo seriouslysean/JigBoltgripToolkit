@@ -25,13 +25,14 @@ From the kit repository (`~/Developer/JigBoltgripToolkit`), the current versions
 
 4. In game, the owner does one action per message from you. A development command is typed with the Deck's on-screen keyboard. Other addons are disabled when attributing taint or cost. The owner logs out to save the log.
 
-5. Collect the session:
+5. Collect the session once the owner says the game is closed or asks for it. The first command is the only one that logs in to the Deck, and it copies every module's log:
 
    ```sh
+   ~/Developer/JigBoltgripToolkit/tools/deck-pull.sh
    ~/Developer/JigBoltgripToolkit/tools/deck-session.sh <module-folder-name> [commit-prefix]
    ```
 
-   Expected: the session header, events by name, faults with their stacks, `slow frame` and `peak rose` lines, timings by `max_ms`, the `cpu` and `memory` lines, tier counts, and the copied file's path last. It fails if the Deck is unreachable or no session names the commit. Read the session by its header's commit and DATE; log lines carry only a time. Never quote a character name.
+   Expected: the session header, events by name, faults with their stacks, `slow frame` and `peak rose` lines, timings by `max_ms`, the `cpu` and `memory` lines, tier counts, and the log's path last. The first fails if the Deck is unreachable, the second if no session names the commit. Read the session by its header's commit and date. Never quote a character name.
 
 6. Read in this order:
    - Errors and blocked actions with their stacks. A refusal names Blizzard's own function: read that function in the UI source (`~/.cache/wow-ui-source`, branch `forever`) before guessing.
