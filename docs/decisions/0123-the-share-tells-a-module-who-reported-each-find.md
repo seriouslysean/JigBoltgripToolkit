@@ -31,6 +31,14 @@ A product choice. The share knows who sent a batch and drops it before the modul
   - Reach: any player with two accounts. Fix on: a count that matters and is off by this.
 - The kit gives a collection a new ID when its counter is behind its entries or two entries hold one revision (`Share:Load`), and that player then counts twice.
   - Reach: a player whose save was edited or merged by hand. Fix on: a `counter reset` line in a log from a save nobody edited.
+- A friend can read as not a friend. No stranger was found to read as one.
+  - A batch arrives before the friends list has loaded.
+  - The game does not say a Battle.net friend's character is on our realm (`SameRealm`).
+  - A friend plays a character the list does not name.
+  - The friends list and chat write a name in two forms. Not seen: `Ambiguate` changed no sender's name in 233 log lines on the Deck, and the list's own form is not yet compared with chat's.
+  - Reach: a friend who is also in the guild or group. The rows of any other friend are refused in these cases. Fix on: a friend's find marked as someone else's.
+- The ID is the sender's claim, and guild and group members hear each other's. A modified client can report under another player's.
+  - Reach: a friend, guild or group member. Never seen. Fix on: a report of it.
 - A save that keeps IDs links each one to finds, places and times. It stays in the player's own file. Data built from saves leaves the IDs out.
 
 ## Versions

@@ -178,11 +178,12 @@ Calls on the share:
 
 `reporter` says who sent the rows (decision 0123):
 
-- `id`: the sender's collection ID, one for each account. Never a name.
-- `friend`: whether the sender was a friend as the batch arrived, guild and group members who are friends included.
+- `id`: the collection ID the sender gives, one for each account. Never a name.
+- `friend`: whether the character who sent it was on the friends list as the batch arrived. True is reliable. False can be a friend (decision 0123, "Known gaps").
 - `at`: the server time the batch arrived.
-- It is nil when a module's own spec calls `Merge` without one.
+- It is nil when a module's own spec calls `Merge` without one. `SelfTest` gives its `merge` the rows alone.
 - Keep one report for each `id`. A cursor that starts again from 0 brings every row a second time.
+- One `id` can come with `friend` true and later false, from a character not on the list. Keep the true.
 
 Build `validate` from `lib.wire`: `ID`, `Number`, `Coordinate`, `Flag`, `Time` (not ahead of a skewed clock), `Name(value, maxLength)` (no control characters or pipes), `Optional(check, value)`.
 
