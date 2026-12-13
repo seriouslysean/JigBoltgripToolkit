@@ -14,6 +14,10 @@ These outrank everything below. The first three outrank the rest.
 1. Fit WoW (conformance).
    - Use Blizzard's templates, atlases, fonts, colors, global strings, enums and APIs.
    - Build on Forever's own frames.
+   - Build for Forever only. Write no code, test or review finding for a case only another WoW client has.
+     - Blizzard's source for this client still holds shared code for the others. A function or event in it does not prove the case happens in Forever.
+     - Ask first when the source does not settle it.
+     - A matchmade dungeon group is one such case.
    - Match the game over standing out.
 2. Stay consistent (the kit, conformance).
    - The kit holds the shared way. Every module follows it.
