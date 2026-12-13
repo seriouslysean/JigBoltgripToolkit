@@ -23,7 +23,7 @@ describe("sharing", function()
 	local sent, store, merged, sending, receiving, saved, timers, members, tagged
 	-- The clock, the next frame's calls and timers (each with the time it is due), the prefixes the client took, the one prefix
 	-- ending it refuses, and the friends online.
-	local clock, afters, prefixes, refusing, friendsOnline, surname
+	local clock, afters, prefixes, refusing, friendsOnline, surname, made
 	local probe, data, share, db, toolkit
 
 	-- A fresh client with one share connected, Mallory in the party, and our own entries to send: `found` of them, or
@@ -31,18 +31,21 @@ describe("sharing", function()
 	-- the start, so its log keeps only a beta's lines.
 	local function Connect(found, beta)
 		sent, store, merged, sending, receiving, timers, members, tagged = {}, {}, {}, true, true, {}, { Mallory = true, Tester = true }, false
-		clock, afters, prefixes, friendsOnline, surname = 1000, {}, {}, {}, nil
+		clock, afters, prefixes, friendsOnline, surname, made = 1000, {}, {}, {}, nil, {}
 		LibStub = nil
 		dofile(LIBSTUB)
 		SlashCmdList = {}
 		IsLoggedIn = function() return true end
 		-- A frame keeps the events it is registered for; Fire reaches only those.
 		CreateFrame = function()
-			local frame = { events = {} }
+			local frame = { events = {}, shown = true }
+			made[#made + 1] = frame
 			function frame:SetScript(name, script) self[name] = script end
 			function frame:RegisterEvent(event) self.events[event] = true end
 			function frame:UnregisterEvent(event) self.events[event] = nil end
 			function frame:UnregisterAllEvents() self.events = {} end
+			function frame:Show() self.shown = true end
+			function frame:Hide() self.shown = false end
 			return frame
 		end
 		date = os.date
@@ -157,6 +160,13 @@ describe("sharing", function()
 						item.ran, ran = true, true
 						item.fn()
 					end
+				end
+			end
+			-- Then the shown frames' OnUpdate, where the kit runs a module's delayed work.
+			for _, frame in ipairs(made) do
+				if frame.shown and frame.OnUpdate then
+					ran = true
+					frame:OnUpdate(0)
 				end
 			end
 		end

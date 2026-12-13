@@ -428,7 +428,9 @@ Known gaps.
   - "Current CPU" is `RecentAverageTime`. "Peak CPU" is `PeakTime` (`Blizzard_AddOnList/AddonList.lua`).
   - The game's warning is `C_AddOnProfiler.CheckForPerformanceMessage`, polled every 10 s out of combat (`Blizzard_AddOnPerformance/AddOnPerformance.lua`).
   - It counts all of an addon's code in a frame, in buckets over 1, 5, 10, 50, 100, 500 and 1000 ms (`Enum.AddOnProfilerMetric`).
-  - It charges a frame or timer to the addon whose code path made it. It counts nothing on a path that Blizzard's code starts ([warcraft.wiki.gg](https://warcraft.wiki.gg/wiki/API_C_AddOnProfiler.GetAddOnMetric), not yet tested in game).
+  - It charges a path to the addon that started it ([decision 0119](decisions/0119-an-addons-delayed-work-runs-from-its-own-frame.md), tested on the Deck).
+  - An event, timer or hook that another addon's code sets off is charged to that other addon. An `OnUpdate` is charged to the addon that made its frame while it loaded.
+  - It counts nothing on a path that Blizzard's code starts ([warcraft.wiki.gg](https://warcraft.wiki.gg/wiki/API_C_AddOnProfiler.GetAddOnMetric)). `EventUtil.ContinueOnPlayerLogin` is taken to be one, not yet tested.
   - A module's number can miss its own work. Bindarang's read 0.0 while its own timing had 13 frames over 10 ms (Deck, 2026-12-12).
   - A module's number can hold another module's work. Match the frame's time and size against every module's log first.
   - Judge a module by its own `slow frame` and `timing` lines.
@@ -638,9 +640,10 @@ Calls.
   - It tags a stack through kit code only `[kit, via <Folder>'s copy]`, and one with no addon file `[game blames <addon>]`.
 - `lib:Time(module, name, started)` and `lib:TimeMs(module, name, ms)` record a timing. `lib:TimingLines(module)` returns them.
 - `lib:Coalesce(module, fn[, delay[, name[, maxWait]]])` runs `fn` once for any number of calls ([decision 0089](decisions/0089-a-burst-of-calls-shares-one-run-through-the-kit.md)).
-  - It runs on the next frame, or after `delay` seconds.
+  - It runs on the next frame, or after `delay` seconds. It can come one frame later than that, `maxWait` included. A call in that frame joins the run.
   - With `maxWait`, each call restarts the wait. `fn` runs once calls stop for `delay` seconds, never more than `maxWait` seconds after the burst's first call.
   - It also returns a function that ends the waiting burst with no run.
+  - `fn` runs from the addon's own frame, so the game charges it to the addon. A test's stand-in client runs shown frames' `OnUpdate` after its timers.
   - Route every refresh a burst of events can ask for through it. Never a hand-written flag and timer.
 - `lib:StartLog(module, saved, handlers)` starts the log once saved data is loaded.
   - The log lives in the module's saved table (`devLog`, `devLogRun`, `devLogKind`). An older build's `watch` is cleared.

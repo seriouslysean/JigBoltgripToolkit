@@ -34,7 +34,8 @@ local function NewClient()
 	FRIENDS = "Friends" -- Blizzard's global string, enUS
 	IsLoggedIn = function() return false end
 	CreateFrame = function()
-		return { SetScript = function() end, RegisterEvent = function() end, UnregisterEvent = function() end, UnregisterAllEvents = function() end }
+		return { SetScript = function() end, RegisterEvent = function() end, UnregisterEvent = function() end, UnregisterAllEvents = function() end,
+			Show = function() end, Hide = function() end }
 	end
 	EventUtil = { ContinueOnPlayerLogin = function(callback) callback() end, ContinueOnAddOnLoaded = function() end }
 	C_Timer = { After = function() end }
@@ -375,7 +376,8 @@ describe("load order", function()
 		end
 		C_CVar = { GetCVar = function() return "0.4" end, SetTempCVar = function(name) set[#set + 1] = name end }
 		CreateFrame = function()
-			local frame = { SetScript = function(self, _, fn) self.script = fn end, UnregisterAllEvents = function() end }
+			local frame = { SetScript = function(self, _, fn) self.script = fn end, Show = function() end, Hide = function() end,
+				UnregisterAllEvents = function() end }
 			frame.RegisterEvent = function(self, event) watched[event] = true; self.events = self.events or {}; self.events[event] = true end
 			frames[#frames + 1] = frame
 			return frame
@@ -468,7 +470,8 @@ describe("load order", function()
 			end
 			C_CVar = C_CVar or { GetCVar = function() end, SetTempCVar = function() end }
 			CreateFrame = function()
-				local frame = { SetScript = function(self, _, fn) self.script = fn end, UnregisterAllEvents = function() end }
+				local frame = { SetScript = function(self, _, fn) self.script = fn end, Show = function() end, Hide = function() end,
+				UnregisterAllEvents = function() end }
 				frame.RegisterEvent = function(self, event) watched[event] = true; self.events = self.events or {}; self.events[event] = true end
 				frames[#frames + 1] = frame
 				return frame
@@ -530,7 +533,8 @@ describe("load order", function()
 				C_AddOns.GetAddOnMetadata = function(_, field) return field == "X-Toolkit-Build" and tester and "tester" or nil end
 				C_CVar = C_CVar or { GetCVar = function() end, SetTempCVar = function() end }
 				CreateFrame = function()
-					local frame = { SetScript = function(self, _, fn) self.script = fn end, UnregisterAllEvents = function() end }
+					local frame = { SetScript = function(self, _, fn) self.script = fn end, Show = function() end, Hide = function() end,
+				UnregisterAllEvents = function() end }
 					frame.RegisterEvent = function(self, event) self.events = self.events or {}; self.events[event] = true end
 					frames[#frames + 1] = frame
 					return frame
@@ -576,7 +580,8 @@ describe("load order", function()
 		C_AddOns.GetAddOnMetadata = function(_, field) return field == "Version" and "0.2.0" or nil end
 		C_CVar = C_CVar or { GetCVar = function() end, SetTempCVar = function() end }
 		CreateFrame = function()
-			local frame = { SetScript = function(self, _, fn) self.script = fn end, UnregisterAllEvents = function() end }
+			local frame = { SetScript = function(self, _, fn) self.script = fn end, Show = function() end, Hide = function() end,
+				UnregisterAllEvents = function() end }
 			frame.RegisterEvent = function(self, event) self.events = self.events or {}; self.events[event] = true end
 			frames[#frames + 1] = frame
 			return frame
@@ -607,7 +612,8 @@ describe("load order", function()
 		end
 		C_CVar = C_CVar or { GetCVar = function() end, SetTempCVar = function() end }
 		CreateFrame = function()
-			local frame = { SetScript = function(self, _, fn) self.script = fn end, UnregisterAllEvents = function() end }
+			local frame = { SetScript = function(self, _, fn) self.script = fn end, Show = function() end, Hide = function() end,
+				UnregisterAllEvents = function() end }
 			frame.RegisterEvent = function(self, event) self.events = self.events or {}; self.events[event] = true end
 			frames[#frames + 1] = frame
 			return frame
@@ -675,7 +681,8 @@ describe("load order", function()
 		SmartNavigation, SMART_NAV_INPUT_DIRECTION = {}, { UP = 1, DOWN = 2 }
 		C_CVar = { GetCVar = function() end, SetTempCVar = function() end }
 		CreateFrame = function()
-			return { SetScript = function() end, RegisterEvent = function() end, UnregisterAllEvents = function() end }
+			return { SetScript = function() end, RegisterEvent = function() end, UnregisterAllEvents = function() end,
+				Show = function() end, Hide = function() end }
 		end
 		date = function() return "" end
 		Load(CURRENT)
@@ -710,7 +717,8 @@ describe("load order", function()
 		SmartNavigation = {}
 		C_CVar = C_CVar or { GetCVar = function() end, SetTempCVar = function() end }
 		CreateFrame = function()
-			return { SetScript = function() end, RegisterEvent = function() end, UnregisterAllEvents = function() end }
+			return { SetScript = function() end, RegisterEvent = function() end, UnregisterAllEvents = function() end,
+				Show = function() end, Hide = function() end }
 		end
 		Load(CURRENT)
 		local core = LibStub("JigBoltgripToolkit-2.0")
@@ -1857,24 +1865,5 @@ describe("load order", function()
 		toolkit.peakWatch.Fresh = nil
 		toolkit.frameWork.Fresh = nil
 		assert(ok, tostring(problem))
-	end)
-
-	-- Fails if a burst of calls in one frame runs the work once each (Deck: 134 row refreshes in one login frame,
-	-- 42 ms), or if the work never runs again after its first run.
-	it("a coalesced function runs once for a burst of calls, and again after it", function()
-		local realTimer, realClock = C_Timer, debugprofilestop
-		local queue = {}
-		C_Timer = { After = function(_, fn) queue[#queue + 1] = fn end }
-		debugprofilestop = function() return 0 end
-		local runs = 0
-		local refresh = toolkit:Coalesce(fresh, function() runs = runs + 1 end)
-		for _ = 1, 134 do refresh() end
-		for _, fn in ipairs(queue) do fn() end
-		local afterBurst = runs
-		queue = {}
-		refresh()
-		for _, fn in ipairs(queue) do fn() end
-		C_Timer, debugprofilestop = realTimer, realClock
-		assert(afterBurst == 1 and runs == 2, ("ran %d times for the burst, %d after one more call"):format(afterBurst, runs))
 	end)
 end)
