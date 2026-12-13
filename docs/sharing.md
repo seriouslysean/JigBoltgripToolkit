@@ -75,6 +75,7 @@ A module shares its player's finds with other players of the module, and takes t
 - A player who does not send finds sends no collection ID. Each probe carries `0-0`, the generation `AAAAAAAAAAAAAAAA` and revision 0.
 - Privacy.
   - The ID is saved once per account, so it tells friends, guild and group which characters are one player's.
+  - A module may save the ID of each player who reported a find (decision 0123). The save then shows what one ID found, where and when. Leave the IDs out of anything built from saves.
   - This doc is where it is disclosed. A module's README does not repeat it.
 
 ## What the library does
@@ -153,7 +154,7 @@ ns.share = toolkit:NewShare(ns.module, {
 	kinds = { trainer = true },         -- row kinds this version reads; every row has a kind in `k`
 	wire = function(entry, context) end, -- one found entry as a row of plain numbers, strings and booleans
 	validate = function(row) end,       -- true, or false and a reason, for one row of a known kind
-	merge = function(rows) end,         -- checked rows into the shared layer; returns whether anything changed
+	merge = function(rows, reporter) end, -- checked rows into the shared layer; returns whether anything changed
 	sending = function() end,           -- the player shares their finds
 	receiving = function() end,         -- the player takes others' in
 	changed = function() end,           -- optional: after a request's rows were merged, once
@@ -171,9 +172,17 @@ Calls on the share:
 - A module running on empty copies of a newer build's save (`LoadSaved`) never connects. `Share:Wanted()` answers false while `module.savedHeld` is set. A save that was not a table is repaired and shares.
 - `Update()`: a sharing setting changed. Connects or disconnects, drops pending requests when receiving stops, offers when sending starts, says hello when receiving starts. A call that changes nothing says no hello. The client calls a setting's changed callback on every set, the same value included (`Blizzard_Setting.lua`, `SettingMixin:ApplyValue`).
 - `Since(after, limit)`: rows after a revision, for an export.
-- `Merge(rows)`: the batch checks, then the module's merge. The receive path calls it, and a module's specs can.
+- `Merge(rows, maxRows, passive, reporter)`: the batch checks, then the module's merge. The receive path calls it, and a module's specs can.
 - `SelfTest(report, merge, summary)`: see "Working build".
 - `SetWay(way)`: `"whisper"` or `"group"`, the way this account sends. See "Group delivery".
+
+`reporter` says who sent the rows (decision 0123):
+
+- `id`: the sender's collection ID, one for each account. Never a name.
+- `friend`: whether the sender was a friend as the batch arrived, guild and group members who are friends included.
+- `at`: the server time the batch arrived.
+- It is nil when a module's own spec calls `Merge` without one.
+- Keep one report for each `id`. A cursor that starts again from 0 brings every row a second time.
 
 Build `validate` from `lib.wire`: `ID`, `Number`, `Coordinate`, `Flag`, `Time` (not ahead of a skewed clock), `Name(value, maxLength)` (no control characters or pipes), `Optional(check, value)`.
 

@@ -60,6 +60,7 @@ One file per decision across the toolkit and its modules, in the MADR shape (adr
 | 0119 | [An addon's delayed work runs from its own frame](0119-an-addons-delayed-work-runs-from-its-own-frame.md) | kit, all modules | accepted, the kit's change not yet checked in game |
 | 0120 | [The Deck keeps each save until it is pulled](0120-the-deck-keeps-each-save-until-it-is-pulled.md) | the kit's tools | accepted |
 | 0122 | [A burst of blocks is reported once, and taint is looked for between fights](0122-a-burst-of-blocks-is-reported-once.md) | kit, all modules | accepted, not checked in game |
+| 0123 | [A shared find keeps who reported it, by account code](0123-a-shared-find-keeps-who-reported-it.md) | kit, all sharing modules | accepted, not checked in game |
 
 ## Scope
 

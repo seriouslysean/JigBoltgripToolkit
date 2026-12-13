@@ -1594,6 +1594,28 @@ describe("sharing", function()
 		assert(db.exchange.received["1700000000-5"] == 6 and #sent == before, "Bob's reply was not taken, or Mallory was asked")
 	end)
 
+	-- Fails if a module cannot tell whose rows it merges: a guild or group member's find would count as a friend's, or a
+	-- passive group batch would count for nobody.
+	it("the module's merge is told who sent the rows, and whether a friend did", function()
+		Connect()
+		InParty()
+		members.Bob = true
+		friendsOnline[1] = "Bob"
+		share:RefreshFriends()
+		local reports = {}
+		share.spec.merge = function(rows, reporter)
+			reports[#reports + 1] = ("%s friend=%s at=%d rows=%d"):format(reporter.id, tostring(reporter.friend), reporter.at, #rows)
+			return true
+		end
+		probe(nil, ("W %s 1 group"):format(MALLORY_ID), "PARTY", "Mallory")
+		probe(nil, "O 1700000000-5 PeerGeneration01 6", "PARTY", "Bob")
+		probe(nil, ("O %s PeerGeneration01 10"):format(MALLORY_ID), "PARTY", "Mallory")
+		GroupReply(0, 10, Rows(4))
+		Reply("1700000000-5", 0, 6, Rows(2), "Bob")
+		assert(table.concat(reports, "; ") == MALLORY_ID .. " friend=false at=1700000000 rows=4; 1700000000-5 friend=true at=1700000000 rows=2",
+			table.concat(reports, "; "))
+	end)
+
 	-- Fails if anyone in the group can push rows as another player's collection, or on a channel not agreed.
 	it("group data from a member who did not offer the collection, or on a channel not followed, is refused", function()
 		for _, case in ipairs({ { "not_offering_sender", "PARTY", "Bob" }, { "not_followed", "RAID", "Mallory" } }) do
