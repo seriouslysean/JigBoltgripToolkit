@@ -23,6 +23,7 @@ describe("sharing", function()
 	local sent, store, merged, sending, receiving, saved, timers, members, tagged
 	-- The clock, the next frame's calls and timers (each with the time it is due), the prefixes the client took, the one prefix
 	-- ending it refuses, and the friends online.
+	local heard = {} -- the handler of each prefix, by prefix
 	local clock, afters, prefixes, refusing, friendsOnline, surname, made
 	local probe, data, share, db, toolkit
 
@@ -103,7 +104,7 @@ describe("sharing", function()
 			target.RegisterComm = function(_, prefix, handler)
 				-- AceComm asks the client to take the prefix, which can refuse it.
 				if not (refusing and prefix:sub(-#refusing) == refusing) then prefixes[prefix] = true end
-				handlers[prefix] = handler
+				handlers[prefix], heard[prefix] = handler, handler
 			end
 			target.UnregisterComm = function(_, prefix) handlers[prefix] = nil end
 			-- The send's callback is kept, not called: a message stays in the send queue until a test delivers it.
@@ -2063,6 +2064,14 @@ describe("sharing", function()
 		assert(#sent == before + 1, "a long-form sender heard from was still paused")
 	end)
 
+	it("counts the time of received data toward its frame, so a slow frame line can name it", function()
+		Connect(1)
+		local counted
+		toolkit.FrameWork = function(_, module, name) counted = module == share.module and name end
+		share:OnData("not a message", "WHISPER", "Mallory")
+		assert(counted == "share data", tostring(counted))
+	end)
+
 	-- One module wrote its own test commands and the other had none, so only one could be tested without a second player.
 	it("gives a sharing module the test commands in a working build, its own kept, and a tagged build none", function()
 		local said = {}
@@ -2107,8 +2116,48 @@ describe("sharing", function()
 		said = {}
 		Register({})
 		toolkit:Dispatch("alpha", "sharetest")
-		assert(said[1] and said[1]:find("FAIL: the receiver's validation rejects", 1, true), said[1])
+		assert(said[1] and said[1]:find("FAIL: the receiver refuses", 1, true), said[1])
+		assert(said[1]:find(": row %d, kind %w+, failed_checks$"), said[1])
+		share.spec.validate = function(row) return row.n ~= 2, "wrong_side" end
+		toolkit:Dispatch("alpha", "sharetest")
+		assert(said[#said]:find(", wrong_side$"), said[#said])
 		assert(next(share.ignored["row rejected"]) == nil, "the test's rows were counted as a peer's")
+
+		-- The game finds nobody by the first name alone, and a whole collection would take minutes to whisper.
+		Connect(1000)
+		surname = "Smith"
+		said, before = {}, #sent
+		Register({})
+		toolkit:Dispatch("alpha", "sharetest")
+		assert(#sent - before == 10, #sent - before .. " replies whispered")
+		assert(sent[#sent].target == "Tester Smith", sent[#sent].target)
+		assert(said[#said]:find("^Whispering 10 of %d+ replies to yourself"), said[#said])
+		assert(not table.concat(said, "\n"):find("Smith", 1, true), "the test wrote the player's name")
+		local first, last = before + 1, 0
+		for index = first, #sent do
+			local from, through = sent[index].text:match("^%S+ %S+ %S+ (%d+) (%d+) ")
+			assert(tonumber(from) >= last, "the sample repeats a reply or is out of order")
+			last = tonumber(through)
+		end
+		assert(sent[first].text:match("^%S+ %S+ %S+ (%d+) ") == "0" and last == 1000, "the sample leaves out the first or last reply")
+		local function Arrive(text) heard[share.testPrefix](share.testPrefix, text, "WHISPER", "Tester Smith") end
+		for index = first, #sent do Arrive(sent[index].text) end
+		assert(said[#said]:find("10 of 10 replies arrived unchanged", 1, true), said[#said])
+		toolkit:Dispatch("alpha", "sharetest")
+		Arrive(sent[#sent].text)
+		assert(said[#said] == "FAIL: reply 1 arrived changed", said[#said])
+		-- A name the game gives whole is used as it is.
+		surname = nil
+		UnitNameUnmodified = function() return "Tester-Smith" end
+		toolkit:Dispatch("alpha", "sharetest")
+		assert(sent[#sent].target == "Tester-Smith", sent[#sent].target)
+
+		-- A module's merge may say only that something changed, and its reason may be any value.
+		share.testing = nil
+		share:SelfTest(function(line) said[#said + 1] = line end, function() return true end)
+		assert(said[#said]:find("^Whispering"), said[#said])
+		share:SelfTest(function(line) said[#said + 1] = line end, function() return false, 1, true end)
+		assert(said[#said]:find("revision 0: true$"), said[#said])
 
 		Connect(1)
 		tagged = true

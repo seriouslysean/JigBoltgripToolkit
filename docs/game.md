@@ -11,6 +11,7 @@ What WoW Forever's client does, measured or read in Blizzard's code. Game facts 
 
 ## Gamepad
 
+- In the Gamepad UI the trade window has buttons forbidden to addons. `GetDebugName` on one raises an error (Deck, 2026-12-12). Ask `IsForbidden` before any other method on a button the cursor lands on.
 - Navigation refuses to move when it reads a value addon code wrote. `SmartNavigation:Navigate` calls `SelectButton`, whose `EnsureIsSecure` fails and prints "Interface action failed because of an AddOn" (`SmartNavigation.lua`).
 - Scrolling a Blizzard `ScrollBox` reads each row's element data (`HandleScroll`). Rows an addon inserts break the whole list (Recipe Vacuum, Steam Deck, 2026-11-26).
 - That message fires no event and leaves the taint log empty, once per session. A working build logs it where Blizzard prints it (`ChatFrameUtil.AddSystemMessage`), with the stack.
