@@ -1,5 +1,4 @@
--- Whose work the game counts: the kit runs a module's delayed work and hears its events from frames made as the addon
--- loads. The stand-in client follows what the game did on the Deck (build 71346, 2026-12-12, docs/decisions/0119): a frame
+-- Whose work the game counts: the kit runs a module's delayed work from a frame made as the addon loads. The stand-in client follows what the game did on the Deck (build 71346, 2026-12-12, docs/decisions/0119): a frame
 -- or a timer belongs to the path that made it, an event or a hook to the path that set it off, and an OnUpdate to its frame.
 --   busted        (JBT_LIBRARY defaults to JigBoltgripToolkit.lua, JBT_WORK to Work.lua)
 local LIBRARY = os.getenv("JBT_LIBRARY") or "JigBoltgripToolkit.lua"
@@ -13,7 +12,7 @@ local function Read(path)
 end
 
 describe("the game charges a module's work to its own addon", function()
-	local G, owner, frames, timers, clock, loggedIn, ran
+	local G, owner, frames, timers, clock, ran
 
 	local function As(name, fn, ...)
 		local before = owner
@@ -42,7 +41,7 @@ describe("the game charges a module's work to its own addon", function()
 
 	local toolkit, module
 	before_each(function()
-		owner, frames, timers, clock, loggedIn, ran = nil, {}, {}, 1000, false, {}
+		owner, frames, timers, clock, ran = nil, {}, {}, 1000, {}
 		G = setmetatable({}, { __index = _G })
 		G._G = G
 		local function AddTimer(delay, fn)
@@ -63,7 +62,6 @@ describe("the game charges a module's work to its own addon", function()
 			frames[#frames + 1] = frame
 			return frame
 		end
-		G.IsLoggedIn = function() return loggedIn end
 		G.GetTime = function() return clock end
 		G.debugprofilestop = function() return 0 end
 		G.GetServerTime = function() return 1700000000 end
@@ -108,21 +106,6 @@ describe("the game charges a module's work to its own addon", function()
 			assert.same({ "soon:Mod", "quiet:Mod" }, ran)
 		end)
 	end
-
-	it("a module that starts at login hears the game's events on frames of its own", function()
-		loggedIn = true
-		local frame
-		As(nil, function() frame = toolkit:EventFrame(module, { BAG_UPDATE = Work() }) end)
-		assert.equal("Mod", frame.owner)
-		assert.is_true(frame.events.BAG_UPDATE)
-		-- Every frame handed out is another one, and a fifth is still a frame.
-		local seen = { [frame] = true }
-		for _ = 1, 4 do
-			local other = toolkit:EventFrame(module, { BAG_UPDATE = Work() })
-			assert.is_nil(seen[other])
-			seen[other] = true
-		end
-	end)
 
 	it("a run called off between its timer and its frame does not happen, and a call in between adds no second run", function()
 		local call, cancel = toolkit:Coalesce(module, Work(), 1, "quiet", 5)

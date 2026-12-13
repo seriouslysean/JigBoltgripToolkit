@@ -24,21 +24,24 @@ Frames made while the addon loads and inside `EventUtil.ContinueOnAddOnLoaded` g
 
 ## Decision
 
-`Coalesce` hands its run to one `OnUpdate` frame the work file makes as it loads. The frame is hidden when nothing waits. `EventFrame` and `StartLog` take a frame made at load when a module asks after login. Four are kept.
+`Coalesce` hands its run to one `OnUpdate` frame the work file makes as it loads. The frame is hidden when nothing waits.
 
 ## Reasons
 
 - The last row of the table is the only one that puts work set off by another addon where it belongs.
-- Bindarang makes its frames in `ContinueOnPlayerLogin`, whose event frame is Blizzard's. The game counts nothing on a path Blizzard's code starts (warcraft.wiki.gg, `C_AddOnProfiler.GetAddOnMetric`). That this is why it read 0.0 is inferred, not tested.
+- Bindarang's slow frames are almost all `Coalesce` runs, so the same change should count them.
+- Why it read 0.0 is inferred, not tested. It makes its frames in `ContinueOnPlayerLogin`, whose event frame is Blizzard's, and the game counts nothing on a path Blizzard's code starts (warcraft.wiki.gg, `C_AddOnProfiler.GetAddOnMetric`).
 
 ## Rejected
 
 - A ticker per addon: it runs all the time.
+- Event frames made at load for a module that starts at login: no test shows they are charged differently.
 - Changing each module: the same cause is in all of them.
 
 ## Known gaps
 
 - An event handler that works at once is still charged to the addon that set the event off. So is a hook.
+- An event handler on a frame made at login may still count for nobody.
 - `Share.lua` timers, and timers a module starts itself, are charged to whoever started the path.
 - The run can come up to one frame later than the timer.
 

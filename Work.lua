@@ -29,17 +29,9 @@ end
 work.shares = {} -- what NewShare made (Share.lua), by addon name; empty in a module that does not share
 work.records = {} -- module records made by NewModule, by addon name, before settings load
 
--- The game charges work to the addon whose code path began it, and counts none that begins in Blizzard's code, such as
--- EventUtil.ContinueOnPlayerLogin (docs/decisions/0119). Frames made here, as the addon loads, are charged to this addon
--- whoever sets them off, so a module's delayed work runs from one and its events are heard on them.
-local LOGIN_FRAMES = 4 -- kept for the frames a module asks for once the player is in
-local loginFrames = {}
-for index = 1, LOGIN_FRAMES do loginFrames[index] = CreateFrame("Frame") end
-
-local function TakeFrame()
-	return IsLoggedIn() and table.remove(loginFrames) or CreateFrame("Frame")
-end
-
+-- The game charges work to the addon whose code path began it, so a timer started while another addon's code runs is
+-- charged to that addon. An OnUpdate is charged to the addon that made its frame, whoever shows it, so a module's delayed
+-- work runs from one made here, as the addon loads (docs/decisions/0119).
 local RunAsOwn
 do
 	local runner = CreateFrame("Frame")
@@ -612,7 +604,7 @@ end
 local function WatchFrame(module, handlers)
 	local frame = watchFrames[module.addon]
 	if not frame then
-		frame = TakeFrame()
+		frame = CreateFrame("Frame")
 		watchFrames[module.addon] = frame
 		frame:SetScript("OnEvent", function(_, event, ...) WatchEvent(module, event, ...) end)
 	end
@@ -816,7 +808,7 @@ end
 -- options: unit = { EVENT = "player" }, later = { EVENT = true }.
 function work:EventFrame(module, handlers, options)
 	options = options or {}
-	local frame = TakeFrame()
+	local frame = CreateFrame("Frame")
 	for event in pairs(handlers) do
 		local unit = options.unit and options.unit[event]
 		-- A game update that drops an event makes the module slower, not broken (Blizzard_Console.lua guards the same way).

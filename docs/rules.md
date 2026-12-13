@@ -640,7 +640,7 @@ Calls.
   - It tags a stack through kit code only `[kit, via <Folder>'s copy]`, and one with no addon file `[game blames <addon>]`.
 - `lib:Time(module, name, started)` and `lib:TimeMs(module, name, ms)` record a timing. `lib:TimingLines(module)` returns them.
 - `lib:Coalesce(module, fn[, delay[, name[, maxWait]]])` runs `fn` once for any number of calls ([decision 0089](decisions/0089-a-burst-of-calls-shares-one-run-through-the-kit.md)).
-  - It runs on the next frame, or after `delay` seconds.
+  - It runs on the next frame, or after `delay` seconds. It can come one frame later than that.
   - With `maxWait`, each call restarts the wait. `fn` runs once calls stop for `delay` seconds, never more than `maxWait` seconds after the burst's first call.
   - It also returns a function that ends the waiting burst with no run.
   - `fn` runs from the addon's own frame, so the game charges it to the addon. A test's stand-in client runs shown frames' `OnUpdate` after its timers.
