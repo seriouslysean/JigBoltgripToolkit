@@ -24,7 +24,7 @@ local function Sh(command)
 end
 
 describe("tools/deck-pull.sh", function()
-	local root, game, saved, pulls, env
+	local root, game, saved, pulls, copies, env
 
 	local function Save(lines, open)
 		local out = { "\nModDB = {", '["enabled"] = true,', '["devLog"] = {' }
@@ -45,9 +45,11 @@ describe("tools/deck-pull.sh", function()
 		game = root .. "/Program Files (x86)/_forever_"
 		saved = game .. "/WTF/Account/1#1/SavedVariables"
 		pulls = root .. "/pulls"
+		copies = root .. "/.local/share/jbt-saves"
+		os.execute(("mkdir -p %q"):format(root .. "/.local/share"))
 		Write(root .. "/mods/Mod/Mod.toc", "## Title: Mod\n")
 		-- rsync calls: ssh -o X -o Y host command...
-		Write(root .. "/bin/ssh", '#!/bin/sh\necho login >>"' .. root .. '/logins"\nshift 5\nexec sh -c "$*"\n')
+		Write(root .. "/bin/ssh", '#!/bin/sh\necho login >>"' .. root .. '/logins"\nshift 5\ncd "' .. root .. '"\nexec sh -c "$*"\n')
 		os.execute(("chmod +x %q; mkdir -p %q"):format(root .. "/bin/ssh", game .. "/Interface/AddOns"))
 		env = ("PATH=%q:$PATH JBT_DECK_CONFIG=/none JBT_DECK_HOST=deck JBT_DECK_ADDONS=%q JBT_DECK_SAVED=%q JBT_DECK_PULLS=%q TOOLKIT_MODULES=%q "):format(
 			root .. "/bin", game .. "/Interface/AddOns", saved, pulls, root .. "/mods/Mod")
@@ -93,6 +95,64 @@ describe("tools/deck-pull.sh", function()
 		assert.equal(33, select(2, kept:gsub("\n", "")))
 		assert.matches("2026%-12%-11 10:00:01 step n=1\n", kept)
 		assert.matches("2026%-12%-11 23:59:59 late\n2026%-12%-12 00:00:01 next\n$", kept)
+	end)
+
+	-- The Deck's half, run here as its systemd would.
+	local function Keep(more)
+		return Sh(("JBT_KEEP_SETTLE=0 %s bash %s/tools/deck-keep.sh keep %q %q"):format(more or "", kit, saved, copies))
+	end
+	local function Copies()
+		return tonumber((Sh(("ls %q | grep -c 'tar.gz$'"):format(copies)):match("%d+")))
+	end
+
+	it("gets every line from the saves the Deck kept, though the game dropped them since", function()
+		Save({ "2026-12-12 10:00:00 session client=1", "10:00:01 step n=1" })
+		Run("deck-pull.sh")
+		for part = 1, 3 do
+			os.execute("sleep 1.1")
+			local lines = Numbered(part * 100, part * 100 + 99)
+			lines[1] = ("2026-12-12 10:00:00 session part=%d"):format(part)
+			Save(lines)
+			assert.equal(0, select(2, Keep()))
+		end
+		assert.equal(3, Copies())
+		local out, code = Run("deck-pull.sh")
+		assert.equal(0, code, out)
+		local kept = Kept()
+		for part = 1, 3 do assert.matches("step n=" .. part * 100 + 50 .. "\n", kept) end
+		assert.equal("login\nlogin\n", Read(root .. "/logins"))
+		Run("deck-pull.sh")
+		assert.equal(kept, Kept())
+	end)
+
+	it("passes over a kept save older than what it has", function()
+		Save({ "2026-12-12 10:00:00 session client=1" })
+		Keep()
+		os.execute("sleep 1.1")
+		Save({ "2026-12-12 11:00:00 session client=2" })
+		os.execute(("mv %q %q"):format(copies, copies .. "-late"))
+		Run("deck-pull.sh")
+		os.execute(("mv %q %q"):format(copies .. "-late", copies))
+		Run("deck-pull.sh")
+		assert.equal("2026-12-12 11:00:00 session client=2\n", Kept())
+	end)
+
+	it("the Deck copies a save once, only files with a log, keeps the newest, and stops when the disk is low", function()
+		Write(saved .. "/Other.lua", "OtherDB = {}\n")
+		Save({ "2026-12-12 10:00:00 session client=1" })
+		assert.equal(0, select(2, Keep()))
+		Keep()
+		assert.equal(1, Copies())
+		assert.equal("Mod.lua\n", (Sh(("cat %q/*.tar.gz | tar -tzf -"):format(copies))))
+		for index = 2, 4 do
+			os.execute("sleep 1.1")
+			Save({ "2026-12-12 10:00:00 session client=" .. index })
+			Keep("JBT_KEEP_NEWEST=2")
+		end
+		assert.equal(2, Copies())
+		Save({ "2026-12-12 10:00:00 session client=9" })
+		assert.equal(1, select(2, Keep("JBT_KEEP_MIN_FREE_KB=999999999999999")))
+		assert.equal(2, Copies())
 	end)
 
 	it("does not guess the day of a line from before the first dated one", function()

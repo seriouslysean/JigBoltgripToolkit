@@ -7,6 +7,7 @@
 # The folder holds:
 #   logs/<Module>.log   every line collected, each with its date; lines the game has dropped since stay
 #   game/               the game's files as last copied: each module's saved variables, Logs/taint.log, Screenshots
+#   game/jbt-saves/     every save the Deck kept since (tools/deck-keep.sh); those the Deck has dropped stay
 #   taint/              each taint.log copied, named by the time the game last wrote it
 #   pulls.log           each pull's start, seconds and what it added
 # The Deck is named outside the repository: JBT_DECK_HOST, JBT_DECK_ADDONS and JBT_DECK_SAVED, from the environment or
@@ -65,7 +66,7 @@ mkdir "$pulls/lock" 2>/dev/null || {
 trap 'rmdir "$pulls/lock"' EXIT
 
 # Each folder on the way to the saved variables has to be named for rsync to go down it.
-filters=(--include=/Logs/ --include=/Logs/taint.log --include=/Screenshots/ "--include=/Screenshots/*")
+filters=(--include=/jbt-saves/ "--include=/jbt-saves/*.tar.gz" --include=/Logs/ --include=/Logs/taint.log --include=/Screenshots/ "--include=/Screenshots/*")
 part=""
 while read -r -d / name; do
 	[[ -n $name ]] || continue
@@ -76,7 +77,8 @@ for module in "${modules[@]}"; do filters+=("--include=$account/$module.lua"); d
 
 started=$(date '+%Y-%m-%d %H:%M:%S')
 SECONDS=0
-copied=$(rsync -rt --itemize-changes -e "ssh -o BatchMode=yes -o ConnectTimeout=8" "${filters[@]}" --exclude='*' "$host:$root/" "$pulls/game/") || {
+copied=$(rsync -rt --itemize-changes -e "ssh -o BatchMode=yes -o ConnectTimeout=8" "${filters[@]}" --exclude='*' \
+	--ignore-missing-args "$host:$root/" ":.local/share/jbt-saves" "$pulls/game/") || {
 	echo "Could not copy from the Deck." >&2
 	exit 1
 }
@@ -85,11 +87,38 @@ count=$(grep -c '^>f' <<<"$copied" || true)
 
 lua=$(command -v lua5.1 || command -v lua)
 failed=0
+Collate() { "$lua" "$kit/tools/deck-collate.lua" "$1" "$pulls/seen/$2.lua" "$pulls/logs/$2.log"; }
+
+# The saves between the last pull and this one, oldest first, then the files as they are now. A save no newer than what
+# was last collated is passed over: its lines are in already.
+last=$(cat "$pulls/seen/last-save" 2>/dev/null || true)
+for save in "$pulls"/game/jbt-saves/*.tar.gz; do
+	name=${save##*/}
+	[[ -f $save && $name > $last ]] || continue
+	rm -rf "$pulls/unpacked"
+	mkdir "$pulls/unpacked"
+	if tar -C "$pulls/unpacked" -xzf "$save"; then
+		for module in "${modules[@]}"; do
+			file=$pulls/unpacked/$module.lua
+			[[ -f $file && $file -nt $pulls/seen/$module.lua ]] || continue
+			if result=$(Collate "$file" "$module"); then
+				cp -p "$file" "$pulls/seen/$module.lua"
+				echo "$module $result save=${name%.tar.gz}"
+			fi
+		done
+	else
+		echo "$name does not unpack" >&2
+		failed=1
+	fi
+	echo "$name" >"$pulls/seen/last-save"
+done
+rm -rf "$pulls/unpacked"
+
 summary=""
 for module in "${modules[@]}"; do
 	file=$pulls/game$account/$module.lua
 	[[ -f $file ]] || continue
-	if result=$("$lua" "$kit/tools/deck-collate.lua" "$file" "$pulls/seen/$module.lua" "$pulls/logs/$module.log"); then
+	if result=$(Collate "$file" "$module"); then
 		cp -p "$file" "$pulls/seen/$module.lua"
 	else
 		result="unreadable"
