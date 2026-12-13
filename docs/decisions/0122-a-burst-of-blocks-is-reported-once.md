@@ -1,0 +1,44 @@
+# 0122. A burst of blocks is reported once, and taint is looked for between fights
+
+- Date: 2026-12-13
+- Status: accepted, not checked in game
+- Scope: kit, every module's working build
+- Kind: logging
+
+## Context
+
+Seen on the Steam Deck, 2026-12-13 09:41:25, Tackletron `00e255e`, `MINOR` 139, client 1.60.1. The game switched from gamepad to mouse in a fight and then blocked 453 calls, blamed on Tackletron.
+
+- The working build scanned and wrote about 43 lines for each block. Frames froze, and the lines from before the fault left the log.
+- Reading the blocked call's stack raised 67 errors of the kit's own, `attempt to index a secret string value`.
+- Every field was already tainted by the first block, so nothing showed when the taint began.
+
+## Decision
+
+- The first block of a burst gets the full report. After that one line is written each time the count doubles. A burst ends after 10 seconds without a block.
+- A stack the game hides is logged as `stack hidden by the game`, never read.
+- A working build also scans out of combat, one frame after the options close and after the interface style switches. It writes a count for each addon and the first five fields.
+
+## Reasons
+
+- The reports of one burst name the same fields.
+- A scan between fights dates the taint to the step before it.
+
+## Known gaps
+
+- A second fault blamed on the same addon within a burst is only counted. Its call shows if the count doubles on it.
+- What taints the binding table is not known. This finds the step, not the cause.
+
+## Versions
+
+- kit `MINOR` 141
+- client 1.60.1
+
+## Tests
+
+- Specs in `tests/loadorder_spec.lua`: "a burst of blocks gets one full report and a count that doubles", "a block or refused interface action with a secret stack is logged without reading it", "a scan between fights names each writer in a few lines, and waits out a fight".
+
+## Reopen if
+
+- A burst hides a block that mattered.
+- The scan shows in a frame a player notices.

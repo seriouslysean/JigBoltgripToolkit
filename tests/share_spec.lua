@@ -50,6 +50,7 @@ describe("sharing", function()
 			return frame
 		end
 		date = os.date
+		EventRegistry = { RegisterCallback = function() end }
 		EventUtil = { ContinueOnPlayerLogin = function() end, ContinueOnAddOnLoaded = function() end }
 		C_Timer = { After = function(delay, fn) afters[#afters + 1] = { due = clock + delay, fn = fn } end, NewTimer = function(delay, fn)
 			local timer = { delay = delay, due = clock + delay, fn = fn, Cancel = function(timer) timer.cancelled = true end }

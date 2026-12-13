@@ -32,4 +32,5 @@ StartLog
 StartRun
 StartView
 UpdateMemory
+WatchTaint
 title

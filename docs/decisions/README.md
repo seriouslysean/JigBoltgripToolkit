@@ -59,6 +59,7 @@ One file per decision across the toolkit and its modules, in the MADR shape (adr
 | 0118 | [A player's build reads memory only at logout](0118-a-players-build-reads-memory-only-at-logout.md) | kit, all modules | accepted, measured on the Steam Deck |
 | 0119 | [An addon's delayed work runs from its own frame](0119-an-addons-delayed-work-runs-from-its-own-frame.md) | kit, all modules | accepted, the kit's change not yet checked in game |
 | 0120 | [The Deck keeps each save until it is pulled](0120-the-deck-keeps-each-save-until-it-is-pulled.md) | the kit's tools | accepted |
+| 0122 | [A burst of blocks is reported once, and taint is looked for between fights](0122-a-burst-of-blocks-is-reported-once.md) | kit, all modules | accepted, not checked in game |
 
 ## Scope
 

@@ -37,6 +37,7 @@ local function NewClient()
 		return { SetScript = function() end, RegisterEvent = function() end, UnregisterEvent = function() end, UnregisterAllEvents = function() end,
 			Show = function() end, Hide = function() end }
 	end
+	EventRegistry = { RegisterCallback = function() end }
 	EventUtil = { ContinueOnPlayerLogin = function(callback) callback() end, ContinueOnAddOnLoaded = function() end }
 	C_Timer = { After = function() end }
 	GetTime = GetTime or os.clock -- the kit's frame sum tells frames apart by it
@@ -1420,6 +1421,67 @@ describe("load order", function()
 		LibStub("JigBoltgripToolkit-2.0"):OnBlocked("ADDON_ACTION_FORBIDDEN", "Fresh", "Thing()")
 		assert(Holds(freshSaved, "call=Thing() owner=Fresh source=game") and not Holds(otherSaved, "Thing()"),
 			"a block with no addon file in its stack goes to the module the game blamed")
+	end)
+
+	local function Lines(t, text)
+		local n = 0
+		for _, line in ipairs(t.devLog) do if line:find(text, 1, true) then n = n + 1 end end
+		return n
+	end
+	-- Fails if every block of a burst is reported in full (the Deck, 2026-12-13: 453 blocks froze the game and pushed the
+	-- log's earlier lines out), or if the next fault after a quiet spell is only counted.
+	it("a burst of blocks gets one full report and a count that doubles", function()
+		local core, now, scans = LibStub("JigBoltgripToolkit-2.0"), 5000, 0
+		local clock, scan, full = GetTime, core.ScanTaint, core.fullBuild
+		GetTime = function() return now end
+		debugstack = function() return "" end
+		core.fullBuild = true
+		core.ScanTaint = function() scans = scans + 1; return {} end
+		for _ = 1, 100 do
+			now = now + 0.1
+			core:OnBlocked("ADDON_ACTION_BLOCKED", "Fresh", "Burst()")
+		end
+		local fullLines, counted, last = Lines(freshSaved, "blocked event=ADDON_ACTION_BLOCKED addon=Fresh call=Burst()"),
+			Lines(freshSaved, "blocked again"), Holds(freshSaved, "blocked again count=64 addon=Fresh call=Burst()")
+		now = now + 60
+		core:OnBlocked("ADDON_ACTION_BLOCKED", "Fresh", "Burst()")
+		local after = Lines(freshSaved, "blocked event=ADDON_ACTION_BLOCKED addon=Fresh call=Burst()")
+		GetTime, core.ScanTaint, core.fullBuild = clock, scan, full
+		assert(fullLines == 1 and counted == 6 and last and after == 2 and scans == 2,
+			("full=%d counted=%d last=%s after=%d scans=%d"):format(fullLines, counted, tostring(last), after, scans))
+	end)
+
+	-- Fails if a stack the client hands back as a secret is read: 67 errors of our own in one fault (the Deck, 2026-12-13).
+	it("a block or refused interface action with a secret stack is logged without reading it", function()
+		local core = LibStub("JigBoltgripToolkit-2.0")
+		local secret, was = newproxy(), issecretvalue -- stands in for a secret string
+		issecretvalue = function(value) return value == secret end
+		debugstack = function() return secret end
+		local blocked, blockedError = pcall(core.OnBlocked, core, "ADDON_ACTION_BLOCKED", "Other", "Hidden()")
+		local refused, refusedError = pcall(core.OnInterfaceBlocked, core, "refused text", secret)
+		issecretvalue = was
+		debugstack = function() return "" end
+		assert(blocked and refused and Holds(otherSaved, "call=Hidden() owner=Other source=game") and Holds(otherSaved, "stack hidden by the game"),
+			tostring(blockedError) .. " | " .. tostring(refusedError))
+	end)
+
+	-- Fails if a scan while nothing is wrong runs in a fight, or fills the log it is meant to keep.
+	it("a scan between fights names each writer in a few lines, and waits out a fight", function()
+		local core = LibStub("JigBoltgripToolkit-2.0")
+		local scan, full, lockdown, fighting = core.ScanTaint, core.fullBuild, InCombatLockdown, true
+		InCombatLockdown = function() return fighting end
+		core.fullBuild = true
+		core.ScanTaint = function()
+			local out = {}
+			for index = 1, 40 do out[index] = core.LogLine("tainted field", "path", "Root.field" .. index, "addon", index > 30 and "Other" or "Fresh") end
+			return out
+		end
+		core:WatchTaint("in_a_fight")
+		fighting = false
+		core:WatchTaint("options_closed")
+		core.ScanTaint, core.fullBuild, InCombatLockdown = scan, full, lockdown
+		assert(not Holds(freshSaved, "in_a_fight") and Holds(freshSaved, "taint scan why=options_closed fields=40 capped=true by=Fresh:30,Other:10")
+			and Lines(freshSaved, "taint scan") == 6, "lines=" .. Lines(freshSaved, "taint scan"))
 	end)
 
 	-- Fails if either file holds a packager token, even in a comment: the packager turns "--@debug@" into the

@@ -62,6 +62,7 @@ describe("wire exchange", function()
 			return { SetScript = function() end, RegisterEvent = function() end, UnregisterEvent = function() end, UnregisterAllEvents = function() end,
 			Show = function() end, Hide = function() end }
 		end
+		EventRegistry = { RegisterCallback = function() end }
 		EventUtil = { ContinueOnPlayerLogin = function() end, ContinueOnAddOnLoaded = function() end }
 		-- Timers are kept, never run on their own: a spec runs them (RunTimers).
 		timers = {}
