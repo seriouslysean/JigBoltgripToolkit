@@ -51,7 +51,7 @@ Each place that met this wrote the same thing by hand, a flag and a timer, in fo
 
 ## Tests
 
-- `tests/loadorder_spec.lua`, "a coalesced function runs once for a burst of calls, and again after it": 134 calls before the timer fires run the work once, and one more call after it runs it again. It fails with the guard removed (134 runs) and with the flag never cleared (no second run).
+- `tests/charge_spec.lua` (moved from `tests/loadorder_spec.lua` by decision 0119), "a coalesced function runs once for a burst of calls, and again after it": 134 calls before the timer fires run the work once, and one more call after it runs it again. It fails with the guard removed (134 runs) and with the flag never cleared (no second run).
 - Not tested in game: no module calls it yet.
 
 ## Reopen if
