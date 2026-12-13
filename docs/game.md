@@ -219,6 +219,9 @@ Read from source, `forever` branch, 2026-11-30.
 
 ## Names, loot and places
 
+- `GetLeft` on a nameplate's health bar raises an error from addon code: "Action[FrameMeasurement] failed because[Can't measure restricted regions]" (Buzzbuckle 27ffedb, Deck, 2026-12-12).
+  - `GetHeight` on the same bar has raised none. The other position calls are not tested.
+  - A mark anchored to the target frame's portrait measures fine.
 - A creature's name by ID is `C_TooltipInfo.GetHyperlink("unit:Creature-0-0-0-0-<id>-0000000000")`, first line's `leftText`. Guard it. The link is made up.
 - That lookup is hidden inside a dungeon. Not seen, whether it names the creature outside one.
 - No client call names a game object by ID. Only the target of the player's opening cast does.

@@ -46,7 +46,11 @@ Each Deck result is one run on 2026-11-26 or 27, kept as a summary with no log. 
   - Only the kit calls `Settings.CreateElementInitializer`, and only for the key binding row (decision 0100).
 - Checkbox with a slider (`CreateSettingsCheckboxSliderInitializer`). Deck: blocked once, passed once.
 - A canvas page (`Settings.RegisterCanvasLayoutCategory`, `...Subcategory`): the d-pad cannot enter it ("Toolkit page").
-- Color swatch, expandable section, checkbox with a button: not measured. No module needs one.
+- An expandable section (Blizzard's `SettingsExpandableSectionTemplate`) holding our checkboxes. Deck, 2026-12-12: the d-pad stuck on the checkbox above the first group.
+  - 12 more presses of Down never left it (Buffulator 0501feb).
+  - Setting up its four groups cost one frame of 117.7 ms.
+  - Cause not known. The taint log was empty and the other addons were on.
+- Color swatch, checkbox with a button: not measured. No module needs one.
 - Opening a page from module code (`Settings.OpenToCategory`). Use `lib:OpenOptions`.
 
 A banned control returns only after a clean Deck pass. Update this list in the same change.
@@ -79,6 +83,7 @@ A banned control returns only after a clean Deck pass. Update this list in the s
 6. Give a pick-several list its own section, straight after its switch's section.
    - A pick-several list is checkboxes of one kind under one switch.
    - Split it off when it outnumbers its section's other rows.
+   - Split a long list by kind, one plain heading each, the sections one after another (Buffulator's 16 thanks emotes).
    - Keep its rows children of that switch.
    - Never use a dropdown for it (Banned controls). Blizzard does (`Frame/Nameplates.lua:548`).
 
@@ -185,6 +190,8 @@ The kit adds a row's `note` as the tooltip's last line, as Blizzard adds its own
 - Never change a page's rows while it is open.
 - Name an unproven shape as untested in the release notes until its Deck pass is recorded.
 - Leave a key binding row as Blizzard builds it. On the Deck (2026-11-28) it takes any pad button as the key, B included. No pad press cancels or unbinds.
+  - The d-pad reaches it and leaves it inside a page's sections (Tackletron 94c32b6, Deck, 2026-12-12). A fight after closing the page logged no blocked action.
+  - Not tested there: a pad button bound on the row, and a key bound on the Mac.
   - Every pad button is a key to the listener (`Settings/Blizzard_Keybindings.lua:7-9`). Only Escape stops it (`:89-92`). A right click unbinds (`:434-443`).
   - Use the module's macro row there. Undo a stray bind with the trackpad.
 - A key binding belongs to the device its key is on (decision 0106).
@@ -249,7 +256,7 @@ Left to review: the "-s" verb form, stops from least to most, shared stop shapes
 ## Kit gaps
 
 - A `choice` writes its default into saved data only once changed, so modules repeat it where they read it (Sparklescope 6000 `Finds.lua:11`, Buffulator `Settings.lua:9-13`).
-- Every module page ends in the kit's button rows and two hold key binding rows. Both are unproven (Allowed controls).
+- Every module page ends in the kit's button rows and two hold key binding rows. The button rows are unproven (Allowed controls).
 - rules.md, "Options", gives a choice's tooltip one line "Label: description" per option, Blizzard's format (`Settings/Blizzard_Settings.lua:458`). The code puts the label on its own line. Settings text takes no colons.
 - The kit's Commands heading holds tooltip text. Not tested, whether the tooltip shows with the d-pad on one.
 - Conformance cannot tell working-build rows. A release section headed by text that is no locale key escapes the text rules.

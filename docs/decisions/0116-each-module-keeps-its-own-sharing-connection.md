@@ -38,7 +38,7 @@ Two modules share finds and a third is approved. Each has its own connection: ev
 
 - `tests/loadorder_spec.lua`, "a module that does not load the sharing file gets its page and commands".
 - Conformance, "the TOC loads the kit's sharing file when the addon shares, and only then".
-- Not tested in game. Compare the `memory` line's `login_kb` of a module that does not share, before and after.
+- In game, no saving shows. Tackletron's `login_kb` read 2,091, 2,322, 2,297 and 2,344 after the split, against a median of 2,227 before (Deck, 2026-12-12).
 
 ## Reopen if
 
