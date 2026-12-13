@@ -37,6 +37,7 @@ A module's log holds its newest 20,000 lines, and the game overwrites the file a
 ## Tests
 
 - `tests/deckpull_spec.lua`: three saves that share no line are all collected, an older save adds nothing, a save is copied once, and the count and free-space limits hold.
+- On the Deck, 2026-12-12: three saves within two minutes of play were each copied, and one pull added all their lines with no gap.
 
 ## Reopen if
 
