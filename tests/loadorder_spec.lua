@@ -547,7 +547,10 @@ describe("load order", function()
 				local saved = {}
 				tk:StartLog(module, saved, {})
 				now = 110
+				local other, otherSaved = tk:RegisterModule("Beta"), {}
+				tk:StartLog(other, otherSaved, {})
 				for _, timer in ipairs(timers) do if timer.delay == 10 then timer.fn() end end
+				assert(#tk:TimingLines(other) == 0, "a module whose call made no walk times none")
 				assert(reads == (tester and 0 or 1), "readings in play: " .. reads)
 				now = 200
 				for _, frame in ipairs(frames) do if frame.events and frame.events.PLAYER_LOGOUT then frame.script(frame, "PLAYER_LOGOUT") end end

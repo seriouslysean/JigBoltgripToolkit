@@ -15,9 +15,13 @@ A tester build reads memory only at logout. Its `memory` line has no login figur
 
 ## Reasons
 
-- On the Deck, 18 frames that the kit did not time fell 8 to 10 seconds after a session began. They took 34.2 to 46.8 ms, median 38.9 (six modules, 2026-12-08 to 2026-12-12). The reading falls at that moment. The match is strong, but the call itself was never timed.
+- On the Deck, 18 frames of 34.2 to 46.8 ms, median 38.9, came within a second after a logged reading (seven modules' logs, 2026-12-07 to 2026-12-12). The kit timed almost none of them. No other such frame fell 7 to 13 seconds into a session. The call itself was never timed.
 - Two display frames at 60 Hz are 33 ms, so a player would see it.
 - At logout nothing is being played.
+
+## Known gap
+
+- The reading stops only when every installed module has `MINOR` 138. One older module still makes it for all.
 
 ## Rejected
 
@@ -36,4 +40,4 @@ A tester build reads memory only at logout. Its `memory` line has no login figur
 
 ## Reopen if
 
-- The timed reading costs under 5 ms on the Deck. Then the unexplained frames have another cause.
+- The one module that logs a `memory reading` in a session shows under 5 ms on the Deck. Then the unexplained frames have another cause.

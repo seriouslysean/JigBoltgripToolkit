@@ -511,10 +511,12 @@ end
 local function SampleMemoryAtLogin(module)
 	if UpdateAddOnMemoryUsage and not module.tester then
 		local started = debugprofilestop()
-		core:UpdateMemory()
-		local ms = debugprofilestop() - started
-		work:TimeMs(module, "memory reading", ms)
-		work:FrameWork(module, "memory reading", ms)
+		-- Only the module that made the walk times it: the others' calls in that frame cost nothing.
+		if core:UpdateMemory() then
+			local ms = debugprofilestop() - started
+			work:TimeMs(module, "memory reading", ms)
+			work:FrameWork(module, "memory reading", ms)
+		end
 		memoryAtLogin[module.addon] = OwnMemory(module.addon)
 	end
 	-- The game's profiler runs on through a reload, so this reading less the session header's is the login's work.
