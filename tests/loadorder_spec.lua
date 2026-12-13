@@ -38,6 +38,7 @@ local function NewClient()
 			Show = function() end, Hide = function() end }
 	end
 	EventRegistry = { RegisterCallback = function() end }
+	debugprofilestop = debugprofilestop or function() return 0 end
 	EventUtil = { ContinueOnPlayerLogin = function(callback) callback() end, ContinueOnAddOnLoaded = function() end }
 	C_Timer = { After = function() end }
 	GetTime = GetTime or os.clock -- the kit's frame sum tells frames apart by it
@@ -1479,31 +1480,27 @@ describe("load order", function()
 			tostring(blockedError) .. " | " .. tostring(refusedError))
 	end)
 
-	-- Fails if a scan while nothing is wrong runs in a fight, fills the log it is meant to keep, or lets one addon's long
-	-- set of unnamed frames hide another addon's fields.
-	it("a scan between fights gives each writer a few lines, and none runs in a fight", function()
+	-- Fails if a scan while nothing is wrong runs in a fight, misses a tainted binding, or walks the rest of the interface,
+	-- which froze a frame and filled the log with other addons' own frames.
+	it("a scan between fights names who wrote the gamepad's bindings, in a few lines, and none runs in a fight", function()
 		local core = LibStub("JigBoltgripToolkit-2.0")
 		local full, lockdown, secure, fighting = core.fullBuild, InCombatLockdown, issecurevariable, true
 		InCombatLockdown = function() return fighting end
 		core.fullBuild = true
-		local hooked, owner = {}, {}
-		for _ = 1, 60 do
-			local button = { hooked = true }
-			hooked[button], owner[button] = true, "Other"
-		end
-		local manager = {}
-		for index = 1, 8 do manager["key" .. index] = true end
-		owner[manager] = "Fresh"
-		SmartNavigation, GamepadMode = { hookedButtons = hooked }, { bindings = manager }
+		local active, row, owner = {}, { tooltipFunc = true }, {}
+		for index = 1, 8 do active["PAD" .. index] = {} end
+		owner[active], owner[row] = "Fresh", "Other"
+		GamepadSharedUtility, SmartNavigation = { InputBindingManager = { activeBindings = active } }, { hookedButtons = { [row] = true } }
 		issecurevariable = function(t) return owner[t] == nil, owner[t] end
 		core:WatchTaint("in_a_fight")
 		fighting = false
 		core:WatchTaint("options_closed")
-		SmartNavigation, GamepadMode = nil, nil
+		GamepadSharedUtility, SmartNavigation = nil, nil
 		core.fullBuild, InCombatLockdown, issecurevariable = full, lockdown, secure
-		assert(not Holds(freshSaved, "in_a_fight") and Holds(freshSaved, "taint scan why=options_closed paths=9 capped=false by=Fresh:8,Other:1")
-			and Lines(freshSaved, "taint scan path addon=Fresh times=1 path=GamepadMode.bindings.key") == 5
-			and Holds(freshSaved, "taint scan path addon=Other times=60 path=SmartNavigation.hookedButtons[table].hooked"),
+		assert(not Holds(freshSaved, "in_a_fight") and Holds(freshSaved, "taint scan why=options_closed paths=8 capped=false")
+			and Holds(freshSaved, "by=Fresh:8")
+			and Lines(freshSaved, "taint scan path addon=Fresh times=1 path=GamepadSharedUtility.InputBindingManager.activeBindings.PAD") == 5
+			and not Holds(freshSaved, "taint scan path addon=Other"),
 			table.concat(freshSaved.devLog, "\n", #freshSaved.devLog - 8))
 	end)
 
