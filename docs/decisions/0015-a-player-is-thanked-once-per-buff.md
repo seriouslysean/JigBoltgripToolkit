@@ -1,7 +1,7 @@
 # 0015. A player is thanked once per buff
 
 - Date: 2026-11-26
-- Status: accepted
+- Status: accepted, superseded by 0121 for group members
 - Scope: Buffulator
 - Kind: thanks
 
