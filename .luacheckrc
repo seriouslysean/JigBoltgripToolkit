@@ -25,7 +25,7 @@ files["Work.lua"] = {
 		"CreateSettingsListSectionHeaderInitializer", "CUSTOM_GAMEPLAY_SETTINGS_ORDER", "date", "debugprofilestop", "Enum",
 		"ERR_PARENTAL_CONTROLS_CHAT_MUTED", "EventUtil", "FRIENDS", "GetAddOnMemoryUsage", "GetBuildInfo",
 		"GetInstanceInfo", "GetLocale", "GetPhysicalScreenSize", "GetProfessionInfo", "GetProfessions", "GetSubZoneText",
-		"GetTime", "IsInInstance", "issecretvalue", "LibStub", "MinimalSliderWithSteppersMixin", "NORMAL_FONT_COLOR",
+		"GetTime", "IsInInstance", "IsLoggedIn", "issecretvalue", "LibStub", "MinimalSliderWithSteppersMixin", "NORMAL_FONT_COLOR",
 		"OPTION_TOOLTIP_DISABLE_CHAT_AGE_RESTRICTED_MINOR", "OPTION_TOOLTIP_DISABLE_CHAT_AGE_RESTRICTED_UNVERIFIED",
 		"RAID_CLASS_COLORS", "RED_FONT_COLOR", "RESTRICT_CHAT_MESSAGE_SUPPRESSED", "RunNextFrame", "Settings",
 		"SETTINGS_KEYBINDINGS_LABEL", "strsplit", "strtrim", "UIParent", "UnitClass", "UnitFactionGroup", "UnitLevel",

@@ -29,6 +29,33 @@ end
 work.shares = {} -- what NewShare made (Share.lua), by addon name; empty in a module that does not share
 work.records = {} -- module records made by NewModule, by addon name, before settings load
 
+-- The game charges work to the addon whose code path began it, and counts none that begins in Blizzard's code, such as
+-- EventUtil.ContinueOnPlayerLogin (docs/decisions/0119). Frames made here, as the addon loads, are charged to this addon
+-- whoever sets them off, so a module's delayed work runs from one and its events are heard on them.
+local LOGIN_FRAMES = 4 -- kept for the frames a module asks for once the player is in
+local loginFrames = {}
+for index = 1, LOGIN_FRAMES do loginFrames[index] = CreateFrame("Frame") end
+
+local function TakeFrame()
+	return IsLoggedIn() and table.remove(loginFrames) or CreateFrame("Frame")
+end
+
+local RunAsOwn
+do
+	local runner = CreateFrame("Frame")
+	local waiting = {}
+	runner:Hide()
+	runner:SetScript("OnUpdate", function()
+		-- Only what was waiting when the frame began. An error leaves the rest, which the next frame runs.
+		for _ = 1, #waiting do table.remove(waiting, 1)() end
+		if #waiting == 0 then runner:Hide() end
+	end)
+	function RunAsOwn(fn)
+		waiting[#waiting + 1] = fn
+		runner:Show()
+	end
+end
+
 local ALIGN = "|TInterface\\Common\\spacer:0|t " -- Blizzard's inline spacer, so a sub-heading's rows sit one step in
 local NAME_LINE_MIX = 0.25 -- share of the line color in a device's name, so the names sit together
 
@@ -585,7 +612,7 @@ end
 local function WatchFrame(module, handlers)
 	local frame = watchFrames[module.addon]
 	if not frame then
-		frame = CreateFrame("Frame")
+		frame = TakeFrame()
 		watchFrames[module.addon] = frame
 		frame:SetScript("OnEvent", function(_, event, ...) WatchEvent(module, event, ...) end)
 	end
@@ -789,7 +816,7 @@ end
 -- options: unit = { EVENT = "player" }, later = { EVENT = true }.
 function work:EventFrame(module, handlers, options)
 	options = options or {}
-	local frame = CreateFrame("Frame")
+	local frame = TakeFrame()
 	for event in pairs(handlers) do
 		local unit = options.unit and options.unit[event]
 		-- A game update that drops an event makes the module slower, not broken (Blizzard_Console.lua guards the same way).
@@ -869,17 +896,24 @@ end
 -- the module logs, each run is timed under name. It returns the function to call and a second one that ends the burst
 -- waiting, with no run, so a later call starts a new burst with a new deadline.
 function work:Coalesce(module, fn, delay, name, maxWait)
-	local pending, first, epoch = nil, nil, 0
+	local pending, first, due, epoch = nil, nil, false, 0
 	local function Run(mine)
 		if mine ~= epoch then return end
-		pending = nil
+		pending, due = nil, false
 		if not work:IsLogging(module) then return fn() end
 		local started = debugprofilestop()
 		fn()
 		work:Time(module, name or "coalesced", started)
 		work:FrameWork(module, "coalesced:" .. (name or "unnamed"), debugprofilestop() - started)
 	end
+	-- A timer is charged to whoever set off the burst, so it only hands the run to this addon's own frame.
+	local function Due(mine)
+		if mine ~= epoch then return end
+		due = true
+		RunAsOwn(function() Run(mine) end)
+	end
 	local function Call()
+		if due then return end
 		if maxWait then
 			local now = GetTime()
 			if pending then
@@ -889,17 +923,17 @@ function work:Coalesce(module, fn, delay, name, maxWait)
 				first = now
 			end
 			local mine = epoch
-			pending = C_Timer.NewTimer(math.min(delay or 0, first + maxWait - now), function() Run(mine) end)
+			pending = C_Timer.NewTimer(math.min(delay or 0, first + maxWait - now), function() Due(mine) end)
 		elseif not pending then
 			pending = true
 			local mine = epoch
-			C_Timer.After(delay or 0, function() Run(mine) end)
+			C_Timer.After(delay or 0, function() Due(mine) end)
 		end
 	end
 	local function Cancel()
 		epoch = epoch + 1
 		if type(pending) == "table" then pending:Cancel() end
-		pending = nil
+		pending, due = nil, false
 	end
 	return Call, Cancel
 end
