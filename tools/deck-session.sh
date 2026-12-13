@@ -1,12 +1,11 @@
 #!/usr/bin/env bash
-# Reads one module's latest working-build session back from the Steam Deck, so a profiling run is read the same way every
-# time (.claude/skills/module-profile/SKILL.md). It copies the module's saved-variables file into a fresh temporary
-# folder, finds the last session whose header names the commit, and prints what a run is read from: the header, the
-# events counted by name, every fault with its stack, the slow frames and peak rises, the timings by largest, the CPU and
-# memory lines and the tier counts. Character names are masked. It only reads from the Deck.
+# Reads one module's latest working-build session from the log tools/deck-pull.sh keeps on this machine, so a profiling
+# run is read the same way every time (.claude/skills/module-profile/SKILL.md). It finds the last session whose header
+# names the commit, and prints what a run is read from: the header, the events counted by name, every fault with its
+# stack, the slow frames and peak rises, the timings by largest, the CPU and memory lines and the tier counts. Character
+# names are masked. It does not connect to the Deck.
 #   tools/deck-session.sh <module-folder-name> [commit-prefix]
-# The Deck is named outside the repository: JBT_DECK_HOST and JBT_DECK_SAVED, from the environment or from the file
-# JBT_DECK_CONFIG names (default ~/.config/jig-boltgrip-toolkit/deck.env).
+# JBT_DECK_PULLS names the folder, from the environment or from the file JBT_DECK_CONFIG names, as for deck-pull.sh.
 set -euo pipefail
 
 TIMING_LINES=25 # the timings shown, largest first
@@ -16,35 +15,23 @@ config=${JBT_DECK_CONFIG:-$HOME/.config/jig-boltgrip-toolkit/deck.env}
 [[ -f $config ]] && . "$config"
 module=${1:?usage: tools/deck-session.sh <module-folder-name> [commit-prefix]}
 prefix=${2:-}
-host=${JBT_DECK_HOST:-}
-saved=${JBT_DECK_SAVED:-}
-[[ -n $host && -n $saved ]] || {
-	echo "Set JBT_DECK_HOST and JBT_DECK_SAVED (docs/rules.md, \"Working build\")." >&2
-	exit 2
-}
+pulls=${JBT_DECK_PULLS:-$HOME/.local/share/jig-boltgrip-toolkit/deck}
 [[ $module =~ ^[A-Za-z0-9_]+$ ]] || {
 	echo "The module folder name is letters, digits and underscores: $module" >&2
 	exit 2
 }
 
-dir=$(mktemp -d)
-file=$dir/$module.lua
-# shellcheck disable=SC2029 # the path is meant to expand on this side
-ssh -o BatchMode=yes -o ConnectTimeout=8 "$host" "cat '$saved/$module.lua'" >"$file" || {
-	echo "Could not read $module.lua from the Deck ($host)." >&2
-	exit 1
-}
+file=$pulls/logs/$module.log
 [[ -s $file ]] || {
-	echo "$module.lua on the Deck is empty." >&2
+	echo "No log of $module in $pulls/logs: run tools/deck-pull.sh when the owner asks or the game is closed." >&2
 	exit 1
 }
 
 # The last session whose header (a dated "session client=" line) names the commit, or the last one, to the next header.
 range=$(awk -v prefix="$prefix" '
-	open && $0 !~ /^"/ { end = NR - 1; open = 0 }
-	/^"[0-9-]+ [0-9:]+ session client=/ {
+	/^[0-9-]+ [0-9:]+ session client=/ {
 		if (open) end = NR - 1
-		open = prefix == "" || index($0, "addon=\\\"" prefix) > 0
+		open = prefix == "" || index($0, "addon=\"" prefix) > 0
 		if (open) { start = NR; end = 0 }
 	}
 	END { if (start) print start, (open ? NR : end) }
@@ -55,12 +42,12 @@ range=$(awk -v prefix="$prefix" '
 }
 read -r first last <<<"$range"
 
-# One line per entry: the quotes and the comma of the table taken off, an escaped quote made plain, a character masked.
-# A stack stays on its line with \n marking its breaks.
-session=$dir/session.txt
-sed -n "${first},${last}p" "$file" | sed -E 's/\r$//; s/^"//; s/",?$//; s/\\"/"/g; s/character=("[^"]*"|[^ ]*)/character=<masked>/g' >"$session"
+# One line per entry. A stack stays on its line with \n marking its breaks.
+session=$(mktemp)
+trap 'rm -f "$session"' EXIT
+sed -n "${first},${last}p" "$file" | sed -E 's/character=("[^"]*"|[^ ]*)/character=<masked>/g' >"$session"
 
-# The event name of each line: the words before its first key=value, the date of a header left off.
+# The event name of each line: the words before its first key=value, the date left off.
 named() {
 	awk '{
 		line = $0

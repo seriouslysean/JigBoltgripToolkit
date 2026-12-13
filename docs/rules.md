@@ -446,7 +446,7 @@ Known gaps.
 - Exempt two cases, logging the cost each time.
   - A frame whose only work is one indivisible item.
   - A named atomic section listed with its reason in the module's `docs/design.md`.
-- `tools/perf-deck` reads each module's numbers from its Deck log. It fails on a hitch or a freeze and judges the two bars on the `slow frame` lines.
+- `tools/perf-deck` reads each module's numbers from the Deck logs kept on the Mac. It fails on a hitch or a freeze and judges the two bars on the `slow frame` lines.
 - Make frames from a Blizzard template under a hidden holder, ahead of need, a few a frame. Move them in on use.
   - Made inside a shown hierarchy, a frame costs 6 to 19 ms.
   - Under a hidden holder it costs about 0.16 ms (35 frames in 7.6 ms, Recipe Vacuum, Deck, 2026-11-30, build 71139).
@@ -802,10 +802,18 @@ Test copies.
 - Make every module's `scripts/deploy-deck` the skeleton's one line, calling the kit's `tests/deploy-deck.sh`.
 - Releases take the tag through `@project-version@`.
 - Name the test device outside every repository (the scripts).
-  - `tests/deploy-deck.sh` and `tools/perf-deck` read the environment, or the file `JBT_DECK_CONFIG` names (default `~/.config/jig-boltgrip-toolkit/deck.env`).
+  - `tests/deploy-deck.sh` and `tools/deck-pull.sh` read the environment, or the file `JBT_DECK_CONFIG` names (default `~/.config/jig-boltgrip-toolkit/deck.env`).
   - `JBT_DECK_HOST` is the ssh host.
   - `JBT_DECK_ADDONS` is the game's `Interface/AddOns` folder.
   - `JBT_DECK_SAVED` is the account's `SavedVariables` folder.
+- Read the Deck's logs on the Mac. Do not log in to the Deck for a log.
+  - `tools/deck-pull.sh` copies every module's saved file, `taint.log` and the screenshots in one login.
+  - Run it only when the owner asks or says the game is closed. The game saves its logs only at logout and reload.
+  - Read `~/.local/share/jig-boltgrip-toolkit/deck/logs/<Module>.log`. Every line carries its date. Lines the game has dropped since stay.
+  - A line dated `0000-00-00` came before the first dated line. Its day is not known.
+  - A `-- gap` line marks lines the game dropped before they were copied.
+  - The folder holds character names. Keep it out of every repository.
+  - Copy a build to the Deck only when the owner asks.
 - Type a module's development commands in chat. `/<module> help` lists them.
   - On the Deck that is the on-screen keyboard.
   - The toolkit page keeps Working Log and Once-Only Lines.
