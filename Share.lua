@@ -259,10 +259,12 @@ local function SurnameSeparator()
 	local separators = Constants and Constants.CharacterNameSeparatorConsts
 	return separators and separators.CHARACTERNAME_SURNAME_SEPARATOR or " "
 end
--- This player's name as a whisper is addressed: both parts. The game finds nobody by the first part alone.
+-- This player's name as a whisper is addressed: both parts. The game finds nobody by the first part alone. A name the game
+-- gives whole is used as it is.
 local function OwnName()
-	local name, second = OwnParts()
-	return name and second and second ~= "" and name .. SurnameSeparator() .. second or name
+	local name, second = (UnitNameUnmodified or UnitName)("player")
+	if issecretvalue(name) or issecretvalue(second) or not name then return nil end
+	return second and second ~= "" and name .. SurnameSeparator() .. second or name
 end
 local function IsOwnSender(sender)
 	if issecretvalue(sender) then return false end
@@ -1881,10 +1883,10 @@ function Share:SelfTest(report, merge, summary)
 		local ok, rows = pcall(Decode, encoded)
 		if not (ok and rows) then return report("FAIL: the reply after revision " .. after .. " does not decode") end
 		local merged, changed, skipped, why = pcall(merge, rows)
-		if not merged or changed == nil or skipped > 0 then
+		if not merged or changed == nil or (skipped or 0) > 0 then
 			-- An error in the module's merge comes back as the second value.
 			if not merged then why = tostring(changed) end
-			return report(("FAIL: the receiver's validation rejects the reply after revision %d%s"):format(after, why and ": " .. why or ""))
+			return report(("FAIL: the receiver's validation rejects the reply after revision %d%s"):format(after, why and ": " .. tostring(why) or ""))
 		end
 		messages[#messages + 1], rowsSent, largest = message, rowsSent + #rows, math.max(largest, #message)
 		after = through
