@@ -1451,6 +1451,20 @@ describe("load order", function()
 			("full=%d counted=%d last=%s after=%d scans=%d"):format(fullLines, counted, tostring(last), after, scans))
 	end)
 
+	-- Fails if a burst takes another module's fault for its own because the game blamed the same addon for both.
+	it("a block inside another module's burst is filed by its own stack", function()
+		local core, clock = LibStub("JigBoltgripToolkit-2.0"), GetTime
+		GetTime = function() return 9000 end
+		debugstack = function() return "Interface/AddOns/Fresh/Core.lua:1: in x" end
+		core:OnBlocked("ADDON_ACTION_BLOCKED", "Fresh", "FreshFault()")
+		debugstack = function() return "Interface/AddOns/Other/Core.lua:1: in x" end
+		core:OnBlocked("ADDON_ACTION_BLOCKED", "Fresh", "OtherFault()")
+		GetTime = clock
+		debugstack = function() return "" end
+		assert(Holds(otherSaved, "call=OtherFault() owner=Other") and not Holds(freshSaved, "OtherFault()"),
+			"a block inside another module's burst is filed by its own stack")
+	end)
+
 	-- Fails if a stack the client hands back as a secret is read: 67 errors of our own in one fault (the Deck, 2026-12-13).
 	it("a block or refused interface action with a secret stack is logged without reading it", function()
 		local core = LibStub("JigBoltgripToolkit-2.0")
@@ -1466,7 +1480,7 @@ describe("load order", function()
 	end)
 
 	-- Fails if a scan while nothing is wrong runs in a fight, or fills the log it is meant to keep.
-	it("a scan between fights names each writer in a few lines, and waits out a fight", function()
+	it("a scan between fights names each writer in a few lines, and none runs in a fight", function()
 		local core = LibStub("JigBoltgripToolkit-2.0")
 		local scan, full, lockdown, fighting = core.ScanTaint, core.fullBuild, InCombatLockdown, true
 		InCombatLockdown = function() return fighting end
@@ -1482,6 +1496,36 @@ describe("load order", function()
 		core.ScanTaint, core.fullBuild, InCombatLockdown = scan, full, lockdown
 		assert(not Holds(freshSaved, "in_a_fight") and Holds(freshSaved, "taint scan why=options_closed fields=40 capped=true by=Fresh:30,Other:10")
 			and Lines(freshSaved, "taint scan") == 6, "lines=" .. Lines(freshSaved, "taint scan"))
+	end)
+
+	-- Fails if the scan is never asked for: the options close or the interface style switches and no line is written.
+	it("a working build scans as the options close and as the interface style switches", function()
+		NewClient()
+		local closed, frames, timers = nil, {}, {}
+		local makeFrame, timer, cvar, lockdown = CreateFrame, C_Timer, C_CVar, InCombatLockdown
+		CreateFrame = function()
+			local frame = makeFrame()
+			frame.events = {}
+			frame.SetScript = function(self, _, fn) self.script = fn end
+			frame.RegisterEvent = function(self, event) self.events[event] = true end
+			frames[#frames + 1] = frame
+			return frame
+		end
+		EventRegistry = { RegisterCallback = function(_, event, fn) if event == "SettingsPanel.OnHide" then closed = fn end end }
+		C_CVar = C_CVar or { GetCVar = function() end, SetTempCVar = function() end }
+		InCombatLockdown = function() return false end
+		Load(CURRENT)
+		local kit, scanSaved = LoadWork("Alpha"), {}
+		kit:StartLog(kit:RegisterModule("Alpha"), scanSaved, {})
+		C_Timer = { After = function(_, fn) timers[#timers + 1] = fn end }
+		if closed then closed() end
+		for _, frame in ipairs(frames) do
+			if frame.events.INPUT_DEVICE_INTERFACE_TRANSITION then frame.script(frame, "INPUT_DEVICE_INTERFACE_TRANSITION") end
+		end
+		for _, fn in ipairs(timers) do fn() end
+		CreateFrame, C_Timer, C_CVar, InCombatLockdown = makeFrame, timer, cvar, lockdown
+		assert(Lines(scanSaved, "taint scan why=options_closed") == 1 and Lines(scanSaved, "taint scan why=interface_switch") == 1,
+			table.concat(scanSaved.devLog, "\n"))
 	end)
 
 	-- Fails if either file holds a packager token, even in a comment: the packager turns "--@debug@" into the

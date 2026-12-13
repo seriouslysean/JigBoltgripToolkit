@@ -26,7 +26,8 @@ Seen on the Steam Deck, 2026-12-13 09:41:25, Tackletron `00e255e`, `MINOR` 139, 
 
 ## Known gaps
 
-- A second fault blamed on the same addon within a burst is only counted. Its call shows if the count doubles on it.
+- A second fault of the same module within a burst is only counted. Its call shows if the count doubles on it. A fault whose stack names another module gets its own report.
+- The scan is set up when a working build starts its log. If the newest kit copy comes with an addon that starts none and loads later, the scan does not run that session. Reach: only a mix of our own test builds.
 - What taints the binding table is not known. This finds the step, not the cause.
 
 ## Versions
@@ -36,7 +37,7 @@ Seen on the Steam Deck, 2026-12-13 09:41:25, Tackletron `00e255e`, `MINOR` 139, 
 
 ## Tests
 
-- Specs in `tests/loadorder_spec.lua`: "a burst of blocks gets one full report and a count that doubles", "a block or refused interface action with a secret stack is logged without reading it", "a scan between fights names each writer in a few lines, and waits out a fight".
+- Specs in `tests/loadorder_spec.lua`: "a burst of blocks gets one full report and a count that doubles", "a block or refused interface action with a secret stack is logged without reading it", "a scan between fights names each writer in a few lines, and none runs in a fight", "a block inside another module's burst is filed by its own stack", "a working build scans as the options close and as the interface style switches".
 
 ## Reopen if
 

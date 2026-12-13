@@ -253,10 +253,15 @@ local function BlameFromStack(stack, gameAddon)
 	return lib.logOrder[1], Tag("owner", "unknown", "blamed", gameAddon)
 end
 
+-- The client hands a stack that holds a secret back as a secret string, and any read of one is an error.
+local function ReadableStack(stack)
+	if stack and not lib.Readable(stack) then return "stack hidden by the game" end
+	return stack
+end
+
 -- Returns the module whose log took the line, if one did.
 local function LogBlamed(line, stack, gameAddon, extra)
-	-- The client hands a stack that holds a secret back as a secret string, and any read of one is an error.
-	if stack and not lib.Readable(stack) then stack = "stack hidden by the game" end
+	stack = ReadableStack(stack)
 	local owner, tag = BlameFromStack(stack, gameAddon)
 	local log = owner and lib.logs[owner]
 	if log and log.tester then
@@ -283,11 +288,14 @@ end
 -- the fault out of the log, so a burst gets one, then a count each time its number doubles. A burst ends after this
 -- long without a block.
 local BURST_SECONDS = 10
-lib.blockBursts = lib.blockBursts or {} -- by the addon the game blamed
+lib.blockBursts = lib.blockBursts or {} -- by the addon the game blamed and the module its stack names
 
 -- Methods, so a newer copy's handler replaces an older copy's on the one listener.
 function lib:OnBlocked(event, addon, action)
-	local key, now = tostring(addon), GetTime()
+	-- Each block is filed by its own stack, so another module's fault under the same blame gets its own report.
+	local stack, now = ReadableStack(debugstack(3, 12, 0)), GetTime()
+	local _, tag = BlameFromStack(stack, addon)
+	local key = tostring(addon) .. tag
 	local burst = self.blockBursts[key]
 	if burst and now - burst.at < BURST_SECONDS then
 		burst.at, burst.count = now, burst.count + 1
@@ -303,7 +311,7 @@ function lib:OnBlocked(event, addon, action)
 	local fields = lib.fullBuild and self:ScanTaint() or {}
 	local extra = { lib.LogLine("tainted fields", "count", #fields, "capped", #fields >= TAINT_MAX) }
 	for _, field in ipairs(fields) do extra[#extra + 1] = field end
-	burst.module = LogBlamed(line, debugstack(3, 12, 0), addon, extra)
+	burst.module = LogBlamed(line, stack, addon, extra)
 end
 
 -- A field an addon wrote does no harm until a fight blocks what reads it, so a full build also looks while nothing is
@@ -314,7 +322,7 @@ function lib:WatchTaint(why)
 	local fields = self:ScanTaint()
 	local counts, order = {}, {}
 	for _, field in ipairs(fields) do
-		local addon = field:match("addon=(%S+)$") or "?"
+		local addon = field:match("addon=(.+)$") or "?"
 		if not counts[addon] then order[#order + 1] = addon end
 		counts[addon] = (counts[addon] or 0) + 1
 	end
