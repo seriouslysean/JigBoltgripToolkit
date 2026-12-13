@@ -138,7 +138,8 @@ One file per decision across the toolkit and its modules, in the MADR shape (adr
 | 0097 | [Quick thanks waits 2 to 4 seconds](0097-quick-thanks-waits-2-to-4-seconds.md) | Buffulator | superseded by 0117 |
 | 0014 | [Many buffs get one thanks](0014-many-buffs-get-one-thanks.md) | Buffulator | accepted, the same player's restart superseded by 0117 |
 | 0117 | [A thanks waits as long as a typed one](0117-a-thanks-waits-as-long-as-a-typed-one.md) | Buffulator | accepted, not checked in game |
-| 0015 | [A player is thanked once per buff](0015-a-player-is-thanked-once-per-buff.md) | Buffulator | accepted |
+| 0015 | [A player is thanked once per buff](0015-a-player-is-thanked-once-per-buff.md) | Buffulator | accepted, superseded by 0121 for group members |
+| 0121 | [A group member is thanked once per group](0121-a-group-member-is-thanked-once-per-group.md) | Buffulator | accepted, not checked in game |
 | 0034 | [Thanks on by default, /thank alone](0034-thanks-on-by-default-thank-alone.md) | Buffulator | accepted |
 | 0035 | [No thanks while away or stealthed](0035-no-thanks-while-away-or-stealthed.md) | Buffulator | accepted |
 
