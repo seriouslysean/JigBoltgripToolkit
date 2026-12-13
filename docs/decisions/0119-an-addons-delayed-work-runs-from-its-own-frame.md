@@ -43,7 +43,7 @@ Frames made while the addon loads and inside `EventUtil.ContinueOnAddOnLoaded` g
 - An event handler that works at once is still charged to the addon that set the event off. So is a hook.
 - An event handler on a frame made at login may still count for nobody.
 - `Share.lua` timers, and timers a module starts itself, are charged to whoever started the path.
-- The run can come up to one frame later than the timer.
+- The run can come up to one frame later than the timer, so past `maxWait` by that frame. A call in that frame joins the run and does not restart the wait.
 
 ## Versions
 
@@ -52,7 +52,7 @@ Frames made while the addon loads and inside `EventUtil.ContinueOnAddOnLoaded` g
 
 ## Tests
 
-- `tests/charge_spec.lua`, on a stand-in that charges work as the table does.
+- `tests/charge_spec.lua`, on a stand-in that charges timers and `OnUpdate` as the table does. It does not cover events or hooks.
 - In game: Bindarang's `cpu` line reads above 0.0, and Buffulator's count no longer follows Bindarang's frames. Not run yet.
 
 ## Reopen if

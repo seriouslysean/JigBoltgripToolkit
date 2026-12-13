@@ -886,7 +886,8 @@ end
 -- delay seconds. A burst of events then costs one run. With maxWait set, each call restarts the wait, so fn runs once
 -- the calls have stopped for delay seconds, and never later than maxWait seconds after the first call of the burst. While
 -- the module logs, each run is timed under name. It returns the function to call and a second one that ends the burst
--- waiting, with no run, so a later call starts a new burst with a new deadline.
+-- waiting, with no run, so a later call starts a new burst with a new deadline. The run can come one frame after its
+-- time, and a call in that frame joins it.
 function work:Coalesce(module, fn, delay, name, maxWait)
 	local pending, first, due, epoch = nil, nil, false, 0
 	local function Run(mine)
