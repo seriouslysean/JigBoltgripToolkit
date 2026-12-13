@@ -1886,7 +1886,7 @@ function Share:SelfTest(report, merge, summary)
 		if not merged or changed == nil or (skipped or 0) > 0 then
 			-- An error in the module's merge comes back as the second value.
 			if not merged then why = tostring(changed) end
-			return report(("FAIL: the receiver's validation rejects the reply after revision %d%s"):format(after, why and ": " .. tostring(why) or ""))
+			return report(("FAIL: the receiver refuses some or all of the reply after revision %d%s"):format(after, why and ": " .. tostring(why) or ""))
 		end
 		messages[#messages + 1], rowsSent, largest = message, rowsSent + #rows, math.max(largest, #message)
 		after = through

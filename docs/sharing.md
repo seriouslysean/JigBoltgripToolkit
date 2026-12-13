@@ -319,7 +319,7 @@ A working build's lines:
   - The whisper goes to the full name, both parts. The game finds nobody by the first part alone (Deck, 2026-12-12).
 - Choosing who to share with and the probe exchange are not covered. Each needs two clients.
 - `RegisterCommands` gives every module that shares two commands in a working build. Call `NewShare` before it.
-  - `sharetest` runs `SelfTest` with the module's `validate` and no merge, and counts the rows that pass against the player's own finds. A failure names the first refused row, its kind and the `validate` reason, or `unknown_kind`. A later line says how many replies came back through the game. Its lines go to the log as `share self test`.
+  - `sharetest` runs `SelfTest` with the module's `validate` and no merge, and counts the rows that pass against the player's own finds. A failure names the first refused row, its kind and the `validate` reason, `failed_checks` when it gives none, or `unknown_kind`. A later line says how many replies came back through the game. Its lines go to the log as `share self test`.
   - `shareway` shows the way this account sends, and sets it when given one.
   - A command of the same name in the module's own table stays the module's.
   - A tagged build has neither.

@@ -2116,7 +2116,7 @@ describe("sharing", function()
 		said = {}
 		Register({})
 		toolkit:Dispatch("alpha", "sharetest")
-		assert(said[1] and said[1]:find("FAIL: the receiver's validation rejects", 1, true), said[1])
+		assert(said[1] and said[1]:find("FAIL: the receiver refuses", 1, true), said[1])
 		assert(said[1]:find(": row %d, kind %w+, failed_checks$"), said[1])
 		share.spec.validate = function(row) return row.n ~= 2, "wrong_side" end
 		toolkit:Dispatch("alpha", "sharetest")
