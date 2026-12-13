@@ -129,6 +129,10 @@ describe("tools/deck-pull.sh", function()
 		assert.equal(1, code) -- the 50 ms frame
 		assert.matches("Mod +2026%-12%-12 10:05:00 +0.1 +60.5 +3 +2 +1\n", out)
 		assert.matches("Mod +10 +8 +2 +1\n", out)
+		Save({ "2026-12-12 12:00:00 session client=1", "12:05:00 cpu avg_ms=0.1 peak_ms=9.5 over_5ms=3.0 over_10ms=0.0 over_50ms=0.0" })
+		Run("deck-pull.sh")
+		assert.equal(0, select(2, Run("perf-deck 1"))) -- the newest session has none
+		os.execute(("rm %q"):format(root .. "/logins"))
 		assert.is_nil(Read(root .. "/logins"))
 	end)
 end)

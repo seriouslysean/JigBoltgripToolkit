@@ -424,12 +424,15 @@ Known gaps.
 
 - Measure, then fix what the numbers name.
 - The working build times its own work all session and writes the table to the saved log.
-- Judge by `C_AddOnProfiler`, as the game does.
+- Read `C_AddOnProfiler`, the measure the game warns by.
   - "Current CPU" is `RecentAverageTime`. "Peak CPU" is `PeakTime` (`Blizzard_AddOnList/AddonList.lua`).
   - The game's warning is `C_AddOnProfiler.CheckForPerformanceMessage`, polled every 10 s out of combat (`Blizzard_AddOnPerformance/AddOnPerformance.lua`).
   - It counts all of an addon's code in a frame, in buckets over 1, 5, 10, 50, 100, 500 and 1000 ms (`Enum.AddOnProfilerMetric`).
-  - Its number is the truth. The kit's timing (`slow frame`, `timing`) says where the time went.
-  - A counted frame the kit's timing does not explain is untimed code (`peak rose`).
+  - It charges a frame or timer to the addon whose code path made it. It counts nothing on a path that Blizzard's code starts ([warcraft.wiki.gg](https://warcraft.wiki.gg/wiki/API_C_AddOnProfiler.GetAddOnMetric), not yet tested in game).
+  - A module's number can miss its own work. Bindarang's read 0.0 while its own timing had 13 frames over 10 ms (Deck, 2026-12-12).
+  - A module's number can hold another module's work. Match the frame's time and size against every module's log first.
+  - Judge a module by its own `slow frame` and `timing` lines.
+  - A counted frame no module's timing explains is untimed code (`peak rose`), another addon or the game. Call it unknown.
 - Tier a frame by its milliseconds.
   - Under 5 is not logged.
   - 5 to 10 is `watch`.
@@ -453,6 +456,7 @@ Known gaps.
 - Log per module in each working-build session.
   - The profiler's session average, peak and frames over 1, 5, 10, 50 and 100 ms.
   - Memory as Blizzard's AddOns list reads it (`UpdateAddOnMemoryUsage`, `GetAddOnMemoryUsage`), at login plus 10 s and at logout, with the growth and all addons' Lua total.
+- Never read addon memory during play in a tester build. The game reads every addon in one frame.
 - Measure a change that moves either on the Deck before and after.
 - Set memory budgets from the first week of logged play.
 - Cache what is expensive, with a named event that clears it.
@@ -808,12 +812,12 @@ Test copies.
   - `JBT_DECK_SAVED` is the account's `SavedVariables` folder.
 - Read the Deck's logs on the Mac. Do not log in to the Deck for a log.
   - `tools/deck-pull.sh` copies every module's saved file, `taint.log` and the screenshots in one login.
-  - Run it only when the owner asks or says the game is closed. The game saves its logs only at logout and reload.
+  - Run it when the owner asks or says they have played. The game may be running. It saves its logs only at logout and reload, so never poll.
   - Read `~/.local/share/jig-boltgrip-toolkit/deck/logs/<Module>.log`. Every line carries its date. Lines the game has dropped since stay.
   - A line dated `0000-00-00` came before the first dated line. Its day is not known.
   - A `-- gap` line marks lines the game dropped before they were copied.
   - The folder holds character names. Keep it out of every repository.
-  - Copy a build to the Deck only when the owner asks.
+  - Copy a build to the Deck when the owner asks, with the game running or not. A reload loads it. A new addon's folder needs the game restarted.
 - Type a module's development commands in chat. `/<module> help` lists them.
   - On the Deck that is the on-screen keyboard.
   - The toolkit page keeps Working Log and Once-Only Lines.

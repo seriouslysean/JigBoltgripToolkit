@@ -518,6 +518,57 @@ describe("load order", function()
 		end)
 	end
 
+	-- Fails if a player's build walks every addon's memory during play, or a working build does it untimed, so the frame it
+	-- costs has no name.
+	for _, tester in ipairs({ true, false }) do
+		it(tester and "a tester build reads memory only at logout" or "a working build reads memory after login too, and times it", function()
+			NewClient()
+			local kept = { C_Timer = C_Timer, debugprofilestop = debugprofilestop, GetTime = GetTime, RunNextFrame = RunNextFrame,
+				UpdateAddOnMemoryUsage = UpdateAddOnMemoryUsage, GetAddOnMemoryUsage = GetAddOnMemoryUsage }
+			local ok, problem = xpcall(function()
+				local frames, timers, reads, clock, now = {}, {}, 0, 0, 100
+				C_AddOns.GetAddOnMetadata = function(_, field) return field == "X-Toolkit-Build" and tester and "tester" or nil end
+				C_CVar = C_CVar or { GetCVar = function() end, SetTempCVar = function() end }
+				CreateFrame = function()
+					local frame = { SetScript = function(self, _, fn) self.script = fn end, UnregisterAllEvents = function() end }
+					frame.RegisterEvent = function(self, event) self.events = self.events or {}; self.events[event] = true end
+					frames[#frames + 1] = frame
+					return frame
+				end
+				C_Timer = { After = function(delay, fn) timers[#timers + 1] = { delay = delay, fn = fn } end, NewTicker = function() end }
+				RunNextFrame = function(fn) fn() end
+				debugprofilestop = function() return clock end
+				GetTime = function() return now end
+				UpdateAddOnMemoryUsage = function() reads, clock = reads + 1, clock + 40 end
+				GetAddOnMemoryUsage = function() return 100 + reads end
+				Load(CURRENT)
+				local tk = LoadWork("Alpha")
+				local module = tk:RegisterModule("Alpha")
+				local saved = {}
+				tk:StartLog(module, saved, {})
+				now = 110
+				local other, otherSaved = tk:RegisterModule("Beta"), {}
+				tk:StartLog(other, otherSaved, {})
+				for _, timer in ipairs(timers) do if timer.delay == 10 then timer.fn() end end
+				assert(#tk:TimingLines(other) == 0, "a module whose call made no walk times none")
+				assert(reads == (tester and 0 or 1), "readings in play: " .. reads)
+				now = 200
+				for _, frame in ipairs(frames) do if frame.events and frame.events.PLAYER_LOGOUT then frame.script(frame, "PLAYER_LOGOUT") end end
+				local text = table.concat(saved.devLog, "\n")
+				if tester then
+					assert(reads == 1 and text:find("memory own_kb=101 login_kb=- login_after_s=- growth_kb=-", 1, true), text)
+				else
+					assert(text:find("memory own_kb=102 login_kb=101 login_after_s=10 growth_kb=1", 1, true), text)
+					assert(text:find("ran=\"memory reading:40.0\"", 1, true) and text:find("timing name=\"memory reading\" runs=1", 1, true), text)
+				end
+			end, debug.traceback)
+			for _, name in ipairs({ "C_Timer", "debugprofilestop", "GetTime", "RunNextFrame", "UpdateAddOnMemoryUsage", "GetAddOnMemoryUsage" }) do
+				_G[name] = kept[name]
+			end
+			assert(ok, tostring(problem))
+		end)
+	end
+
 	-- Fails if a working build is read as a release by its version, or holds its zone lines as a tester build does.
 	it("a working build with a release's version keeps every line and writes each zone line at once", function()
 		NewClient()
