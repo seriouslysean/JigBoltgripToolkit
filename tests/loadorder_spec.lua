@@ -693,18 +693,25 @@ describe("load order", function()
 		local tainted
 		issecurevariable = function() if tainted then return false, "Tackletron" end return true end
 		local function Move(direction, data)
-			local button = { GetDebugName = function() return "Row" end, GetElementData = function() return data end }
+			local button = { IsForbidden = function() return false end, GetDebugName = function() return "Row" end,
+				GetElementData = function() return data end }
 			hooked({ currentButton = button }, false, direction)
 			return saved.devLog[#saved.devLog]
 		end
 		local clean, recipe = Move(1), Move(2, { recipeInfo = { recipeID = 2549 } })
 		tainted = true
 		local bad = Move(1)
+		tainted = false
+		-- A button of the trade window: the client raises an error for any method but IsForbidden.
+		local function Refuse() error("Attempt to access forbidden object from code tainted by an AddOn") end
+		hooked({ currentButton = { IsForbidden = function() return true end, GetDebugName = Refuse, GetElementData = Refuse } }, false, 1)
+		local forbidden = saved.devLog[#saved.devLog]
 		issecurevariable, hooksecurefunc, SmartNavigation, SMART_NAV_INPUT_DIRECTION = nil, nil, nil, nil
 		C_CVar, date = realCVar, realDate
 		assert(clean == "pad move dir=UP to=Row", "a clean move: " .. tostring(clean))
 		assert(recipe == "pad move dir=DOWN to=Row recipe=2549", "a clean move on a recipe: " .. tostring(recipe))
 		assert(bad == "pad move dir=UP to=Row cursor=tainted tainted_by=Tackletron", "a tainted move: " .. tostring(bad))
+		assert(forbidden == "pad move dir=UP to=forbidden", "a move onto a forbidden button: " .. tostring(forbidden))
 	end)
 
 	-- Fails if the d-pad hook builds its line itself: a copy that hooked first would keep its own line shape, and no newer
