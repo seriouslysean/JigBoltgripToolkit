@@ -179,7 +179,7 @@ end
 -- Tables on paths blocked on the Deck and on the action bar's protected paths. taintLog names only globals read, so a
 -- blocked action also lists each field here an addon wrote (issecurevariable), naming the writer; bounded, working
 -- builds only (game.md). The gamepad tables come first, so the cap never crowds them out.
-local TAINT_ROOTS = { "GamepadSharedUtility", "GamepadMainActionBarFrame", "SmartNavigation", "GamepadMode", "CVarCallbackRegistry",
+local TAINT_ROOTS = { "GamepadSharedUtility", "GamepadMainActionBarFrame", "GamepadMode", "SmartNavigation", "CVarCallbackRegistry",
 	"OverrideActionBar", "MainActionBar", "ActionBarButtonEventsFrame", "ActionBarActionEventsFrame", "HelpTip" }
 -- Depth 4 reaches a frame kept as a key of a pool's set (HelpTip.framePool.activeObjects).
 local TAINT_DEPTH, TAINT_MAX = 4, 40
@@ -190,7 +190,8 @@ local function IsFrame(t)
 end
 
 -- issecurevariable takes only string keys. A frame is named by its global name, the same in every session; the
--- action bar and frame pools keep sets keyed by frames, so a key that is a table is walked as well as a value.
+-- action bar and frame pools keep sets keyed by frames, so a key that is a table is walked as well as a value. Fields
+-- of unnamed frames in one set share a path: they are one row with a count, so a long set does not fill the cap.
 local function TaintedFields(path, t, depth, seen, out)
 	if type(t) ~= "table" or seen[t] or depth > TAINT_DEPTH or #out >= TAINT_MAX then return end
 	seen[t] = true
@@ -204,7 +205,16 @@ local function TaintedFields(path, t, depth, seen, out)
 		local kind = type(key)
 		if kind == "string" then
 			local secure, addon = issecurevariable(t, key)
-			if not secure then out[#out + 1] = lib.LogLine("tainted field", "path", path .. "." .. key, "addon", addon) end
+			if not secure then
+				local id = path .. "." .. key .. "\n" .. tostring(addon)
+				local row = out[id]
+				if row then
+					row.times = row.times + 1
+				else
+					row = { path = path .. "." .. key, addon = addon, times = 1 }
+					out[id], out[#out + 1] = row, row
+				end
+			end
 		end
 		local step = (kind == "string" or kind == "number") and path .. "." .. key or path .. "[" .. kind .. "]"
 		if kind == "table" then TaintedFields(step, key, depth + 1, seen, out) end
@@ -212,13 +222,21 @@ local function TaintedFields(path, t, depth, seen, out)
 	end
 end
 
-function lib:ScanTaint()
+local function TaintRows()
 	local out, seen = {}, {}
 	for _, root in ipairs(TAINT_ROOTS) do
 		local t = _G[root]
 		if type(t) == "table" then TaintedFields(root, t, 1, seen, out) end
 	end
 	return out
+end
+
+function lib:ScanTaint()
+	local lines = {}
+	for index, row in ipairs(TaintRows()) do
+		lines[index] = lib.LogLine("tainted field", "path", row.path, "addon", row.addon)
+	end
+	return lines
 end
 
 -- The player's own name out of free text, such as an error's message; other names in it cannot be known.
@@ -315,25 +333,43 @@ function lib:OnBlocked(event, addon, action)
 end
 
 -- A field an addon wrote does no harm until a fight blocks what reads it, so a full build also looks while nothing is
--- wrong: as the options close and as the interface style switches. Never in a fight: the scan costs a frame.
-local SCAN_PATHS = 5
+-- wrong: as the options close and as the input device changes. Never in a fight: one scan took 203 to 238 ms in a
+-- dungeon on the Deck (decision 0122).
+local SCAN_PATHS = 5 -- for each addon
 function lib:WatchTaint(why)
 	if not lib.fullBuild or InCombatLockdown() then return end
-	local fields = self:ScanTaint()
+	local rows = TaintRows()
 	local counts, order = {}, {}
-	for _, field in ipairs(fields) do
-		local addon = field:match("addon=(.+)$") or "?"
+	for _, row in ipairs(rows) do
+		local addon = tostring(row.addon)
 		if not counts[addon] then order[#order + 1] = addon end
 		counts[addon] = (counts[addon] or 0) + 1
 	end
-	for index, addon in ipairs(order) do order[index] = addon .. ":" .. counts[addon] end
-	self:LogAll("taint scan", "why", why, "fields", #fields, "capped", #fields >= TAINT_MAX, "by", table.concat(order, ","))
-	for index = 1, math.min(#fields, SCAN_PATHS) do self:LogAll("taint scan field", "n", index, "is", fields[index]) end
+	local by = {}
+	for index, addon in ipairs(order) do by[index] = addon .. ":" .. counts[addon] end
+	self:LogAll("taint scan", "why", why, "paths", #rows, "capped", #rows >= TAINT_MAX, "by", table.concat(by, ","))
+	for _, addon in ipairs(order) do
+		local written = 0
+		for _, row in ipairs(rows) do
+			if tostring(row.addon) == addon and written < SCAN_PATHS then
+				written = written + 1
+				self:LogAll("taint scan path", "addon", addon, "times", row.times, "path", row.path)
+			end
+		end
+	end
 end
 
--- A frame later, once Blizzard's own handlers of the same moment have run.
-local function WatchTaintLater(why)
-	C_Timer.After(0, function() lib:WatchTaint(why) end)
+-- The device flips each time the trackpad is touched, so changes within a second join, and one scan follows the last
+-- change at least this long after the scan before it.
+local DEVICE_SETTLE, DEVICE_GAP = 1, 10
+function lib:OnDeviceChanged()
+	if not lib.fullBuild or self.deviceScanWaits then return end
+	self.deviceScanWaits = true
+	local since = GetTime() - (self.deviceScanAt or -DEVICE_GAP)
+	C_Timer.After(math.max(DEVICE_SETTLE, DEVICE_GAP - since), function()
+		lib.deviceScanWaits, lib.deviceScanAt = nil, GetTime()
+		lib:WatchTaint("device_changed")
+	end)
 end
 
 function lib:OnInterfaceBlocked(text, stack)
@@ -358,9 +394,9 @@ local function EnableWorkingBuild(tester)
 		lib.blockedListener:RegisterEvent("CVAR_UPDATE")
 	end
 	-- Outside `first`: an older copy's listener does not have this event.
-	if not tester then lib.blockedListener:RegisterEvent("INPUT_DEVICE_INTERFACE_TRANSITION") end
+	if not tester then lib.blockedListener:RegisterEvent("GAME_PAD_ACTIVE_CHANGED") end
 	lib.blockedListener:SetScript("OnEvent", function(_, event, addon, action)
-		if event == "INPUT_DEVICE_INTERFACE_TRANSITION" then return WatchTaintLater("interface_switch") end
+		if event == "GAME_PAD_ACTIVE_CHANGED" then return lib:OnDeviceChanged() end
 		if event == "CVAR_UPDATE" then
 			if lib.fullBuild and WORKING_CVARS[addon] then ApplyWorkingCVars() end -- another addon reverted one
 			return
@@ -390,7 +426,10 @@ local function EnableWorkingBuild(tester)
 	end
 	if not tester and not lib.optionsWatched then
 		lib.optionsWatched = true
-		EventRegistry:RegisterCallback("SettingsPanel.OnHide", function() WatchTaintLater("options_closed") end, lib)
+		EventRegistry:RegisterCallback("SettingsPanel.OnHide", function()
+			-- A frame later, once Blizzard's own handlers of the same moment have run.
+			C_Timer.After(0, function() lib:WatchTaint("options_closed") end)
+		end, lib)
 	end
 	if tester then
 		if first then lib.padHooked = false end

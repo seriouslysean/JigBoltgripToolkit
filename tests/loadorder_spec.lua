@@ -1479,27 +1479,37 @@ describe("load order", function()
 			tostring(blockedError) .. " | " .. tostring(refusedError))
 	end)
 
-	-- Fails if a scan while nothing is wrong runs in a fight, or fills the log it is meant to keep.
-	it("a scan between fights names each writer in a few lines, and none runs in a fight", function()
+	-- Fails if a scan while nothing is wrong runs in a fight, fills the log it is meant to keep, or lets one addon's long
+	-- set of unnamed frames hide another addon's fields.
+	it("a scan between fights gives each writer a few lines, and none runs in a fight", function()
 		local core = LibStub("JigBoltgripToolkit-2.0")
-		local scan, full, lockdown, fighting = core.ScanTaint, core.fullBuild, InCombatLockdown, true
+		local full, lockdown, secure, fighting = core.fullBuild, InCombatLockdown, issecurevariable, true
 		InCombatLockdown = function() return fighting end
 		core.fullBuild = true
-		core.ScanTaint = function()
-			local out = {}
-			for index = 1, 40 do out[index] = core.LogLine("tainted field", "path", "Root.field" .. index, "addon", index > 30 and "Other" or "Fresh") end
-			return out
+		local hooked, owner = {}, {}
+		for _ = 1, 60 do
+			local button = { hooked = true }
+			hooked[button], owner[button] = true, "Other"
 		end
+		local manager = {}
+		for index = 1, 8 do manager["key" .. index] = true end
+		owner[manager] = "Fresh"
+		SmartNavigation, GamepadMode = { hookedButtons = hooked }, { bindings = manager }
+		issecurevariable = function(t) return owner[t] == nil, owner[t] end
 		core:WatchTaint("in_a_fight")
 		fighting = false
 		core:WatchTaint("options_closed")
-		core.ScanTaint, core.fullBuild, InCombatLockdown = scan, full, lockdown
-		assert(not Holds(freshSaved, "in_a_fight") and Holds(freshSaved, "taint scan why=options_closed fields=40 capped=true by=Fresh:30,Other:10")
-			and Lines(freshSaved, "taint scan") == 6, "lines=" .. Lines(freshSaved, "taint scan"))
+		SmartNavigation, GamepadMode = nil, nil
+		core.fullBuild, InCombatLockdown, issecurevariable = full, lockdown, secure
+		assert(not Holds(freshSaved, "in_a_fight") and Holds(freshSaved, "taint scan why=options_closed paths=9 capped=false by=Fresh:8,Other:1")
+			and Lines(freshSaved, "taint scan path addon=Fresh times=1 path=GamepadMode.bindings.key") == 5
+			and Holds(freshSaved, "taint scan path addon=Other times=60 path=SmartNavigation.hookedButtons[table].hooked"),
+			table.concat(freshSaved.devLog, "\n", #freshSaved.devLog - 8))
 	end)
 
-	-- Fails if the scan is never asked for: the options close or the interface style switches and no line is written.
-	it("a working build scans as the options close and as the interface style switches", function()
+	-- Fails if the scan is never asked for: the options close or the input device changes and no line is written,
+	-- or if a trackpad that flips the device over and over gets a scan each time.
+	it("a working build scans as the options close, and once for a run of device changes", function()
 		NewClient()
 		local closed, frames, timers = nil, {}, {}
 		local makeFrame, timer, cvar, lockdown = CreateFrame, C_Timer, C_CVar, InCombatLockdown
@@ -1520,11 +1530,13 @@ describe("load order", function()
 		C_Timer = { After = function(_, fn) timers[#timers + 1] = fn end }
 		if closed then closed() end
 		for _, frame in ipairs(frames) do
-			if frame.events.INPUT_DEVICE_INTERFACE_TRANSITION then frame.script(frame, "INPUT_DEVICE_INTERFACE_TRANSITION") end
+			if frame.events.GAME_PAD_ACTIVE_CHANGED then
+				for flip = 1, 6 do frame.script(frame, "GAME_PAD_ACTIVE_CHANGED", flip % 2 == 0) end
+			end
 		end
 		for _, fn in ipairs(timers) do fn() end
 		CreateFrame, C_Timer, C_CVar, InCombatLockdown = makeFrame, timer, cvar, lockdown
-		assert(Lines(scanSaved, "taint scan why=options_closed") == 1 and Lines(scanSaved, "taint scan why=interface_switch") == 1,
+		assert(Lines(scanSaved, "taint scan why=options_closed") == 1 and Lines(scanSaved, "taint scan why=device_changed") == 1,
 			table.concat(scanSaved.devLog, "\n"))
 	end)
 

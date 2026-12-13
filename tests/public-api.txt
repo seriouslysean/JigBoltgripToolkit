@@ -13,6 +13,7 @@ LogLine
 LogState
 LogValue
 OnBlocked
+OnDeviceChanged
 OnInterfaceBlocked
 OnLuaError
 PadMove

@@ -36,7 +36,8 @@ What WoW Forever's client does, measured or read in Blizzard's code. Game facts 
 - A block with no "Execution tainted ... while reading global" line before it means the tainted value is a field on a Blizzard table, which `taintLog` never names.
   - The working build lists, on each blocked action, every field an addon wrote in the gamepad and action bar tables, as `tainted field path=… addon=…`, depth 4, first 40. The gamepad tables are walked first, so the action bar never crowds them out of the 40.
   - A burst of blocks gets one such list, then a `blocked again count=…` line each time the count doubles (decision 0122).
-  - The working build runs the same scan out of combat, as the options close and as the interface style switches, and writes `taint scan why=… fields=… by=<addon>:<count>` with the first five fields.
+  - The working build runs the same scan out of combat, as the options close and after the input device changes, and writes `taint scan why=… paths=… by=<addon>:<count>` with up to five paths for each addon.
+  - Touching the Deck's trackpad fires `GAME_PAD_ACTIVE_CHANGED` and not `INPUT_DEVICE_INTERFACE_TRANSITION`: six flips wrote no line for the second (Deck, 2026-12-13, Tackletron `2203edb`).
   - Gamepad tables: `GamepadSharedUtility`, `GamepadMainActionBarFrame`, `SmartNavigation`, `GamepadMode`, `CVarCallbackRegistry`, chosen from the `SetPreferredGamepadInteractTarget` blocks of 2026-11-27 (Tackletron 11:50, AutoOmniadjustor 07:02).
   - Action bar tables: `OverrideActionBar`, `MainActionBar`, `ActionBarButtonEventsFrame`, `ActionBarActionEventsFrame` and `HelpTip`, chosen for the `OverrideActionBarButton3:SetAttribute()` block of 2026-11-25.
   - A frame in the list is named by its global name. A frame with none is named by its path, with `[table]` where a set keys it.

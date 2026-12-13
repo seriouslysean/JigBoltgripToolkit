@@ -7,7 +7,7 @@
 
 ## Context
 
-Seen on the Steam Deck, 2026-12-13 09:41:25, Tackletron `00e255e`, `MINOR` 139, client 1.60.1. The game switched from gamepad to mouse in a fight and then blocked 453 calls, blamed on Tackletron.
+Seen on the Steam Deck, 2026-12-13 09:41:25, Tackletron `00e255e`, `MINOR` 139, client 1.60.1. The input device changed from gamepad to mouse in a fight and the game then blocked 453 calls, blamed on Tackletron.
 
 - The working build scanned and wrote about 43 lines for each block. Frames froze, and the lines from before the fault left the log.
 - Reading the blocked call's stack raised 67 errors of the kit's own, `attempt to index a secret string value`.
@@ -17,11 +17,12 @@ Seen on the Steam Deck, 2026-12-13 09:41:25, Tackletron `00e255e`, `MINOR` 139, 
 
 - The first block of a burst gets the full report. After that one line is written each time the count doubles. A burst ends after 10 seconds without a block.
 - A stack the game hides is logged as `stack hidden by the game`, never read.
-- A working build also scans out of combat, one frame after the options close and after the interface style switches. It writes a count for each addon and the first five fields.
+- A working build also scans out of combat, one frame after the options close and a second after the input device changes. Device scans are at least 10 seconds apart. It writes a count for each addon and up to five paths for each, with how many fields share the path.
 
 ## Reasons
 
 - The reports of one burst name the same fields.
+- One scan took 203 to 238 ms in a dungeon (Deck, 2026-12-13, Tackletron `2203edb`), and the trackpad flips the device often, so device changes share a scan.
 - A scan between fights dates the taint to the step before it.
 
 ## Known gaps
@@ -37,7 +38,7 @@ Seen on the Steam Deck, 2026-12-13 09:41:25, Tackletron `00e255e`, `MINOR` 139, 
 
 ## Tests
 
-- Specs in `tests/loadorder_spec.lua`: "a burst of blocks gets one full report and a count that doubles", "a block or refused interface action with a secret stack is logged without reading it", "a scan between fights names each writer in a few lines, and none runs in a fight", "a block inside another module's burst is filed by its own stack", "a working build scans as the options close and as the interface style switches".
+- Specs in `tests/loadorder_spec.lua`: "a burst of blocks gets one full report and a count that doubles", "a block or refused interface action with a secret stack is logged without reading it", "a scan between fights gives each writer a few lines, and none runs in a fight", "a block inside another module's burst is filed by its own stack", "a working build scans as the options close, and once for a run of device changes".
 
 ## Reopen if
 
