@@ -424,7 +424,7 @@ Known gaps.
 
 - Measure, then fix what the numbers name.
 - The working build times its own work all session and writes the table to the saved log.
-- Judge by `C_AddOnProfiler`, as the game does.
+- Read `C_AddOnProfiler`, the measure the game warns by.
   - "Current CPU" is `RecentAverageTime`. "Peak CPU" is `PeakTime` (`Blizzard_AddOnList/AddonList.lua`).
   - The game's warning is `C_AddOnProfiler.CheckForPerformanceMessage`, polled every 10 s out of combat (`Blizzard_AddOnPerformance/AddOnPerformance.lua`).
   - It counts all of an addon's code in a frame, in buckets over 1, 5, 10, 50, 100, 500 and 1000 ms (`Enum.AddOnProfilerMetric`).

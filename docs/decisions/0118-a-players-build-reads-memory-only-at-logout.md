@@ -17,7 +17,7 @@ A tester build reads memory only at logout. Its `memory` line has no login figur
 
 - On the Deck, 18 frames of 34.2 to 46.8 ms, median 38.9, came within a second after a logged reading (seven modules' logs, 2026-12-07 to 2026-12-12). The kit timed almost none of them. No other such frame fell 7 to 13 seconds into a session. The call itself was never timed.
 - Two display frames at 60 Hz are 33 ms, so a player would see it.
-- At logout nothing is being played.
+- The logout reading also runs on a reload. A loading screen follows both.
 
 ## Known gap
 
