@@ -2063,6 +2063,14 @@ describe("sharing", function()
 		assert(#sent == before + 1, "a long-form sender heard from was still paused")
 	end)
 
+	it("counts the time of received data toward its frame, so a slow frame line can name it", function()
+		Connect(1)
+		local counted
+		toolkit.FrameWork = function(_, module, name) counted = module == share.module and name end
+		share:OnData("not a message", "WHISPER", "Mallory")
+		assert(counted == "share data", tostring(counted))
+	end)
+
 	-- One module wrote its own test commands and the other had none, so only one could be tested without a second player.
 	it("gives a sharing module the test commands in a working build, its own kept, and a tagged build none", function()
 		local said = {}
@@ -2108,7 +2116,23 @@ describe("sharing", function()
 		Register({})
 		toolkit:Dispatch("alpha", "sharetest")
 		assert(said[1] and said[1]:find("FAIL: the receiver's validation rejects", 1, true), said[1])
+		assert(said[1]:find(": row %d, kind %w+, failed_checks$"), said[1])
+		share.spec.validate = function(row) return row.n ~= 2, "wrong_side" end
+		toolkit:Dispatch("alpha", "sharetest")
+		assert(said[#said]:find(", wrong_side$"), said[#said])
 		assert(next(share.ignored["row rejected"]) == nil, "the test's rows were counted as a peer's")
+
+		-- The game finds nobody by the first name alone, and a whole collection would take minutes to whisper.
+		Connect(1000)
+		surname = "Smith"
+		said, before = {}, #sent
+		Register({})
+		toolkit:Dispatch("alpha", "sharetest")
+		assert(#sent - before == 10, #sent - before .. " replies whispered")
+		assert(sent[#sent].target == "Tester Smith", sent[#sent].target)
+		assert(said[#said]:find("^Whispering 10 of %d+ replies to yourself"), said[#said])
+		assert(not table.concat(said, "\n"):find("Smith", 1, true), "the test wrote the player's name")
+		surname = nil
 
 		Connect(1)
 		tagged = true
