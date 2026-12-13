@@ -12,7 +12,7 @@ A player counted as thanked until their buff ran out (0015). A warrior's Battle 
 
 ## Decision
 
-Thank a group member once until you leave that group, whatever they cast. Dying does not reset it. A player outside your group stays under 0015.
+Thank a group member once until you leave the group, whatever they cast. Dying does not reset it. A player outside your group stays under 0015.
 
 ## Reasons
 
@@ -27,13 +27,12 @@ Thank a group member once until you leave that group, whatever they cast. Dying 
 
 ## Versions
 
-- Buffulator `678ccf7` (once per group), `cec1f35` (an instance group's end keeps your own party's list)
+- Buffulator `678ccf7`
 - client 1.60.1 (71346)
 
 ## Tests
 
 - Spec: "thanks a group member once until you leave the group" (`tests/behavior_spec.lua`).
-- Not seen in game: `GROUP_LEFT` and its category when an instance group ends beside your own party.
 
 ## Reopen if
 
