@@ -77,8 +77,9 @@ for module in "${modules[@]}"; do filters+=("--include=$account/$module.lua"); d
 
 started=$(date '+%Y-%m-%d %H:%M:%S')
 SECONDS=0
-copied=$(rsync -rt --itemize-changes -e "ssh -o BatchMode=yes -o ConnectTimeout=8" "${filters[@]}" --exclude='*' \
-	--ignore-missing-args "$host:$root/" ":.local/share/jbt-saves" "$pulls/game/") || {
+pull=(rsync -rt --itemize-changes -e "ssh -o BatchMode=yes -o ConnectTimeout=8" "${filters[@]}" --exclude='*'
+	--ignore-missing-args "$host:$root/" ":.local/share/jbt-saves" "$pulls/game/")
+copied=$("${pull[@]}") || {
 	echo "Could not copy from the Deck." >&2
 	exit 1
 }
