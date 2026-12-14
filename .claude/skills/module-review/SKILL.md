@@ -1,6 +1,6 @@
 ---
 name: module-review
-description: Review a toolkit module's change or release candidate against the kit's standards, clean paths and quality bar - performance, security (taint), the preferred way, and why. Use after each committed batch and before every release or Deck copy.
+description: Review a toolkit module's change, release candidate or whole module against the kit's standards, clean paths and quality bar - performance, security (taint), the preferred way, and why. Use after each committed batch, before every release or Deck copy, and for a full pass on command.
 ---
 
 # Module review
@@ -36,31 +36,48 @@ From the kit repository (`~/Developer/JigBoltgripToolkit`), the current versions
    - **Why:** does each comment say what the code cannot, and do docs and records read in one imperative voice?
    - **Needed:** could anything in the change (a comment, a trace, a guard, a helper, a parameter) be removed without loss, by the rules for helpers and guards (rules.md, Part 1, rules 5 and 14)?
 
-3. For a release, also walk `docs/rules.md`, Part 4 line by line, marking each met, not met, or untested in game, and run the code audit below.
+3. Run the antagonists below on a change of behavior. A release runs them in its code audit.
+
+4. For a release, also walk `docs/rules.md`, Part 4 line by line, marking each met, not met, or untested in game, and run the code audit below.
 
 ## Code audit (before a release)
 
 One agent audits, not one per principle: duplication, needless machinery and misplaced responsibility are usually the same code. Research into other projects is not this audit and does not replace it.
 
-1. The agent reads every module file in full, on the nine lenses of [audit-brief.md](audit-brief.md), and writes a pick list. Each finding: files and lines, the failure scenario, the fix in a line or two, size, risk (none, spec-covered, needs a gamepad check, needs a mouse check), module or kit, whether Blizzard ships the helper, and the rule. A "do not do" list names look-alikes that stay separate (rules.md, Part 1, rule 5).
+1. The agent reads every module file in full, on the nine lenses of [audit-brief.md](audit-brief.md), and writes a pick list. Each finding: files and lines, the failure scenario, the fix in a line or two, size, risk (none, spec-covered, needs a gamepad check, needs a mouse check), module or kit, whether Blizzard ships the helper, and the rule. The antagonists below take the same brief, and their findings join the list. A "do not do" list names look-alikes that stay separate (rules.md, Part 1, rule 5).
 2. A second agent attacks the list: each finding is wrong until checked against the source, and a "no reader" claim is verified over tests, tools, docs, the kit and the sibling modules, computed keys included.
 3. The owner picks. Each fix is its own commit, with the checks run.
 
-### Other model families (optional)
+## Antagonists
 
-A model of another family finds what the family that wrote the code passes over. Add it when the session has such runners; the audit is complete without them.
+Two runners attack a change once, read-only and in parallel. One is a Claude subagent on the Fable tier, the other is Grok. The machine's `model-crosscheck` skill gives the current model ids and flags. The two runners named here stand over that skill's own choice.
 
-1. Make a read-only copy of the module at the commit under audit, and copy the kit's rules and game notes into it, because a sandboxed runner reads nothing outside its folder:
+1. Export the tree into a new folder outside the module. A sandboxed runner reads nothing else. `<base>` is the `base-ref` of step 1 in "Steps".
 
    ```sh
-   git -C <module-root> worktree add --detach <copy> <commit>
-   mkdir <copy>/.audit
+   mkdir -p <copy>/.audit
+   git -C <module-root> archive <commit> | tar -x -C <copy>
    cp ~/Developer/JigBoltgripToolkit/docs/rules.md ~/Developer/JigBoltgripToolkit/docs/game.md <copy>/.audit/
+   git -C <module-root> diff <base> <commit> -- . ':!Libs' ><copy>/.audit/change.diff   # a change only
    ```
 
-2. Fill the placeholders of [audit-brief.md](audit-brief.md) and send the same brief to each runner in parallel, read-only, with the copy as its folder.
-3. Merge the lists into step 1's pick list, each finding marked with the model that found it. Step 2 then checks every one: two models agreeing is not a check.
-4. Remove the copy: `git -C <module-root> worktree remove --force <copy>`.
+2. Fill [audit-brief.md](audit-brief.md) and send both the same brief.
+3. Check every finding against the source. Two models agreeing is not a check.
+4. Report only what is seen or proven by reading. Remove the copy.
+5. Report a runner that did not run by name, with its error. Put no other model in its place.
+
+## Full pass
+
+Run on command, on a whole module at its head.
+
+1. Judge every module file on the seven questions.
+2. Walk `docs/rules.md`, Part 4.
+3. Run the code audit, with the antagonists on the same brief.
+4. Compare the module with two siblings. They must read as one author's work (rules.md, Part 1, rule 7).
+   - Compare file names, the sections of `AGENTS.md` and `docs/`, the module record, naming, comments and spec titles.
+   - Skip what conformance checks.
+   - Two shapes for one job is a finding. Where rules.md names no shape, list both and leave the pick to the owner.
+5. Report.
 
 ## Report
 
@@ -72,4 +89,5 @@ One table, most severe first. Never print the whole diff.
 - Evidence is a measurement, a source line or a check's output, never an impression. What has not been seen in game is "untested", with the smallest Deck or Mac test that would settle it.
 - A claim that a change carries no risk names the proof run (rules.md, "Code": the same code with comments stripped, an identical release tree); without one, the change is judged as a behavior change.
 - A finding outside the change is listed apart, as existing, not as part of this change.
+- Name each antagonist as run or not run, and how many of its findings held.
 - End with the verdict: ready, ready after the listed fixes, or blocked (by what).
