@@ -39,7 +39,7 @@ One file per decision across the toolkit and its modules, in the MADR shape (adr
 |---|---|---|---|
 | 0004 | [Known recipes count as met](0004-known-recipes-count-as-met.md) | Recipe Vacuum | accepted |
 | 0020 | [Difficulty re-read stays uncapped](0020-difficulty-re-read-stays-uncapped.md) | Recipe Vacuum | accepted |
-| 0021 | [Built-in data: self found first, with named exceptions](0021-built-in-data-self-found-first-with-named-exceptions.md) | all modules | accepted |
+| 0021 | [Built-in data: self found first, with named exceptions](0021-built-in-data-self-found-first-with-named-exceptions.md) | all modules | accepted, amended 2026-12-13 |
 | 0022 | [Sparklescope ships a chest list on for everyone](0022-sparklescope-ships-a-chest-list-on-for-everyone.md) | Sparklescope 6000 | accepted |
 | 0023 | [Quest loot teaches no chest](0023-quest-loot-teaches-no-chest.md) | Sparklescope 6000 | accepted |
 | 0024 | [No sharing safeguard for chests](0024-no-sharing-safeguard-for-chests.md) | Sparklescope 6000 | accepted |

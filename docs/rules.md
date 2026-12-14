@@ -9,6 +9,8 @@ How every Jig Boltgrip's Toolkit addon is written. Ethos, Lua, WoW addon standar
 
 # Part 1. Ethos
 
+These addons are physical devices that Jig, a gnome engineer and warrior, builds to make life better for himself and his friends. They exist in the game's world, so each one looks, works and speaks like something from vanilla.
+
 These outrank everything below. The first three outrank the rest.
 
 1. Fit WoW (conformance).
@@ -37,6 +39,8 @@ These outrank everything below. The first three outrank the rest.
 6. Work from data.
    - Drive behavior from tables and the game's data.
    - Treat a reading of the source or a simulation as a prediction. Ask the game first where it can be asked.
+   - Log what the game gives, in a working build, before shipping data to fill a gap.
+   - Ship only what the game leaves out. Cut an entry once the log shows the game gives it.
 7. Write as one author (conformance, luacheck).
    - Write each job one way.
    - Give parts the same shape only where their jobs are alike. Add no field or twin method for symmetry.
@@ -52,6 +56,7 @@ These outrank everything below. The first three outrank the rest.
    - Record each departure under "Departs from Blizzard" in the module's `docs/design.md`. Give Blizzard's way, ours, the measurement with build and device, the approval date, and what would let the module return.
 9. Stay quiet (conformance, quality bar).
    - Speak only when the module did something the player wants to know.
+   - Speak only to the device's own player. Never send visible chat to other people for them. The kit's sharing uses addon messages, which no chat window shows.
    - Use plain game words and the machine voice (Part 3, "Voice").
 10. Serve both inputs (quality bar).
     - Treat mouse and keyboard and gamepad as first-class.
@@ -60,9 +65,11 @@ These outrank everything below. The first three outrank the rest.
     - Add no minimap icon.
     - Release only after both are checked in game.
 11. Put Self Found and friends first.
+    - Know what the character could know. Their own finds come first, then what friends, guild or group told them, kept apart.
     - Make public data (included tables, outside databases) opt-in.
     - Default the source choice to Friends where the module shares, else Self Found.
-    - Two exceptions ship on for everyone with no Public level. Sparklescope 6000's chest list (its `docs/design.md`, "How each kind is recognized"). Tackletron's fishing level for the zone the player stands in.
+    - Ship data on by default only where the game tells the player something an addon cannot read, and a decision names it (decision 0021).
+    - Three exceptions ship on for everyone with no Public level. Sparklescope 6000's chest list (its `docs/design.md`, "How each kind is recognized"). Tackletron's fishing level for the zone the player stands in. Buzzbuckle's quest drop list.
 12. Test only known bugs (Part 2, "Tests").
 13. Keep the why in docs (conformance for history words).
     - Reasons, decisions and history live in docs.
