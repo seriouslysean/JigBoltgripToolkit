@@ -1,7 +1,7 @@
 # 0096. Buffulator's line goes you, your group, your target, strangers
 
 - Date: 2026-11-28
-- Status: accepted, checks in game pending
+- Status: accepted, its order superseded by 0124
 - Scope: Buffulator
 - Kind: buffing
 

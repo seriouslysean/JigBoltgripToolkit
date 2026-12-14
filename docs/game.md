@@ -127,6 +127,11 @@ Tackletron.
 - A button whose key is rebound while it is down stays drawn pressed (Deck capture 141759, 2026-12-01).
 - Blizzard resets such a button with `SetButtonState("NORMAL")` itself (source, `Blizzard_GamepadActionBars/ActionBar.lua`, `CollapseActionButtons`).
 - Not seen, where the release goes when a held pad button's binding changes.
+- `EditMacro` gets slower with more action slots that hold a macro, cause unknown (Buffulator, Deck, client build 71346, 2026-12-13 and 2026-12-14).
+  - 2 slots and 8 macros, 0.2 ms, one edit.
+  - 7 slots and 10 macros, 3.3 ms on average over 177 edits.
+  - 14 slots and 27 macros, 4.7 to 10.0 ms over 15 edits.
+  - A new icon costs the same as a new body.
 - `PlayerCastingBarFrame` is a bottom managed frame with anchor points only while shown (source, `ManagedFrameSystem.lua`).
 - What is anchored to the cast bar is not drawn while it is hidden, and jumps when it hides (seen).
 
@@ -231,6 +236,10 @@ Read from source, `forever` branch, 2026-11-30.
 - `GetLeft` on a nameplate's health bar raises an error from addon code: "Action[FrameMeasurement] failed because[Can't measure restricted regions]" (Buzzbuckle 27ffedb, Deck, 2026-12-12).
   - `GetHeight` on the same bar has raised none. The other position calls are not tested.
   - A mark anchored to the target frame's portrait measures fine.
+- `GetUnitSpeed` gives the speed of a friendly stranger through their nameplate (Buffulator 8f57b07, Deck, client build 71346, 2026-12-14).
+  - It read every one in every scan that saw a stranger, up to 15 in one scan.
+  - Not seen, a dungeon and a fight. The documentation lets it be hidden (`SecretWhenUnitStatsRestricted`, `UnitDocumentation.lua`), so guard it.
+- `UnitDistanceSquared` has measured no stranger, in 6890 scans (Buffulator, Deck, to 2026-12-13).
 - A creature's name by ID is `C_TooltipInfo.GetHyperlink("unit:Creature-0-0-0-0-<id>-0000000000")`, first line's `leftText`. Guard it. The link is made up.
 - That lookup is hidden inside a dungeon. Not seen, whether it names the creature outside one.
 - No client call names a game object by ID. Only the target of the player's opening cast does.
