@@ -86,7 +86,7 @@ One file per decision across the toolkit and its modules, in the MADR shape (adr
 
 | No. | Decision | Scope | Status |
 |---|---|---|---|
-| 0045 | [Trainer learned read: once per trainer, account-wide](0045-trainer-learned-read-once-per-trainer-account-wide.md) | Recipe Vacuum | accepted |
+| 0045 | [Trainer learned read: once per trainer, account-wide](0045-trainer-learned-read-once-per-trainer-account-wide.md) | Recipe Vacuum | accepted, the skip not checked in game |
 | 0046 | [Not built: a trainer seed list](0046-not-built-a-trainer-seed-list.md) | Recipe Vacuum | not built |
 | 0047 | [Not built: trainer groups](0047-not-built-trainer-groups.md) | Recipe Vacuum | not built |
 
