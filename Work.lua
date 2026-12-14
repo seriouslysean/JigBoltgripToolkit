@@ -1134,18 +1134,6 @@ function work.TakesFriends(options)
 	return (options.sourceLevel or work.SOURCE_LEVEL.FRIENDS) >= work.SOURCE_LEVEL.FRIENDS
 end
 
--- Own finds are always sent. A player who turned the old Share My Finds switch off, on the account or on a character not seen
--- since, keeps that answer: it was theirs, and nothing turns it on for them.
-function work:SharesFinds(module)
-	local account, character = module.saved, module.characterSaved
-	if not account then return true end
-	if character and character.shareFinds ~= nil then
-		if character.shareFinds == false then account.shareFinds = false end
-		character.shareFinds = nil
-	end
-	return account.shareFinds ~= false
-end
-
 -- The row a module that keeps finds puts first in its sources section: whose finds show (sourceLevel), under the same key and
 -- default in every module. It is the one place on the page that says finds are sent, so it carries the sentences.
 -- spec: SourceChoices' fields, label ("Track Recipes From"), shareTooltip, shareNote and onChange.

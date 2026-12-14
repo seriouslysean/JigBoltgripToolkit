@@ -15,7 +15,7 @@ A module that shares had two settings: the level (Self Found, Friends) and Share
 - Friends' finds are always taken in and kept apart from the player's own.
 - The level sets only what shows. Below Friends nothing a friend found is listed, marked or said in chat.
 - `SourceRows` gives one row, the level. Its tooltip carries the module's sentences on what is sent.
-- A player who had turned Share My Finds off stays off. `SharesFinds` reads the saved answer, and nothing turns it on for them.
+- A player who had turned Share My Finds off shares again. The saved answer is no longer read, and `SharesFinds` is gone.
 - Chat being unavailable still stops the share (0107), and so does a module's own off switch.
 
 ## Reasons
@@ -27,11 +27,11 @@ A module that shares had two settings: the level (Self Found, Friends) and Share
 ## Rejected
 
 - Keeping the switch and taking friends' finds in at every level: the page still asks two questions about one thing.
-- Turning old switches back on: that answer was the player's.
+- Keeping an old "off": there is no row left to undo it, so that player could never share again.
 
 ## Known gaps
 
-- A player who had sharing off has no row to turn it on again.
+- A player who had sharing off is not told that it is on.
 - A module whose finds have no levels has no row that says finds are sent. Its README says so.
 - Not seen in game: a find taken in at Self Found, then shown on moving to Friends.
 
@@ -42,7 +42,7 @@ A module that shares had two settings: the level (Self Found, Friends) and Share
 
 ## Tests
 
-- Specs in `tests/loadorder_spec.lua`: "the source rows and the share's rules are the kit's", "finds are sent unless the player had turned sharing off".
+- Specs in `tests/loadorder_spec.lua`: "the source rows and the share's rules are the kit's".
 
 ## Reopen if
 

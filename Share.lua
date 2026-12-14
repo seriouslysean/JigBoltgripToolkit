@@ -295,7 +295,7 @@ end
 function work:NewShare(module, spec)
 	-- The kit's rules, for a module that gives none: own finds are always sent and friends' always taken in. What is shown is
 	-- the module's part (TakesFriends).
-	spec.sending = spec.sending or function() return work:SharesFinds(module) end
+	spec.sending = spec.sending or function() return true end
 	spec.receiving = spec.receiving or function() return true end
 	assert(type(spec.protocol) == "number" and type(spec.kinds) == "table" and type(spec.wire) == "function"
 		and type(spec.validate) == "function" and type(spec.merge) == "function"

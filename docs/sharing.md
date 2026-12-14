@@ -155,7 +155,7 @@ ns.share = toolkit:NewShare(ns.module, {
 	wire = function(entry, context) end, -- one found entry as a row of plain numbers, strings and booleans
 	validate = function(row) end,       -- true, or false and a reason, for one row of a known kind
 	merge = function(rows, reporter) end, -- checked rows into the shared layer; returns whether anything changed
-	sending = function() end,           -- optional: unless the player once turned sharing off
+	sending = function() end,           -- optional: always
 	receiving = function() end,         -- optional: always
 	changed = function() end,           -- optional: after a request's rows were merged, once
 })

@@ -336,8 +336,9 @@ describe("load order", function()
 		assert(options.sourceLevel == tk.SOURCE_LEVEL.FRIENDS, "a saved level that is not offered becomes the nearest below it")
 		assert(level.key == "sourceLevel" and level.default == tk.SOURCE_LEVEL.FRIENDS and second == nil, "one row, under the kit's key and default")
 		assert(level.note == "Sends things. Others can tell.", "the one row does not say finds are sent: " .. tostring(level.note))
+		-- An answer saved by the switch that is gone stops nothing.
 		local spec = {}
-		pcall(tk.NewShare, tk, { addon = "Alpha" }, spec)
+		pcall(tk.NewShare, tk, { addon = "Alpha", saved = { shareFinds = false }, characterSaved = { shareFinds = false } }, spec)
 		for _, value in ipairs({ tk.SOURCE_LEVEL.SOLO, tk.SOURCE_LEVEL.SELF, tk.SOURCE_LEVEL.FRIENDS }) do
 			options.sourceLevel = value
 			assert(spec.sending() == true and spec.receiving() == true, "level " .. value .. " stopped sending or taking in")
@@ -1986,17 +1987,6 @@ describe("load order", function()
 		local written = #freshSaved.devLog - before
 		assert(written == 1 and freshSaved.devLog[#freshSaved.devLog]:find("events names=BAG_UPDATE:1,PLAYER_LOGIN:2$"),
 			"one flush wrote " .. written .. " lines, the last " .. tostring(freshSaved.devLog[#freshSaved.devLog]))
-	end)
-
-	-- Fails if a player who turned the old sharing switch off is made to share, whichever character held the answer.
-	it("finds are sent unless the player had turned sharing off", function()
-		local account = {}
-		local sharer = { addon = "Sharer", saved = account, characterSaved = { shareFinds = true } }
-		assert(toolkit:SharesFinds(sharer) and sharer.characterSaved.shareFinds == nil, "sent, and the character's old answer is taken once")
-		sharer.characterSaved = { shareFinds = false } -- another character, which had it off
-		assert(not toolkit:SharesFinds(sharer) and account.shareFinds == false, "an old off on a character was not kept for the account")
-		sharer.characterSaved = { shareFinds = true } -- a third, on by its own older default
-		assert(not toolkit:SharesFinds(sharer), "another character's default turned sharing back on")
 	end)
 
 	-- The shared hold, on a client of its own: `own` is the player's saved values, `temp` the temporary ones. Removing a

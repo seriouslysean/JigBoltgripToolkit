@@ -760,7 +760,7 @@ Sources and sharing.
   - While the player's chat is unavailable the share does not connect. The level row keeps its steps and says why ([decision 0107](decisions/0107-sharing-waits-while-chat-is-unavailable.md)).
   - `spec` adds `label` ("Track <things> From"), `shareTooltip`, `shareNote` and `onChange`.
   - A saved level the module does not offer becomes the nearest below that it does.
-  - Own finds are sent and friends' finds taken in at every level ([decision 0126](decisions/0126-finds-are-always-shared-and-the-level-sets-what-shows.md), MINOR 145). A player's old "off" is kept (`lib:SharesFinds(module)`).
+  - Own finds are sent and friends' finds taken in at every level ([decision 0126](decisions/0126-finds-are-always-shared-and-the-level-sets-what-shows.md), MINOR 145). An old "off" in a save is not read.
   - Friends' finds show at Friends and above (`lib.TakesFriends(options)`). Ask it before listing, marking or announcing one, never before merging.
 - A module whose finds have no levels has no row for them. Its README says they are sent.
 
