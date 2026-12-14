@@ -5,21 +5,24 @@
 # ///
 """Make a module's logo from an ink drawing: white lines on a sheet of blueprint paper with the toolkit's hand-drawn grid.
 
-    uv run tools/logo/logo.py DRAWING OUT_DIR [--ink] [--region L T R B] [--ruled] [--erase X0 X1 Y]... [--tilt DEG] [--crop CX CY SIDE]
+    uv run tools/logo/logo.py DRAWING OUT_DIR [--ink] [--region L T R B] [--ruled] [--erase X0 X1 Y]... [--tilt DEG] [--crop CX CY SIDE] [--open X Y]...
 
 DRAWING is a photo of black ink on paper, or with --ink an already clean image (black lines on white). --region keeps
 one part of the photo, in its pixels, where the page holds more than the drawing. --ruled removes a notebook's ruled
 lines: thin, long, level strokes go, so check the result. --erase clears what is left of one, the thin strokes only in
 a band 6 px either side of Y from X0 to X1, in pixels of the cleaned drawing. --tilt turns the drawing clockwise, for
 a gadget that reads better at another lean. --crop takes the square to keep, its centre and side in pixels of the
-cleaned and tilted drawing; the default fits the whole drawing. The steps are in docs/assets.md. Writes OUT_DIR/logo.png
+cleaned and tilted drawing; the default fits the whole drawing. --open
+names a point in a gap the gadget really has, such as a buckle's opening, in the same pixels as --crop, and the grid
+shows through that gap. The steps are in docs/assets.md. Writes OUT_DIR/logo.png
 (400 px, the size CurseForge takes), logo-1200.png, logo-ink.png, the cleaned drawing, which --ink reads back, so
 a logo can be rebuilt or re-cropped without the photo, and Icon.tga, the in-game icon. Nothing is drawn or thickened:
 every line is the pen's.
 
 grid.png and punch.png beside this file are the shared parts, 1200 px masks. The grid was lifted from one ink drawing;
 the punch is the sheet's shape, cut by hand: the paper is kept inside it and clear outside. The field is Prussian
-blue, the pigment of a real blueprint; the grid is a tint of the two colours and stops at the drawing's outline: the drawing's whole shape is filled with the field.
+blue, the pigment of a real blueprint; the grid is a tint of the two colours and stops at the drawing's outline: the drawing's whole shape is filled with the field,
+but for the gaps --open names.
 
 The logo and the icon are one picture at three sizes: the paper alone, with a faint shadow just inside its edge. A
 bright frame at the edge was dropped: at the 20 px the game draws an icon it is half a pixel wide and lands a pixel
@@ -116,6 +119,19 @@ def silhouette(paper):
     return 1 - inside.astype(np.float32)
 
 
+def opened(body, paper, holes):
+    """The shape with the openings the points name cut out of it, so the sheet shows through them."""
+    ink = ndi.binary_dilation(paper < 0.5, iterations=PEN_GAP)
+    blank, _ = ndi.label(~ink)
+    for x, y in holes:
+        name = blank[int(y), int(x)]
+        assert name, f"{x:.0f},{y:.0f} is on a line, not in an opening"
+        gap = ndi.binary_dilation(blank == name, iterations=PEN_GAP) & (paper >= 0.5)
+        print(f"opening at {x:.0f},{y:.0f}: {gap.mean():.1%} of the drawing")
+        body = np.maximum(body, gap)
+    return body
+
+
 def compose(lines, body):
     grid = np.asarray(Image.open(HERE / "grid.png"), np.float32) / 255
     body = ndi.gaussian_filter(np.clip(body, 0, 1), 1.5)
@@ -162,6 +178,7 @@ def main():
     parser.add_argument("--erase", type=float, nargs=3, action="append", default=[], metavar=("X0", "X1", "Y"))
     parser.add_argument("--tilt", type=float, default=0, metavar="DEG", help="turn the drawing clockwise")
     parser.add_argument("--crop", type=float, nargs=3, metavar=("CX", "CY", "SIDE"))
+    parser.add_argument("--open", type=float, nargs=2, action="append", default=[], metavar=("X", "Y"))
     args = parser.parse_args()
 
     source = Image.open(args.drawing)
@@ -173,7 +190,7 @@ def main():
     placed = tilt(paper, args.tilt) if args.tilt else paper
     height, width = placed.shape
     cx, cy, side = args.crop or (width / 2, height / 2, max(width, height) * FIT)
-    logo = compose(square(placed, cx, cy, int(side)), square(silhouette(placed), cx, cy, int(side)))
+    logo = compose(square(placed, cx, cy, int(side)), square(opened(silhouette(placed), placed, args.open), cx, cy, int(side)))
 
     args.out.mkdir(parents=True, exist_ok=True)
     Image.fromarray(logo, "RGBA").save(args.out / "logo-1200.png", optimize=True)
