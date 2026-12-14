@@ -162,6 +162,12 @@ Tackletron.
   - `RemoveTempCVar` then brings back that newest saved value, not the one from before the temporary.
   - Not measured, whether that `SetCVar` raises `CVAR_UPDATE`.
 - The temporary value is one, shared by every addon. Another addon's set raises `CVAR_UPDATE`. Its removal raises nothing.
+- Once the Audio page has been open in a session, its slider can save a temporary value as the player's own (Mac, 71139, 2026-12-04, Music went 0.9, 0.2, 0.05, 0).
+  - The panel answers `CVAR_UPDATE` (`Blizzard_SettingsPanel.lua`, `OnCVarChanged`). The slider then holds the value snapped to its step, and `OnSliderValueChanged` sets it (`Blizzard_SettingControls.lua`).
+  - A value already on a step is saved too. The check is exact (`Blizzard_Setting.lua`), and `GetCVar` returns 14-digit text.
+  - Keep the player's value when setting the temporary one. Write it back on removal if the saved value moved.
+  - Give the player's values back while `SettingsPanel` is open (Tackletron `Sound.lua`).
+- A force-quit kept nothing the slider had saved. `WTF/Config.wtf` still held the old volumes (Mac, 71139, 2026-12-04, one run).
 - Changing sound volumes in combat lockdown blocks nothing (Mac, 2026-11-27, 14:58:51, the music came back and `taint.log` held no block).
 
 ## Settings pages
