@@ -1628,8 +1628,10 @@ describe("load order", function()
 			frame.script(frame, 0.02)
 			addons = 94
 			frame.script(frame, 0.12)
+			addons = 31
+			frame.script(frame, 0.06)
 			addons = 2
-			for _ = 1, 7 do frame.script(frame, 0.06) end
+			for _ = 1, 6 do frame.script(frame, 0.06) end
 			for _ = 1, 200 do
 				if frame.shown then frame.script(frame, 0.02) end
 			end
@@ -1637,13 +1639,15 @@ describe("load order", function()
 			client.fire("PLAYER_INTERACTION_MANAGER_FRAME_SHOW", 5)
 			client.now = client.now + 0.4
 			frame.script(frame, 0.4)
+			client.fire("PLAYER_INTERACTION_MANAGER_FRAME_SHOW", 7) -- ends that watch with its long frame's line still held
 			Enum, C_AddOnProfiler = enum, profiler
 			assert(Holds(client.saved, "long frame window=Merchant after_s=0.4 frame_ms=400.0"), "the frame that opened the window")
 			client.core.windowWatch = nil
 			frame:Hide()
 			assert(not before and during and not frame.shown, "the frame runs only while a window is watched")
 			assert(Lines(client.saved, "long frame window=Trainer") == 5
-				and Holds(client.saved, "long frame window=Trainer after_s=0.1 frame_ms=120.0 game_ms=120.0 addons_ms=94.0 top=Alpha:90.0,Beta:4.0"), "the long frame")
+				and Holds(client.saved, "long frame window=Trainer after_s=0.1 frame_ms=120.0 game_ms=120.0 addons_before_ms=2.0 addons_ms=94.0 addons_after_ms=31.0 top=Alpha:90.0,Beta:4.0 top_after=Alpha:90.0,Beta:4.0"),
+				"the long frame, with the readings on both sides")
 			assert(Lines(client.saved, "window frames window=Trainer") == 1 and Holds(client.saved, " long=8 worst_ms=120.0 addons_ms="), "the whole")
 		end)
 	end)

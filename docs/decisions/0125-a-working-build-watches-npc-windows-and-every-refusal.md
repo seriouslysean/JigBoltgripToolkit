@@ -17,7 +17,7 @@ Seen on the Deck, 2026-12-13, client 1.60.1 (71346).
 
 In full working builds only:
 
-- For 3 seconds after an NPC window opens, each frame's length is read beside what the game's profiler charges to all addons. A frame of 50 ms or more gets a line with its three largest addons, at most five a window. One line then sums the window up.
+- For 3 seconds after an NPC window opens, each frame's length is read beside what the game's profiler charges to all addons. A frame of 50 ms or more gets a line with its three largest addons, at most five a window. The line also gives the readings of the frames before and after (`MINOR` 144). One line then sums the window up.
 - Every refused interface action is heard where Blizzard reports it (`DisplayInterfaceActionBlockedMessage`), in bursts as decision 0122 counts blocks. A blocked call ends in the same function and already has its own report, so it is passed over. The gamepad's bindings are looked at after each burst.
 - A look at the bindings asked for in a fight runs as the fight ends.
 
@@ -37,7 +37,7 @@ In every working build that times frames, a slow frame keeps its own sums until 
 
 ## Known gaps
 
-- Whether the profiler's last tick is the same frame as the length beside it is not seen in game. `game_ms` is on the line to check it against `frame_ms`.
+- Which neighbouring frame holds a long frame's addon time is not seen yet. `addons_before_ms` and `addons_after_ms` are there to show it.
 - The cost of the watch is not measured.
 - Inside a burst, a refusal from another place under the same owner is only counted. Most read `owner=unknown`, so a second kind within 10 seconds shows no call.
 - If the newest kit copy comes with a tester build, an older full build beside it gets none of this. Reach: only a mix of our own test builds.
@@ -45,13 +45,13 @@ In every working build that times frames, a slow frame keeps its own sums until 
 
 ## Versions
 
-- kit `MINOR` 143
+- kit `MINOR` 143, the readings on both sides in 144
 - client 1.60.1 (71346)
 
 ## Tests
 
 - Specs in `tests/loadorder_spec.lua`: "an NPC window's first seconds are watched: long frames with their addons, then one line of the whole", "each burst of refused interface actions is logged, and the bindings are looked at once the fight ends", "a frame whose work ran over the bar is one line naming it, in a working build only".
-- Deck: not yet run.
+- Deck, 2026-12-14, `MINOR` 143: 7 trainer and 14 vendor windows logged. `game_ms` matched `frame_ms`. `addons_ms` did not hold the same frame's work (docs/game.md).
 
 ## Reopen if
 
