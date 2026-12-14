@@ -39,6 +39,8 @@ These outrank everything below. The first three outrank the rest.
 6. Work from data.
    - Drive behavior from tables and the game's data.
    - Treat a reading of the source or a simulation as a prediction. Ask the game first where it can be asked.
+   - Log what the game gives, in a working build, before shipping data to fill a gap.
+   - Ship only what the game leaves out. Cut an entry once the log shows the game gives it.
 7. Write as one author (conformance, luacheck).
    - Write each job one way.
    - Give parts the same shape only where their jobs are alike. Add no field or twin method for symmetry.
