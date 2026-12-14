@@ -36,7 +36,7 @@ The learned services are read after the visible scan, once a visit. A read that 
 
 ## Versions
 
-- RecipeVacuum `4e101c3` (schema 14), and the skip in `5c8f9f2`
+- RecipeVacuum `4e101c3` (schema 14), and the skip in `42cc1d9`
 - `cairn:mq5g8`
 - client 1.60.1 (71139)
 
