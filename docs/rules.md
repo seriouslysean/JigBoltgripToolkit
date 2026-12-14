@@ -682,9 +682,10 @@ Calls.
   - `peak rose to_ms=76.1 tier=hitch timed_ms=5.0 timed_part=BIG login=false capped=-`.
   - A large `to_ms` beside a small `timed_ms` is code the kit does not time.
 - A working build watches the first 3 seconds of each NPC window, trainers and merchants included (MINOR 143, `tests/loadorder_spec.lua`).
-  - A frame of 50 ms or more writes `long frame window=Trainer after_s=0.1 frame_ms=120.0 game_ms=120.0 addons_before_ms=2.0 addons_ms=0.1 addons_after_ms=94.0 top=<addon:ms,...> top_after=<addon:ms,...>`, at most five a window.
+  - A frame of 50 ms or more writes `long frame window=Trainer after_s=0.1 frame_ms=120.0 game_ms=120.0 addons_before_ms=2.0 addons_ms=94.0 addons_after_ms=31.0 top=<addon:ms,...> top_after=<addon:ms,...>`, at most five a window.
   - One line ends it: `window frames window=Trainer seconds=3.0 frames=150 long=1 worst_ms=120.0 addons_ms=382.0`.
-  - The addons' time of a frame can be in the reading beside it (docs/game.md). Call a long frame the game's only when all three addon readings are small. The window's sum counts every reading.
+  - `addons_ms` and `top` are the long frame's own (docs/game.md). `addons_before_ms`, `addons_after_ms` and `top_after` are the frames beside it.
+  - Work in the frame before can still cause a long frame. Read all three before calling it the game's.
   - A slow window with no long frame waited on the server.
 - The `zone` line gives IDs first (uiMapID, explored area IDs), then names. Inside an instance it adds `instance_type` and `instance_id` (MINOR 109).
   - A dungeon has no map on this client (Recipe Vacuum, Mac log 2026-11-28, Shadowfang Keep, 153 loot windows with no map).
