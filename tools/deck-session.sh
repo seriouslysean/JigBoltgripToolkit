@@ -74,8 +74,8 @@ named | awk -F'\t' '
 	$1 ~ /(^|[ ])blocked$/ || $1 == "lua error" || $1 == "handler error" { print $2; want = 1 }
 ' | unfold
 echo
-echo "## Slow frames and peak rises"
-named | awk -F'\t' '$1 == "slow frame" || $1 == "peak rose" { print $2 }'
+echo "## Slow frames, peak rises and NPC windows"
+named | awk -F'\t' '$1 == "slow frame" || $1 == "peak rose" || $1 == "long frame" || $1 == "window frames" { print $2 }'
 echo
 echo "## Timings by max_ms"
 named | awk -F'\t' '$1 == "timing" {
