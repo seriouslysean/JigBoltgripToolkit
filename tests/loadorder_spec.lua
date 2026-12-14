@@ -516,12 +516,55 @@ describe("load order", function()
 				"the beta's lines: " .. text)
 			assert(Has("release line") and Has("share gave up") and Has("share connected kept") and Has("share chat kept")
 				and Has("share restrictions kept") and Has("share prefixes kept") and Has("share session kept")
-				and Has("share validation kept") and Has("share validated kept") and Has(" watch on")
+				and Has("share validation kept") and Has("share validated kept")
 				and Has("input device=gamepad") and Has("handler error event=BAG_UPDATE"),
 				"the release's lines, which a beta keeps too: " .. text)
 			assert(watched.LOOT_READY == (beta or nil) and watched.BAG_UPDATE, "the handlers run")
 		end)
 	end
+
+	-- Fails if a player's log keeps what a fuller build wrote: a working build's names, or a beta's places after its release.
+	it("a build empties a log a fuller kind wrote, and keeps its own", function()
+		NewClient()
+		Load(CURRENT)
+		local version, tester
+		C_AddOns.GetAddOnMetadata = function(_, field)
+			return field == "X-Toolkit-Build" and tester or field == "Version" and version or nil
+		end
+		local function After(was, stamp, number)
+			tester, version = stamp, number
+			local core = LibStub("JigBoltgripToolkit-2.0")
+			core.logs, core.logOrder = {}, {}
+			local tk = LoadWork("Alpha")
+			local saved = { devLog = { "old line" }, devLogKind = was }
+			tk:StartLog(tk:RegisterModule("Alpha"), saved, {})
+			return saved.devLog[1] == "old line", saved.devLogKind
+		end
+		for _, case in ipairs({ { nil, "tester", "1.0.0-beta.1", false, "tester" }, { "working", "tester", "1.0.0", false, "release" },
+			{ "tester", "tester", "1.0.0", false, "release" }, { "tester", "tester", "1.0.0-beta.2", true, "tester" },
+			{ "release", "tester", "1.0.1", true, "release" }, { "release", "tester", "1.1.0-beta.1", true, "tester" },
+			{ "release", nil, "1.0.0", true, "working" } }) do
+			local kept, kind = After(case[1], case[2], case[3])
+			assert(kept == case[4] and kind == case[5], ("%s then %s %s: kept=%s kind=%s"):format(tostring(case[1]), tostring(case[2]),
+				case[3], tostring(kept), tostring(kind)))
+		end
+	end)
+
+	-- Fails if what a load found, a share's reset counter among it, is lost because the log starts after the save is read.
+	it("lines from before the log starts are written as it starts, in a build that keeps them", function()
+		NewClient()
+		Load(CURRENT)
+		local tk = LoadWork("Alpha")
+		local module, saved = tk:RegisterModule("Alpha"), {}
+		tk:Trace(module, "share counter reset", "renumbered", 3)
+		assert(not tk:Keeps(module, "share counter reset"), "a log that has not started takes nothing")
+		for _ = 1, 30 do tk:Trace(module, "flood") end
+		tk:StartLog(module, saved, {})
+		local text = table.concat(saved.devLog, "\n")
+		assert(text:find("share counter reset renumbered=3", 1, true), "the early line was lost: " .. text)
+		assert(select(2, text:gsub("flood", "")) == 9, "the early lines have no bound")
+		assert(tk:Keeps(module, "anything"), "a working build keeps every line")
+	end)
 
 	-- Fails if a player's build walks every addon's memory during play, or a working build does it untimed, so the frame it
 	-- costs has no name.
@@ -1375,7 +1418,7 @@ describe("load order", function()
 				header = header or line:find(" session client=", 1, true) ~= nil
 			end
 			assert(ok and toolkit:IsLogging(damaged) and type(lines) == "table" and #lines <= cap and header
-				and lines[#lines]:find("watch on", 1, true) ~= nil,
+				and tostring(lines[case.saved.devLogRun]):find(" session client=", 1, true) ~= nil,
 				"a working build loads with " .. case.what .. ": " .. tostring(message))
 		end)
 	end
@@ -1396,6 +1439,22 @@ describe("load order", function()
 		LibStub("JigBoltgripToolkit-2.0"):OnLuaError("boom two", "Interface/AddOns/Other/Libs/JigBoltgripToolkit/Work.lua:10: in x")
 		assert(Holds(otherSaved, "message=\"boom two\" owner=kit copy=Other") and not Holds(freshSaved, "boom two"),
 			"an error through kit code only goes to the module whose copy ran it, tagged as the kit's")
+	end)
+	-- Fails if an error in an update, one a frame, pushes everything else out of the log, or keeps a surname.
+	it("a repeated error is one report and a count that doubles, and a name loses both its parts", function()
+		local core, clock, name = LibStub("JigBoltgripToolkit-2.0"), GetTime, UnitName
+		GetTime = function() return 7000 end
+		UnitName = function() return "Corvus", "Nightfall" end
+		for _ = 1, 40 do core:OnLuaError("loop broke", "Interface/AddOns/Fresh/Core.lua:9: in x") end
+		local full, again = 0, 0
+		for _, line in ipairs(freshSaved.devLog) do
+			if line:find('lua error message="loop broke"', 1, true) then full = full + 1 end
+			if line:find("lua error again count=", 1, true) then again = again + 1 end
+		end
+		local scrubbed = core.Scrub("Corvus Nightfall broke")
+		GetTime, UnitName = clock, name
+		assert(full == 1 and again == 5, ("full=%d again=%d"):format(full, again))
+		assert(scrubbed == "me me broke", scrubbed)
 	end)
 	it("a block with no addon file in its stack goes to the module the game blamed", function()
 		debugstack = function() return "" end

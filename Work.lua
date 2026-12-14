@@ -343,7 +343,7 @@ end
 -- module.releaseKeep, which a beta keeps too. A share line not listed is left out, so a new one cannot fill a player's log
 -- unasked: one sync's routine lines filled the 4,000 (2,212 in 24 minutes from 3 peers; decision 0101 names the logs).
 local RELEASE_KEEP = { input = true, ["handler error"] = true, state = true, character = true, ["saved held"] = true,
-	["saved repaired"] = true, ["watch on"] = true }
+	["saved repaired"] = true }
 -- The share's session counts, its failures (what went wrong, rare in a working sync) and the lines that say why sharing did
 -- nothing: the switches, chat, the client's restrictions and the prefixes it took. And a validation on either side that resets
 -- a cursor, the only line that says it went back to 0, the first from each sender (Resets).
@@ -355,7 +355,7 @@ local SHARE_RELEASE = { "session", "request dropped", "request capped", "no answ
 	"validation ignored", "row rejected" }
 -- A beta's too: each request answered, a send that took more than one message or failed, and the other lines written once a
 -- session.
-local SHARE_BETA = { "request", "data sent", "loaded", "generation kept", "counter reset", "way kept", "arrival shape", "own id",
+local SHARE_BETA = { "request", "data sent", "loaded", "generation kept", "counter reset", "arrival shape", "own id",
 	"arrival lookups" }
 local TESTER_KEEP = {}
 for event in pairs(RELEASE_KEEP) do TESTER_KEEP[event] = true end
@@ -617,7 +617,7 @@ local function WatchEvent(module, event, ...)
 			local line = core.LogLine("handler error", "event", event, "message", problem)
 			core:Log(module, line)
 			core:LogState(module)
-			core:Debug(core.LogLine("handler error", "event", event, "message", problem, "module", module.title))
+			if not module.tester then core:Debug(core.LogLine("handler error", "event", event, "message", problem, "module", module.title)) end
 		end
 	end
 end
@@ -632,10 +632,15 @@ local function WatchFrame(module, handlers)
 	watchHandlers[module.addon] = handlers
 	frame:UnregisterAllEvents()
 	for event in pairs(handlers) do frame:RegisterEvent(event) end
-	for event in pairs(CONTEXT_EVENTS) do frame:RegisterEvent(event) end
+	for event, context in pairs(CONTEXT_EVENTS) do
+		if Kept(module, context[1]) then frame:RegisterEvent(event) end
+	end
 	frame:RegisterEvent("PLAYER_ENTERING_WORLD")
 	frame:RegisterEvent("PLAYER_LOGOUT")
 end
+
+-- A save is read, and a share loaded, before the log starts, so those lines wait for it. By addon; false once it has started.
+local earlyTraces, EARLY_LINES = {}, 10
 
 function work:StartLog(module, saved, handlers)
 	local tester = work.IsTester(module)
@@ -667,6 +672,8 @@ function work:StartLog(module, saved, handlers)
 	local version, build = GetBuildInfo()
 	local class, race, level = work.CharacterFacts()
 	core:Log(module, "")
+	-- The log's window opens on the run, so the run starts before the lines that say which build and device it is.
+	if fresh then core:StartRun(module) end
 	core:Log(module, date("%Y-%m-%d %H:%M:%S ") .. core.LogLine("session", "client", version, "build", build,
 		"addon", C_AddOns.GetAddOnMetadata(module.addon, "Version") or "?", "character", self:CharacterLabel(module),
 		"level", level, "class", class, "race", race,
@@ -675,20 +682,31 @@ function work:StartLog(module, saved, handlers)
 	-- Read before the login's work: after a reload it still holds the session before, logout included.
 	local cpu = ProfilerLine(module.addon)
 	if cpu then core:Log(module, cpu) end
-	if fresh then
-		core:StartRun(module)
-		if Kept(module, "watch on") then
-			core:Log(module, date("%Y-%m-%d %H:%M:%S ") .. core.LogLine("watch on", LinePlace(module)), true)
-		end
-	end
-	-- A save held at load, and so a share that stays off, shows in every build's log.
+	local early = earlyTraces[module.addon]
+	earlyTraces[module.addon] = false
+	for _, line in ipairs(early or {}) do self:Trace(module, unpack(line, 1, line.count)) end
+	-- A held save is a newer build's and is left unwritten, so this line is read in the log's window and never in the file.
 	if module.savedHeld then self:Trace(module, "saved held", "reason", module.savedHeld, "sharing", false) end
 	if module.savedRepaired then self:Trace(module, "saved repaired", "which", module.savedRepaired) end
 end
 
+-- Whether the module's log takes a line of this event, for a module to ask before work done only for that line.
+function work:Keeps(module, event)
+	return core:IsLogging(module) and Kept(module, event) or false
+end
+
 -- A line for the module's log while it is logging, built only then, and in a tester build only when its list keeps it.
 function work:Trace(module, event, ...)
-	if not (core:IsLogging(module) and Kept(module, event)) then return end
+	if not core:IsLogging(module) then
+		local early = earlyTraces[module.addon]
+		if early == nil then
+			early = {}
+			earlyTraces[module.addon] = early
+		end
+		if early and #early < EARLY_LINES then early[#early + 1] = { count = select("#", ...) + 1, event, ... } end
+		return
+	end
+	if not Kept(module, event) then return end
 	if module.tester then return core:Log(module, core.LogLine(event, Labelled(...))) end
 	core:Log(module, core.LogLine(event, ...))
 end

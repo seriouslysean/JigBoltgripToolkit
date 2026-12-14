@@ -375,11 +375,13 @@ function lib:ScanTaint()
 	return lines
 end
 
--- The player's own name out of free text, such as an error's message; other names in it cannot be known.
+-- The player's own name out of free text, such as an error's message, both parts of it (Camelot/NameUtil.lua joins the
+-- surname); other names in it cannot be known.
 local function Scrub(text)
-	local name = UnitName("player")
-	if not lib.Readable(name) or name == "" then return text end
-	return (text:gsub(name:gsub("%p", "%%%0"), "me"))
+	for _, name in ipairs({ UnitName("player") }) do
+		if lib.Readable(name) and type(name) == "string" and name ~= "" then text = text:gsub(name:gsub("%p", "%%%0"), "me") end
+	end
+	return text
 end
 lib.Scrub = Scrub
 
@@ -554,7 +556,10 @@ function lib:OnInterfaceBlocked(text, stack, heard)
 end
 
 function lib:OnLuaError(message, stack)
-	LogBlamed(lib.LogLine("lua error", "message", message), stack or tostring(message))
+	-- An error in an update repeats each frame; a run of one is a full report, then a count each time it doubles.
+	stack = stack or tostring(message)
+	local burst = NewBurst("lua error" .. tostring(message), stack, nil, "lua error again", "message", message)
+	if burst then burst.module = LogBlamed(lib.LogLine("lua error", "message", message), stack) end
 end
 
 -- Why a window at an NPC is slow to fill: for a few seconds after one opens, a full build reads each frame's length and
@@ -905,6 +910,7 @@ end
 
 -- Registers the module's log in its saved table. The first call turns on the fault listeners and the toolkit page's
 -- working rows. Returns whether this call started the log; a module with no saved table keeps none.
+local LOG_KINDS = { working = 0, tester = 1, release = 2 }
 function lib:StartLog(module, saved)
 	local tester = module.tester == true
 	EnableWorkingBuild(tester)
@@ -928,10 +934,11 @@ function lib:StartLog(module, saved)
 	-- run start.
 	if type(saved.devLog) ~= "table" then saved.devLog, saved.devLogRun = {}, nil end
 	if type(saved.devLogRun) ~= "number" then saved.devLogRun = nil end
-	-- A working build's lines name the character, so a tester build empties a log it did not write; a log with no kind
-	-- was a working build's.
-	if tester and saved.devLogKind ~= "tester" then saved.devLog, saved.devLogRun = {}, nil end
-	saved.devLogKind = tester and "tester" or "working"
+	-- Each kind of build keeps less than the one before it: a working build's lines name the character, a beta's may hold
+	-- places. So a build empties a log that a fuller kind wrote; a log with no kind was a working build's.
+	local kind = not tester and "working" or module.release and "release" or "tester"
+	if LOG_KINDS[kind] > (LOG_KINDS[saved.devLogKind] or 0) then saved.devLog, saved.devLogRun = {}, nil end
+	saved.devLogKind = kind
 	-- A log is never switched off, so the switch an older build saved is cleared and nothing reads or writes it again.
 	saved.watch = nil
 	return fresh

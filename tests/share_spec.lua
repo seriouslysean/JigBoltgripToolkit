@@ -2185,6 +2185,23 @@ describe("sharing", function()
 		assert(Field(line, "row") == "string", tostring(line))
 	end)
 
+	it("a share that starts the session off says so once, with what the client reports", function()
+		Connect(1)
+		share.enabled, share.restrictionsTraced, sending, receiving = nil, nil, false, false
+		local before, reported = #Logged("disconnected"), #Logged("restrictions")
+		share:Update()
+		share:Update()
+		assert(#Logged("disconnected") == before + 1 and #Logged("restrictions") == reported + 1, "off from the start left no line, or one each time")
+	end)
+
+	it("a release gives no count for arrivals it does not listen for", function()
+		Connect(1)
+		share.module.release = true
+		share:LogSession()
+		local lines = Logged("session")
+		assert(Field(lines[#lines], "hellos_sent") and Field(lines[#lines], "probe_party") == "-", lines[#lines])
+	end)
+
 	it("a find made with sharing off sends no empty offer", function()
 		Connect(1)
 		InParty()

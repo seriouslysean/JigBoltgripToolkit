@@ -772,10 +772,7 @@ end
 -- `shareway` command calls it. Returns the way now used.
 function Share:SetWay(way)
 	assert(way == WAY_WHISPER or way == WAY_GROUP, "SetWay: the way is \"whisper\" or \"group\"")
-	if work.IsTester(self.module) then
-		Trace(self, "way kept", "way", WAY_WHISPER, "reason", "tagged_build")
-		return WAY_WHISPER
-	end
+	if work.IsTester(self.module) then return WAY_WHISPER end
 	self.exchange.delivery = way == WAY_GROUP and WAY_GROUP or nil
 	Trace(self, "way set", "way", way)
 	if self:Ready() then
@@ -1250,8 +1247,10 @@ function Share:HandleData(message, channel, sender)
 		local through = reply and tonumber(reply:match("^%u %S+ %S+ %d+ (%d+)"))
 		-- A plain request is always answered by whisper; a group-eligible one only from a peer that answered the announce.
 		local channelTo = kind == GROUP_KIND.GET and self:GroupChannel(sender) or nil
-		Trace(self, "request", "name", sender, "collection", id, "after", after, "to", through, "reply_bytes", reply and #reply or 0,
-			"asked", kind == GROUP_KIND.GET and WAY_GROUP or WAY_WHISPER, "way", channelTo and WAY_GROUP or WAY_WHISPER)
+		-- A tester's log takes the first and last of a run: a whole collection is hundreds of requests.
+		local ends = not self.module.tester or after == 0 or not through or through >= self.exchange.revision
+		if ends then Trace(self, "request", "name", sender, "collection", id, "after", after, "to", through, "reply_bytes", reply and #reply or 0,
+			"asked", kind == GROUP_KIND.GET and WAY_GROUP or WAY_WHISPER, "way", channelTo and WAY_GROUP or WAY_WHISPER) end
 		if reply then
 			Count(self, "requests_answered")
 			local chain = self:ChainOffer(sender, after, through)
@@ -1807,16 +1806,20 @@ function Share:LogSession()
 	core:DropContext(self.module)
 	local counts, peers = self.counts, 0
 	for _ in pairs(self.peersSeen) do peers = peers + 1 end
+	-- A release does not listen for arrivals (UpdateEvents), so it gives no count rather than a 0.
+	local function arrived(key)
+		if not self.module.release then return counts[key] end
+	end
 	Trace(self, "session", "hellos_sent", counts.hellos_sent, "hellos_heard", counts.hellos_heard,
 		"offers_sent", counts.offers_sent, "offers_heard", counts.offers_heard, "requests_answered", counts.requests_answered,
 		"batches_received", counts.batches_received, "batches_changed", counts.batches_changed,
 		"rows_received", counts.rows_received, "rows_rejected", counts.rows_rejected, "peers", peers,
 		"gave_up", counts.gave_up, "dropped", counts.dropped, "way", self:Way(), "group_sent", counts.group_sent,
 		"group_joined", counts.group_joined, "passive_received", counts.passive_received, "group_ignored", counts.group_ignored,
-		"probe_party", counts.probe_party, "probe_raid", counts.probe_raid, "probe_instance", counts.probe_instance,
-		"probe_guild", counts.probe_guild, "probe_whisper", counts.probe_whisper, "own_party", counts.own_party,
-		"own_raid", counts.own_raid, "own_instance", counts.own_instance, "own_guild", counts.own_guild,
-		"data_arrived", counts.data_arrived, "sends_refused", counts.sends_refused,
+		"probe_party", arrived("probe_party"), "probe_raid", arrived("probe_raid"), "probe_instance", arrived("probe_instance"),
+		"probe_guild", arrived("probe_guild"), "probe_whisper", arrived("probe_whisper"), "own_party", arrived("own_party"),
+		"own_raid", arrived("own_raid"), "own_instance", arrived("own_instance"), "own_guild", arrived("own_guild"),
+		"data_arrived", arrived("data_arrived"), "sends_refused", counts.sends_refused,
 		"probe_ignored", CountList(self.ignored["probe ignored"]), "data_ignored", CountList(self.ignored["data ignored"]),
 		"request_ignored", CountList(self.ignored["request ignored"]), "validation_ignored", CountList(self.ignored["validation ignored"]),
 		"row_rejected", CountList(self.ignored["row rejected"]), "validations_counted", CountList(self.resetCounts.validation),
@@ -1845,7 +1848,16 @@ function Share:TracePrefixes()
 end
 
 function Share:Connect(value)
-	if not self.inWorld or (self.enabled or false) == value then return end
+	if not self.inWorld then return end
+	if (self.enabled or false) == value then
+		-- A share that starts the session off says so, and why.
+		if not value and self.enabled == nil then
+			self.enabled = false
+			self:TraceConnection()
+			self:TraceRestrictions()
+		end
+		return
+	end
 	self.enabled = value
 	self:TraceConnection()
 	self:UpdateEvents()
