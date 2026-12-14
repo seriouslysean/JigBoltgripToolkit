@@ -17,7 +17,7 @@ do
 		"Find it in Options, then %s, %s, %s.",
 		"Open the options", "Saved data is from a newer version of %s; it was left unchanged.",
 		"Saved data for %s could not be read; it was set aside and started again.",
-		"Self Found", "Public", "Short range.", "Medium range.", "Long range.", "Solo Self Found", "Close range.", "Share My Finds",
+		"Self Found", "Public", "Short range.", "Medium range.", "Long range.", "Solo Self Found", "Close range.",
 		"Also tracks what your party, guild and friends find.", "Boltgrip's %s %s.",
 	}) do
 		english[text] = true
@@ -110,6 +110,27 @@ function work:RememberOnce(module, db, key)
 end
 
 -- Forwarders: a module reaches the core only through this file.
+-- A temporary value for a CVar, shared with the other modules that want it: returns the value before it was raised, if this
+-- call raised it.
+function work:HoldCVar(module, name, value)
+	return core:HoldCVar(module, name, value)
+end
+
+function work:ReleaseCVar(module, name)
+	core:ReleaseCVar(module, name)
+end
+
+-- Of the keys given, those for the device in use (decision 0106): toolkit.KeysHere(GetBindingKey(ns.BINDING)). A keyboard key
+-- does not take the pad's default, nor a pad button the keyboard's.
+function work.KeysHere(...)
+	local keys, pad = {}, core.IsGamepadUI()
+	for index = 1, select("#", ...) do
+		local key = select(index, ...)
+		if key and (IsBindingForGamePad(key) and true or false) == pad then keys[#keys + 1] = key end
+	end
+	return keys
+end
+
 function work:Print(text)
 	core:Print(text)
 end
@@ -954,6 +975,10 @@ function work.ChatBlock()
 	end
 	if social.IsMuted and social.IsMuted() == true then return ERR_PARENTAL_CONTROLS_CHAT_MUTED end
 	if social.IsChatDisabled and social.IsChatDisabled() == true then return RESTRICT_CHAT_MESSAGE_SUPPRESSED end
+	-- Trial accounts, lapsed ones included, cannot send addon messages
+	-- (https://warcraft.wiki.gg/wiki/API_C_ChatInfo.SendAddonMessage). Both calls, as Blizzard's
+	-- GameLimitedMode_IsActive asks them (Blizzard_SharedXML/AccountUtil.lua).
+	if IsTrialAccount and IsTrialAccount() or IsVeteranTrialAccount and IsVeteranTrialAccount() then return ERR_FEATURE_RESTRICTED_TRIAL end
 	return nil
 end
 
@@ -1083,13 +1108,14 @@ function work:SourceChoices(spec)
 	return choices
 end
 
--- Whether friends' finds count at the options' level: one rule for what the share takes in and what a module shows.
+-- Whether a module shows friends' finds at the options' level. They are taken in at every level (decision 0126), so moving
+-- up to Friends shows what came meanwhile.
 function work.TakesFriends(options)
 	return (options.sourceLevel or work.SOURCE_LEVEL.FRIENDS) >= work.SOURCE_LEVEL.FRIENDS
 end
 
--- Share My Finds is one switch for the account, as the finds are the account's: kept per character, a character with it on
--- sent what one with it off had found. A character's own older answer is taken once: off turns the account's off.
+-- Own finds are always sent. A player who turned the old Share My Finds switch off, on the account or on a character not seen
+-- since, keeps that answer: it was theirs, and nothing turns it on for them.
 function work:SharesFinds(module)
 	local account, character = module.saved, module.characterSaved
 	if not account then return true end
@@ -1100,18 +1126,9 @@ function work:SharesFinds(module)
 	return account.shareFinds ~= false
 end
 
--- The Share My Finds row alone, for a module whose finds have no levels. spec: shareTooltip, shareNote.
-function work:ShareRow(module, spec)
-	return { kind = "checkbox", key = "shareFinds", account = true, label = L["Share My Finds"], default = true, tooltip = spec.shareTooltip,
-		note = spec.shareNote, chat = "unavailable", onChange = function()
-			local share = self.shares[module.addon]
-			if share then share:Update() end
-		end }
-end
-
--- The two rows a module that keeps finds puts first in its sources section: whose finds show (sourceLevel) and whether its
--- own are sent (shareFinds), under the same keys, defaults and label in every module.
--- spec: SourceChoices' fields, label ("Track Recipes From"), shareTooltip, shareNote and onChange for the level.
+-- The row a module that keeps finds puts first in its sources section: whose finds show (sourceLevel), under the same key and
+-- default in every module. It is the one place on the page that says finds are sent, so it carries the sentences.
+-- spec: SourceChoices' fields, label ("Track Recipes From"), shareTooltip, shareNote and onChange.
 function work:SourceRows(module, options, spec)
 	local choices = self:SourceChoices(spec)
 	-- A saved level the module does not offer (Public, while no data ships) becomes the nearest one below it that it does.
@@ -1122,15 +1139,15 @@ function work:SourceRows(module, options, spec)
 		end
 		options.sourceLevel = nearest
 	end
-	local shareRow = self:ShareRow(module, spec)
-	-- chat = "note": the Solo and Self steps need no chat and stay changeable, so the row is not greyed; its tooltip says why
-	-- the Friends and Public steps do nothing while chat is unavailable.
-	return { kind = "choice", key = "sourceLevel", label = spec.label, values = choices, chat = "note",
+	local notes = {}
+	notes[1] = spec.shareTooltip
+	notes[#notes + 1] = spec.shareNote
+	-- chat: the level stays changeable, as what is already here can still be shown; its tooltip says why nothing new comes
+	-- while chat is unavailable.
+	return { kind = "choice", key = "sourceLevel", label = spec.label, values = choices, chat = true,
+		note = #notes > 0 and table.concat(notes, " ") or nil,
 		default = spec.friends and work.SOURCE_LEVEL.FRIENDS or work.SOURCE_LEVEL.SELF,
-		onChange = function()
-			shareRow.onChange()
-			if spec.onChange then spec.onChange() end
-		end }, shareRow
+		onChange = spec.onChange }
 end
 
 -- Greys a row while the checkbox it belongs to is off, the way Blizzard's child rows grey, without
@@ -1149,28 +1166,8 @@ function work:BuildOptions(module, db, sections)
 		for _, row in ipairs(section.rows) do
 			local setting, initializer
 			local store, default = db, row.default
-			-- A row for the whole account is kept in the account's table, whichever character's page this is.
-			if row.account and module.saved then
-				if row.key == "shareFinds" then work:SharesFinds(module) end
-				store = module.saved
-			end
 			if row.kind == "choice" then store, default = ChoiceStore(store, row.values, row.default) end
-			if row.key and row.chat == "unavailable" then
-				-- Defaults ignores a modify predicate, so the setter refuses it while chat is unavailable; Blizzard calls getter
-				-- and setter under securecallfunction (Blizzard_Setting.lua, SecureGetValueDerived). Trap: never a function as
-				-- default or name. ProxySettingMixin:Init calls it unprotected, tainting the SettingsPanel.settings entry that
-				-- every action button's click walks (Settings.GetValue("lockActionBars")): UseAction blocked, Deck, 71309.
-				setting = Settings.RegisterProxySetting(category, module.addon .. "_" .. row.key,
-					Settings.VarType[VAR_TYPES[type(default)]], row.label, default,
-					function()
-						if store[row.key] == nil then return default end
-						return store[row.key]
-					end,
-					function(value)
-						if not work.ChatBlock() then store[row.key] = value end
-					end)
-				settings[row.key] = setting
-			elseif row.key then
+			if row.key then
 				setting = Settings.RegisterAddOnSetting(category, module.addon .. "_" .. row.key, row.key, store,
 					Settings.VarType[VAR_TYPES[type(default)]], row.label, default)
 				settings[row.key] = setting
@@ -1203,9 +1200,6 @@ function work:BuildOptions(module, db, sections)
 				-- Re-read when the game says chat was turned on or off, as Blizzard's own settings rows are (Social.lua).
 				initializer:AddEvaluateStateFrameEvent("CHAT_DISABLED_CHANGED")
 				initializer:AddEvaluateStateFrameEvent("CHAT_DISABLED_CHANGE_FAILED")
-				if row.chat == "unavailable" then
-					initializer:AddModifyPredicate(function() return work.ChatBlock() == nil end)
-				end
 			end
 			if setting and row.onChange then
 				setting:SetValueChangedCallback(function(_, value)

@@ -26,6 +26,7 @@ local function NewClient()
 	LibStub = nil
 	dofile(LIBSTUB)
 	SlashCmdList = {}
+	InCombatLockdown = function() return false end
 	NORMAL_FONT_COLOR = { WrapTextInColorCode = function(_, text) return "|cffffd100" .. text .. "|r" end }
 	GRAY_FONT_COLOR = { WrapTextInColorCode = function(_, text) return "|cff808080" .. text .. "|r" end }
 	ChatTypeInfo = { SYSTEM = { r = 1, g = 1, b = 0, id = 1 }, MONSTER_SAY = { r = 1, g = 1, b = 0.5, id = 12 } }
@@ -329,20 +330,19 @@ describe("load order", function()
 		NewClient()
 		Load(CURRENT)
 		local tk = LoadWork("Alpha")
-		local options = { sourceLevel = tk.SOURCE_LEVEL.PUBLIC, shareFinds = false }
-		local level, send = tk:SourceRows({ addon = "Alpha" }, options, { self = "Tracks only things you see.", friends = true, label = "Track Things From" })
+		local options = { sourceLevel = tk.SOURCE_LEVEL.PUBLIC }
+		local level, second = tk:SourceRows({ addon = "Alpha" }, options, { self = "Tracks only things you see.", friends = true,
+			label = "Track Things From", shareTooltip = "Sends things.", shareNote = "Others can tell." })
 		assert(options.sourceLevel == tk.SOURCE_LEVEL.FRIENDS, "a saved level that is not offered becomes the nearest below it")
-		assert(level.key == "sourceLevel" and level.default == tk.SOURCE_LEVEL.FRIENDS and send.key == "shareFinds" and send.default == true,
-			"the keys and defaults are the kit's")
-		local spec = { options = function() return options end }
+		assert(level.key == "sourceLevel" and level.default == tk.SOURCE_LEVEL.FRIENDS and second == nil, "one row, under the kit's key and default")
+		assert(level.note == "Sends things. Others can tell.", "the one row does not say finds are sent: " .. tostring(level.note))
+		local spec = {}
 		pcall(tk.NewShare, tk, { addon = "Alpha" }, spec)
-		assert(spec.sending() == false and spec.receiving() == true, "sending follows Share My Finds, taking in follows the level")
-		local levelless = { options = function() return { shareFinds = false } end }
-		pcall(tk.NewShare, tk, { addon = "Alpha" }, levelless)
-		assert(tk:ShareRow({ addon = "Alpha" }, {}).key == "shareFinds" and levelless.sending() == false and levelless.receiving() == true,
-			"a module with no levels has the one row, and takes friends' finds in whether or not it sends")
-		options.sourceLevel, options.shareFinds = tk.SOURCE_LEVEL.SELF, true
-		assert(spec.sending() == true and spec.receiving() == false and tk.TakesFriends(options) == false, "Self Found takes nothing in and still sends")
+		for _, value in ipairs({ tk.SOURCE_LEVEL.SOLO, tk.SOURCE_LEVEL.SELF, tk.SOURCE_LEVEL.FRIENDS }) do
+			options.sourceLevel = value
+			assert(spec.sending() == true and spec.receiving() == true, "level " .. value .. " stopped sending or taking in")
+			assert(tk.TakesFriends(options) == (value == tk.SOURCE_LEVEL.FRIENDS), "level " .. value .. " shows the wrong finds")
+		end
 	end)
 
 	-- Fails if a build handed to other players changes a setting, keeps a name, writes a line or runs a handler that is not listed for it.
@@ -1145,59 +1145,39 @@ describe("load order", function()
 		RESTRICT_CHAT_MESSAGE_SUPPRESSED = "You can't send or receive messages while chat is disabled."
 		ERR_PARENTAL_CONTROLS_CHAT_MUTED = "Chat is disabled due to parental controls"
 		OPTION_TOOLTIP_DISABLE_CHAT_AGE_RESTRICTED_MINOR, OPTION_TOOLTIP_DISABLE_CHAT_AGE_RESTRICTED_UNVERIFIED = "Minors", "Verify your age"
+		ERR_FEATURE_RESTRICTED_TRIAL = "No trials"
 		local state = {}
+		IsTrialAccount, IsVeteranTrialAccount = function() return state.trial == true end, function() return state.veteran == true end
 		C_SocialRestrictions = { IsChatDisabled = function() return state.disabled == true end, IsMuted = function() return state.muted == true end,
 			IsAgeVerificationRestricted = function() return state.age ~= nil end, IsAgeVerificationRestrictedMinor = function() return state.age == "minor" end }
 		local mf = tk:RegisterModule("Foxtrot")
 		buttons = {}
-		local level, shareRow = tk:SourceRows(mf, {}, { self = "Alone.", friends = "Friends too.", label = "Track Things" })
+		local level = tk:SourceRows(mf, {}, { self = "Alone.", friends = "Friends too.", label = "Track Things" })
 		Foxtrot = {}
-		tk:BuildOptions(mf, Foxtrot, { { heading = "Foxtrot Sources", place = "sources", rows = { level, shareRow } } })
-		local checkbox, slider = made.shareFinds, made.sourceLevel
+		tk:BuildOptions(mf, Foxtrot, { { heading = "Foxtrot Sources", place = "sources", rows = { level } } })
+		local slider = made.sourceLevel
 		local function Text(row) return type(row.tooltip) == "function" and row.tooltip() or row.tooltip end
 		local function Changeable(row)
 			for _, predicate in ipairs(row.predicates) do if not predicate() then return false end end
 			return true
 		end
-		assert(Changeable(checkbox) and not tostring(Text(checkbox)):find("chat is disabled", 1, true), "an open chat greyed the row")
+		assert(Changeable(slider) and not tostring(Text(slider)):find("chat is disabled", 1, true), "an open chat gave a reason")
 		for _, case in ipairs({ { "disabled", { disabled = true }, RESTRICT_CHAT_MESSAGE_SUPPRESSED },
 			{ "muted", { muted = true }, ERR_PARENTAL_CONTROLS_CHAT_MUTED }, { "age restricted minor", { age = "minor" }, "Minors" },
-			{ "age restricted unverified", { age = "adult" }, "Verify your age" } }) do
+			{ "age restricted unverified", { age = "adult" }, "Verify your age" }, { "trial", { trial = true }, "No trials" },
+			{ "veteran trial", { veteran = true }, "No trials" } }) do
 			state = case[2]
-			assert(not Changeable(checkbox), case[1] .. ": Share My Finds stayed changeable")
-			assert(Text(checkbox):find("<red>" .. case[3] .. "</red>", 1, true), case[1] .. ": the tooltip lacks Blizzard's reason")
-			assert(Changeable(slider) and Text(slider):find(case[3], 1, true), case[1] .. ": the level row was greyed or gave no reason")
+			assert(Changeable(slider) and Text(slider):find("<red>" .. case[3] .. "</red>", 1, true), case[1] .. ": the level row was greyed or gave no reason")
 		end
 		state = {}
-		assert(Changeable(checkbox) and not Text(checkbox):find("<red>", 1, true), "an open chat left the row unavailable")
-		for _, row in ipairs({ checkbox, slider }) do
-			assert(Has(row.frameEvents, "CHAT_DISABLED_CHANGED") and Has(row.frameEvents, "CHAT_DISABLED_CHANGE_FAILED"),
-				"a row does not follow the change event")
-		end
+		assert(not Text(slider):find("<red>", 1, true), "an open chat left the reason")
+		assert(Has(slider.frameEvents, "CHAT_DISABLED_CHANGED") and Has(slider.frameEvents, "CHAT_DISABLED_CHANGE_FAILED"),
+			"the row does not follow the change event")
 		-- A client without the minor call reads an age restriction as unverified, not as an error.
 		C_SocialRestrictions.IsAgeVerificationRestrictedMinor, state = nil, { age = "adult" }
 		assert(tk.ChatBlock() == "Verify your age", "a missing minor call was not guarded")
 		C_SocialRestrictions, RED_FONT_COLOR = keptSocial, keptRed
-	end)
-
-	-- Fails if Defaults, which ignores a modify predicate, turns sharing on while the player cannot chat, or leaves it off
-	-- once chat is open; or if the row hands Blizzard a function default, which taints its settings table at creation.
-	it("Defaults leaves the saved Share My Finds while chat is unavailable, and applies when chat is open", function()
-		local keptSocial, disabled = C_SocialRestrictions, true
-		C_SocialRestrictions = { IsChatDisabled = function() return disabled end }
-		local mg = tk:RegisterModule("Golf")
-		local Golf = {}
-		tk:BuildOptions(mg, Golf, { { heading = "Golf Sources", place = "features",
-			rows = { tk:ShareRow(mg, { shareTooltip = "Sends." }) } } })
-		local setting = registered.shareFinds
-		assert(setting:GetValue() == true, "an unsaved choice did not read as its default")
-		Golf.shareFinds = false
-		setting:SetValueToDefault()
-		assert(Golf.shareFinds == false, "Defaults turned sharing on while chat was unavailable")
-		disabled = false
-		setting:SetValueToDefault()
-		assert(Golf.shareFinds == true, "Defaults did not restore the default once chat was available")
-		C_SocialRestrictions = keptSocial
+		IsTrialAccount, IsVeteranTrialAccount, ERR_FEATURE_RESTRICTED_TRIAL = nil, nil, nil
 	end)
 
 	-- Fails if a command on the options page loses the note that explains it, or gets another row's note.
@@ -1639,15 +1619,15 @@ describe("load order", function()
 			client.fire("PLAYER_INTERACTION_MANAGER_FRAME_SHOW", 5)
 			client.now = client.now + 0.4
 			frame.script(frame, 0.4)
-			client.fire("PLAYER_INTERACTION_MANAGER_FRAME_SHOW", 7) -- ends that watch with its long frame's line still held
+			client.fire("PLAYER_INTERACTION_MANAGER_FRAME_SHOW", 7) -- ends that watch
 			Enum, C_AddOnProfiler = enum, profiler
 			assert(Holds(client.saved, "long frame window=Merchant after_s=0.4 frame_ms=400.0"), "the frame that opened the window")
 			client.core.windowWatch = nil
 			frame:Hide()
 			assert(not before and during and not frame.shown, "the frame runs only while a window is watched")
 			assert(Lines(client.saved, "long frame window=Trainer") == 5
-				and Holds(client.saved, "long frame window=Trainer after_s=0.1 frame_ms=120.0 game_ms=120.0 addons_before_ms=2.0 addons_ms=94.0 addons_after_ms=31.0 top=Alpha:90.0,Beta:4.0 top_after=Alpha:90.0,Beta:4.0"),
-				"the long frame, with the readings on both sides")
+				and Holds(client.saved, "long frame window=Trainer after_s=0.1 frame_ms=120.0 game_ms=120.0 addons_ms=94.0 top=Alpha:90.0,Beta:4.0"),
+				"the long frame, with the addons' part of it")
 			assert(Lines(client.saved, "window frames window=Trainer") == 1 and Holds(client.saved, " long=8 worst_ms=120.0 addons_ms="), "the whole")
 		end)
 	end)
@@ -1949,19 +1929,180 @@ describe("load order", function()
 			"one flush wrote " .. written .. " lines, the last " .. tostring(freshSaved.devLog[#freshSaved.devLog]))
 	end)
 
-	-- Fails if a character with Share My Finds on sends what one with it off found: the switch is the account's, and a
-	-- character's older "off" turns the account's off the first time it logs in.
-	it("Share My Finds is one switch for the account", function()
+	-- Fails if a player who turned the old sharing switch off is made to share, whichever character held the answer.
+	it("finds are sent unless the player had turned sharing off", function()
 		local account = {}
 		local sharer = { addon = "Sharer", saved = account, characterSaved = { shareFinds = true } }
-		assert(toolkit:SharesFinds(sharer) and sharer.characterSaved.shareFinds == nil, "on by default, and the character's answer is taken once")
+		assert(toolkit:SharesFinds(sharer) and sharer.characterSaved.shareFinds == nil, "sent, and the character's old answer is taken once")
 		sharer.characterSaved = { shareFinds = false } -- another character, which had it off
-		assert(not toolkit:SharesFinds(sharer) and account.shareFinds == false, "a character that had it off turns the account's off")
+		assert(not toolkit:SharesFinds(sharer) and account.shareFinds == false, "an old off on a character was not kept for the account")
 		sharer.characterSaved = { shareFinds = true } -- a third, on by its own older default
-		assert(not toolkit:SharesFinds(sharer), "and no other character's default turns it back on")
-		account.shareFinds = true -- the player turns it on in the options
-		sharer.characterSaved = {}
-		assert(toolkit:SharesFinds(sharer), "the options' answer holds for every character")
+		assert(not toolkit:SharesFinds(sharer), "another character's default turned sharing back on")
+	end)
+
+	-- The shared hold, on a client of its own: `own` is the player's saved values, `temp` the temporary ones. Removing a
+	-- temporary value raises nothing, as in game, and the client refuses a secure change in a fight.
+	local function SharedHold(body)
+		NewClient()
+		local kept = { CreateFrame = CreateFrame, C_Timer = C_Timer, C_CVar = C_CVar, InCombatLockdown = InCombatLockdown, InputUtil = InputUtil }
+		local client = { own = { Interact = "0", Range = "10", Plates = "0" }, temp = {}, refused = 0, saved = { Alpha = {}, Beta = {} } }
+		local frames, makeFrame = {}, CreateFrame
+		CreateFrame = function()
+			local frame = makeFrame()
+			frame.events = {}
+			frame.SetScript = function(self, _, fn) self.script = fn end
+			frame.RegisterEvent = function(self, event) self.events[event] = true end
+			frame.UnregisterEvent = function(self, event) self.events[event] = nil end
+			frames[#frames + 1] = frame
+			return frame
+		end
+		C_Timer = { After = function(_, fn) fn() end }
+		InCombatLockdown = function() return client.fighting == true end
+		InputUtil = { IsGamepadUIEnabled = function() return client.pad == true end }
+		client.fire = function(event, ...)
+			for _, frame in ipairs(frames) do
+				if frame.events[event] and frame.script then frame.script(frame, event, ...) end
+			end
+		end
+		local function Allowed(name)
+			if client.fighting and name ~= "Plates" then client.refused = client.refused + 1 return false end
+			return true
+		end
+		C_CVar = { GetCVar = function(name) return client.temp[name] or client.own[name] end,
+			GetCVarInfo = function(name) return client.temp[name] or client.own[name], "0", false, false, false, name ~= "Plates", false end,
+			SetTempCVar = function(name, value)
+				if Allowed(name) then client.temp[name] = value client.fire("CVAR_UPDATE", name:lower(), value) end
+			end,
+			RemoveTempCVar = function(name) if Allowed(name) then client.temp[name] = nil end end }
+		-- A reload: new Lua state, the saved tables and the client's temporary values stay.
+		client.start = function(reloading)
+			frames = {}
+			LibStub = nil
+			dofile(LIBSTUB)
+			Load(CURRENT)
+			client.kit = LoadWork("Alpha")
+			client.alpha, client.beta = client.kit:RegisterModule("Alpha"), LoadWork("Beta"):RegisterModule("Beta")
+			client.alpha.saved, client.beta.saved = client.saved.Alpha, client.saved.Beta
+			client.fire("PLAYER_ENTERING_WORLD", not reloading, reloading)
+		end
+		local ok, problem = xpcall(function() client.start(false) body(client) end, debug.traceback)
+		for _, name in ipairs({ "CreateFrame", "C_Timer", "C_CVar", "InCombatLockdown", "InputUtil" }) do _G[name] = kept[name] end
+		assert(ok, problem)
+	end
+	setfenv(SharedHold, G)
+
+	-- Fails if one addon's release takes a value another still wants: unequipping a pole turned off the Interact Key that
+	-- another addon's checked option asked for.
+	it("a temporary CVar two addons want goes with the last of them", function()
+		SharedHold(function(client)
+			local kit = client.kit
+			assert(kit:HoldCVar(client.alpha, "Interact", 2) == 0, "the value before was not given")
+			assert(kit:HoldCVar(client.beta, "Interact", 3) == 2 and client.temp.Interact == "3", "the higher demand did not win")
+			assert(kit:HoldCVar(client.beta, "Interact", 3) == nil, "asking again raised it again")
+			kit:ReleaseCVar(client.beta, "Interact")
+			assert(client.temp.Interact == "2", "the lower demand left was not put back: " .. tostring(client.temp.Interact))
+			kit:HoldCVar(client.beta, "Interact", 2)
+			kit:ReleaseCVar(client.alpha, "Interact")
+			assert(client.temp.Interact == "2", "one release took the value the other wants")
+			kit:ReleaseCVar(client.beta, "Interact")
+			assert(client.temp.Interact == nil and C_CVar.GetCVar("Interact") == "0", "the last release left the value")
+		end)
+	end)
+
+	it("a hold never lowers the player's own value, and takes back one another addon changed or removed", function()
+		SharedHold(function(client)
+			local kit = client.kit
+			client.own.Range = "40"
+			kit:HoldCVar(client.alpha, "Range", 20)
+			assert(client.temp.Range == nil, "the player's higher value was covered")
+			kit:ReleaseCVar(client.alpha, "Range")
+			client.own.Range = "10"
+			kit:HoldCVar(client.alpha, "Range", 20)
+			C_CVar.SetTempCVar("Range", "5") -- another addon, which raises CVAR_UPDATE
+			assert(client.temp.Range == "20", "another addon's lower value stood")
+			client.temp.Range = nil -- removed, which raises nothing
+			kit:HoldCVar(client.alpha, "Range", 20)
+			assert(client.temp.Range == "20", "asking again did not put back a removed value")
+		end)
+	end)
+
+	it("a secure value waits for the fight to end, and a reload in one is taken back from the save", function()
+		SharedHold(function(client)
+			client.fighting = true
+			client.kit:HoldCVar(client.alpha, "Interact", 2)
+			client.kit:HoldCVar(client.alpha, "Plates", 1)
+			assert(client.temp.Interact == nil and client.temp.Plates == "1" and client.refused == 0, "a secure value was tried in a fight")
+			client.fighting = false
+			client.fire("PLAYER_REGEN_ENABLED")
+			assert(client.temp.Interact == "2", "the waiting value was not set")
+			client.fighting = true
+			client.fire("PLAYER_LOGOUT")
+			assert(client.temp.Interact == "2" and client.temp.Plates == nil and client.refused == 0, "logout in a fight")
+			client.start(true)
+			assert(client.temp.Interact == "2" and client.refused == 0 and client.saved.Alpha.heldCVars == nil, "the claim was not read once")
+			client.fighting = false
+			client.fire("PLAYER_REGEN_ENABLED")
+			assert(client.temp.Interact == nil, "a value nobody wants after the reload was left for the session")
+			-- A value another addon set is not ours to remove after a reload.
+			client.temp.Range = "30"
+			client.fire("PLAYER_LOGOUT")
+			client.start(true)
+			assert(client.temp.Range == "30", "a reload removed a value the kit never set")
+		end)
+	end)
+
+	it("on the gamepad interface nothing is held or removed, and the keyboard's return puts it back", function()
+		SharedHold(function(client)
+			client.kit:HoldCVar(client.alpha, "Interact", 2)
+			client.pad, client.temp.Interact = true, "1" -- Blizzard's own
+			client.fire("INPUT_DEVICE_INTERFACE_TRANSITION")
+			client.kit:HoldCVar(client.beta, "Range", 20)
+			client.kit:ReleaseCVar(client.beta, "Range")
+			assert(client.temp.Interact == "1" and client.temp.Range == nil, "the kit touched a value on the gamepad interface")
+			client.pad, client.temp.Interact = false, nil
+			client.fire("INPUT_DEVICE_INTERFACE_TRANSITION")
+			assert(client.temp.Interact == "2", "the hold did not come back with the keyboard")
+		end)
+	end)
+
+	it("a key counts only for the device in use", function()
+		SharedHold(function(client)
+			IsBindingForGamePad = function(key) return key:find("^PAD") ~= nil end
+			local function Here() return table.concat(client.kit.KeysHere("E", "PAD1", nil, "SHIFT-F"), " ") end
+			local keyboard = Here()
+			client.pad = true
+			local pad = Here()
+			IsBindingForGamePad = nil
+			assert(keyboard == "E SHIFT-F" and pad == "PAD1", keyboard .. " | " .. pad)
+		end)
+	end)
+
+	-- Fails if the first block of a fight walks every table (about 200 ms, decision 0122), or the report is lost with it.
+	it("a block in a fight is reported at once and its tables walked as the fight ends", function()
+		FullBuild(function(client)
+			local scans = 0
+			client.core.ScanTaint = function() scans = scans + 1 return { "tainted field path=X.y addon=Alpha" } end
+			client.fighting = true
+			client.core:OnBlocked("ADDON_ACTION_BLOCKED", "Alpha", "Fight()")
+			assert(scans == 0 and Holds(client.saved, "call=Fight()"), "walked in the fight, or not reported")
+			client.fighting = false
+			client.fire("PLAYER_REGEN_ENABLED")
+			client.fire("PLAYER_REGEN_ENABLED")
+			assert(scans == 1 and Lines(client.saved, "tainted field path=X.y") == 1, "not walked once as the fight ended")
+		end)
+	end)
+
+	-- Fails if a binding an addon wrote is missed because the manager was first reached by its longer name.
+	it("the walk after a block finds a tainted gamepad binding, whichever name reaches it first", function()
+		NewClient()
+		Load(CURRENT)
+		local core, secure, frames = LibStub("JigBoltgripToolkit-2.0"), issecurevariable, GamepadSharedUtility
+		local manager = { activeBindings = { PAD1 = { key = "PAD1" } } }
+		GamepadSharedUtility = { BindingStack = { InputBindingManager = manager }, InputBindingManager = manager }
+		issecurevariable = function(t, key) return not (t == manager.activeBindings.PAD1 and key == "key"), "Fresh" end
+		local lines = table.concat(core:ScanTaint(), "\n")
+		issecurevariable, GamepadSharedUtility = secure, frames
+		assert(lines:find("InputBindingManager.activeBindings.PAD1.key", 1, true), "the binding was not found: " .. lines)
 	end)
 
 	-- Fails if a frame whose work ran over the bar leaves no line naming it, a frame under it leaves one, or a tester

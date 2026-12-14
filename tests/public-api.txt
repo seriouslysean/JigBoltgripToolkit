@@ -3,9 +3,11 @@
 # (docs/rules.md, "Versions"); a new call is added here in the change that adds it.
 Debug
 DropContext
+HoldCVar
 IsGamepadUI
 IsLogging
 LINE_COLOR
+LeaveCVars
 Log
 LogAll
 LogContext
@@ -13,6 +15,7 @@ LogLine
 LogState
 LogValue
 OnBlocked
+OnCVarEvent
 OnDeviceChanged
 OnInterfaceBlocked
 OnLuaError
@@ -20,8 +23,10 @@ PadMove
 Print
 PrintBlock
 Readable
+ReclaimCVars
 RegisterCommand
 RegisterModule
+ReleaseCVar
 ResetOnce
 ScanTaint
 Scrub
@@ -32,6 +37,9 @@ ShowText
 StartLog
 StartRun
 StartView
+TaintReport
+UpdateCVar
+UpdateCVars
 UpdateMemory
 WatchTaint
 title

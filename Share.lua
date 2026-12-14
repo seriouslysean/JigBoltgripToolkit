@@ -37,7 +37,11 @@ local SHARE_EVENTS = {
 	"GROUP_ROSTER_UPDATE", "GROUP_JOINED", "PLAYER_GUILD_UPDATE", "GUILD_ROSTER_UPDATE",
 	"FRIENDLIST_UPDATE", "BN_FRIEND_LIST_SIZE_CHANGED", "BN_FRIEND_INFO_CHANGED",
 	"BN_CONNECTED", "BN_DISCONNECTED", "CHAT_SERVER_RECONNECTED", "PLAYER_REGEN_ENABLED", "CHAT_MSG_SYSTEM",
+	"ADDON_RESTRICTION_STATE_CHANGED", -- raised once chat lockdown has ended (RestrictedActionsDocumentation.lua)
 }
+-- Messages handed to ChatThrottleLib at once. It keeps what it is given and sends it whatever changes meanwhile, so the
+-- rest wait here, where they can still be dropped. Two, so one is ready as the other leaves; a chosen number, not measured.
+local SEND_WINDOW = 2
 -- AceComm-3.0 (MINOR 14, SendCommMessage) sends a text of up to 255 bytes as one message and splits a longer one into
 -- chunks of 254 bytes after a control byte: first, next or last, with no number. A lost middle chunk leaves a shorter
 -- message glued around the gap, so a reply is sized to one message.
@@ -289,20 +293,14 @@ end
 -- -> row, validate(row) -> ok[, reason], merge(rows) -> whether anything changed, sending(), receiving(), and
 -- optionally changed() after a request's rows were merged and prefix, a shorter name when the addon's is too long.
 function work:NewShare(module, spec)
-	-- With options (a function returning the table SourceRows writes) the rules are the kit's: own finds are sent while
-	-- the account's Share My Finds is on, and friends' are taken at Friends and above.
-	if spec.options then
-		-- A module with no saved table of the kit's keeps its answer where its options are.
-		spec.sending = spec.sending or function()
-			if module.saved then return work:SharesFinds(module) end
-			return spec.options().shareFinds ~= false
-		end
-		spec.receiving = spec.receiving or function() return work.TakesFriends(spec.options()) end
-	end
+	-- The kit's rules, for a module that gives none: own finds are always sent and friends' always taken in. What is shown is
+	-- the module's part (TakesFriends).
+	spec.sending = spec.sending or function() return work:SharesFinds(module) end
+	spec.receiving = spec.receiving or function() return true end
 	assert(type(spec.protocol) == "number" and type(spec.kinds) == "table" and type(spec.wire) == "function"
 		and type(spec.validate) == "function" and type(spec.merge) == "function"
 		and type(spec.sending) == "function" and type(spec.receiving) == "function",
-		"NewShare: protocol, kinds, wire, validate, merge, sending and receiving are required (docs/sharing.md)")
+		"NewShare: protocol, kinds, wire, validate and merge are required (docs/sharing.md)")
 	-- A module loaded again in the same Lua state replaces its share; the old one stops listening.
 	local existing = self.shares[module.addon]
 	if existing then
@@ -317,6 +315,7 @@ function work:NewShare(module, spec)
 		revisions = {}, ledger = {}, friends = {}, waiting = {}, replied = {}, cachedReplies = {}, whispered = {}, unreachable = {},
 		replyTimers = {}, replying = {}, bnetPresence = {}, changedFriends = {}, inWorld = IsLoggedIn() == true, peersSeen = {},
 		chains = {}, chunks = {}, catchUp = {}, follows = {}, groupPeers = {}, offeredBy = {}, groupSends = {}, flights = {},
+		outbox = {}, posted = 0, window = SEND_WINDOW,
 		validated = {}, helloDue = {}, announced = {}, announcing = {}, announceGeneration = {},
 		counts = { hellos_sent = 0, hellos_heard = 0, offers_sent = 0, offers_heard = 0, requests_answered = 0,
 			batches_received = 0, batches_changed = 0, rows_received = 0, rows_rejected = 0, gave_up = 0, dropped = 0,
@@ -421,7 +420,9 @@ function Share:Mark(entry, context)
 	exchange.revision = exchange.revision + 1
 	entry.rev = exchange.revision
 	table.insert(self.revisions, { rev = entry.rev, entry = entry, context = context })
-	self:ScheduleOffer()
+	wipe(self.cachedReplies)
+	-- With sharing off the offer would carry nothing.
+	if self.spec.sending() then self:ScheduleOffer() end
 end
 
 -- An entry the module dropped from its found layer: its row goes stale, so no reply holds it again.
@@ -470,7 +471,8 @@ function Share:Merge(rows, maxRows, passive, reporter)
 	local known = {}
 	for index, row in pairs(rows) do
 		if not wire.ID(index) or index > #rows or type(row) ~= "table" then
-			Rejected(self, passive, "not_a_table", nil, "row", index)
+			-- The key is the peer's: a number is written, anything else only by its type.
+			Rejected(self, passive, "not_a_table", nil, "row", type(index) == "number" and index or type(index))
 			return nil
 		end
 		-- One bad row is dropped, not the batch: the same batch would be refused every time it is asked for.
@@ -560,7 +562,45 @@ function Share:Expose(text)
 	if not self.exchange.exposed and text:find(GENERATION, 1, true) then self.exchange.exposed = true end
 end
 
--- done(allSent), if given, runs once the message's last chunk has gone.
+-- Whether a message may still go: asked as it leaves, since sharing, the group or a friend can change while it waits.
+function Share:MayLeave(message)
+	if not self:Ready() then return false, "not_ready" end
+	if message.channel ~= "WHISPER" then
+		if not self:Joined(message.channel) then return false, "channel_left" end
+	elseif not self:IsTrusted(message.target) then
+		return false, "not_friend_guild_or_group"
+	end
+	-- Only a message about our own finds carries our collection's ID.
+	if not self.spec.sending() and message.text:find(" " .. self.exchange.id .. " ", 1, true) then return false, "sending_off" end
+	return true
+end
+
+-- Every message goes through here. callback is AceComm's; dropped() runs instead when the message never leaves.
+function Share:Post(prefix, text, channel, target, callback, dropped)
+	table.insert(self.outbox, { prefix = prefix, text = text, channel = channel, target = target, callback = callback, dropped = dropped })
+	self:Pump()
+end
+
+function Share:Pump()
+	while self.posted < self.window and self.outbox[1] do
+		local message = table.remove(self.outbox, 1)
+		local may, reason = self:MayLeave(message)
+		if may then
+			self.posted = self.posted + 1
+			self.comm:SendCommMessage(message.prefix, message.text, message.channel, message.target, "BULK", function(_, sent, total, didSend)
+				local last = sent >= total
+				if last then self.posted = self.posted - 1 end
+				message.callback(sent, total, didSend)
+				if last then self:Pump() end
+			end)
+		else
+			Trace(self, "not sent", "kind", message.text:sub(1, 1), "channel", message.channel, "target", message.target, "reason", reason)
+			if message.dropped then message.dropped() end
+		end
+	end
+end
+
+-- done(allSent), if given, runs once the message's last chunk has gone, or it was dropped.
 function Share:Send(text, channel, target, done)
 	if channel == "WHISPER" and self.unreachable[target] then
 		Trace(self, "not sent", "target", target, "reason", "unreachable")
@@ -570,18 +610,13 @@ function Share:Send(text, channel, target, done)
 	Trace(self, "sent", "message", text, "channel", channel, "target", target)
 	if text:sub(1, 1) == KIND.HELLO then Count(self, "hellos_sent") end
 	local watch = self:SendWatch(text, channel, target)
-	if channel == "WHISPER" then
-		self.comm:SendCommMessage(self.prefix, text, channel, target, "BULK", function(name, sent, total, didSend)
-			self:WhisperSent(name)
-			local last, allSent = watch(sent, total, didSend)
-			if last and done then done(allSent) end
-		end, target)
-	else
-		self.comm:SendCommMessage(self.prefix, text, channel, target, "BULK", function(_, sent, total, didSend)
-			local last, allSent = watch(sent, total, didSend)
-			if last and done then done(allSent) end
-		end)
-	end
+	self:Post(self.prefix, text, channel, target, function(sent, total, didSend)
+		if target then self:WhisperSent(target) end
+		local last, allSent = watch(sent, total, didSend)
+		if last and done then done(allSent) end
+	end, function()
+		if done then done(false) end
+	end)
 end
 
 -- One message on the data prefix, by whisper (target) or to a channel (no target). Its queued line and its sent line, once
@@ -598,8 +633,8 @@ function Share:Transmit(text, channel, target, done)
 		Trace(self, "data queued", "kind", text:sub(1, 1), "way", way, "channel", channel, "name", target, "collection", id,
 			"generation", generation, "from", tonumber(after), "to", tonumber(through), "bytes", #text)
 	end
-	self.comm:SendCommMessage(self.dataPrefix, text, channel, target, "BULK", function(name, sent, total, didSend)
-		if target then self:WhisperSent(name) end
+	self:Post(self.dataPrefix, text, channel, target, function(sent, total, didSend)
+		if target then self:WhisperSent(target) end
 		local last, allSent, chunks = watch(sent, total, didSend)
 		if not last then return end
 		-- A tester build keeps only a send that failed or took more than one message: the rest are its routine.
@@ -610,13 +645,15 @@ function Share:Transmit(text, channel, target, done)
 				"wait_ms", (GetTime() - started) * 1000)
 		end
 		done(allSent)
-	end, target)
+	end, function() done(false) end)
 end
 
--- A reply is in flight for its sender until its last chunk has gone out. sentAll runs once every chunk was sent.
-function Share:SendData(text, target, isReply, sentAll)
+-- A reply is in flight for its sender until its last chunk has gone out. sentAll runs once every chunk was sent, settled
+-- once the message has gone or never will.
+function Share:SendData(text, target, isReply, sentAll, settled)
 	if self.unreachable[target] then
 		Trace(self, "not sent", "target", target, "reason", "unreachable")
+		if settled then settled() end
 		return
 	end
 	local flight = {}
@@ -625,6 +662,7 @@ function Share:SendData(text, target, isReply, sentAll)
 		-- Only its own send: a reply that outlasts REQUEST_TIMEOUT finishes after a newer one has started.
 		if isReply then self:Land(target, flight) end
 		if allSent and sentAll then sentAll() end
+		if settled then settled() end
 	end)
 end
 
@@ -925,13 +963,18 @@ function Share:AnswerValidation(sender, id, target, saved, cursor, rest)
 	self:SendData(("%s %s %s %d"):format(KIND.RESULT, id, GENERATION, accepted), sender, true)
 end
 
-function Share:FinishRequest()
+-- The request out, if any, ends here, and what its rows changed is shown, however it ended.
+function Share:EndRequest()
 	if self.active and self.active.timer then self.active.timer:Cancel() end
 	self.active = nil
 	if self.changedDirty then
 		self.changedDirty = nil
 		if self.spec.changed then self.spec.changed() end
 	end
+end
+
+function Share:FinishRequest()
+	self:EndRequest()
 	self:NextPeer()
 end
 
@@ -943,17 +986,23 @@ function Share:Ask(peer)
 	self:WatchChunks(true)
 	if peer.timer then peer.timer:Cancel() end
 	local exchange = self.exchange
+	-- The wait for an answer starts once the request has gone: behind a full queue it would spend its tries unsent.
+	local ask = {}
+	peer.ask = ask
+	local function Wait()
+		if self.active ~= peer or peer.ask ~= ask then return end
+		peer.timer = C_Timer.NewTimer(REQUEST_TIMEOUT, function()
+			if self.active ~= peer then return end
+			Trace(self, "no answer", "name", peer.sender)
+			self:Retry(peer)
+		end)
+	end
 	if peer.validate then
 		self:SendData(("%s %s %s %s %d"):format(KIND.VALIDATE, peer.id, peer.generation, exchange.receivedGeneration[peer.id],
-			exchange.received[peer.id]), peer.sender)
+			exchange.received[peer.id]), peer.sender, nil, nil, Wait)
 	else
-		self:SendData(("%s %s %s %d"):format(group and GROUP_KIND.GET or KIND.GET, peer.id, peer.generation, peer.after), peer.sender)
+		self:SendData(("%s %s %s %d"):format(group and GROUP_KIND.GET or KIND.GET, peer.id, peer.generation, peer.after), peer.sender, nil, nil, Wait)
 	end
-	peer.timer = C_Timer.NewTimer(REQUEST_TIMEOUT, function()
-		if self.active ~= peer then return end
-		Trace(self, "no answer", "name", peer.sender)
-		self:Retry(peer)
-	end)
 end
 
 -- Asked again while tries remain; then given up, with the cursor where it was, until the peer's next probe.
@@ -1138,10 +1187,14 @@ function Share:OnProbe(message, channel, sender)
 			end
 		else
 			self:ScheduleChannelReply(channel)
+			-- They have the addon: a friend met in a group still gets offers once it ends. 0, so no whisper counts as answered.
+			self.replied[sender] = self.replied[sender] or 0
 		end
 	elseif kind == KIND.ANSWER then
 		self.replied[sender] = GetTime()
-	elseif kind ~= KIND.OFFER then
+	elseif kind == KIND.OFFER then
+		self.replied[sender] = self.replied[sender] or 0
+	else
 		Ignored(self, "probe ignored", "unknown_kind", "name", sender, "kind", kind)
 		return
 	end
@@ -1698,7 +1751,7 @@ function Share:OnEvent(event, index)
 		self.channelDirty = true
 		-- The refresh starts the wait when a channel is joined; a later change restarts it only while a hello is due.
 		if next(self.helloDue) then self:HoldHello() end
-	elseif event == "PLAYER_ENTERING_WORLD" or event == "PLAYER_REGEN_ENABLED" then
+	elseif event == "PLAYER_ENTERING_WORLD" or event == "PLAYER_REGEN_ENABLED" or event == "ADDON_RESTRICTION_STATE_CHANGED" then
 		return
 	elseif event == "BN_FRIEND_INFO_CHANGED" and index then
 		self.changedFriends[index] = true
@@ -1730,8 +1783,7 @@ function Share:Update()
 	if receiving then
 		if not self.receiving then self:Hello() end
 	else
-		if self.active and self.active.timer then self.active.timer:Cancel() end
-		self.active = nil
+		self:EndRequest()
 		self:WatchChunks(false)
 		wipe(self.waiting)
 	end
@@ -1811,10 +1863,10 @@ function Share:Connect(value)
 		self:Hello()
 	else
 		self.receiving = nil
+		wipe(self.outbox)
 		self.comm:UnregisterComm(self.prefix)
 		self.comm:UnregisterComm(self.dataPrefix)
-		if self.active and self.active.timer then self.active.timer:Cancel() end
-		self.active = nil
+		self:EndRequest()
 		self:WatchChunks(false)
 		wipe(self.waiting)
 		wipe(self.chains)
@@ -1843,7 +1895,7 @@ function Share:Connect(value)
 			self.catchUp[sender] = nil
 		end
 		self.missedWhisper = nil
-		self.home, self.instance, self.guild, self.deferred, self.rosterRequested, self.changedDirty = nil, nil, nil, nil, nil, nil
+		self.home, self.instance, self.guild, self.deferred, self.rosterRequested = nil, nil, nil, nil, nil
 	end
 end
 
