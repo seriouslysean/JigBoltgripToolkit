@@ -15,8 +15,8 @@ Shipped data shows only at the Public level. A module may ship data on for every
 
 ## Amended 2026-12-13: a third exception, and the test for one
 
-- Buzzbuckle's quest drop list ships on for everyone, at Self Found too.
-- Ship data on by default only where the game tells the player something an addon cannot read. A quest's text can say what drops an item, and no call gives an addon the creature.
+- Buzzbuckle's quest drop list ships on for everyone, at Self Found too. It holds only ordinary items a quest wants: the client links quest-bound items to their creatures itself.
+- Ship data on by default only where the game tells the player something an addon cannot read. A quest's text can say what drops an ordinary item, and we found no call that gives an addon the creature before one has dropped it (the creature's tooltip has no quest line: quest 555, creature 2408, build 71346).
 - The player's own finds still come first, and what others told them is kept apart.
 
 ## Reasons
