@@ -228,6 +228,10 @@ Read from source, `forever` branch, 2026-11-30.
 - `GetLeft` on a nameplate's health bar raises an error from addon code: "Action[FrameMeasurement] failed because[Can't measure restricted regions]" (Buzzbuckle 27ffedb, Deck, 2026-12-12).
   - `GetHeight` on the same bar has raised none. The other position calls are not tested.
   - A mark anchored to the target frame's portrait measures fine.
+- `GetUnitSpeed` gives the speed of a friendly stranger through their nameplate (Buffulator 7baf16c, Deck, client build 71346, 2026-12-13).
+  - It read every one in 22 of 22 scans that saw a stranger, in the open world, 2 at most in a scan.
+  - Not seen, a city, a dungeon and a fight. The documentation lets it be hidden (`SecretWhenUnitStatsRestricted`, `UnitDocumentation.lua`), so guard it.
+- `UnitDistanceSquared` has measured no stranger, in 6890 scans (Buffulator, Deck, to 2026-12-13).
 - A creature's name by ID is `C_TooltipInfo.GetHyperlink("unit:Creature-0-0-0-0-<id>-0000000000")`, first line's `leftText`. Guard it. The link is made up.
 - That lookup is hidden inside a dungeon. Not seen, whether it names the creature outside one.
 - No client call names a game object by ID. Only the target of the player's opening cast does.
