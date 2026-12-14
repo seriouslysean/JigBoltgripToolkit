@@ -37,6 +37,8 @@ local function NewClient()
 		return { SetScript = function() end, RegisterEvent = function() end, UnregisterEvent = function() end, UnregisterAllEvents = function() end,
 			Show = function() end, Hide = function() end }
 	end
+	EventRegistry = { RegisterCallback = function() end }
+	debugprofilestop = debugprofilestop or function() return 0 end
 	EventUtil = { ContinueOnPlayerLogin = function(callback) callback() end, ContinueOnAddOnLoaded = function() end }
 	C_Timer = { After = function() end }
 	GetTime = GetTime or os.clock -- the kit's frame sum tells frames apart by it
@@ -1420,6 +1422,119 @@ describe("load order", function()
 		LibStub("JigBoltgripToolkit-2.0"):OnBlocked("ADDON_ACTION_FORBIDDEN", "Fresh", "Thing()")
 		assert(Holds(freshSaved, "call=Thing() owner=Fresh source=game") and not Holds(otherSaved, "Thing()"),
 			"a block with no addon file in its stack goes to the module the game blamed")
+	end)
+
+	local function Lines(t, text)
+		local n = 0
+		for _, line in ipairs(t.devLog) do if line:find(text, 1, true) then n = n + 1 end end
+		return n
+	end
+	-- Fails if every block of a burst is reported in full (the Deck, 2026-12-13: 453 blocks froze the game and pushed the
+	-- log's earlier lines out), or if the next fault after a quiet spell is only counted.
+	it("a burst of blocks gets one full report and a count that doubles", function()
+		local core, now, scans = LibStub("JigBoltgripToolkit-2.0"), 5000, 0
+		local clock, scan, full = GetTime, core.ScanTaint, core.fullBuild
+		GetTime = function() return now end
+		debugstack = function() return "" end
+		core.fullBuild = true
+		core.ScanTaint = function() scans = scans + 1; return {} end
+		for _ = 1, 100 do
+			now = now + 0.1
+			core:OnBlocked("ADDON_ACTION_BLOCKED", "Fresh", "Burst()")
+		end
+		local fullLines, counted, last = Lines(freshSaved, "blocked event=ADDON_ACTION_BLOCKED addon=Fresh call=Burst()"),
+			Lines(freshSaved, "blocked again"), Holds(freshSaved, "blocked again count=64 addon=Fresh call=Burst()")
+		now = now + 60
+		core:OnBlocked("ADDON_ACTION_BLOCKED", "Fresh", "Burst()")
+		local after = Lines(freshSaved, "blocked event=ADDON_ACTION_BLOCKED addon=Fresh call=Burst()")
+		GetTime, core.ScanTaint, core.fullBuild = clock, scan, full
+		assert(fullLines == 1 and counted == 6 and last and after == 2 and scans == 2,
+			("full=%d counted=%d last=%s after=%d scans=%d"):format(fullLines, counted, tostring(last), after, scans))
+	end)
+
+	-- Fails if a burst takes another module's fault for its own because the game blamed the same addon for both.
+	it("a block inside another module's burst is filed by its own stack", function()
+		local core, clock = LibStub("JigBoltgripToolkit-2.0"), GetTime
+		GetTime = function() return 9000 end
+		debugstack = function() return "Interface/AddOns/Fresh/Core.lua:1: in x" end
+		core:OnBlocked("ADDON_ACTION_BLOCKED", "Fresh", "FreshFault()")
+		debugstack = function() return "Interface/AddOns/Other/Core.lua:1: in x" end
+		core:OnBlocked("ADDON_ACTION_BLOCKED", "Fresh", "OtherFault()")
+		GetTime = clock
+		debugstack = function() return "" end
+		assert(Holds(otherSaved, "call=OtherFault() owner=Other") and not Holds(freshSaved, "OtherFault()"),
+			"a block inside another module's burst is filed by its own stack")
+	end)
+
+	-- Fails if a stack the client hands back as a secret is read: 67 errors of our own in one fault (the Deck, 2026-12-13).
+	it("a block or refused interface action with a secret stack is logged without reading it", function()
+		local core = LibStub("JigBoltgripToolkit-2.0")
+		local secret, was = newproxy(), issecretvalue -- stands in for a secret string
+		issecretvalue = function(value) return value == secret end
+		debugstack = function() return secret end
+		local blocked, blockedError = pcall(core.OnBlocked, core, "ADDON_ACTION_BLOCKED", "Other", "Hidden()")
+		local refused, refusedError = pcall(core.OnInterfaceBlocked, core, "refused text", secret)
+		issecretvalue = was
+		debugstack = function() return "" end
+		assert(blocked and refused and Holds(otherSaved, "call=Hidden() owner=Other source=game") and Holds(otherSaved, "stack hidden by the game"),
+			tostring(blockedError) .. " | " .. tostring(refusedError))
+	end)
+
+	-- Fails if a scan while nothing is wrong runs in a fight, misses a tainted binding, or walks the rest of the interface,
+	-- which froze a frame and filled the log with other addons' own frames.
+	it("a scan between fights names who wrote the gamepad's bindings, in a few lines, and none runs in a fight", function()
+		local core = LibStub("JigBoltgripToolkit-2.0")
+		local full, lockdown, secure, fighting = core.fullBuild, InCombatLockdown, issecurevariable, true
+		InCombatLockdown = function() return fighting end
+		core.fullBuild = true
+		local active, row, owner = {}, { tooltipFunc = true }, {}
+		for index = 1, 8 do active["PAD" .. index] = {} end
+		owner[active], owner[row] = "Fresh", "Other"
+		GamepadSharedUtility, SmartNavigation = { InputBindingManager = { activeBindings = active } }, { hookedButtons = { [row] = true } }
+		issecurevariable = function(t) return owner[t] == nil, owner[t] end
+		core:WatchTaint("in_a_fight")
+		fighting = false
+		core:WatchTaint("options_closed")
+		GamepadSharedUtility, SmartNavigation = nil, nil
+		core.fullBuild, InCombatLockdown, issecurevariable = full, lockdown, secure
+		assert(not Holds(freshSaved, "in_a_fight") and Holds(freshSaved, "taint scan why=options_closed paths=8 capped=false")
+			and Holds(freshSaved, "by=Fresh:8")
+			and Lines(freshSaved, "taint scan path addon=Fresh times=1 path=GamepadSharedUtility.InputBindingManager.activeBindings.PAD") == 5
+			and not Holds(freshSaved, "taint scan path addon=Other"),
+			table.concat(freshSaved.devLog, "\n", #freshSaved.devLog - 8))
+	end)
+
+	-- Fails if the scan is never asked for: the options close or the input device changes and no line is written,
+	-- or if a trackpad that flips the device over and over gets a scan each time.
+	it("a working build scans as the options close, and once for a run of device changes", function()
+		NewClient()
+		local closed, frames, timers = nil, {}, {}
+		local makeFrame, timer, cvar, lockdown = CreateFrame, C_Timer, C_CVar, InCombatLockdown
+		CreateFrame = function()
+			local frame = makeFrame()
+			frame.events = {}
+			frame.SetScript = function(self, _, fn) self.script = fn end
+			frame.RegisterEvent = function(self, event) self.events[event] = true end
+			frames[#frames + 1] = frame
+			return frame
+		end
+		EventRegistry = { RegisterCallback = function(_, event, fn) if event == "SettingsPanel.OnHide" then closed = fn end end }
+		C_CVar = C_CVar or { GetCVar = function() end, SetTempCVar = function() end }
+		InCombatLockdown = function() return false end
+		Load(CURRENT)
+		local kit, scanSaved = LoadWork("Alpha"), {}
+		kit:StartLog(kit:RegisterModule("Alpha"), scanSaved, {})
+		C_Timer = { After = function(_, fn) timers[#timers + 1] = fn end }
+		if closed then closed() end
+		for _, frame in ipairs(frames) do
+			if frame.events.GAME_PAD_ACTIVE_CHANGED then
+				for flip = 1, 6 do frame.script(frame, "GAME_PAD_ACTIVE_CHANGED", flip % 2 == 0) end
+			end
+		end
+		for _, fn in ipairs(timers) do fn() end
+		CreateFrame, C_Timer, C_CVar, InCombatLockdown = makeFrame, timer, cvar, lockdown
+		assert(Lines(scanSaved, "taint scan why=options_closed") == 1 and Lines(scanSaved, "taint scan why=device_changed") == 1,
+			table.concat(scanSaved.devLog, "\n"))
 	end)
 
 	-- Fails if either file holds a packager token, even in a comment: the packager turns "--@debug@" into the

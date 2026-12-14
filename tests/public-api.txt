@@ -13,6 +13,7 @@ LogLine
 LogState
 LogValue
 OnBlocked
+OnDeviceChanged
 OnInterfaceBlocked
 OnLuaError
 PadMove
@@ -32,4 +33,5 @@ StartLog
 StartRun
 StartView
 UpdateMemory
+WatchTaint
 title
