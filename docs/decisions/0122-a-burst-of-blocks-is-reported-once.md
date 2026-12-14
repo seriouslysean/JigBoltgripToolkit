@@ -16,6 +16,8 @@ Seen on the Steam Deck, 2026-12-13 09:41:25, Tackletron `00e255e`, `MINOR` 139, 
 ## Decision
 
 - The first block of a burst gets the full report. After that one line is written each time the count doubles. A burst ends after 10 seconds without a block.
+- In a fight that first report is written at once with the stack, and the walk of the tables runs as the fight ends (`MINOR` 145).
+- A Lua error that repeats is counted the same way (`MINOR` 145).
 - A stack the game hides is logged as `stack hidden by the game`, never read.
 - A working build also looks at the gamepad's bindings (`GamepadSharedUtility.InputBindingManager`) out of combat, one frame after the options close and a second after the input device changes. Device scans are at least 10 seconds apart. It writes a count for each addon and up to five paths for each, with how many fields share the path.
 

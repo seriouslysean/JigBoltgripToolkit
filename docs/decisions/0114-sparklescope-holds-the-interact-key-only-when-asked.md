@@ -1,7 +1,7 @@
 # 0114. Sparklescope holds the Interact Key only when asked
 
 - Date: 2026-12-11
-- Status: accepted
+- Status: accepted; the hold is the shared one (0127)
 - Scope: Sparklescope 6000
 - Kind: game settings
 

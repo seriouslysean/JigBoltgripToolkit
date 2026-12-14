@@ -25,6 +25,7 @@ describe("sharing", function()
 	-- ending it refuses, and the friends online.
 	local heard = {} -- the handler of each prefix, by prefix
 	local clock, afters, prefixes, refusing, friendsOnline, surname, made
+	local holding -- a test that delivers requests itself
 	local probe, data, share, db, toolkit
 
 	-- A fresh client with one share connected, Mallory in the party, and our own entries to send: `found` of them, or
@@ -33,6 +34,7 @@ describe("sharing", function()
 	local function Connect(found, beta)
 		sent, store, merged, sending, receiving, timers, members, tagged = {}, {}, {}, true, true, {}, { Mallory = true, Tester = true }, false
 		clock, afters, prefixes, friendsOnline, surname, made = 1000, {}, {}, {}, nil, {}
+		holding = false
 		LibStub = nil
 		dofile(LIBSTUB)
 		SlashCmdList = {}
@@ -85,7 +87,8 @@ describe("sharing", function()
 			GetFriendInfoByIndex = function(index) return { name = friendsOnline[index], connected = true } end }
 		C_ChatInfo = { InChatMessagingLockdown = function() return false end,
 			IsAddonMessagePrefixRegistered = function(prefix) return prefixes[prefix] == true end }
-		Enum = { CompressionMethod = { Deflate = 1 } }
+		Enum = { CompressionMethod = { Deflate = 1 }, AddOnRestrictionType = { Combat = 0, Chat = 5 },
+			AddOnRestrictionState = { Inactive = 0, Activating = 1, Active = 2 } }
 		-- The encoder keeps each value and hands back a token, so a test can make a reply decode to any value. Rows with a
 		-- size `s` lengthen the token by that many bytes: made up to the shape of a real reply, longer for more rows.
 		C_EncodingUtil = {
@@ -108,7 +111,8 @@ describe("sharing", function()
 				handlers[prefix], heard[prefix] = handler, handler
 			end
 			target.UnregisterComm = function(_, prefix) handlers[prefix] = nil end
-			-- The send's callback is kept, not called: a message stays in the send queue until a test delivers it.
+			-- The send's callback is kept, not called: a message stays in the send queue until a test delivers it. A request
+			-- leaves at once unless a test holds it, since its wait for an answer starts as it leaves.
 			target.SendCommMessage = function(_, prefix, text, channel, name, _, callback, argument)
 				sent[#sent + 1] = { prefix = prefix, text = text, channel = channel, target = name,
 					delivered = callback and function() callback(argument, #text, #text) end,
@@ -116,6 +120,7 @@ describe("sharing", function()
 					failed = function() callback(argument, #text, #text, false) end,
 					-- One chunk's callback: the bytes AceComm has sent so far and its didSend.
 					chunk = function(bytes, didSend) callback(argument, bytes, #text, didSend) end }
+				if not holding and text:find("^[GQV] ") then callback(argument, #text, #text, true) end
 			end
 		end
 		assert(loadstring(assert(io.open(LIBRARY)):read("*a"), "JigBoltgripToolkit"))()
@@ -133,6 +138,7 @@ describe("sharing", function()
 			validate = function(row) return row.n ~= 0 end,
 			merge = function(rows) for _, row in ipairs(rows) do merged[#merged + 1] = row end return #rows > 0 end,
 			sending = function() return sending end, receiving = function() return receiving end })
+		share.window = math.huge -- most tests deliver nothing; those of the window set it
 		db = {}
 		local entries = type(found) == "table" and found or {}
 		for index = 1, type(found) == "number" and found or #entries do
@@ -1942,7 +1948,7 @@ describe("sharing", function()
 			assert(names == "Bob Carol Dave", "after a friend's dropped hello the lift greeted: " .. names)
 		end
 		local trusted = share.IsTrusted
-		share.IsTrusted = function() return false end
+		share.IsTrusted = function(_, name) return name ~= "Carol" end
 		names = Lift(true, {}, "WHISPER")
 		share.IsTrusted = trusted
 		assert(names == "Bob", "after a stranger's dropped whisper the lift greeted: " .. names)
@@ -2074,6 +2080,7 @@ describe("sharing", function()
 		-- The pause is kept under the name as whispered, so a sender in chat's long form ends it too.
 		local ambiguate = G.Ambiguate
 		G.Ambiguate = function(name) return (name:gsub("%-.*", "")) end
+		members["Mallory-Smith"] = true
 		share:Send("Z ping", "WHISPER", "Mallory-Smith")
 		sent[#sent].delivered()
 		Fire("CHAT_MSG_SYSTEM", "No player named 'Mallory-Smith' is currently playing.")
@@ -2085,6 +2092,147 @@ describe("sharing", function()
 		share:Send("Z ping", "WHISPER", "Mallory-Smith")
 		G.Ambiguate = ambiguate
 		assert(#sent == before + 1, "a long-form sender heard from was still paused")
+	end)
+
+	-- Fails if finds still waiting to go leave after the player withdrew, or after the group they were meant for ended:
+	-- ChatThrottleLib sends whatever it was given.
+	it("a message still waiting is dropped when sharing stops, the channel is left or the friend is gone", function()
+		Connect(1)
+		InParty()
+		members.Bob = true
+		for _, message in ipairs(sent) do
+			if message.delivered then message.delivered() end
+		end
+		share.window = 1
+		share:Send("Z first", "PARTY")
+		share:Send("Z party", "PARTY")
+		share:Send("Z bob", "WHISPER", "Bob")
+		share:Send(share:Offer("O"), "PARTY")
+		share:Send("Z last", "PARTY")
+		local from = #sent
+		assert(sent[from].text == "Z first", "more than the window was handed on: " .. sent[from].text)
+		members.Bob, sending = nil, false
+		sent[from].delivered()
+		assert(sent[from + 1].text == "Z party", "the next message did not follow")
+		sent[from + 1].delivered()
+		assert(#sent == from + 2 and sent[from + 2].text == "Z last", "a whisper to a player no longer trusted, or our own offer, still left")
+		share:Send("Z after", "PARTY")
+		share.home = nil
+		sent[from + 2].delivered()
+		assert(#sent == from + 2, "a message left for a channel no longer joined")
+		share.home = "PARTY"
+		share:Send("Z one", "PARTY")
+		share:Send("Z two", "PARTY")
+		share:Connect(false)
+		sent[#sent].delivered()
+		assert(sent[#sent].text == "Z one", "a waiting message left after disconnecting")
+		assert(share.posted == 0, "the window kept a slot for a message that has gone")
+	end)
+
+	-- Fails if two sends that raise, whose callbacks never come, stop all sharing for the session.
+	it("a send that raises is reported and gives its place back, and so does a reconnect", function()
+		Connect(1)
+		InParty()
+		share.window = 2
+		share.posted = 0
+		local send, handler, errors = share.comm.SendCommMessage, geterrorhandler, 0
+		geterrorhandler = function() return function() errors = errors + 1 end end
+		share.comm.SendCommMessage = function() error("refused") end
+		for _ = 1, 3 do share:Send("Z raises", "PARTY") end
+		share.comm.SendCommMessage, geterrorhandler = send, handler
+		share:Send("Z works", "PARTY")
+		assert(errors == 3 and sent[#sent].text == "Z works", "errors " .. errors .. ", last sent " .. sent[#sent].text)
+		share:Send("Z lost", "PARTY") -- neither reports back
+		local lost = sent[#sent]
+		share:Connect(false)
+		lost.delivered()
+		assert(share.posted == 0, "a disconnect kept " .. share.posted .. " places")
+	end)
+
+	-- Fails if a request's tries run out while it waits behind others, before it was ever sent.
+	it("the wait for an answer starts when the request has gone", function()
+		Connect()
+		holding = true
+		probe(nil, ("O %s PeerGeneration01 5"):format(MALLORY_ID), "PARTY", "Mallory")
+		Advance(100)
+		assert(Asks(MALLORY_ID, 0) == 1 and share.active, "an unsent request was asked again or given up")
+		sent[#sent].delivered()
+		Advance(31)
+		assert(Asks(MALLORY_ID, 0) == 2, "a request that had gone was not asked again after its wait")
+	end)
+
+	-- Fails if a friend met only in a group gets no offer once the group ends.
+	it("a friend heard only on a channel still gets offers after the group", function()
+		Connect(1)
+		friendsOnline = { "Bob" }
+		members.Bob = true
+		share:RefreshFriends()
+		InParty()
+		probe(nil, ("H %s PeerGeneration01 0"):format(MALLORY_ID), "PARTY", "Bob")
+		members.Bob, share.home = nil, nil
+		local from = #sent
+		share:Broadcast("O")
+		assert(sent[from + 1] and sent[from + 1].target == "Bob", "Bob was not offered our finds")
+	end)
+
+	-- Fails if sharing waits for some unrelated event once the game allows addon messages again.
+	it("the end of a chat lockdown is heard from the client's own event", function()
+		Connect(1)
+		InParty()
+		C_ChatInfo.InChatMessagingLockdown = function() return true end
+		share:Ready()
+		Fire("ADDON_RESTRICTION_STATE_CHANGED", 5, 1)
+		assert(share.deferred, "a lockdown beginning was taken for its end")
+		C_ChatInfo.InChatMessagingLockdown = function() return false end
+		Fire("ADDON_RESTRICTION_STATE_CHANGED", 0, 0)
+		assert(share.deferred, "the end of a fight was taken for the lockdown's")
+		Fire("ADDON_RESTRICTION_STATE_CHANGED", 5, 0)
+		assert(not share.deferred, "the lockdown's end was not heard")
+	end)
+
+	it("what a request brought is shown even when sharing stops before it ends", function()
+		Connect()
+		local shown = 0
+		share.spec.changed = function() shown = shown + 1 end
+		probe(nil, ("O %s PeerGeneration01 9"):format(MALLORY_ID), "PARTY", "Mallory")
+		Reply(MALLORY_ID, 0, 4, Rows(1))
+		assert(shown == 0 and share.changedDirty, "the request should still be open")
+		share:Connect(false)
+		assert(shown == 1, "shown " .. shown .. " times")
+	end)
+
+	it("a malformed batch's key is logged by its type, never as sent", function()
+		Connect()
+		share:Merge({ ["a name someone sent"] = { k = "thing" } })
+		local line = Logged("batch rejected")[1]
+		assert(Field(line, "row") == "string", tostring(line))
+	end)
+
+	it("a share that starts the session off says so once, with what the client reports", function()
+		Connect(1)
+		share.enabled, share.restrictionsTraced, sending, receiving = nil, nil, false, false
+		local before, reported = #Logged("disconnected"), #Logged("restrictions")
+		share:Update()
+		share:Update()
+		assert(#Logged("disconnected") == before + 1 and #Logged("restrictions") == reported + 1, "off from the start left no line, or one each time")
+	end)
+
+	it("a release gives no count for arrivals it does not listen for", function()
+		Connect(1)
+		share.module.release = true
+		share:LogSession()
+		local lines = Logged("session")
+		assert(Field(lines[#lines], "hellos_sent") and Field(lines[#lines], "probe_party") == "-", lines[#lines])
+	end)
+
+	it("a find made with sharing off sends no empty offer", function()
+		Connect(1)
+		InParty()
+		sending = false
+		local from = #sent
+		share:Mark({ n = 5 }, {})
+		Advance(10)
+		assert(#sent == from, "sent " .. tostring(sent[#sent] and sent[#sent].text))
 	end)
 
 	it("counts the time of received data toward its frame, so a slow frame line can name it", function()

@@ -24,11 +24,15 @@ logs=("$pulls"/logs/*.log)
 	exit 2
 }
 
-# The last lines of every module that match, each after its module's name.
+# Each module's last sessions, the last matching line of each, after the module's name. A session opens with the counters
+# of the one before it, at the second of its own session line; that reading is not this session's.
 newest() {
 	local log
 	for log in "${logs[@]}"; do
-		{ grep -E "$1" "$log" || true; } | tail -n "$keep" | sed "s/^/$(basename "$log" .log) /"
+		awk -v want="$1" '
+			/^[0-9-]+ [0-9:]+ session client=/ { if (line != "") print line; line = ""; opened = $1 " " $2; next }
+			$0 ~ want && $1 " " $2 != opened { line = $0 }
+			END { if (line != "") print line }' "$log" | tail -n "$keep" | sed "s/^/$(basename "$log" .log) /"
 	done
 }
 report=$(newest '^[0-9-]+ [0-9:]+ (cpu avg_ms=|CPU game.s measure)')
