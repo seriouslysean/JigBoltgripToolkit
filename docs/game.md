@@ -290,6 +290,14 @@ Tackletron.
 - Blizzard waits for item data with `GET_ITEM_INFO_RECEIVED` in its item buttons, the merchant window and the trade window (source, `Blizzard_ItemButton/Shared/ItemButtonTemplate.lua:36,170-176`; `Blizzard_UIPanels_Game/Mainline/MerchantFrame.lua:113,238-245`; `Blizzard_UIPanels_Game/Mainline/TradeFrame.lua:14,46`).
 - `Item:ContinueOnItemLoad` calls back on failure too, with `(itemID, success)`. Check `success` (source, `Blizzard_ObjectAPI/Mainline/Item.lua:330-333`; `Blizzard_ObjectAPI/Mainline/AsyncCallbackSystem.lua:31-38,76`).
 
+## Profiler
+
+- `C_AddOnProfiler`'s `LastTime`, read in `OnUpdate`, is the frame `elapsed` measures for the whole game, but not for addons (Deck, 71346, 2026-12-14).
+  - `GetApplicationMetric` matched `elapsed` on every long frame.
+  - `GetOverallMetric` and `GetTopKAddOnsForMetric` read 0.1 ms beside three frames that held 19.3 to 26.6 ms of one addon's own timed work (Recipe Vacuum db2d6c8).
+  - The three-second sums did hold it. They were 35.1 to 44.4 ms with that work and 11.1 to 18.7 ms without.
+  - Not seen, whether the reading before or the one after holds it.
+
 ## Audited source
 
 - The commit of Gethe/wow-ui-source `forever` the kit's lists, citations and notes were last checked against. `tools/client-audit.sh` starts from it. Each audit moves it (`.claude/skills/client-audit/SKILL.md`).
