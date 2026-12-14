@@ -12,7 +12,7 @@ A Buff Next press whose cast fails (out of sight, a stronger buff, a `/targetexa
 ## Decision
 
 - A failed player goes behind every player who can take a buff, party members included, and never comes before one.
-- When only failed players are left, the one who failed longest ago is offered again after a wait: 5 seconds, then 10, 20, and at most 60 for each failure in a row on that player.
+- When only failed players are left, the one who failed longest ago is offered again after a wait: 5 seconds, then 10, 20, 40, and at most 60 for each failure in a row on that player.
 - A cast that lands on them starts their count over. With no failure for 2 minutes, they are taken as gone from the scan and start over.
 - A press during the global cooldown sends no one back, as before.
 - The failure's reason (sight, range, a stronger buff) is not read.
@@ -21,7 +21,7 @@ A Buff Next press whose cast fails (out of sight, a stronger buff, a `/targetexa
 
 - Every press goes to a player who can take the buff.
 - The line never sits empty for long when the blocked player is the only one, and a player stuck behind a wall stops costing a press every few seconds.
-- The 5, 10, 20 and 60 second waits are chosen, not measured: 5 seconds is about the time to step around a corner, and 60 keeps a stuck player from costing a press more than once a minute.
+- The 5, 10, 20, 40 and 60 second waits are chosen, not measured: 5 seconds is about the time to step around a corner, and 60 keeps a stuck player from costing a press more than once a minute.
 - Reading the reason needs `UI_ERROR_MESSAGE`, which carries no cast or target (`SystemDocumentation.lua`), so with quick presses a reason can attach to the wrong press; its order against `UNIT_SPELLCAST_FAILED` is not in Blizzard's source.
 
 ## Rejected
