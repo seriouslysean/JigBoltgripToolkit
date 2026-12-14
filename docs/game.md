@@ -216,6 +216,9 @@ Read from source, `forever` branch, 2026-11-30.
 - Inside a party instance the target, the last cast's target and a corpse's tooltip name are hidden (Stockade, Deck, 2026-11-29; corpse 6 of 6, Deadmines, 71139, 2026-12-01).
 - Inside, `C_Map.GetBestMapForUnit("player")` is nil (Stockade, Deck, 2026-11-29; Shadowfang Keep, Mac, 2026-11-28).
 - Inside, `GetSubZoneText()` is the dungeon's name. `GetInstanceInfo()` gives type, ID and name.
+- Inside, every quest field of a unit's tooltip (`C_TooltipInfo.GetUnit`) is hidden, in and out of combat: the title's `id`, the player line's `guid`, `completed`, `numFulfilled` and `numRequired` (Buzzbuckle, Deck, instance 2998, 71346, 2026-12-13).
+  - None of 77 titles, 296 player lines and 296 objectives was readable. Outside, all 1222 objectives were.
+  - The line's `type` stays readable. So does `C_QuestLog.UnitIsRelatedToActiveQuest`.
 - `GetRealZoneText(id)` can differ from the zone text, "Deadmines" against "The Deadmines" (71139).
 - A loot slot's source GUID stays readable inside, with the creature's ID. So does the looter GUID of the player's own loot line.
 - `ENCOUNTER_END`'s unit list came back empty both times. Its encounter name was readable (Deadmines, solo, 71139, 2026-12-01).
@@ -231,6 +234,8 @@ Read from source, `forever` branch, 2026-11-30.
 - A creature's name by ID is `C_TooltipInfo.GetHyperlink("unit:Creature-0-0-0-0-<id>-0000000000")`, first line's `leftText`. Guard it. The link is made up.
 - That lookup is hidden inside a dungeon. Not seen, whether it names the creature outside one.
 - No client call names a game object by ID. Only the target of the player's opening cast does.
+- `UNIT_QUEST_LOG_CHANGED` without a unit filter also arrives for `targettarget`, 5 times in a day's play. Check its unit (Buzzbuckle, Deck, 71346, 2026-12-13).
+  - Not seen yet, whether it arrives for a party member.
 - `GetLootSourceInfo(slot)` gives the source GUID. Field 6 of a Creature or GameObject GUID is its ID. Fishing's source is the bobber.
 - `LOOT_OPENED` alone misses auto loot. Read `LOOT_READY` too (Mac, 2026-11-27, 23 against 6).
 - `START_LOOT_ROLL` and another player's `CHAT_MSG_LOOT` never name the source.
