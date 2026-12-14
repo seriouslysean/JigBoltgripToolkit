@@ -5,7 +5,7 @@ What WoW Forever's client does, measured or read in Blizzard's code. Game facts 
 - Blizzard's UI source: [Gethe/wow-ui-source, `forever` branch](https://github.com/Gethe/wow-ui-source/tree/forever).
 - The rules that follow from these: [rules.md](rules.md), "Gamepad UI".
 - Seen: in game on 71037 or a later 1.60.1 build, not again on 71139, device named only when recorded.
-- Source: Blizzard's UI source at d9c22e3, build 71139.
+- Source: Blizzard's UI source at 733304d, build 71346.
 - Not seen: open.
 - A section marked Tackletron comes from Tackletron's notes at c897b75.
 
@@ -293,7 +293,7 @@ Tackletron.
 ## Audited source
 
 - The commit of Gethe/wow-ui-source `forever` the kit's lists, citations and notes were last checked against. `tools/client-audit.sh` starts from it. Each audit moves it (`.claude/skills/client-audit/SKILL.md`).
-- Last audited: 1.60.1.71139, `d9c22e32cb240afb82bb2ecefbb78ef935333f59`.
+- Last audited: 1.60.1.71346, `733304ddcbc8d5253be566457fd2e95f59985d76`.
 
 # Clean paths: make Blizzard's UI act without taint
 
