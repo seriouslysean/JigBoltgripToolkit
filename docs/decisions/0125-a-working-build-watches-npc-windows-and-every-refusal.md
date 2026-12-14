@@ -39,6 +39,8 @@ In every working build that times frames, a slow frame keeps its own sums until 
 
 - Whether the profiler's last tick is the same frame as the length beside it is not seen in game. `game_ms` is on the line to check it against `frame_ms`.
 - The cost of the watch is not measured.
+- Inside a burst, a refusal from another place under the same owner is only counted. Most read `owner=unknown`, so a second kind within 10 seconds shows no call.
+- If the newest kit copy comes with a tester build, an older full build beside it gets none of this. Reach: only a mix of our own test builds.
 - A window opened within 3 seconds of another ends the first one's watch early. Its line gives the seconds it had.
 
 ## Versions

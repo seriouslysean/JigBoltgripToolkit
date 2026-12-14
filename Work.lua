@@ -737,9 +737,10 @@ function work:FrameWork(module, name, ms)
 		if frame.reported then
 			frame = { parts = {} }
 			state.frame = frame
+		else
+			for part in pairs(frame.parts) do frame.parts[part] = nil end
 		end
 		frame.at, frame.total, frame.topMs = now, 0, 0
-		for part in pairs(frame.parts) do frame.parts[part] = nil end
 	end
 	local before, parts = frame.total, frame.parts
 	frame.total = before + ms

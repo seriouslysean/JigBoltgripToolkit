@@ -416,7 +416,7 @@ local function EndWindowWatch()
 	if not watch then return end
 	lib.windowWatch = nil
 	lib.windowFrame:Hide()
-	if not watch.frames then return end -- two events opened the one window
+	if watch.frames == 0 then return end -- two events opened the one window
 	lib:LogAll("window frames", "window", watch.window, "seconds", watch.seconds, "frames", watch.frames, "long", watch.long,
 		"worst_ms", watch.worst, "addons_ms", watch.addons)
 end
@@ -424,11 +424,8 @@ end
 local function OnWindowFrame(_, elapsed)
 	local watch, metric = lib.windowWatch, Enum.AddOnProfilerMetric.LastTime
 	if not watch then return end
-	-- A frame's length is known on the next one, so the first call gives the frame before the window.
-	if not watch.frames then
-		watch.frames = 0
-		return
-	end
+	-- A frame's length is known on the next one, so a call in the frame that opened the window gives the one before it.
+	if watch.opened == GetTime() then return end
 	local ms, addons = elapsed * 1000, C_AddOnProfiler.GetOverallMetric(metric)
 	watch.frames, watch.seconds = watch.frames + 1, watch.seconds + elapsed
 	watch.worst, watch.addons = math.max(watch.worst, ms), watch.addons + addons
@@ -453,7 +450,7 @@ local function WatchWindow(kind)
 	for name, value in pairs(Enum.PlayerInteractionType) do
 		if value == kind then window = name end
 	end
-	lib.windowWatch = { window = window, seconds = 0, long = 0, worst = 0, addons = 0 }
+	lib.windowWatch = { window = window, opened = GetTime(), frames = 0, seconds = 0, long = 0, worst = 0, addons = 0 }
 	lib.windowFrame = lib.windowFrame or CreateFrame("Frame")
 	lib.windowFrame:SetScript("OnUpdate", OnWindowFrame)
 	lib.windowFrame:Show()

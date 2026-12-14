@@ -1623,7 +1623,8 @@ describe("load order", function()
 			client.fire("PLAYER_INTERACTION_MANAGER_FRAME_SHOW", 7) -- both for the one window
 			local frame = client.core.windowFrame
 			local during = frame.shown
-			frame.script(frame, 0.9) -- the frame before the window
+			frame.script(frame, 0.9) -- still in the opening frame: the length of the one before it
+			client.now = client.now + 0.02
 			frame.script(frame, 0.02)
 			addons = 94
 			frame.script(frame, 0.12)
@@ -1632,9 +1633,16 @@ describe("load order", function()
 			for _ = 1, 200 do
 				if frame.shown then frame.script(frame, 0.02) end
 			end
+			-- Opened after the frame's own updates ran: the first call is the next frame's, and gives the opening one.
+			client.fire("PLAYER_INTERACTION_MANAGER_FRAME_SHOW", 5)
+			client.now = client.now + 0.4
+			frame.script(frame, 0.4)
 			Enum, C_AddOnProfiler = enum, profiler
+			assert(Holds(client.saved, "long frame window=Merchant after_s=0.4 frame_ms=400.0"), "the frame that opened the window")
+			client.core.windowWatch = nil
+			frame:Hide()
 			assert(not before and during and not frame.shown, "the frame runs only while a window is watched")
-			assert(Lines(client.saved, "long frame") == 5
+			assert(Lines(client.saved, "long frame window=Trainer") == 5
 				and Holds(client.saved, "long frame window=Trainer after_s=0.1 frame_ms=120.0 game_ms=120.0 addons_ms=94.0 top=Alpha:90.0,Beta:4.0"), "the long frame")
 			assert(Lines(client.saved, "window frames window=Trainer") == 1 and Holds(client.saved, " long=8 worst_ms=120.0 addons_ms="), "the whole")
 		end)
