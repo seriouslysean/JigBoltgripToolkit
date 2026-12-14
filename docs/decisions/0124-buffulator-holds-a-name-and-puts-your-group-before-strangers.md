@@ -26,7 +26,7 @@ A stranger who buffed you came before your group. Among strangers the next name 
 
 - A name has to hold still to be read and pressed.
 - A player on the move is gone in seconds. One standing still is there for the next press.
-- A simulation had a stranger come into reach every 0.5 seconds and a press every 1.5 seconds.
+- A simulation, not kept, had a stranger come into reach every 0.5 seconds and a press every 1.5 seconds.
   - While you stand still, newest first reached 34% of those who stayed. Longest first reached all of them, and 4% of those running past.
   - While you move, letting the newest take the line at once changed the name 127 times a minute and reached 18% of those running past. Holding the name, with longest first, reached 27%.
   - Strangers on the move first is not simulated.

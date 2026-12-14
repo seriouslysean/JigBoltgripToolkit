@@ -30,6 +30,8 @@ One line under the portrait, below whatever Blizzard stacks there (pet frame, cl
 ## Versions
 
 - Buffulator after kit MINOR 82: `NeedFrame.lua`; `Thanks.lua` keeps the incoming buff's spell in `ns.buffedBy`.
+- The return arrow in place of the incoming buff's icon, 2026-12-12, Buffulator `09eacc9`.
+- The count after the name, 2026-12-13, Buffulator `c9c94af`.
 
 ## Tests
 
