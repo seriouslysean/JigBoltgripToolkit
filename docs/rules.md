@@ -57,7 +57,7 @@ These outrank everything below. The first three outrank the rest.
    - Get a measured reason and the owner's approval before building on a departure. Another addon doing it is not a reason.
    - Record each departure under "Departs from Blizzard" in the module's `docs/design.md`. Give Blizzard's way, ours, the measurement with build and device, the approval date, and what would let the module return.
 9. Stay quiet (conformance, quality bar).
-   - Speak only when the module did something the player wants to know.
+   - Speak only when the module did something the player wants to know, or needs a setting changed.
    - Speak only to the device's own player. Never send visible chat to other people for them. The kit's sharing uses addon messages, which no chat window shows.
    - Use plain game words and the machine voice (Part 3, "Voice").
 10. Serve both inputs (quality bar).
@@ -554,6 +554,7 @@ Chat lines show a gnomish machine at work, its noise then its report.
 4. Keep facts exact. Real counts, names and places.
 5. Keep an invented reading as flavor, never with a number (decision 0093).
 6. End a line that changes a setting with the plain effect ("A lure for every cast!"). No other line explains what the addon will do.
+   - A line may tell the player to change a setting, when it sounds plausible in the game or like a switch on the device (decision 0108).
 7. Read real in-game gnome text first. Model on it without copying.
    - The game's name and text shapes are in [lingo.md](lingo.md).
    - Homing Robot OOX-17/TN ([Rescue OOX-17/TN!](https://warcraft.wiki.gg/wiki/Rescue_OOX-17/TN!)), the Mobile Alert System, Tinkmaster Overspark.
@@ -612,6 +613,10 @@ The library prints every chat line. An addon keeps no chat formatting.
 - Print a plain notice with `lib:Print(text)`, in Blizzard's light grey, with the mark and no device voice (decision 0091).
   - Keep it short and dry, like the game's system text (`ERR_NOT_IN_COMBAT`).
   - Use a Blizzard global string when one says it.
+  - A notice that names its addon does so inside the sentence, never as a prefix (decision 0110).
+- Let a required line always speak, one the player must know or act on (decision 0109).
+  - A fault said at load is required.
+  - Show Chat Alerts turns off every other line a module says on its own. Help and the answer to a command are not alerts.
 - Print lines that belong together, such as help, with `lib:PrintBlock(header, rows)`.
 - The mark is the world map's gear.
 - The line color is a teal (5BD9DE) that matches none of the game's chat colors.
@@ -1133,7 +1138,8 @@ Check every line before a release. Parts 1 to 3 hold too. These lines add what t
 
 ## Quiet
 
-- [ ] It speaks only when it did something the player wants to know, in one line that can be turned off.
+- [ ] It speaks only when it did something the player wants to know or needs a setting changed, in one line.
+- [ ] Every line that is not required can be turned off ("Delivery").
 - [ ] No window opens by itself.
 - [ ] Diagnostics go to a log, not to chat.
 - [ ] Development commands and traces go once their question is answered. A tagged build keeps the rest as a tester build ("Tester build").
