@@ -130,8 +130,9 @@ Tackletron.
 - `EditMacro` gets slower with more action slots that hold a macro, cause unknown (Buffulator, Deck, client build 71346, 2026-12-13 and 2026-12-14).
   - 2 slots and 8 macros, 0.2 ms, one edit.
   - 7 slots and 10 macros, 3.3 ms on average over 177 edits.
-  - 14 slots and 27 macros, 4.7 to 10.0 ms over 15 edits.
+  - 14 slots and 27 macros, 4.7 to 10.0 ms over 15 edits. A later run gave 6.4 ms on average, 8.7 at most, over 50.
   - A new icon costs the same as a new body.
+- `C_Spell.GetSpellQueueWindow()` gives milliseconds. It read 400 (Buffulator 5443fd2, Deck, 71346, 2026-12-14). The API documentation names no unit.
 - `PlayerCastingBarFrame` is a bottom managed frame with anchor points only while shown (source, `ManagedFrameSystem.lua`).
 - What is anchored to the cast bar is not drawn while it is hidden, and jumps when it hides (seen).
 
@@ -169,6 +170,7 @@ Tackletron.
 - `CreateSettingsButtonInitializer`'s click handler receives the clicked button (`Blizzard_SettingControls.lua`), not text.
 - An addon's Settings dropdown runs the addon's option function when opened, so it taints under the Gamepad UI. Blizzard's slider opens no menu.
 - Known gap, not fixed. A row of an addon's options page drawn in combat prints "Interface action failed because of an AddOn" (Mac, 2026-11-28, Options open in combat, the stack holds Blizzard files only).
+  - One such moment raised 297 refusals in 3 seconds (Deck, 71346, 2026-12-13).
   - Read from source, not measured. Each row's `Init` marks its tooltip for gamepad navigation (`Blizzard_SettingControls.lua:376`, `SmartNavigation_SetButtonFrame`). The row's data is addon-made, so `SecureHelper.lua:26-28` refuses the write in combat.
   - Blizzard's own rows write directly (`SecureHelper.lua:145-150`). The frame lacks only its tooltip mark until drawn again out of combat.
   - Who reaches it. Anyone opening or scrolling any addon's options page mid-fight. A fix would mean no settings rows at all.

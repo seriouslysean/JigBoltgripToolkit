@@ -39,6 +39,7 @@ In every working build that times frames, a slow frame keeps its own sums until 
 
 - Which neighbouring frame holds a long frame's addon time is not seen yet. `addons_before_ms` and `addons_after_ms` are there to show it.
 - The cost of the watch is not measured.
+- A long frame's line is held for one frame. A reload in that frame loses it. Reach: only our own full builds.
 - Inside a burst, a refusal from another place under the same owner is only counted. Most read `owner=unknown`, so a second kind within 10 seconds shows no call.
 - If the newest kit copy comes with a tester build, an older full build beside it gets none of this. Reach: only a mix of our own test builds.
 - A window opened within 3 seconds of another ends the first one's watch early. Its line gives the seconds it had.
