@@ -1,7 +1,7 @@
 # 0043. A repeating chat line gets an Announce checkbox
 
 - Date: 2026-11-27
-- Status: accepted
+- Status: accepted, superseded by 0109
 - Scope: all modules
 - Kind: options pages
 

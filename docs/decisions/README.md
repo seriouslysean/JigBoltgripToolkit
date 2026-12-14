@@ -13,7 +13,7 @@ One file per decision across the toolkit and its modules, in the MADR shape (adr
 | 0040 | [Every page follows one order](0040-every-page-follows-one-order.md) | all modules | accepted, Working Build and Links superseded by 0115 |
 | 0041 | [Each action gets a key binding and a /click macro](0041-each-action-gets-a-key-binding-and-a-click-macro.md) | all modules | accepted |
 | 0042 | [Labels name the thing](0042-labels-name-the-thing.md) | all modules | accepted |
-| 0043 | [A repeating chat line gets an Announce checkbox](0043-a-repeating-chat-line-gets-an-announce-checkbox.md) | all modules | accepted |
+| 0043 | [A repeating chat line gets an Announce checkbox](0043-a-repeating-chat-line-gets-an-announce-checkbox.md) | all modules | accepted, superseded by 0109 |
 | 0062 | [Fishing levels come from Fishing Sources cards, one setting like Recipe Vacuum](0062-fishing-levels-come-from-fishing-sources-cards-one-setting-l.md) | Tackletron | accepted |
 | 0107 | [Sharing waits while chat is unavailable](0107-sharing-waits-while-chat-is-unavailable.md) | all sharing modules | accepted, not checked in game |
 | 0115 | [A module's page holds no Links, development commands or help row](0115-a-modules-page-holds-no-links-development-commands-or-help-row.md) | all modules | accepted, not checked in game |
@@ -168,8 +168,11 @@ One file per decision across the toolkit and its modules, in the MADR shape (adr
 | 0096 | [Buffulator's line goes you, your group, your target, strangers](0096-buffulators-line-goes-you-group-target-strangers.md) | Buffulator | accepted, its order superseded by 0124 |
 | 0124 | [Buffulator holds a name, and puts your group before strangers](0124-buffulator-holds-a-name-and-puts-your-group-before-strangers.md) | Buffulator | accepted |
 | 0084 | [Devices speak in the terms of their work](0084-devices-speak-in-the-terms-of-their-work.md) | all modules | accepted |
-| 0091 | [Plain notices are grey and dry, in the game's own words](0091-plain-notices-are-grey-and-dry-in-the-game-s-own-words.md) | all modules | accepted |
+| 0091 | [Plain notices are grey and dry, in the game's own words](0091-plain-notices-are-grey-and-dry-in-the-game-s-own-words.md) | all modules | accepted, amended by 0108 |
 | 0093 | [A monitoring line is one fuller diagnostic sentence](0093-a-monitoring-line-is-one-fuller-diagnostic-sentence.md) | all modules | accepted |
+| 0108 | [A voiced line may ask for a setting](0108-a-voiced-line-may-ask-for-a-setting.md) | all modules | accepted |
+| 0109 | [A required line always speaks](0109-a-required-line-always-speaks.md) | all modules | accepted, each line's kind not yet settled |
+| 0110 | [A plain notice names its addon inside the sentence](0110-a-plain-notice-names-its-addon-inside-the-sentence.md) | all modules | accepted |
 
 ## Name
 
@@ -215,7 +218,7 @@ One file per decision across the toolkit and its modules, in the MADR shape (adr
 | 0086 | [Nothing names another addon as a source](0086-nothing-names-another-addon-as-a-source.md) | all modules | accepted |
 | 0099 | [A module releases from a tag](0099-a-module-releases-from-a-tag.md) | all modules | accepted |
 | 0101 | [A tester build logs only what is listed, and no names](0101-a-tester-build-logs-only-what-is-listed-and-no-names.md) | all modules | accepted |
-| 0102 | [Recipe Vacuum speaks by level, and its pin line carries the link](0102-recipe-vacuum-speaks-by-level-and-its-pin-line-carries-the-link.md) | Recipe Vacuum | accepted |
+| 0102 | [Recipe Vacuum speaks by level, and its pin line carries the link](0102-recipe-vacuum-speaks-by-level-and-its-pin-line-carries-the-link.md) | Recipe Vacuum | accepted, amended by 0109 |
 | 0103 | [Share My Finds is one switch for the account](0103-share-my-finds-is-one-switch-for-the-account.md) | all modules | accepted |
 | 0104 | [A module may use its own icon in game](0104-a-module-may-use-its-own-icon-in-game.md) | all modules | accepted, checks in game pending |
 | 0105 | [The logo and the icon are one frameless sheet](0105-the-logo-and-the-icon-are-one-frameless-sheet.md) | all modules | accepted, Steam Deck pending |

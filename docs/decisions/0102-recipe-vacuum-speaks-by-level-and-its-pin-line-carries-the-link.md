@@ -1,7 +1,7 @@
 # 0102. Recipe Vacuum speaks by level, and its pin line carries the link
 
 - Date: 2026-11-28
-- Status: accepted; to measure in game
+- Status: accepted, amended by 0109; to measure in game
 - Scope: Recipe Vacuum
 - Kind: voice
 
