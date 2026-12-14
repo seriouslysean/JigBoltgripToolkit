@@ -166,7 +166,7 @@ One file per decision across the toolkit and its modules, in the MADR shape (adr
 | 0092 | [Buffulator sends a failed player to the back of the line](0092-buffulator-sends-a-failed-player-to-the-back-of-the-line.md) | Buffulator | accepted |
 | 0095 | [Buffulator gives each player one blessing, by class](0095-buffulator-gives-each-player-one-blessing-by-class.md) | Buffulator | accepted, checks in game pending |
 | 0096 | [Buffulator's line goes you, your group, your target, strangers](0096-buffulators-line-goes-you-group-target-strangers.md) | Buffulator | accepted, its order superseded by 0124 |
-| 0124 | [Buffulator holds a name, and puts your group before strangers](0124-buffulator-holds-a-name-and-puts-your-group-before-strangers.md) | Buffulator | accepted, not checked in a city crowd |
+| 0124 | [Buffulator holds a name, and puts your group before strangers](0124-buffulator-holds-a-name-and-puts-your-group-before-strangers.md) | Buffulator | accepted |
 | 0084 | [Devices speak in the terms of their work](0084-devices-speak-in-the-terms-of-their-work.md) | all modules | accepted |
 | 0091 | [Plain notices are grey and dry, in the game's own words](0091-plain-notices-are-grey-and-dry-in-the-game-s-own-words.md) | all modules | accepted |
 | 0093 | [A monitoring line is one fuller diagnostic sentence](0093-a-monitoring-line-is-one-fuller-diagnostic-sentence.md) | all modules | accepted |

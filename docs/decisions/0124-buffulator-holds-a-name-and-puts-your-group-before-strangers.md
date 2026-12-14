@@ -1,7 +1,7 @@
 # 0124. Buffulator holds a name, and puts your group before strangers
 
 - Date: 2026-12-13
-- Status: accepted, not checked in a city crowd
+- Status: accepted
 - Scope: Buffulator
 - Kind: buffing
 - Supersedes: the order in 0096
@@ -42,14 +42,15 @@ A stranger who buffed you came before your group. Among strangers the next name 
 
 ## Versions
 
-- Buffulator `c47b4db`
+- Buffulator `8f57b07`
 - client 1.60.1 (71346)
 
 ## Tests
 
 - `tests/behavior_spec.lua`, "The player on the line" and "Rebuff". Each rule fails its test when removed.
 - The scan reads everyone in view. It took 3.7 ms at most with up to 28 nameplates (Steam Deck, 2026-12-13, working build 303edad).
-- Not seen, a city crowd with presses.
+- In a crowd of up to 16 nameplates, 9 buffs landed in 10 seconds and each name stayed until its buff landed. The scan took 2.1 ms at most over 378 scans (Steam Deck, 2026-12-14, working build 8f57b07).
+- Not seen, a dungeon.
 
 ## Reopen if
 
