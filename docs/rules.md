@@ -98,6 +98,7 @@ These outrank everything below. The first three outrank the rest.
 - Never imitate the game's message formats ("says:", "whispers:", bracketed names).
 - Never use color as the only signal (quality bar).
   - Show a second signal, at least while the `colorblindMode` CVar is on (`AuraUtil.SetAuraSymbol`, `GetMoneyString`).
+  - Where Blizzard's own control shows a state by color alone, follow it and add nothing. An action button only shades its icon when its action cannot be used (`ActionButton.lua`, `UpdateUsable`).
 
 ## Writing
 
@@ -857,6 +858,7 @@ Test copies.
   - Only ever ask for a setting on.
   - Put the value back when it reverts while still needed.
   - Remove it once it is not.
+  - Write the player's own value back only where Blizzard's options panel saved over it ([game.md](game.md), "Temporary CVars").
 - Say what changed in one voiced line the first time a module changes something the player did not set, once ever. Use `lib:SayOnce(module, db, key, line, ...)`.
 
 ## Tester build
@@ -1100,7 +1102,7 @@ Check every line before a release. Parts 1 to 3 hold too. These lines add what t
 - [ ] Wording and capitalization follow Blizzard's.
 - [ ] The options page follows [options.md](options.md), with allowed controls only and its rules for labels, headings, tooltips and notes.
 - [ ] Nothing changes in normal chat.
-- [ ] Color is never the only signal, at least while Blizzard's colorblind mode is on.
+- [ ] Color is never the only signal, at least while Blizzard's colorblind mode is on, except where Blizzard's own control uses color alone.
 
 ## Every way to play
 
