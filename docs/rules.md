@@ -39,6 +39,8 @@ These outrank everything below. The first three outrank the rest.
 6. Work from data.
    - Drive behavior from tables and the game's data.
    - Treat a reading of the source or a simulation as a prediction. Ask the game first where it can be asked.
+   - When a "likely" decides what ships, test it before building on it.
+   - Ask the game first and shipped data second. Log both in a working build, so our data never hides what the game gives.
    - Log what the game gives, in a working build, before shipping data to fill a gap.
    - Ship only what the game leaves out. Cut an entry once the log shows the game gives it.
 7. Write as one author (conformance, luacheck).
@@ -495,6 +497,7 @@ Rules.
   - `SmartNavigation.lua` refuses an insecure target (`EnsureIsSecure`). The client reports `ADDON_ACTION_FORBIDDEN` for `SetPreferredGamepadInteractTarget`.
 - Make no addon-owned dropdown or menu (`Settings.CreateDropdown`, `Menu.ModifyMenu`, `MenuUtil.CreateContextMenu`, `SetupMenu`). Use Blizzard's slider for a choice (conformance).
   - The menu takes gamepad focus and taints. The kit's source-choice dropdowns broke Settings navigation on the Steam Deck. The slider fixed it (2026-11-26).
+- Make a one-time action a button, never a checkbox.
 - Hide no row by state (`AddShownPredicate`), add none through `Settings.RegisterInitializer`, and never put a checkbox with a slider or dropdown in one row ([options.md](options.md), conformance).
   - Steam Deck, 2026-11-26, other addons off. A shown predicate blocked the page switch. Registrar rows could not be reached. Checkbox and slider rows blocked once and passed once.
 - Never call `StaticPopup_Show`. Its gamepad bindings activate tainted. Say it in chat (conformance).
