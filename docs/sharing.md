@@ -155,8 +155,8 @@ ns.share = toolkit:NewShare(ns.module, {
 	wire = function(entry, context) end, -- one found entry as a row of plain numbers, strings and booleans
 	validate = function(row) end,       -- true, or false and a reason, for one row of a known kind
 	merge = function(rows, reporter) end, -- checked rows into the shared layer; returns whether anything changed
-	sending = function() end,           -- the player shares their finds
-	receiving = function() end,         -- the player takes others' in
+	sending = function() end,           -- optional: unless the player once turned sharing off
+	receiving = function() end,         -- optional: always
 	changed = function() end,           -- optional: after a request's rows were merged, once
 })
 ```
@@ -210,7 +210,7 @@ Batch rules:
 - The row shape: what `wire` sends and `validate` accepts.
 - The two layers. The kit reads and writes neither. `Mark` and `Load` take found entries only. `merge` alone writes the shared layer.
 - Never move shared data into found or into the export.
-- The settings behind `sending` and `receiving`, separate choices, the connection up while either is on.
+- What shows of friends' finds. They are taken in at every level (decision 0126). `sending` and `receiving` are given only for a module's own off switch, the connection up while either is on.
 - How rows merge. Recipe Vacuum merges per field by the time each was learned, so order never matters.
 - AceComm-3.0 and ChatThrottleLib. Embed them and list them in the TOC before the kit.
 
@@ -222,9 +222,9 @@ Every step goes to a working build's log through `lib:Trace`, as events starting
 - A release keeps `session`, the failures, `validation`, `validated` and the lines that say why sharing did nothing (`connected`, `chat`, `restrictions`, `prefixes`).
   - `validation` and `validated` are the only lines that say a cursor went back to 0.
 - A beta keeps all of these:
-  - `session`, each `request` answered, and `data sent` only when `all_sent=false` or `chunks` is over 1.
+  - `session`, the first and last `request` answered of a run, and `data sent` only when `all_sent=false` or `chunks` is over 1.
   - The failures: `request dropped`, `request capped`, `no answer`, `gave up`, `send failed`, `not sent`, `batch rejected`, `rows skipped`, `reply missing`, `wait dropped`, `whisper paused`, `lockdown`, `disconnected`.
-  - The lines written once a session or on a settings change: `connected`, `chat`, `restrictions`, `prefixes`, `loaded`, `generation kept`, `counter reset`, `way kept`, `arrival shape`, `own id`, `arrival lookups`.
+  - The lines written once a session or on a settings change: `connected`, `chat`, `restrictions`, `prefixes`, `loaded`, `generation kept`, `counter reset`, `arrival shape`, `own id`, `arrival lookups`.
   - Refusals a sender can repeat at will.
     - `request ignored`, `validation ignored` and `row rejected` are kept the first time each reason comes in a session, so a copy taken mid-session or after a crash holds them.
     - `probe ignored` and `data ignored` are not kept.
@@ -310,16 +310,22 @@ A working build's lines:
   - What they do not prove. A send the client accepted that the other side never received looks the same as the other side's own failure to send, from one side's log. Both players' lines are needed.
 - The kit writes the shared frame's events to every sharing module's log.
 
+## What waits, and what is dropped
+
+- At most two messages are with AceComm at once (MINOR 145). The rest wait in the share's own list, since ChatThrottleLib sends whatever it was given.
+- As its turn comes a message is dropped if its friend is no longer trusted, its channel is left, sending is off for an offer or rows, or the game is in chat lockdown. Disconnecting drops them all.
+- A request's 30 seconds start once it has gone, so a wait behind other messages spends none of its tries.
+- The end of a lockdown is heard from `ADDON_RESTRICTION_STATE_CHANGED`.
+
 ## Chat unavailable
 
 - While the player's chat is disabled, the account is muted or age verification restricts it, the share does not connect. It sends no hello, offer, request or queued message.
 - `work.ChatBlock()` answers why, in Blizzard's words, or nil. `Share:Wanted()` is the one gate ([decision 0107](decisions/0107-sharing-waits-while-chat-is-unavailable.md)).
 - The saved settings are not touched. `CHAT_DISABLED_CHANGED` and `CHAT_DISABLED_CHANGE_FAILED` connect or disconnect the share with no reload.
-- On a module's options page Share My Finds is unavailable, with the reason in red under its tooltip. The level row stays changeable and gives the same reason.
-- Defaults leaves Share My Finds as saved while chat is unavailable. The row is a proxy setting whose setter refuses a write then.
-- Its default is a plain value. A function default taints Blizzard's settings table and can block action buttons ([decision 0107](decisions/0107-sharing-waits-while-chat-is-unavailable.md)).
+- A trial account, a lapsed one included, counts as unavailable: it cannot send addon messages (https://warcraft.wiki.gg/wiki/API_C_ChatInfo.SendAddonMessage, read 2026-12-14). Not seen in game.
+- The level row stays changeable, with the reason in red in its tooltip.
 - A working build logs `chat chat_available=` on each change and reads `restrictions` again.
-- Not seen in game, the rows' look, and the connect when chat is turned on.
+- Not seen in game, the row's look, and the connect when chat is turned on.
 
 ## Working build
 
@@ -367,7 +373,7 @@ Each gap, who can reach it today, and what would make it worth fixing.
 - `db.exchange.received` keeps one number per collection ID heard and is never pruned.
   - Reach: friends, guild and group members, over years or by sending new IDs. Fix on: a save with thousands of IDs. The fix keeps the newest.
 - Group delivery is unmeasured on this client. Each is reached by a working build switched to group. Fix on: the comparison's logs.
-  - The group and guild channels' message allowance. Retail and Classic document 10 messages and 1 more a second per prefix; Forever states none.
+  - The group and guild channels' message allowance. The wiki gives 10 messages and 1 more a second per prefix, whispers outside instances exempt, and says the server can change it (read 2026-12-14). Not measured here.
   - Silent loss on a group channel: a send the client reports sent that no member receives. The repair is the receiver's timeout and a `G`.
   - A guild of hundreds: every follower whispers `F` for each `W`, and a request that arrives just after its range's send has gone gets a send of its own.
 - Whisper delivery asks any friend, guild or group member who offers a collection ID, so a modified client can offer another player's ID and answer with empty batches. Group delivery takes data only from the first player heard offering it.

@@ -15,7 +15,8 @@ One file per decision across the toolkit and its modules, in the MADR shape (adr
 | 0042 | [Labels name the thing](0042-labels-name-the-thing.md) | all modules | accepted |
 | 0043 | [A repeating chat line gets an Announce checkbox](0043-a-repeating-chat-line-gets-an-announce-checkbox.md) | all modules | accepted, superseded by 0109 |
 | 0062 | [Fishing levels come from Fishing Sources cards, one setting like Recipe Vacuum](0062-fishing-levels-come-from-fishing-sources-cards-one-setting-l.md) | Tackletron | accepted |
-| 0107 | [Sharing waits while chat is unavailable](0107-sharing-waits-while-chat-is-unavailable.md) | all sharing modules | accepted, not checked in game |
+| 0107 | [Sharing waits while chat is unavailable](0107-sharing-waits-while-chat-is-unavailable.md) | all sharing modules | accepted, its Share My Finds row superseded by 0126 |
+| 0126 | [Finds are always shared, and the level sets what shows](0126-finds-are-always-shared-and-the-level-sets-what-shows.md) | all sharing modules | accepted, not checked in game |
 | 0115 | [A module's page holds no Links, development commands or help row](0115-a-modules-page-holds-no-links-development-commands-or-help-row.md) | all modules | accepted, not checked in game |
 
 ## Gamepad and taint
@@ -119,6 +120,7 @@ One file per decision across the toolkit and its modules, in the MADR shape (adr
 | 0059 | [Music, ambience and dialog are lowered while a pole is on](0059-music-ambience-and-dialog-are-lowered-while-a-pole-is-on.md) | Tackletron | accepted |
 | 0072 | [Sparklescope never turns on the Interact Key](0072-sparklescope-never-turns-on-the-interact-key.md) | Sparklescope 6000 | superseded by 0114 |
 | 0114 | [Sparklescope holds the Interact Key only when asked](0114-sparklescope-holds-the-interact-key-only-when-asked.md) | Sparklescope 6000 | accepted |
+| 0127 | [Modules hold a temporary CVar together](0127-modules-hold-a-temporary-cvar-together.md) | kit, all modules | accepted, not checked in game |
 
 ## Buffing
 
@@ -219,7 +221,7 @@ One file per decision across the toolkit and its modules, in the MADR shape (adr
 | 0099 | [A module releases from a tag](0099-a-module-releases-from-a-tag.md) | all modules | accepted |
 | 0101 | [A tester build logs only what is listed, and no names](0101-a-tester-build-logs-only-what-is-listed-and-no-names.md) | all modules | accepted |
 | 0102 | [Recipe Vacuum speaks by level, and its pin line carries the link](0102-recipe-vacuum-speaks-by-level-and-its-pin-line-carries-the-link.md) | Recipe Vacuum | accepted, amended by 0109 |
-| 0103 | [Share My Finds is one switch for the account](0103-share-my-finds-is-one-switch-for-the-account.md) | all modules | accepted |
+| 0103 | [Share My Finds is one switch for the account](0103-share-my-finds-is-one-switch-for-the-account.md) | all modules | superseded by 0126 |
 | 0104 | [A module may use its own icon in game](0104-a-module-may-use-its-own-icon-in-game.md) | all modules | accepted, checks in game pending |
 | 0105 | [The logo and the icon are one frameless sheet](0105-the-logo-and-the-icon-are-one-frameless-sheet.md) | all modules | accepted, Steam Deck pending |
 | 0106 | [A key binding belongs to its device](0106-a-key-binding-belongs-to-its-device.md) | all modules | accepted, one module seen on the Steam Deck |

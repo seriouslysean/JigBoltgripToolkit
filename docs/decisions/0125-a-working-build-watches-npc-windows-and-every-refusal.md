@@ -17,7 +17,7 @@ Seen on the Deck, 2026-12-13, client 1.60.1 (71346).
 
 In full working builds only:
 
-- For 3 seconds after an NPC window opens, each frame's length is read beside what the game's profiler charges to all addons. A frame of 50 ms or more gets a line with its three largest addons, at most five a window. The line also gives the readings of the frames before and after (`MINOR` 144). One line then sums the window up.
+- For 3 seconds after an NPC window opens, each frame's length is read beside what the game's profiler charges to all addons. A frame of 50 ms or more gets a line with its three largest addons, at most five a window. One line then sums the window up.
 - Every refused interface action is heard where Blizzard reports it (`DisplayInterfaceActionBlockedMessage`), in bursts as decision 0122 counts blocks. A blocked call ends in the same function and already has its own report, so it is passed over. The gamepad's bindings are looked at after each burst.
 - A look at the bindings asked for in a fight runs as the fight ends.
 
@@ -37,16 +37,14 @@ In every working build that times frames, a slow frame keeps its own sums until 
 
 ## Known gaps
 
-- The core's comment at `MINOR` 144 says a long frame's addon reading is not that frame's. It is (docs/game.md). The next core change corrects the comment.
 - The cost of the watch is not measured.
-- A long frame's line is held for one frame. A reload in that frame loses it. Reach: only our own full builds.
 - Inside a burst, a refusal from another place under the same owner is only counted. Most read `owner=unknown`, so a second kind within 10 seconds shows no call.
 - If the newest kit copy comes with a tester build, an older full build beside it gets none of this. Reach: only a mix of our own test builds.
 - A window opened within 3 seconds of another ends the first one's watch early. Its line gives the seconds it had.
 
 ## Versions
 
-- kit `MINOR` 143, the readings on both sides in 144
+- kit `MINOR` 143; the readings of the frames on both sides were in 144 only, since a long frame's reading is its own
 - client 1.60.1 (71346)
 
 ## Tests

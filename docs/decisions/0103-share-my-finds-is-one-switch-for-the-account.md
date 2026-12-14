@@ -1,7 +1,7 @@
 # 0103. Share My Finds is one switch for the account
 
 - Date: 2026-11-29
-- Status: accepted; to measure in game
+- Status: superseded by 0126
 - Scope: all modules that share finds
 - Kind: sharing
 

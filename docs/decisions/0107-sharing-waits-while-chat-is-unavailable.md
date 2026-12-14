@@ -1,7 +1,7 @@
 # 0107. Sharing waits while chat is unavailable
 
 - Date: 2026-12-04
-- Status: accepted, not checked in game
+- Status: accepted, not checked in game; the Share My Finds row superseded by 0126
 - Scope: all sharing modules
 - Kind: product choice, follows Blizzard
 

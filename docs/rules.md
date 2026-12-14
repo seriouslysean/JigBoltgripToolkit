@@ -226,6 +226,7 @@ These follow community practice for WoW addons and Lua. Blizzard publishes no st
 - Give a new script its bit with `git update-index --chmod=+x`.
 - Run the kit's shared steps from a module's `scripts/check` with `Libs/JigBoltgripToolkit/tests/module-check.sh`.
   - Lua 5.1 syntax, ShellCheck, shfmt, `xmllint` on the module's own XML, file modes, luacheck and conformance.
+  - The page as a beta and as a release gets it, debug blocks in and the TOC stamped (`JBT_BUILD`). A section named by neither the locale file nor Blizzard fails.
   - The release build with debug blocks removed.
   - The specs, on the source and on that build.
 - Print one `ok` or `FAIL` line per step, with its seconds. Show a failure's output.
@@ -688,10 +689,10 @@ Calls.
   - `peak rose to_ms=76.1 tier=hitch timed_ms=5.0 timed_part=BIG login=false capped=-`.
   - A large `to_ms` beside a small `timed_ms` is code the kit does not time.
 - A working build watches the first 3 seconds of each NPC window, trainers and merchants included (MINOR 143, `tests/loadorder_spec.lua`).
-  - A frame of 50 ms or more writes `long frame window=Trainer after_s=0.1 frame_ms=120.0 game_ms=120.0 addons_before_ms=2.0 addons_ms=94.0 addons_after_ms=31.0 top=<addon:ms,...> top_after=<addon:ms,...>`, at most five a window.
+  - A frame of 50 ms or more writes `long frame window=Trainer after_s=0.1 frame_ms=120.0 game_ms=120.0 addons_ms=94.0 top=<addon:ms,...>`, at most five a window.
   - One line ends it: `window frames window=Trainer seconds=3.0 frames=150 long=1 worst_ms=120.0 addons_ms=382.0`.
-  - `addons_ms` and `top` are the long frame's own (docs/game.md). `addons_before_ms`, `addons_after_ms` and `top_after` are the frames beside it.
-  - Work in the frame before can still cause a long frame. Read all three before calling it the game's.
+  - `addons_ms` and `top` are the long frame's own (docs/game.md).
+  - Work in the frame before can still cause a long frame. Read the lines around it before calling it the game's.
   - A slow window with no long frame waited on the server.
 - The `zone` line gives IDs first (uiMapID, explored area IDs), then names. Inside an instance it adds `instance_type` and `instance_id` (MINOR 109).
   - A dungeon has no map on this client (Recipe Vacuum, Mac log 2026-11-28, Shadowfang Keep, 153 loot windows with no map).
@@ -753,18 +754,15 @@ Sources and sharing.
   - Use whole sentences. Word order changes around a slot in other languages.
   - Set `spec.friends = true` when the module shares. The kit words it ("Also tracks what your party, guild and friends find.").
   - Set `spec.openings = false` to leave out the "Short range." / "Medium range." / "Long range." openings (Tackletron).
-- `lib:SourceRows(module, options, spec)` makes the first two rows of a sources section.
+- `lib:SourceRows(module, options, spec)` makes the first row of a sources section.
   - The level (`sourceLevel`, default Friends where offered).
-  - Share My Finds (`shareFinds`, default on).
-  - Share My Finds is one switch for the account (MINOR 110, decision 0103). `lib:SharesFinds(module)` answers it.
-  - While the player's chat is unavailable the share does not connect. Share My Finds is unavailable with Blizzard's reason as its tooltip. The level row keeps its steps and says why ([decision 0107](decisions/0107-sharing-waits-while-chat-is-unavailable.md)).
+  - Its tooltip ends with `shareTooltip` and `shareNote`, the one place the page says finds are sent.
+  - While the player's chat is unavailable the share does not connect. The level row keeps its steps and says why ([decision 0107](decisions/0107-sharing-waits-while-chat-is-unavailable.md)).
   - `spec` adds `label` ("Track <things> From"), `shareTooltip`, `shareNote` and `onChange`.
   - A saved level the module does not offer becomes the nearest below that it does.
-  - Own finds are sent while Share My Finds is on, whatever the level.
-  - Friends' finds are taken at Friends and above (`lib.TakesFriends(options)`).
-- `lib:ShareRow(module, spec)` makes the Share My Finds row alone, for a module whose finds have no levels (Tackletron, decision 0063, Sparklescope 6000).
-  - It sits in a features section.
-  - Friends' finds are always taken.
+  - Own finds are sent and friends' finds taken in at every level ([decision 0126](decisions/0126-finds-are-always-shared-and-the-level-sets-what-shows.md), MINOR 145). A player's old "off" is kept (`lib:SharesFinds(module)`).
+  - Friends' finds show at Friends and above (`lib.TakesFriends(options)`). Ask it before listing, marking or announcing one, never before merging.
+- A module whose finds have no levels has no row for them. Its README says they are sent.
 
 Commands.
 
@@ -859,10 +857,11 @@ Test copies.
 ## Game settings
 
 - Change a game setting only as a temporary value (`C_CVar.SetTempCVar`). Removing the addon leaves the player's settings as they were.
-- A temporary value has one holder, shared with every addon. Another's `RemoveTempCVar` clears ours.
-  - Only ever ask for a setting on.
-  - Put the value back when it reverts while still needed.
-  - Remove it once it is not.
+- Hold it with `lib:HoldCVar(module, name, value)` and let go with `lib:ReleaseCVar(module, name)` (MINOR 145, [decision 0127](decisions/0127-modules-hold-a-temporary-cvar-together.md)). The client keeps one temporary value for all addons.
+  - `HoldCVar` returns the value before this call raised it, else nil.
+  - The highest demand wins, and the value goes with the last holder. Ask again whenever it is needed; that puts back a removed one.
+  - The kit waits out a fight for a secure CVar and holds nothing on the gamepad interface.
+  - A setting where the lower value is wanted is the module's own to set and remove.
   - Write the player's own value back only where Blizzard's options panel saved over it ([game.md](game.md), "Temporary CVars").
 - Say what changed in one voiced line the first time a module changes something the player did not set, once ever. Use `lib:SayOnce(module, db, key, line, ...)`.
 
@@ -893,7 +892,7 @@ What a beta keeps.
 What a release keeps.
 
 - Only the kit's own lines.
-  - Session, `watch on` (the run's start), device, `character`, `state`, `cpu`, `memory`, `perf session`, `input`.
+  - Session (the run's start), device, `character`, `state`, `cpu`, `memory`, `perf session`, `input`.
   - Its own errors and blocks, `saved held`, `saved repaired`.
   - The share's `session`, failure, `connected`, `chat`, `restrictions`, `prefixes`, `validation` and `validated` lines, and the first of each refusal reason (sharing.md, "Logging").
 - Only the module's lines in `module.releaseKeep`. Absent, it adds nothing.
@@ -904,7 +903,8 @@ What a release keeps.
 Rules.
 
 - Add a line to `testerKeep` or `releaseKeep` only for a question someone will answer with it.
-- `devLogKind` records which kind of build wrote the log. A tester build empties a log it did not write (MINOR 116).
+- Before reading anything only for a log line, ask `lib:Keeps(module, event)` (MINOR 145).
+- `devLogKind` records which kind of build wrote the log. A beta empties a working build's, a release empties a beta's too (MINOR 145).
 - Write the player's characters `me-1`, `me-2` and other players `peer-1`, for that session only.
   - Keep only our own frames in an error line, with the player's name taken out.
   - Other names inside free error text cannot be known.

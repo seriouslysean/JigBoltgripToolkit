@@ -32,7 +32,7 @@ Seen on a Steam Deck, 2026-12-02, build 71139: a keyboard key bound on a Mac cou
 ## Known gaps
 
 - Seen in one module on a Steam Deck. The other way round, a pad button only and the keyboard's default, is not yet seen in game.
-- The kit has no shared function for this. A module reads its own keys.
+- `lib.KeysHere(...)` keeps the keys of the device in use (`MINOR` 145). A module passes it `GetBindingKey`'s answer.
 
 ## Reopen
 
