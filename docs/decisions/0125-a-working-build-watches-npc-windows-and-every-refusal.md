@@ -18,7 +18,7 @@ Seen on the Deck, 2026-12-13, client 1.60.1 (71346).
 In full working builds only:
 
 - For 3 seconds after an NPC window opens, each frame's length is read beside what the game's profiler charges to all addons. A frame of 50 ms or more gets a line with its three largest addons, at most five a window. One line then sums the window up.
-- Every refused interface action is heard where Blizzard reports it, in bursts as decision 0122 counts blocks. The gamepad's bindings are looked at after each burst.
+- Every refused interface action is heard where Blizzard reports it (`DisplayInterfaceActionBlockedMessage`), in bursts as decision 0122 counts blocks. A blocked call ends in the same function and already has its own report, so it is passed over. The gamepad's bindings are looked at after each burst.
 - A look at the bindings asked for in a fight runs as the fight ends.
 
 In every working build that times frames, a slow frame keeps its own sums until its line is written.

@@ -1558,7 +1558,7 @@ describe("load order", function()
 		C_Timer = { After = function(_, fn) fn() end }
 		InCombatLockdown = function() return client.fighting end
 		GetTime = function() return client.now end
-		debugstack = function() return "" end
+		debugstack = function() return client.stack or "" end
 		hooksecurefunc = function(name, fn)
 			if type(name) ~= "string" then return end
 			local was = _G[name]
@@ -1599,6 +1599,11 @@ describe("load order", function()
 			client.fire("PLAYER_REGEN_ENABLED")
 			assert(Lines(client.saved, "taint scan why=interface_blocked") == 1, "one scan as the fight ends")
 			client.now = client.now + 60
+			client.stack = "[Interface/AddOns/Blizzard_Game/Mainline/EventImplementation.lua]:377: in function 'HandleActionBlocked'"
+			DisplayInterfaceActionBlockedMessage()
+			client.core:OnInterfaceBlocked("refused", "") -- an older copy's hook on the chat line
+			assert(Lines(client.saved, "interface blocked") == 5, "a blocked call's own message, or its chat line, is not a refusal")
+			client.stack = "[Interface/AddOns/Blizzard_GamepadSmartNavigation/SecureHelper.lua]:77: in function 'x'"
 			DisplayInterfaceActionBlockedMessage()
 			assert(Lines(client.saved, "interface blocked text=refused") == 2 and Lines(client.saved, "taint scan why=interface_blocked") == 2,
 				"a later burst is its own")
@@ -1614,7 +1619,8 @@ describe("load order", function()
 				GetApplicationMetric = function() return 120 end,
 				GetTopKAddOnsForMetric = function() return { { addOnName = "Alpha", metricValue = 90 }, { addOnName = "Beta", metricValue = 4 } } end }
 			local before = client.core.windowFrame
-			client.fire("PLAYER_INTERACTION_MANAGER_FRAME_SHOW", 7)
+			client.fire("TRAINER_SHOW")
+			client.fire("PLAYER_INTERACTION_MANAGER_FRAME_SHOW", 7) -- both for the one window
 			local frame = client.core.windowFrame
 			local during = frame.shown
 			frame.script(frame, 0.9) -- the frame before the window
@@ -1622,14 +1628,15 @@ describe("load order", function()
 			addons = 94
 			frame.script(frame, 0.12)
 			addons = 2
+			for _ = 1, 7 do frame.script(frame, 0.06) end
 			for _ = 1, 200 do
 				if frame.shown then frame.script(frame, 0.02) end
 			end
 			Enum, C_AddOnProfiler = enum, profiler
 			assert(not before and during and not frame.shown, "the frame runs only while a window is watched")
-			assert(Lines(client.saved, "long frame") == 1
+			assert(Lines(client.saved, "long frame") == 5
 				and Holds(client.saved, "long frame window=Trainer after_s=0.1 frame_ms=120.0 game_ms=120.0 addons_ms=94.0 top=Alpha:90.0,Beta:4.0"), "the long frame")
-			assert(Lines(client.saved, "window frames window=Trainer") == 1 and Holds(client.saved, " long=1 worst_ms=120.0 addons_ms="), "the whole")
+			assert(Lines(client.saved, "window frames window=Trainer") == 1 and Holds(client.saved, " long=8 worst_ms=120.0 addons_ms="), "the whole")
 		end)
 	end)
 

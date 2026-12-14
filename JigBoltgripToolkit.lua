@@ -309,8 +309,11 @@ end
 local BURST_SECONDS = 10
 lib.blockBursts = lib.blockBursts or {} -- by the addon the game blamed and the module its stack names
 
--- A new burst, for the caller to report and give its module; nil inside one, whose count goes on.
-local function NewBurst(key, again, ...)
+-- A new burst, for the caller to report and give its module; nil inside one, whose count goes on. Each call is filed by
+-- its own stack, so another module's fault under the same blame gets its own report.
+local function NewBurst(name, stack, addon, again, ...)
+	local _, tag = BlameFromStack(ReadableStack(stack), addon)
+	local key = name .. tag
 	local burst, now = lib.blockBursts[key], GetTime()
 	if not burst or now - burst.at >= BURST_SECONDS then
 		burst = { at = now, count = 1, nextLine = 2 }
@@ -326,10 +329,8 @@ end
 
 -- Methods, so a newer copy's handler replaces an older copy's on the one listener.
 function lib:OnBlocked(event, addon, action)
-	-- Each block is filed by its own stack, so another module's fault under the same blame gets its own report.
-	local stack = ReadableStack(debugstack(3, 12, 0))
-	local _, tag = BlameFromStack(stack, addon)
-	local burst = NewBurst(tostring(addon) .. tag, "blocked again", "addon", addon, "call", action)
+	local stack = debugstack(3, 12, 0)
+	local burst = NewBurst(tostring(addon), stack, addon, "blocked again", "addon", addon, "call", action)
 	if not burst then return end
 	local line = lib.LogLine("blocked", "event", event, "addon", addon, "call", action)
 	local fields = lib.fullBuild and self:ScanTaint() or {}
@@ -389,10 +390,13 @@ function lib:OnDeviceChanged()
 	end)
 end
 
--- A refusal came before both faults seen on the Deck, so the bindings are looked at after each burst of them.
-function lib:OnInterfaceBlocked(text, stack)
-	local _, tag = BlameFromStack(ReadableStack(stack))
-	local burst = NewBurst("interface" .. tag, "interface blocked again")
+-- A refusal came before both faults seen on the Deck, so the bindings are looked at after each burst of them. heard is the
+-- refusal itself; without it the call is the chat line, which says nothing new once refusals are heard.
+function lib:OnInterfaceBlocked(text, stack, heard)
+	if lib.refusalsHooked and not heard then return end
+	-- A blocked call's own event ends in the same function (Blizzard_Game, EventRouting.lua), and OnBlocked has it.
+	if lib.Readable(stack) and stack:find("Blizzard_Game/", 1, true) then return end
+	local burst = NewBurst("interface", stack, nil, "interface blocked again")
 	if not burst then return end
 	burst.module = LogBlamed(lib.LogLine("interface blocked", "text", text), stack)
 	C_Timer.After(0, function() lib:WatchTaint("interface_blocked") end)
@@ -404,7 +408,7 @@ end
 
 -- Why a window at an NPC is slow to fill: for a few seconds after one opens, a full build reads each frame's length and
 -- what the game's profiler charges to addons, so a wait on the game or its server reads apart from addon work. The frame
--- runs only for those seconds (decision 0124).
+-- runs only for those seconds (decision 0125).
 local WINDOW_SECONDS, LONG_FRAME_MS, LONG_FRAME_LINES, LONG_FRAME_ADDONS = 3, 50, 5, 3
 
 local function EndWindowWatch()
@@ -412,6 +416,7 @@ local function EndWindowWatch()
 	if not watch then return end
 	lib.windowWatch = nil
 	lib.windowFrame:Hide()
+	if not watch.frames then return end -- two events opened the one window
 	lib:LogAll("window frames", "window", watch.window, "seconds", watch.seconds, "frames", watch.frames, "long", watch.long,
 		"worst_ms", watch.worst, "addons_ms", watch.addons)
 end
@@ -458,6 +463,8 @@ end
 local FULL_EVENTS = {
 	GAME_PAD_ACTIVE_CHANGED = function() lib:OnDeviceChanged() end,
 	PLAYER_INTERACTION_MANAGER_FRAME_SHOW = WatchWindow,
+	-- Blizzard opens the trainer from its own event on this client (Blizzard_Game/Camelot/EventRouting.lua).
+	TRAINER_SHOW = function() WatchWindow(Enum.PlayerInteractionType.Trainer) end,
 	PLAYER_REGEN_ENABLED = function()
 		local why = lib.scanAfterFight
 		lib.scanAfterFight = nil
@@ -496,7 +503,7 @@ local function EnableWorkingBuild(tester)
 		lib.blameHooks = true
 		if ChatFrameUtil and ChatFrameUtil.AddSystemMessage then
 			hooksecurefunc(ChatFrameUtil, "AddSystemMessage", function(text)
-				if not lib.refusalsHooked and lib.Readable(text) and text == INTERFACE_ACTION_BLOCKED then
+				if lib.Readable(text) and text == INTERFACE_ACTION_BLOCKED then
 					lib:OnInterfaceBlocked(text, debugstack(3, 12, 0))
 				end
 			end)
@@ -515,7 +522,7 @@ local function EnableWorkingBuild(tester)
 	if not tester and not lib.refusalsHooked and DisplayInterfaceActionBlockedMessage then
 		lib.refusalsHooked = true
 		hooksecurefunc("DisplayInterfaceActionBlockedMessage", function()
-			lib:OnInterfaceBlocked(INTERFACE_ACTION_BLOCKED, debugstack(3, 12, 0))
+			lib:OnInterfaceBlocked(INTERFACE_ACTION_BLOCKED, debugstack(3, 12, 0), true)
 		end)
 	end
 	if not tester and not lib.optionsWatched then
