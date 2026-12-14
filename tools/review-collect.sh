@@ -30,11 +30,13 @@ patterns=(
 	'toolkit:Say|voice\.|L\["[A-Z][^"]*!"\]:voiced lines (standards "Voice", 0084)'
 	'SetUserWaypoint|SuperTrack|SLASH_[A-Z]+1:map and slash commands (clean-paths C)'
 )
+changed=$(git diff -U0 "$base" -- '*.lua' ':!Libs' | grep -E '^\+[^+]' || true)
 echo "## Changed lines by topic"
 for entry in "${patterns[@]}"; do
-	pattern=${entry%%:*}
-	topic=${entry#*:}
-	hits=$(git diff -U0 "$base" -- '*.lua' ':!Libs' | grep -E '^\+[^+]' | grep -E "$pattern" || true)
+	# The last colon parts them: a pattern can hold one (toolkit:Say).
+	pattern=${entry%:*}
+	topic=${entry##*:}
+	hits=$(grep -E "$pattern" <<<"$changed" || true)
 	[[ -z $hits ]] && continue
 	echo "### $topic"
 	echo "$hits" | head -n 40

@@ -105,6 +105,10 @@ for save in "$pulls"/game/jbt-saves/*.tar.gz; do
 			if result=$(Collate "$file" "$module"); then
 				cp -p "$file" "$pulls/seen/$module.lua"
 				echo "$module $result save=${name%.tar.gz}"
+			else
+				# The save stays in game/jbt-saves; a pull that went on quietly would lose its lines unseen.
+				echo "$module unreadable save=${name%.tar.gz}, kept in $pulls/game/jbt-saves" >&2
+				failed=1
 			fi
 		done
 	else

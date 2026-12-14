@@ -938,11 +938,13 @@ function work:Coalesce(module, fn, delay, name, maxWait)
 	local function Run(mine)
 		if mine ~= epoch then return end
 		pending, due = nil, false
-		if not work:IsLogging(module) then return fn() end
+		-- A release keeps no timing.
+		if module.release or not work:IsLogging(module) then return fn() end
 		local started = debugprofilestop()
 		fn()
-		work:Time(module, name or "coalesced", started)
-		work:FrameWork(module, "coalesced:" .. (name or "unnamed"), debugprofilestop() - started)
+		local spent = debugprofilestop() - started
+		work:TimeMs(module, name or "coalesced", spent)
+		work:FrameWork(module, "coalesced:" .. (name or "unnamed"), spent)
 	end
 	-- A timer is charged to whoever set off the burst, so it only hands the run to this addon's own frame.
 	local function Due(mine)
