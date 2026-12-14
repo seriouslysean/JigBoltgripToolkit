@@ -1493,6 +1493,7 @@ describe("load order", function()
 		GamepadSharedUtility, SmartNavigation = { InputBindingManager = { activeBindings = active } }, { hookedButtons = { [row] = true } }
 		issecurevariable = function(t) return owner[t] == nil, owner[t] end
 		core:WatchTaint("in_a_fight")
+		core.scanAfterFight = nil
 		fighting = false
 		core:WatchTaint("options_closed")
 		GamepadSharedUtility, SmartNavigation = nil, nil
@@ -1535,6 +1536,101 @@ describe("load order", function()
 		CreateFrame, C_Timer, C_CVar, InCombatLockdown = makeFrame, timer, cvar, lockdown
 		assert(Lines(scanSaved, "taint scan why=options_closed") == 1 and Lines(scanSaved, "taint scan why=device_changed") == 1,
 			table.concat(scanSaved.devLog, "\n"))
+	end)
+
+	-- A full build on a client of its own, with what it made: fire(event, ...) reaches its listener.
+	local function FullBuild(body)
+		NewClient()
+		local kept = { CreateFrame = CreateFrame, C_Timer = C_Timer, C_CVar = C_CVar, InCombatLockdown = InCombatLockdown,
+			hooksecurefunc = hooksecurefunc, GetTime = GetTime, debugstack = debugstack }
+		local frames, makeFrame, client = {}, CreateFrame, { saved = {}, now = 500 }
+		CreateFrame = function()
+			local frame = makeFrame()
+			frame.events = {}
+			frame.SetScript = function(self, _, fn) self.script = fn end
+			frame.RegisterEvent = function(self, event) self.events[event] = true end
+			frame.Show = function(self) self.shown = true end
+			frame.Hide = function(self) self.shown = false end
+			frames[#frames + 1] = frame
+			return frame
+		end
+		C_CVar = C_CVar or { GetCVar = function() end, SetTempCVar = function() end }
+		C_Timer = { After = function(_, fn) fn() end }
+		InCombatLockdown = function() return client.fighting end
+		GetTime = function() return client.now end
+		debugstack = function() return "" end
+		hooksecurefunc = function(name, fn)
+			if type(name) ~= "string" then return end
+			local was = _G[name]
+			_G[name] = function(...) was(...) fn(...) end
+		end
+		DisplayInterfaceActionBlockedMessage, INTERFACE_ACTION_BLOCKED = function() end, "refused"
+		local ok, problem = xpcall(function()
+			Load(CURRENT)
+			local kit = LoadWork("Alpha")
+			kit:StartLog(kit:RegisterModule("Alpha"), client.saved, {})
+			client.core = LibStub("JigBoltgripToolkit-2.0")
+			client.fire = function(event, ...)
+				for _, frame in ipairs(frames) do
+					if frame.events[event] and frame.script then frame.script(frame, event, ...) end
+				end
+			end
+			body(client)
+		end, debug.traceback)
+		for _, name in ipairs({ "CreateFrame", "C_Timer", "C_CVar", "InCombatLockdown", "hooksecurefunc", "GetTime", "debugstack" }) do
+			_G[name] = kept[name]
+		end
+		DisplayInterfaceActionBlockedMessage, INTERFACE_ACTION_BLOCKED = nil, nil
+		assert(ok, tostring(problem) .. "\n" .. table.concat(client.saved.devLog or {}, "\n"))
+	end
+
+	setfenv(FullBuild, G)
+
+	-- Fails if a refusal after the session's first goes unlogged, a run of them fills the log, or the bindings are not
+	-- looked at after one, or are looked at in the fight and not as it ends.
+	it("each burst of refused interface actions is logged, and the bindings are looked at once the fight ends", function()
+		FullBuild(function(client)
+			client.fighting = true
+			for _ = 1, 20 do DisplayInterfaceActionBlockedMessage() end
+			assert(Lines(client.saved, "interface blocked text=refused") == 1 and Lines(client.saved, "interface blocked again") == 4, "one burst")
+			assert(Lines(client.saved, "taint scan") == 0, "no scan in the fight")
+			client.fighting = false
+			client.fire("PLAYER_REGEN_ENABLED")
+			client.fire("PLAYER_REGEN_ENABLED")
+			assert(Lines(client.saved, "taint scan why=interface_blocked") == 1, "one scan as the fight ends")
+			client.now = client.now + 60
+			DisplayInterfaceActionBlockedMessage()
+			assert(Lines(client.saved, "interface blocked text=refused") == 2 and Lines(client.saved, "taint scan why=interface_blocked") == 2,
+				"a later burst is its own")
+		end)
+	end)
+
+	-- Fails if a slow window leaves no line saying whose time it was, a quiet one fills the log, or the watch runs on.
+	it("an NPC window's first seconds are watched: long frames with their addons, then one line of the whole", function()
+		FullBuild(function(client)
+			local addons, enum, profiler = 2, Enum, C_AddOnProfiler
+			Enum = { PlayerInteractionType = { Trainer = 7, Merchant = 5 }, AddOnProfilerMetric = { LastTime = 3 } }
+			C_AddOnProfiler = { IsEnabled = function() return true end, GetOverallMetric = function() return addons end,
+				GetApplicationMetric = function() return 120 end,
+				GetTopKAddOnsForMetric = function() return { { addOnName = "Alpha", metricValue = 90 }, { addOnName = "Beta", metricValue = 4 } } end }
+			local before = client.core.windowFrame
+			client.fire("PLAYER_INTERACTION_MANAGER_FRAME_SHOW", 7)
+			local frame = client.core.windowFrame
+			local during = frame.shown
+			frame.script(frame, 0.9) -- the frame before the window
+			frame.script(frame, 0.02)
+			addons = 94
+			frame.script(frame, 0.12)
+			addons = 2
+			for _ = 1, 200 do
+				if frame.shown then frame.script(frame, 0.02) end
+			end
+			Enum, C_AddOnProfiler = enum, profiler
+			assert(not before and during and not frame.shown, "the frame runs only while a window is watched")
+			assert(Lines(client.saved, "long frame") == 1
+				and Holds(client.saved, "long frame window=Trainer after_s=0.1 frame_ms=120.0 game_ms=120.0 addons_ms=94.0 top=Alpha:90.0,Beta:4.0"), "the long frame")
+			assert(Lines(client.saved, "window frames window=Trainer") == 1 and Holds(client.saved, " long=1 worst_ms=120.0 addons_ms="), "the whole")
+		end)
 	end)
 
 	-- Fails if either file holds a packager token, even in a comment: the packager turns "--@debug@" into the
@@ -1866,15 +1962,16 @@ describe("load order", function()
 			local clock, frameAt = 0, 100 -- past the login seconds
 			debugprofilestop = function() return clock end
 			GetTime = function() return frameAt end
-			toolkit.frameWork.Fresh = { total = 0, parts = {}, lines = 0, since = 0, seen = 0 }
+			toolkit.frameWork.Fresh = { frame = { total = 0, topMs = 0, parts = {} }, lines = 0, since = 0, seen = 0 }
 			local frame = toolkit:EventFrame(fresh, { SLOW = function() clock = clock + 6 end, QUICK = function() clock = clock + 1 end })
 			frame.script(frame, "QUICK")
 			frameAt = 101
 			frame.script(frame, "SLOW")
 			frame.script(frame, "QUICK")
-			for _, fn in ipairs(later) do fn() end
+			-- The next frame's own work can come before the line is written: the line still names only its own frame's.
 			frameAt = 102
 			frame.script(frame, "QUICK")
+			for _, fn in ipairs(later) do fn() end
 			local slow = 0
 			for _, line in ipairs(freshSaved.devLog) do
 				if line:find("slow frame", 1, true) then
@@ -1910,7 +2007,7 @@ describe("load order", function()
 			local clock, frameAt = 0, 200
 			debugprofilestop = function() return clock end
 			GetTime = function() return frameAt end
-			toolkit.frameWork.Fresh = { total = 0, parts = {}, lines = 0, since = 0, seen = 0 }
+			toolkit.frameWork.Fresh = { frame = { total = 0, topMs = 0, parts = {} }, lines = 0, since = 0, seen = 0 }
 			local cases = { { 4.75 }, { 5, "watch" }, { 9.75, "watch" }, { 10, "slow" }, { 49.75, "slow" }, { 50, "hitch" },
 				{ 99.75, "hitch" }, { 100, "freeze" } }
 			local lines = {}

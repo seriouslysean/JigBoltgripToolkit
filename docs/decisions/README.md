@@ -61,6 +61,7 @@ One file per decision across the toolkit and its modules, in the MADR shape (adr
 | 0120 | [The Deck keeps each save until it is pulled](0120-the-deck-keeps-each-save-until-it-is-pulled.md) | the kit's tools | accepted |
 | 0122 | [A burst of blocks is reported once, and taint is looked for between fights](0122-a-burst-of-blocks-is-reported-once.md) | kit, all modules | accepted, not checked in game |
 | 0123 | [The share tells a module who reported each find, by account code](0123-the-share-tells-a-module-who-reported-each-find.md) | kit, all sharing modules | accepted, not checked in game |
+| 0125 | [A working build watches NPC windows, and every refused interface action](0125-a-working-build-watches-npc-windows-and-every-refusal.md) | kit, all modules | accepted, not checked in game |
 
 ## Scope
 

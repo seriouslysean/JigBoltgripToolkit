@@ -14,7 +14,8 @@ What WoW Forever's client does, measured or read in Blizzard's code. Game facts 
 - In the Gamepad UI the trade window has buttons forbidden to addons. `GetDebugName` on one raises an error (Deck, 2026-12-12). Ask `IsForbidden` before any other method on a button the cursor lands on.
 - Navigation refuses to move when it reads a value addon code wrote. `SmartNavigation:Navigate` calls `SelectButton`, whose `EnsureIsSecure` fails and prints "Interface action failed because of an AddOn" (`SmartNavigation.lua`).
 - Scrolling a Blizzard `ScrollBox` reads each row's element data (`HandleScroll`). Rows an addon inserts break the whole list (Recipe Vacuum, Steam Deck, 2026-11-26).
-- That message fires no event and leaves the taint log empty, once per session. A working build logs it where Blizzard prints it (`ChatFrameUtil.AddSystemMessage`), with the stack.
+- That message fires no event and leaves the taint log empty. Blizzard prints it once a session (`ChatFrameUtilOverrides.lua`, `DisplayInterfaceActionBlockedMessage`).
+  - A full working build logs every burst of refusals, with the stack (decision 0125). A tester build logs the one Blizzard prints.
 - Opening a Blizzard menu or panel from addon code taints the gamepad frame manager's state (Recipe Vacuum, Deck, 2026-11-26, and Stanzilla/WoWUIBugs#896).
   - A later secure reader is blocked with `ADDON_ACTION_FORBIDDEN: SetPreferredGamepadInteractTarget()` (`MainActionBarFrame.lua`, `UpdateInteractIcons`).
 - Taint spreads. After Recipe Vacuum's list insertion, opening the character window from the gamepad radial raised "attempt to compare a secret number value (execution tainted by 'RecipeVacuum')" in `TextStatusBar.lua`.
@@ -36,7 +37,7 @@ What WoW Forever's client does, measured or read in Blizzard's code. Game facts 
 - A block with no "Execution tainted ... while reading global" line before it means the tainted value is a field on a Blizzard table, which `taintLog` never names.
   - The working build lists, on each blocked action, every field an addon wrote in the gamepad and action bar tables, as `tainted field path=… addon=…`, depth 4, first 40. The gamepad tables are walked first, so the action bar never crowds them out of the 40.
   - A burst of blocks gets one such list, then a `blocked again count=…` line each time the count doubles (decision 0122).
-  - The working build also walks `GamepadSharedUtility.InputBindingManager` out of combat, as the options close and after the input device changes, and writes `taint scan why=… paths=… ms=… by=<addon>:<count>` with up to five paths for each addon.
+  - The working build also walks `GamepadSharedUtility.InputBindingManager` as the options close, after the input device changes and after a refused interface action, and writes `taint scan why=… paths=… ms=… by=<addon>:<count>` with up to five paths for each addon. One asked for in a fight runs as the fight ends.
   - A row of any addon's options page has fields that addon wrote (`tooltipFunc`, the cursor anchor), as Blizzard draws it with the row's own `InitFrame`. Alone they are no fault (Deck, 2026-12-13, every toolkit page).
   - Touching the Deck's trackpad fires `GAME_PAD_ACTIVE_CHANGED` and not `INPUT_DEVICE_INTERFACE_TRANSITION`: six flips wrote no line for the second (Deck, 2026-12-13, Tackletron `2203edb`).
   - Gamepad tables: `GamepadSharedUtility`, `GamepadMainActionBarFrame`, `GamepadMode`, `CVarCallbackRegistry` and, walked last, `SmartNavigation`, chosen from the `SetPreferredGamepadInteractTarget` blocks of 2026-11-27 (Tackletron 11:50, AutoOmniadjustor 07:02).
