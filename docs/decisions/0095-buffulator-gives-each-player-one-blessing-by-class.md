@@ -1,6 +1,6 @@
 # 0095. Buffulator gives each player one blessing, by class
 
-- Date: 2026-11-28
+- Date: 2026-11-28. The order amended 2026-12-01
 - Status: accepted, checks in game pending
 - Scope: Buffulator
 - Kind: buffing
@@ -11,13 +11,16 @@ A player keeps one blessing from each paladin: "Players may only have one Blessi
 
 ## Decision
 
-| Class | First | Then | Then |
+| Player | First | Then | Then |
 |---|---|---|---|
-| Warrior, rogue | Might | Kings | |
+| A healer in your group, by role | Wisdom | Kings | |
+| Warrior, rogue | Kings | Might | |
 | Mage, priest, warlock | Wisdom | Kings | |
 | Hunter | Kings | Wisdom | |
-| Druid, paladin, shaman | Kings | Wisdom | Might |
+| Paladin | Kings | Might | Wisdom |
+| Druid, shaman | Kings | Wisdom | Might |
 
+- The healer's row stands in place of their class's.
 - The first one that is turned on, known, able to land at their level and not on them already, from anyone. Greater Blessings count as that blessing and are never cast.
 - A player who wears a blessing from you keeps that one; it is refreshed or raised in rank, never swapped.
 - A player wearing a blessing whose caster is hidden is passed over, since it may be yours.
@@ -26,27 +29,37 @@ A player keeps one blessing from each paladin: "Players may only have one Blessi
 ## Reasons
 
 - Might is attack power for melee only (`SpellEffect`, aura 99): 25, 61 and 133 at levels 20, 40 and 60. Wisdom is 12, 24 and 40 mana every 5 seconds. Kings is 10% of every stat.
-- A warrior or rogue has no mana. For them Might outdoes Kings while levelling; the crossover is near full raid gear: the Classic Era simulator's stat weights put Kings at about 180 attack power for a fully buffed fury warrior and 132 for a rogue, against Might's 133 (wowsims/classic `7779ebb`, worked out from its published stats and weights, not run; Classic Era, not Forever). At about half those stats Kings is 90 and 66.
-- A stranger's spec cannot be read, and Kings helps every one of a druid's, paladin's and shaman's. The same figures put Might ahead of Kings for retribution (78) and enhancement (114), and behind for a fully buffed cat druid (155).
-- For a hunter Might has no ranged effect. Kings over Wisdom is a judgment: power over less drinking.
+- The order is what each class gains outside a raid on Forever (swingtimer.com sims, 2026-12-01, WoWSims Forever `87ce9ed` at 60 and the site's estimate at 20 and 40). One blessing at a time, solo and in a dungeon group, 13 specs.
+  - Kings is first or tied for warriors (Kings +5.2 to 5.7%, Might +1.9 to 4.8%), rogues, hunters, cat druids, retribution and enhancement. Retribution gains more from Might than from Wisdom.
+  - Wisdom is first for elemental at 40 and 60, for balance at 40, and for holy priests and restoration druids at 60.
+  - Frost, shadow and affliction have the two within about 0.5%. Drinking was not measured and favors Wisdom, so casters take Wisdom first.
+  - Holy paladins, tanks and restoration shamans were not measured.
+- A stranger's spec cannot be read. Kings is first for a druid's or shaman's melee spec and helps every other.
+- A group member's role can be read. Wisdom is first for the two healers measured, holy priest and restoration druid.
+- For a hunter Might has no ranged effect.
 - A blessing given by hand is a choice the next press must not undo.
 
 ## Rejected
 
 - A checkbox per blessing: it takes a blessing away and cannot put one first.
 - A second choice for the alternate: the same blessing could be set twice, and the class table is the better alternate.
-- Kings for everyone: half the attack power for melee, less mana for casters.
+- Might first for warriors and rogues: Kings is first or tied outside a raid.
+- Kings for everyone: less mana for casters and healers.
 - Swapping your own blessing for a better pick: it undoes a hand cast.
-- A rule for camp benefits, which can hold the same effects (spell 1229741): what happens when both land is not known.
+
+## Known gaps
+
+- A blessing can wipe a camp benefit. Fish Bowl, Lodestone and Mana Well are each "mutually exclusive with" Kings, Might and Wisdom (spell text, build 71139).
+  - Passing over such a blessing waits until one of the three is seen on a player. The Deck log of 2026-12-08 read spell 1229741 nine times and none of the three.
 
 ## Versions
 
-- Buffulator after `48975b4`
+- Buffulator after `48975b4`. The order and the healer's Wisdom, `8f0fd7d`. The camp benefit log line, `207eede`
 - client 1.60.1 (71139)
 
 ## Tests
 
-- `tests/behavior_spec.lua`, "Paladin blessings": every class's order, yours kept, rank raised, Greater counted, hidden caster, one turned off, Might alone. Each rule fails its test when removed.
+- `tests/behavior_spec.lua`, "Paladin blessings": every class's order, yours kept, rank raised, Greater counted, hidden caster, one turned off, Might alone, a group's healer. Each rule fails its test when removed.
 - In game: Buffulator `docs/client-notes.md` 26 and 27.
 
 ## Reopen if
