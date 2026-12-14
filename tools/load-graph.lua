@@ -40,7 +40,9 @@ return function(addons, include)
 		handle:close()
 	end
 	for folder in assert(io.popen(("cd %q && ls | LC_ALL=C sort"):format(addons))):lines() do
-		local toc = include(folder) and io.open(("%s/%s/%s.toc"):format(addons, folder, folder))
+		-- Two addons name their TOC for the family alone: Blizzard_SharedMapDataProviders and Blizzard_WorldMap.
+		local base = ("%s/%s/%s"):format(addons, folder, folder)
+		local toc = include(folder) and (io.open(base .. ".toc") or io.open(base .. "_Mainline.toc"))
 		if toc then
 			local text = toc:read("*a")
 			toc:close()
