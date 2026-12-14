@@ -294,11 +294,10 @@ Tackletron.
 
 ## Profiler
 
-- `C_AddOnProfiler`'s `LastTime`, read in `OnUpdate`, is the frame `elapsed` measures for the whole game, but not for addons (Deck, 71346, 2026-12-14).
+- `C_AddOnProfiler`'s `LastTime`, read in `OnUpdate`, is the frame `elapsed` measures, for the whole game and for addons (Deck, 71346, 2026-12-14).
   - `GetApplicationMetric` matched `elapsed` on every long frame.
-  - `GetOverallMetric` and `GetTopKAddOnsForMetric` read 0.1 ms beside three frames that held 19.3 to 26.6 ms of one addon's own timed work (Recipe Vacuum db2d6c8).
-  - The three-second sums did hold it. They were 35.1 to 44.4 ms with that work and 11.1 to 18.7 ms without.
-  - Not seen, whether the reading before or the one after holds it.
+  - Addons, two trainer visits (Recipe Vacuum 5591200, core `MINOR` 144): an addon's 2.1 ms and 0.6 ms steps ran in the frame after a 315 ms and a 163 ms frame. The next frame's `GetTopKAddOnsForMetric` gave that addon 2.6 and 1.1 ms. The long frame's own reading did not name it.
+  - An earlier note here said addon readings belong to another frame. It set a 19.3 to 26.6 ms step beside the long frame logged after it. In two of those three visits the times put the long frame after the step's frame, not on it. The third fits either.
 
 ## Audited source
 

@@ -37,7 +37,7 @@ In every working build that times frames, a slow frame keeps its own sums until 
 
 ## Known gaps
 
-- Which neighbouring frame holds a long frame's addon time is not seen yet. `addons_before_ms` and `addons_after_ms` are there to show it.
+- The core's comment at `MINOR` 144 says a long frame's addon reading is not that frame's. It is (docs/game.md). The next core change corrects the comment.
 - The cost of the watch is not measured.
 - A long frame's line is held for one frame. A reload in that frame loses it. Reach: only our own full builds.
 - Inside a burst, a refusal from another place under the same owner is only counted. Most read `owner=unknown`, so a second kind within 10 seconds shows no call.
