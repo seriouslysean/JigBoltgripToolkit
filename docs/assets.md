@@ -18,7 +18,7 @@ The steps for a module's logo, in-game icon, page images and translations. The r
   - The lines measure 12.2:1 against the field (WCAG contrast).
 - The grid.
   - It is a tint 31% from field to line.
-  - It stops at the drawing's outline, and the field fills the drawing's whole shape.
+  - It stops at the drawing's outline, and the field fills the drawing's whole shape, but for an opening the gadget really has (`--open X Y`).
   - Close pen gaps over 6 px (`PEN_GAP`).
   - Its lines are the pen's strokes.
   - It fades below 64 px by design.
@@ -53,7 +53,7 @@ The steps for a module's logo, in-game icon, page images and translations. The r
    - A tighter square that lets the drawing run off the sheet fills the logo better.
    - Keep the part that says what the gadget is inside the square.
    - Leave that part room at the sheet's edge. A corner that nearly touches the edge reads as cut (Recipe Vacuum's device was moved left for this).
-6. Look at the 400 px logo, and at 64 and 36 px. The outline should still read. Fine hatching turning to a mid-tone is expected. Check that no grid shows inside the gadget. Where it does, its outline is open there.
+6. Look at the 400 px logo, and at 64 and 36 px. The outline should still read. Fine hatching turning to a mid-tone is expected. Check that no grid shows inside the gadget, except through an opening named with `--open`. Where it does, its outline is open there.
 7. Keep three files in the module's `docs/`, `logo.png`, `logo-1200.png` and `logo-ink.png`. Ship the fourth, `Icon.tga`, as `Art/Icon.tga`. Record the options used in the commit message and under "Built so far", so the logo can be rebuilt.
 8. To re-crop or rebuild later, without the photo:
 
@@ -77,6 +77,7 @@ A module may use its own icon in the AddOns list and the addon menu (rules.md, "
 | Recipe Vacuum | `--ink --crop 560.5 994.5 1156` on its `docs/logo-ink.png`: the device sits left of centre, so its far corner has room at the sheet's right edge |
 | Tackletron | `--ink --tilt -45 --crop 375 520 1447` on its `docs/logo-ink.png`: the float stands upright, centred and a little low, at 80% of the square |
 | Sparklescope 6000 | `--ink --crop 655 503 1575` on its `docs/logo-ink.png` (photo built with `--ruled`): the drawing fills 77% of the sheet's width, as Tackletron's float fills its height, and its top margin is 1.62 times its bottom one, so it sits a little low |
+| Buzzbuckle | `--ink --crop 716 604 2044 --open 440 780 --open 1000 600 --open 1100 950` on its `docs/logo-ink.png`: the buckle stands as drawn at 70% of the square's width, centred and a little low, its top margin 1.62 times its bottom one, and the grid shows through its three openings |
 
 ## A new grid or punch
 
