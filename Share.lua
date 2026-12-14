@@ -37,7 +37,7 @@ local SHARE_EVENTS = {
 	"GROUP_ROSTER_UPDATE", "GROUP_JOINED", "PLAYER_GUILD_UPDATE", "GUILD_ROSTER_UPDATE",
 	"FRIENDLIST_UPDATE", "BN_FRIEND_LIST_SIZE_CHANGED", "BN_FRIEND_INFO_CHANGED",
 	"BN_CONNECTED", "BN_DISCONNECTED", "CHAT_SERVER_RECONNECTED", "PLAYER_REGEN_ENABLED", "CHAT_MSG_SYSTEM",
-	"ADDON_RESTRICTION_STATE_CHANGED", -- raised once chat lockdown has ended (RestrictedActionsDocumentation.lua)
+	"ADDON_RESTRICTION_STATE_CHANGED", -- the end of chat lockdown among them (RestrictedActionsDocumentation.lua)
 }
 -- Messages handed to ChatThrottleLib at once. It keeps what it is given and sends it whatever changes meanwhile, so the
 -- rest wait here, where they can still be dropped. Two, so one is ready as the other leaves; a chosen number, not measured.
@@ -315,7 +315,7 @@ function work:NewShare(module, spec)
 		revisions = {}, ledger = {}, friends = {}, waiting = {}, replied = {}, cachedReplies = {}, whispered = {}, unreachable = {},
 		replyTimers = {}, replying = {}, bnetPresence = {}, changedFriends = {}, inWorld = IsLoggedIn() == true, peersSeen = {},
 		chains = {}, chunks = {}, catchUp = {}, follows = {}, groupPeers = {}, offeredBy = {}, groupSends = {}, flights = {},
-		outbox = {}, posted = 0, window = SEND_WINDOW,
+		outbox = {}, posted = 0, postEpoch = 0, window = SEND_WINDOW,
 		validated = {}, helloDue = {}, announced = {}, announcing = {}, announceGeneration = {},
 		counts = { hellos_sent = 0, hellos_heard = 0, offers_sent = 0, offers_heard = 0, requests_answered = 0,
 			batches_received = 0, batches_changed = 0, rows_received = 0, rows_rejected = 0, gave_up = 0, dropped = 0,
@@ -569,6 +569,8 @@ function Share:MayLeave(message)
 		if not self:Joined(message.channel) then return false, "channel_left" end
 	elseif not self:IsTrusted(message.target) then
 		return false, "not_friend_guild_or_group"
+	elseif self.unreachable[message.target] then
+		return false, "unreachable"
 	end
 	-- Only a message about our own finds carries our collection's ID.
 	if not self.spec.sending() and message.text:find(" " .. self.exchange.id .. " ", 1, true) then return false, "sending_off" end
@@ -586,13 +588,21 @@ function Share:Pump()
 		local message = table.remove(self.outbox, 1)
 		local may, reason = self:MayLeave(message)
 		if may then
+			local epoch = self.postEpoch
 			self.posted = self.posted + 1
-			self.comm:SendCommMessage(message.prefix, message.text, message.channel, message.target, "BULK", function(_, sent, total, didSend)
-				local last = sent >= total
-				if last then self.posted = self.posted - 1 end
-				message.callback(sent, total, didSend)
-				if last then self:Pump() end
-			end)
+			local ok, problem = pcall(self.comm.SendCommMessage, self.comm, message.prefix, message.text, message.channel, message.target,
+				"BULK", function(_, sent, total, didSend)
+					local last = sent >= total
+					if last and epoch == self.postEpoch then self.posted = self.posted - 1 end
+					message.callback(sent, total, didSend)
+					if last then self:Pump() end
+				end)
+			if not ok then
+				-- A send that raised never reports back, and would hold its place in the window for the session.
+				self.posted = self.posted - 1
+				if message.dropped then message.dropped() end
+				geterrorhandler()(problem)
+			end
 		else
 			Trace(self, "not sent", "kind", message.text:sub(1, 1), "channel", message.channel, "target", message.target, "reason", reason)
 			if message.dropped then message.dropped() end
@@ -1720,7 +1730,7 @@ function Share:ScheduleRefresh()
 	self.refreshSoon()
 end
 
-function Share:OnEvent(event, index)
+function Share:OnEvent(event, index, state)
 	if event == "PLAYER_ENTERING_WORLD" and not self.inWorld then
 		self.inWorld = true
 		if self:Wanted() then self:Connect(true) end
@@ -1731,6 +1741,10 @@ function Share:OnEvent(event, index)
 		self:OnSystem(index)
 		return
 	end
+	-- It fires for a fight and an encounter too, and while it does the client says no restriction is active
+	-- (RestrictedActionsDocumentation.lua, IsAddOnRestrictionActive), so only its own word for chat counts.
+	if event == "ADDON_RESTRICTION_STATE_CHANGED"
+		and not (index == Enum.AddOnRestrictionType.Chat and state == Enum.AddOnRestrictionState.Inactive) then return end
 	local lifted = self.deferred and not C_ChatInfo.InChatMessagingLockdown()
 	if event == "CHAT_SERVER_RECONNECTED" or lifted then
 		if lifted then
@@ -1876,6 +1890,8 @@ function Share:Connect(value)
 	else
 		self.receiving = nil
 		wipe(self.outbox)
+		-- What was handed on may never report back; a reconnect starts with the whole window.
+		self.posted, self.postEpoch = 0, self.postEpoch + 1
 		self.comm:UnregisterComm(self.prefix)
 		self.comm:UnregisterComm(self.dataPrefix)
 		self:EndRequest()

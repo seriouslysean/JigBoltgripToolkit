@@ -2079,6 +2079,11 @@ describe("load order", function()
 			kit:HoldCVar(client.alpha, "Range", 20)
 			C_CVar.SetTempCVar("Range", "5") -- another addon, which raises CVAR_UPDATE
 			assert(client.temp.Range == "20", "another addon's lower value stood")
+			C_CVar.SetTempCVar("Range", "30")
+			assert(client.temp.Range == "30", "another addon's higher value was lowered")
+			kit:ReleaseCVar(client.alpha, "Range")
+			assert(client.temp.Range == "30", "a release took another addon's value")
+			kit:HoldCVar(client.alpha, "Range", 20)
 			client.temp.Range = nil -- removed, which raises nothing
 			kit:HoldCVar(client.alpha, "Range", 20)
 			assert(client.temp.Range == "20", "asking again did not put back a removed value")
@@ -2102,6 +2107,14 @@ describe("load order", function()
 			client.fighting = false
 			client.fire("PLAYER_REGEN_ENABLED")
 			assert(client.temp.Interact == nil, "a value nobody wants after the reload was left for the session")
+			-- The holder runs on the copy of a newer build's save, which is never written.
+			client.kit:HoldCVar(client.alpha, "Interact", 2)
+			client.alpha.savedHeld, client.fighting = "newer", true
+			client.fire("PLAYER_LOGOUT")
+			client.start(true)
+			client.fighting = false
+			client.fire("PLAYER_REGEN_ENABLED")
+			assert(client.temp.Interact == nil, "a holder with no written save lost the claim")
 			-- A value another addon set is not ours to remove after a reload.
 			client.temp.Range = "30"
 			client.fire("PLAYER_LOGOUT")
@@ -2121,6 +2134,11 @@ describe("load order", function()
 			client.pad, client.temp.Interact = false, nil
 			client.fire("INPUT_DEVICE_INTERFACE_TRANSITION")
 			assert(client.temp.Interact == "2", "the hold did not come back with the keyboard")
+			client.pad = true
+			client.kit:ReleaseCVar(client.alpha, "Interact")
+			client.pad = false
+			client.fire("INPUT_DEVICE_INTERFACE_TRANSITION")
+			assert(client.temp.Interact == nil, "a value let go on the gamepad interface stayed")
 		end)
 	end)
 

@@ -145,6 +145,7 @@ end
 -- Blizzard sets and removes the same values itself (Blizzard_Gamepad/Core.lua), so nothing is held there.
 lib.cvarDemands = lib.cvarDemands or {} -- [cvar][addon] = value
 lib.cvarRaised = lib.cvarRaised or {} -- [cvar] = the addon whose save keeps the claim through a reload
+lib.cvarSet = lib.cvarSet or {} -- [cvar] = the value the kit set; none for a claim taken back after a reload
 
 local function CVarNumber(name)
 	return tonumber((C_CVar.GetCVar(name))) or 0
@@ -157,26 +158,29 @@ end
 
 -- Returns the value before it was raised, when this call raised it.
 function lib:UpdateCVar(name)
-	if GamepadUI() then
-		self.cvarRaised[name] = nil
-		return
-	end
+	-- A claim stays, and is settled as the keyboard's interface comes back.
+	if GamepadUI() then return end
 	local wanted, holder
 	for addon, value in pairs(self.cvarDemands[name] or {}) do
 		if not wanted or value > wanted then wanted, holder = value, addon end
 	end
 	local current = CVarNumber(name)
+	-- A value above the one the kit set is another addon's, put in its place: theirs to keep and to remove.
+	if self.cvarSet[name] and current > self.cvarSet[name] then
+		self.cvarRaised[name], self.cvarSet[name] = nil, nil
+	end
 	local over = self.cvarRaised[name] and (not wanted or current > wanted)
 	if not over and not (wanted and current < wanted) or CVarLocked(name) then return end
 	if over then
 		-- A higher demand has gone: back to the player's own, which may be high enough for what is left.
 		C_CVar.RemoveTempCVar(name)
-		self.cvarRaised[name] = nil
+		self.cvarRaised[name], self.cvarSet[name] = nil, nil
 		current = CVarNumber(name)
 	end
 	if wanted and current < wanted then
+		-- Noted first: setting it raises CVAR_UPDATE, which comes back here.
+		self.cvarRaised[name], self.cvarSet[name] = holder, wanted
 		C_CVar.SetTempCVar(name, tostring(wanted))
-		self.cvarRaised[name] = holder
 		return current
 	end
 end
@@ -191,15 +195,18 @@ end
 -- A reload keeps temporary values and fires PLAYER_LOGOUT. What cannot be removed in a fight is left to the next load, which
 -- reads the claims from the holders' saves.
 function lib:LeaveCVars()
-	local modules = {}
+	local modules, spare = {}, nil
 	for _, module in ipairs(self.modules) do
-		modules[module.addon] = module
-		if type(module.saved) == "table" then module.saved.heldCVars = nil end
+		-- A held save's copy is never written (LoadSaved), so a claim in it would be lost.
+		if type(module.saved) == "table" and not module.savedHeld then
+			modules[module.addon], spare = module, spare or module
+			module.saved.heldCVars = nil
+		end
 	end
 	for name, addon in pairs(self.cvarRaised) do
-		local module = modules[addon]
-		if CVarLocked(name) then
-			if module and type(module.saved) == "table" then
+		local module = modules[addon] or spare
+		if GamepadUI() or CVarLocked(name) then
+			if module then
 				module.saved.heldCVars = module.saved.heldCVars or {}
 				module.saved.heldCVars[name] = true
 			end

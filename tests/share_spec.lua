@@ -87,7 +87,8 @@ describe("sharing", function()
 			GetFriendInfoByIndex = function(index) return { name = friendsOnline[index], connected = true } end }
 		C_ChatInfo = { InChatMessagingLockdown = function() return false end,
 			IsAddonMessagePrefixRegistered = function(prefix) return prefixes[prefix] == true end }
-		Enum = { CompressionMethod = { Deflate = 1 } }
+		Enum = { CompressionMethod = { Deflate = 1 }, AddOnRestrictionType = { Combat = 0, Chat = 5 },
+			AddOnRestrictionState = { Inactive = 0, Activating = 1, Active = 2 } }
 		-- The encoder keeps each value and hands back a token, so a test can make a reply decode to any value. Rows with a
 		-- size `s` lengthen the token by that many bytes: made up to the shape of a real reply, longer for more rows.
 		C_EncodingUtil = {
@@ -2128,6 +2129,26 @@ describe("sharing", function()
 		assert(share.posted == 0, "the window kept a slot for a message that has gone")
 	end)
 
+	-- Fails if two sends that raise, whose callbacks never come, stop all sharing for the session.
+	it("a send that raises is reported and gives its place back, and so does a reconnect", function()
+		Connect(1)
+		InParty()
+		share.window = 2
+		share.posted = 0
+		local send, handler, errors = share.comm.SendCommMessage, geterrorhandler, 0
+		geterrorhandler = function() return function() errors = errors + 1 end end
+		share.comm.SendCommMessage = function() error("refused") end
+		for _ = 1, 3 do share:Send("Z raises", "PARTY") end
+		share.comm.SendCommMessage, geterrorhandler = send, handler
+		share:Send("Z works", "PARTY")
+		assert(errors == 3 and sent[#sent].text == "Z works", "errors " .. errors .. ", last sent " .. sent[#sent].text)
+		share:Send("Z lost", "PARTY") -- neither reports back
+		local lost = sent[#sent]
+		share:Connect(false)
+		lost.delivered()
+		assert(share.posted == 0, "a disconnect kept " .. share.posted .. " places")
+	end)
+
 	-- Fails if a request's tries run out while it waits behind others, before it was ever sent.
 	it("the wait for an answer starts when the request has gone", function()
 		Connect()
@@ -2163,6 +2184,8 @@ describe("sharing", function()
 		Fire("ADDON_RESTRICTION_STATE_CHANGED", 5, 1)
 		assert(share.deferred, "a lockdown beginning was taken for its end")
 		C_ChatInfo.InChatMessagingLockdown = function() return false end
+		Fire("ADDON_RESTRICTION_STATE_CHANGED", 0, 0)
+		assert(share.deferred, "the end of a fight was taken for the lockdown's")
 		Fire("ADDON_RESTRICTION_STATE_CHANGED", 5, 0)
 		assert(not share.deferred, "the lockdown's end was not heard")
 	end)

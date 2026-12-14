@@ -315,7 +315,8 @@ A working build's lines:
 - At most two messages are with AceComm at once (MINOR 145). The rest wait in the share's own list, since ChatThrottleLib sends whatever it was given.
 - As its turn comes a message is dropped if its friend is no longer trusted, its channel is left, sending is off for an offer or rows, or the game is in chat lockdown. Disconnecting drops them all.
 - A request's 30 seconds start once it has gone, so a wait behind other messages spends none of its tries.
-- The end of a lockdown is heard from `ADDON_RESTRICTION_STATE_CHANGED`.
+- A send that raises an error is reported and gives its place back. A disconnect gives every place back.
+- The end of a lockdown is heard from `ADDON_RESTRICTION_STATE_CHANGED` for chat alone. The event fires for fights and encounters too.
 
 ## Chat unavailable
 

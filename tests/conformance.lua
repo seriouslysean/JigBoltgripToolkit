@@ -1396,8 +1396,13 @@ local function Words(text) return select(2, text:gsub("%S+", "")) end
 local function Flag(list, row, why) list[#list + 1] = ("%q %s"):format(row, why) end
 -- A section whose heading is neither in the locale file nor one of Blizzard's strings is a working-build test page, whose text
 -- is written in place: the rules skip it in a working build, and a player's build must not have one.
-local blizzardStrings = {}
-for _, value in pairs(dofile(kitDir .. "/tests/globalstrings.lua")) do blizzardStrings[value] = true end
+-- One of Blizzard's counts only when the addon's code names its global: "Debug" is the value of one too.
+local blizzardStrings, code = {}, {}
+for _, file in ipairs(files) do code[#code + 1] = Read(addonDir .. "/" .. file) or "" end
+code = table.concat(code, "\n")
+for name, value in pairs(dofile(kitDir .. "/tests/globalstrings.lua")) do
+	if code:find(name, 1, true) and code:find("heading = " .. name .. "%f[^%w_]") then blizzardStrings[value] = true end
+end
 local function Named(section)
 	local heading = Str(section.heading)
 	return not heading or english[heading] == true or blizzardStrings[heading] == true
