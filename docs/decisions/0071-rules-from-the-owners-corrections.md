@@ -24,7 +24,7 @@ Adopted as worded after three separate reviews reached consensus (all four propo
 ## Rejected
 
 - A Deck-side sweep and timing table as the gate (they are measured on the Deck, so the gate uses what runs before the copy).
-- A "cite Blizzard's file" clause in the test protocol (all three: already in Ethos 1 and the quality bar).
+- A "cite Blizzard's file" clause in the test protocol (all three: already in Ethos 2 and the quality bar).
 
 ## Versions
 
