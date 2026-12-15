@@ -34,6 +34,8 @@ What WoW Forever's client does, measured or read in Blizzard's code. Game facts 
   - Seen on the Deck, 2026-11-27. `taint.log` showed Tackletron's options built from `AutoOmniadjustor/Libs/JigBoltgripToolkit`.
   - The work file runs from each module's folder and is named for its module. The split's taint attribution is not yet seen on the Deck.
   - The working build files each error and block under the module its stack names, not the game's blame (decision 0065).
+  - A refusal made in Blizzard's own code names no addon, and its stack may hold none of ours. The line then adds `stack_addon=`, the first other addon on the stack. On the Deck, 2026-12-15, two refusals in `SecureHelper.lua` (`RefreshButtonGroups`) were set off by another addon's `CreateFrame` on the loot window, and were logged as `owner=unknown blamed=-`.
+  - The stack keeps its top 12 lines and bottom 8. With only the top, a refusal under `Menu.lua` lost the code that opened the menu (Deck, 2026-12-15).
 - A block with no "Execution tainted ... while reading global" line before it means the tainted value is a field on a Blizzard table, which `taintLog` never names.
   - The working build lists, on each blocked action, every field an addon wrote in the gamepad and action bar tables, as `tainted field path=… addon=…`, depth 4, first 40. The gamepad tables are walked first, so the action bar never crowds them out of the 40.
   - A burst of blocks gets one such list, then a `blocked again count=…` line each time the count doubles (decision 0122).

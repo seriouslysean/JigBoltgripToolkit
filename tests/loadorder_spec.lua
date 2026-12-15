@@ -1598,7 +1598,7 @@ describe("load order", function()
 		C_Timer = { After = function(_, fn) fn() end }
 		InCombatLockdown = function() return client.fighting end
 		GetTime = function() return client.now end
-		debugstack = function() return client.stack or "" end
+		debugstack = function(_, _, bottom) client.bottom = bottom return client.stack or "" end
 		hooksecurefunc = function(name, fn)
 			if type(name) ~= "string" then return end
 			local was = _G[name]
@@ -1647,6 +1647,29 @@ describe("load order", function()
 			DisplayInterfaceActionBlockedMessage()
 			assert(Lines(client.saved, "interface blocked text=refused") == 2 and Lines(client.saved, "taint scan why=interface_blocked") == 2,
 				"a later burst is its own")
+		end)
+	end)
+
+	-- Fails if a refusal with none of ours on its stack leaves out the addon that is there, names a Blizzard folder
+	-- instead, or keeps only the top of the stack, where the addon that set it off is seldom found.
+	it("a refusal names the first other addon on its stack, and keeps the stack's bottom", function()
+		FullBuild(function(client)
+			client.stack = "[Interface/AddOns/Blizzard_GamepadSmartNavigation/SecureHelper.lua]:19: in function 'x'\n"
+				.. "[Interface/AddOns/Blizzard_GamepadSmartNavigation/SmartNavigation.lua]:262: in function 'y'\n"
+				.. "[Interface/AddOns/Overlay/Loot.lua]:33: in function 'func'\n"
+				.. "[Interface/AddOns/Later/Core.lua]:1: in function 'z'"
+			DisplayInterfaceActionBlockedMessage()
+			assert(Holds(client.saved, "interface blocked text=refused owner=unknown blamed=- stack_addon=Overlay"),
+				table.concat(client.saved.devLog, "\n"))
+			assert(client.bottom and client.bottom > 0, "the stack's bottom is kept")
+			client.now = client.now + 60
+			client.stack = "[Interface/AddOns/Blizzard_GamepadSmartNavigation/SecureHelper.lua]:19: in function 'x'"
+			DisplayInterfaceActionBlockedMessage()
+			assert(Holds(client.saved, "interface blocked text=refused owner=unknown blamed=- stack_addon=-"), "Blizzard alone names no addon")
+			client.now = client.now + 60
+			client.stack = "[Interface/AddOns/Overlay/Loot.lua]:33: in function 'func'\n[Interface/AddOns/Alpha/Core.lua]:5: in function 'w'"
+			DisplayInterfaceActionBlockedMessage()
+			assert(Holds(client.saved, "interface blocked text=refused owner=Alpha"), "ours on the stack is the owner")
 		end)
 	end)
 
