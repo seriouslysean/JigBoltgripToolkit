@@ -44,7 +44,7 @@ From the kit repository (`~/Developer/JigBoltgripToolkit`), the current versions
 
 One agent audits, not one per principle: duplication, needless machinery and misplaced responsibility are usually the same code. Research into other projects is not this audit and does not replace it.
 
-1. The agent reads every module file in full, on the nine lenses of [audit-brief.md](audit-brief.md), and writes a pick list. Each finding: files and lines, the failure scenario, the fix in a line or two, size, risk (none, spec-covered, needs a gamepad check, needs a mouse check), module or kit, whether Blizzard ships the helper, and the rule. The antagonists below take the same brief, and their findings join the list. A "do not do" list names look-alikes that stay separate (rules.md, Part 1, rule 5).
+1. The agent reads every module file in full, on the nine lenses of [audit-brief.md](audit-brief.md), and writes a pick list. Each finding: files and lines, the failure scenario, the fix in a line or two, size, risk (none, spec-covered, needs a gamepad check, needs a mouse check), module or kit, whether Blizzard ships the helper, and the rule. The antagonists below take the same brief, and their findings join the list. A "do not do" list names look-alikes that stay separate (rules.md, Part 1, rule 6).
 2. A second agent attacks the list: each finding is wrong until checked against the source, and a "no reader" claim is verified over tests, tools, docs, the kit and the sibling modules, computed keys included.
 3. The owner picks. Each fix is its own commit, with the checks run.
 
@@ -73,7 +73,7 @@ Run on command, on a whole module at its head.
 1. Judge every module file on the seven questions.
 2. Walk `docs/rules.md`, Part 4.
 3. Run the code audit, with the antagonists on the same brief.
-4. Compare the module with two siblings. They must read as one author's work (rules.md, Part 1, rule 7).
+4. Compare the module with two siblings. They must read as one author's work (rules.md, Part 1, rule 8).
    - Compare file names, the sections of `AGENTS.md` and `docs/`, the module record, naming, comments and spec titles.
    - Skip what conformance checks.
    - Two shapes for one job is a finding. Where rules.md names no shape, list both and leave the pick to the owner.
