@@ -105,16 +105,15 @@ These outrank everything below. The first four outrank the rest.
 
 Applies to every file a person reads. Docs, rules, changelogs, pages, commit messages.
 
-1. Help the player use what they earn by playing, and never hand it to them.
-2. Cut what no reader needs.
-3. Write only what was asked. Propose an addition, never add it.
-4. Write short, whole sentences in everyday words. One idea each.
-5. Use the imperative for an instruction.
-6. Use lists first. Use a table only when it makes a difference.
-7. Keep exact names. API, path, game term, a number with its build and device.
-8. State a fact once. Link to it elsewhere.
-9. Put history and rejected tries only in decision records.
-10. Make each rule obey itself.
+1. Cut what no reader needs.
+2. Write only what was asked. Propose an addition, never add it.
+3. Write short, whole sentences in everyday words. One idea each.
+4. Use the imperative for an instruction.
+5. Use lists first. Use a table only when it makes a difference.
+6. Keep exact names. API, path, game term, a number with its build and device.
+7. State a fact once. Link to it elsewhere.
+8. Put history and rejected tries only in decision records.
+9. Make each rule obey itself.
 
 Format.
 
