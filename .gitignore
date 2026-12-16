@@ -3,6 +3,7 @@
 .env.*
 !.env.example
 .claude/settings.local.json
+.claude/worktrees/
 reports/
 
 # Python caches the logo tool leaves when it is imported
