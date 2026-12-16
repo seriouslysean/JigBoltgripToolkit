@@ -568,14 +568,16 @@ describe("load order", function()
 	end)
 
 	-- Fails if a player's build walks every addon's memory during play, or a working build does it untimed, so the frame it
-	-- costs has no name.
+	-- costs has no name, reads it in a fight, or makes one walk per module each round.
 	for _, tester in ipairs({ true, false }) do
-		it(tester and "a tester build reads memory only at logout" or "a working build reads memory after login too, and times it", function()
+		it(tester and "a tester build reads memory only at logout"
+			or "a working build reads memory after login and every round outside a fight, once for all modules, and times it", function()
 			NewClient()
 			local kept = { C_Timer = C_Timer, debugprofilestop = debugprofilestop, GetTime = GetTime, RunNextFrame = RunNextFrame,
-				UpdateAddOnMemoryUsage = UpdateAddOnMemoryUsage, GetAddOnMemoryUsage = GetAddOnMemoryUsage }
+				UpdateAddOnMemoryUsage = UpdateAddOnMemoryUsage, GetAddOnMemoryUsage = GetAddOnMemoryUsage,
+				InCombatLockdown = InCombatLockdown }
 			local ok, problem = xpcall(function()
-				local frames, timers, reads, clock, now = {}, {}, 0, 0, 100
+				local frames, timers, tickers, reads, clock, now, fighting = {}, {}, {}, 0, 0, 100, false
 				C_AddOns.GetAddOnMetadata = function(_, field) return field == "X-Toolkit-Build" and tester and "tester" or nil end
 				C_CVar = C_CVar or { GetCVar = function() end, SetTempCVar = function() end }
 				CreateFrame = function()
@@ -585,7 +587,9 @@ describe("load order", function()
 					frames[#frames + 1] = frame
 					return frame
 				end
-				C_Timer = { After = function(delay, fn) timers[#timers + 1] = { delay = delay, fn = fn } end, NewTicker = function() end }
+				C_Timer = { After = function(delay, fn) timers[#timers + 1] = { delay = delay, fn = fn } end,
+					NewTicker = function(every, fn) tickers[#tickers + 1] = { every = every, fn = fn } end }
+				InCombatLockdown = function() return fighting end
 				RunNextFrame = function(fn) fn() end
 				debugprofilestop = function() return clock end
 				GetTime = function() return now end
@@ -602,17 +606,36 @@ describe("load order", function()
 				for _, timer in ipairs(timers) do if timer.delay == 10 then timer.fn() end end
 				assert(#tk:TimingLines(other) == 0, "a module whose call made no walk times none")
 				assert(reads == (tester and 0 or 1), "readings in play: " .. reads)
-				now = 200
+				assert(#tickers == (tester and 0 or 2), "rounds started: " .. #tickers)
+				local function Round()
+					for _, ticker in ipairs(tickers) do
+						assert(ticker.every == 600, "round length: " .. ticker.every)
+						ticker.fn()
+						now = now + 1 -- modules' rounds fall in different frames
+					end
+				end
+				now, fighting = 710, true
+				Round()
+				assert(reads == (tester and 0 or 1), "a round in a fight read memory")
+				now, fighting = 720, false
+				Round()
+				assert(reads == (tester and 0 or 2), "one walk serves every module's round: " .. reads)
+				if not tester then
+					local text = table.concat(otherSaved.devLog, "\n")
+					assert(text:find("memory own_kb=102 login_kb=101", 1, true), "the module that made no walk logs its round: " .. text)
+				end
+				now = 1400
 				for _, frame in ipairs(frames) do if frame.events and frame.events.PLAYER_LOGOUT then frame.script(frame, "PLAYER_LOGOUT") end end
 				local text = table.concat(saved.devLog, "\n")
 				if tester then
 					assert(reads == 1 and text:find("memory own_kb=101 login_kb=- login_after_s=- growth_kb=-", 1, true), text)
 				else
-					assert(text:find("memory own_kb=102 login_kb=101 login_after_s=10 growth_kb=1", 1, true), text)
-					assert(text:find("ran=\"memory reading:40.0\"", 1, true) and text:find("timing name=\"memory reading\" runs=1", 1, true), text)
+					assert(text:find("memory own_kb=103 login_kb=101 login_after_s=10 growth_kb=2", 1, true), text)
+					assert(text:find("ran=\"memory reading:40.0\"", 1, true) and text:find("timing name=\"memory reading\" runs=2", 1, true), text)
 				end
 			end, debug.traceback)
-			for _, name in ipairs({ "C_Timer", "debugprofilestop", "GetTime", "RunNextFrame", "UpdateAddOnMemoryUsage", "GetAddOnMemoryUsage" }) do
+			for _, name in ipairs({ "C_Timer", "debugprofilestop", "GetTime", "RunNextFrame", "UpdateAddOnMemoryUsage", "GetAddOnMemoryUsage",
+				"InCombatLockdown" }) do
 				_G[name] = kept[name]
 			end
 			assert(ok, tostring(problem))

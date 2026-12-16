@@ -35,7 +35,7 @@ A tester build reads memory only at logout. Its `memory` line has no login figur
 
 ## Tests
 
-- `tests/loadorder_spec.lua`, "a tester build reads memory only at logout" and "a working build reads memory after login too, and times it".
+- `tests/loadorder_spec.lua`, "a tester build reads memory only at logout" and "a working build reads memory after login and every round outside a fight, once for all modules, and times it" (renamed in 0130).
 - In game: `timing name="memory reading"` read 46.7 ms in one frame, 10 seconds after a reload (Deck, 2026-12-12).
 
 ## Reopen if
