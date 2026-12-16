@@ -77,7 +77,7 @@ A module may use its own icon in the AddOns list and the addon menu (rules.md, "
 | Recipe Vacuum | `--ink --crop 560.5 994.5 1156` on its `docs/logo-ink.png`: the device sits left of centre, so its far corner has room at the sheet's right edge |
 | Tackletron | `--ink --tilt -45 --crop 375 520 1447` on its `docs/logo-ink.png`: the float stands upright, centred and a little low, at 80% of the square |
 | Sparklescope 6000 | `--ink --crop 655 503 1575` on its `docs/logo-ink.png` (photo built with `--ruled`): the drawing fills 77% of the sheet's width, as Tackletron's float fills its height, and its top margin is 1.62 times its bottom one, so it sits a little low |
-| Buzzbuckle | `--ink --crop 716 604 2044 --open 440 780 --open 1000 600 --open 1100 950` on its `docs/logo-ink.png`: the buckle stands as drawn at 70% of the square's width, centred and a little low, its top margin 1.62 times its bottom one, and the grid shows through its three openings |
+| Buzzbuckle | `--ink --crop 640 430 1300` on its `docs/logo-ink.png` (photo built with `--region 285 355 1700 1220 --ruled`): the buckle sits on its strap, which runs off both sides, with the keeper loop inside the square |
 
 ## A new grid or punch
 
