@@ -16,7 +16,7 @@ A skill change is read again until every candidate answers. A recipe that never 
 ## Reasons
 
 - All 89 of Corvus's recipes answered (Deck, 2026-11-26).
-- A cap was tried and reverted, since it broke the spec (`docs/rules.md`, Part 1, rule 15).
+- A cap was tried and reverted, since it broke the spec (`docs/rules.md`, Part 1, rule 16).
 
 ## Rejected
 

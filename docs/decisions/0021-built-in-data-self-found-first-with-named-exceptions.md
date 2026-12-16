@@ -7,7 +7,7 @@
 
 ## Context
 
-The toolkit's rule 11 makes public data opt-in.
+The toolkit's rule 13 makes public data opt-in.
 
 ## Decision
 
@@ -24,7 +24,7 @@ Shipped data shows only at the Public level. A module may ship data on for every
 
 ## Reasons
 
-- Fixed world data is not what other players found; Tackletron's levels are used only for the zone the player stands in (`docs/rules.md`, Part 1, rule 12).
+- Fixed world data is not what other players found; Tackletron's levels are used only for the zone the player stands in (`docs/rules.md`, Part 1, rule 13).
 
 ## Rejected
 

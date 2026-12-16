@@ -39,7 +39,7 @@ From the kit repository (`~/Developer/JigBoltgripToolkit`), the current versions
    - **Hooks:** for a target whose file changed, read the function at both refs: does it still run at the moment we rely on, with the same arguments? "Find by hand" rows are engine functions or set on a frame; check that they still exist.
    - **Citations:** fix the line numbers the report maps ("now 1783-1796"); a citation "inside a changed hunk" needs the cited code read again, and a clean-paths row resting on it goes back to SRC until a Deck test confirms it.
    - **Deprecations:** a name added to the list is a call conformance now rejects; a removed one is gone from the client or native now.
-   - **New API:** note only what replaces something we do by hand or what a standards rule would prefer (Ethos 2 and 9).
+   - **New API:** note only what replaces something we do by hand or what a standards rule would prefer (Ethos 3 and 10).
 
 4. Update the generated lists, never by hand, and run `scripts/check`:
 
