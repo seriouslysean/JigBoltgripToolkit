@@ -224,7 +224,8 @@ These follow community practice for WoW addons and Lua. Blizzard publishes no st
 - Run every check with `scripts/check`.
 - The pre-push hook and CI run it. The hook is `.githooks/pre-push`, copied byte for byte from splitleafhq/.github.
 - Turn the hook on once per clone with `git config core.hooksPath .githooks`. Never skip it.
-- Set `git config core.fileMode false` in a clone symlinked into the game's `AddOns` folder ([game.md](game.md), "Repository and CI").
+- Link a worktree into the game's `AddOns` folder, never the main clone ([game.md](game.md), "Repository and CI").
+- Set `git config core.fileMode false` in a checkout symlinked into the game's `AddOns` folder.
 - Give a new script its bit with `git update-index --chmod=+x`.
 - Run the kit's shared steps from a module's `scripts/check` with `Libs/JigBoltgripToolkit/tests/module-check.sh`.
   - Lua 5.1 syntax, ShellCheck, shfmt, `xmllint` on the module's own XML, file modes, luacheck and conformance.

@@ -199,7 +199,11 @@ Tackletron.
 
 - The Battle.net Agent sets every file under `/Applications/World of Warcraft` to mode 777 and follows the `AddOns` symlinks into the module clones (2026-11-28).
   - Its log reads "Build marked non-playable for wowf: Permissions check failure (2113)", then "Start Update of wowf", in the second the modes change.
-  - Set `git config core.fileMode false` in every clone symlinked into `AddOns`, or git shows each file changed to 100755.
+  - Set `git config core.fileMode false` in every checkout symlinked into `AddOns`, or git shows each file changed to 100755.
+- CurseForge's Update writes through an `AddOns` symlink (Mac, 2026-12-16).
+  - It deletes from the link's target every folder its package ships, sets most remaining files to mode 777, then puts a real folder in place of the link.
+  - Folders and top-level files the package does not ship stay.
+  - It updates only the addons listed in its `AddonGameInstance.json`.
 - With `core.fileMode false` a new script is committed without its execute bit, and CI cannot run it (exit 126). Run `git update-index --chmod=+x <file>`.
 - Run a module's CI with act before its first push, not only the kit's.
 

@@ -50,4 +50,4 @@ git add -A
 git update-index --chmod=+x scripts/check scripts/deploy-deck .githooks/pre-push Libs/JigBoltgripToolkit/tests/module-check.sh Libs/JigBoltgripToolkit/tests/deploy-deck.sh
 scripts/check
 echo "new-module: $target is ready; commit it, then add the GitHub repository when the owner says so."
-echo "new-module: once it is symlinked into the game's AddOns folder, and only then: git -C $target config core.fileMode false"
+echo "new-module: link a worktree into the game's AddOns folder, never this clone; then set git config core.fileMode false in that worktree"
