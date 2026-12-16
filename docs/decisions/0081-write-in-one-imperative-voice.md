@@ -15,7 +15,7 @@ Write docs, decision records and comments imperatively in one voice: no third pe
 
 ## Reasons
 
-- The toolkit reads as one author (rules.md, Ethos 8); a quote of who decided is a second voice.
+- The toolkit reads as one author (rules.md, Ethos 9); a quote of who decided is a second voice.
 - The reason is what a reader needs. Where a quote carried the only reason, the reason is now written out in plain words.
 - Comments already give the reason only, never history or who decided (rules.md, "Comments"); docs now follow the same rule.
 

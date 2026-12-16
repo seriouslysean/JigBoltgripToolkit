@@ -11,10 +11,11 @@ How every Jig Boltgrip's Toolkit addon is written. Ethos, Lua, WoW addon standar
 
 These addons are physical devices that Jig, a gnome engineer and warrior, builds to make life better for himself and his friends. They exist in the game's world, so each one looks, works and speaks like something from vanilla.
 
-These outrank everything below. The first four outrank the rest.
+These outrank everything below. The first five outrank the rest.
 
 1. Help the player use what they earn by playing, and never hand it to them.
-2. Fit WoW (conformance).
+2. Assume the game knows, and try every way to ask it before shipping a list.
+3. Fit WoW (conformance).
    - Use Blizzard's templates, atlases, fonts, colors, global strings, enums and APIs.
    - Build on Forever's own frames.
    - Build for Forever only. Write no code, test or review finding for a case only another WoW client has.
@@ -22,13 +23,13 @@ These outrank everything below. The first four outrank the rest.
      - Ask first when the source does not settle it.
      - A matchmade dungeon group is one such case.
    - Match the game over standing out.
-3. Stay consistent (the kit, conformance).
+4. Stay consistent (the kit, conformance).
    - The kit holds the shared way. Every module follows it.
-4. Be clear (conformance).
+5. Be clear (conformance).
    - Every label, line and doc says one thing plainly.
-5. Do one job the game leaves undone, well (quality bar).
+6. Do one job the game leaves undone, well (quality bar).
    - Leave anything else out, or make it its own module.
-6. Keep it simple.
+7. Keep it simple.
    - Build the smallest version that does the job.
    - Keep one place for each thing.
    - Put data in tables, not branches, once a table has more than one reader or more than a few entries.
@@ -37,19 +38,19 @@ These outrank everything below. The first four outrank the rest.
    - Move a helper to the kit when two or more modules need it.
    - Add no parameter nobody passes.
    - Keep a one-caller helper only when its name carries an idea. A module's interface functions stay.
-7. Work from data.
+8. Work from data.
    - Drive behavior from tables and the game's data.
    - Treat a reading of the source or a simulation as a prediction. Ask the game first where it can be asked.
    - When a "likely" decides what ships, test it before building on it.
    - Ask the game first and shipped data second. Log both in a working build, so our data never hides what the game gives.
    - Log what the game gives, in a working build, before shipping data to fill a gap.
    - Ship only what the game leaves out. Cut an entry once the log shows the game gives it.
-8. Write as one author (conformance, luacheck).
+9. Write as one author (conformance, luacheck).
    - Write each job one way.
    - Give parts the same shape only where their jobs are alike. Add no field or twin method for symmetry.
    - Write docs, decision records and comments in the imperative, in one voice.
    - Never say or quote who decided (decision 0081).
-9. Follow the game's patterns (conformance).
+10. Follow the game's patterns (conformance).
    - Blizzard's own code is the default and needs no citation. Game data and our in-game tests are the other evidence.
    - Never name another addon as a source, model or comparison (decision 0086).
    - Name embedded libraries with their licenses, development tools, game-data sites and run-time compatibility checks freely.
@@ -57,27 +58,27 @@ These outrank everything below. The first four outrank the rest.
    - Build nothing custom without a real need. Use Blizzard's form (Part 3) wherever it works on this client.
    - Get a measured reason and the owner's approval before building on a departure. Another addon doing it is not a reason.
    - Record each departure under "Departs from Blizzard" in the module's `docs/design.md`. Give Blizzard's way, ours, the measurement with build and device, the approval date, and what would let the module return.
-10. Stay quiet (conformance, quality bar).
+11. Stay quiet (conformance, quality bar).
    - Speak only when the module did something the player wants to know, or needs a setting changed.
    - Speak only to the device's own player. Never send visible chat to other people for them. The kit's sharing uses addon messages, which no chat window shows.
    - Use plain game words and the machine voice (Part 3, "Voice").
-11. Serve both inputs (quality bar).
+12. Serve both inputs (quality bar).
     - Treat mouse and keyboard and gamepad as first-class.
     - Never break the controller.
     - Only an extra beside the main feature may be mouse and keyboard only. It never gets in the controller's way.
     - Add no minimap icon.
     - Release only after both are checked in game.
-12. Put Self Found and friends first.
+13. Put Self Found and friends first.
     - Know what the character could know. Their own finds come first, then what friends, guild or group told them, kept apart.
     - Make public data (included tables, outside databases) opt-in.
     - Default the source choice to Friends where the module shares, else Self Found.
     - Ship data on by default only where the game tells the player something an addon cannot read, and a decision names it (decision 0021).
     - Three exceptions ship on for everyone with no Public level. Sparklescope 6000's chest list (its `docs/design.md`, "How each kind is recognized"). Tackletron's fishing level for the zone the player stands in. Buzzbuckle's quest drop list.
-13. Test only known bugs (Part 2, "Tests").
-14. Keep the why in docs (conformance for history words).
+14. Test only known bugs (Part 2, "Tests").
+15. Keep the why in docs (conformance for history words).
     - Reasons, decisions and history live in docs.
     - A comment gives the reason only (Part 2, "Comments").
-15. Guard only what is real.
+16. Guard only what is real.
     - Build no guard for a failure nobody has seen. Record it as a known risk with what would make it real.
     - Count a case other developers' shipped code shows as seen.
     - Never defer correctness, taint or conformance.
@@ -345,7 +346,7 @@ Read Blizzard's way of doing a job before writing a pattern.
 
 - Blizzard defers once and rebuilds. It never spreads work across frames with a time budget.
 - Ours does ("Resilience", "Performance"). It is a departure kept for the measured cost on the Deck.
-- List each place a module uses one (Part 1, rule 9).
+- List each place a module uses one (Part 1, rule 10).
 
 ## IDs, never text
 

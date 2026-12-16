@@ -16,7 +16,7 @@ Rule 1 of the ethos, ahead of the rest: "Help the player use what they earn by p
 ## Reasons
 
 - Finding things out is part of the game. A module that shows what the player has not found yet takes that part away.
-- Self Found and friends first (rule 12) and built-in data with named exceptions (0021) already follow this in part. Rule 1 states the reason above them.
+- Self Found and friends first (rule 13) and built-in data with named exceptions (0021) already follow this in part. Rule 1 states the reason above them.
 
 ## Rejected
 
