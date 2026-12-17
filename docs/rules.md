@@ -73,7 +73,7 @@ These outrank everything below. The first five outrank the rest.
     - Make public data (included tables, outside databases) opt-in.
     - Default the source choice to Friends where the module shares, else Self Found.
     - Ship data on by default only where the game tells the player something an addon cannot read, and a decision names it (decision 0021).
-    - Three exceptions ship on for everyone with no Public level. Sparklescope 6000's chest list (its `docs/design.md`, "How each kind is recognized"). Tackletron's fishing level for the zone the player stands in. Buzzbuckle's quest drop list.
+    - Three exceptions ship on for everyone. Sparklescope 6000's chest list (its `docs/design.md`, "How each kind is recognized"). Tackletron's fishing level for the zone the player stands in. Buzzbuckle's quest drop list.
 14. Test only known bugs (Part 2, "Tests").
 15. Keep the why in docs (conformance for history words).
     - Reasons, decisions and history live in docs.
@@ -752,11 +752,11 @@ Rows.
 
 Sources and sharing.
 
-- Get a `choice` row's source values from `lib:SourceChoices(spec)`. Solo Self Found, Self Found, Friends, Public (`lib.SOURCE_LEVEL` 0, 1, 2, 3). `BuildOptions` refuses source choices made elsewhere.
-  - `spec.self`, `spec.solo` and `spec.public` take the module's whole sentences ("Tracks only recipes you see for yourself."). Nil leaves the option out.
+- Get a `choice` row's source values from `lib:SourceChoices(spec)`. Self Found and Friends (`lib.SOURCE_LEVEL` 1 and 2), and both share (decision 0126). `BuildOptions` refuses source choices made elsewhere.
+  - `spec.self` takes the module's whole sentence ("Tracks only recipes you see for yourself.").
   - Use whole sentences. Word order changes around a slot in other languages.
   - Set `spec.friends = true` when the module shares. The kit words it ("Also tracks what your party, guild and friends find.").
-  - Set `spec.openings = false` to leave out the "Short range." / "Medium range." / "Long range." openings (Tackletron).
+  - Set `spec.openings = false` to leave out the "Short range." / "Medium range." openings (Tackletron).
 - `lib:SourceRows(module, options, spec)` makes the first row of a sources section.
   - The level (`sourceLevel`, default Friends where offered).
   - Its tooltip ends with `shareTooltip` and `shareNote`, the one place the page says finds are sent.

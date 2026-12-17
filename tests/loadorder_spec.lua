@@ -330,16 +330,19 @@ describe("load order", function()
 		NewClient()
 		Load(CURRENT)
 		local tk = LoadWork("Alpha")
-		local options = { sourceLevel = tk.SOURCE_LEVEL.PUBLIC }
+		local options = { sourceLevel = 3 }
 		local level, second = tk:SourceRows({ addon = "Alpha" }, options, { self = "Tracks only things you see.", friends = true,
 			label = "Track Things From", shareTooltip = "Sends things.", shareNote = "Others can tell." })
 		assert(options.sourceLevel == tk.SOURCE_LEVEL.FRIENDS, "a saved level that is not offered becomes the nearest below it")
+		options.sourceLevel = 0
+		tk:SourceRows({ addon = "Alpha" }, options, { self = "Tracks only things you see.", friends = true })
+		assert(options.sourceLevel == tk.SOURCE_LEVEL.SELF, "a saved level below every offered one becomes the lowest")
 		assert(level.key == "sourceLevel" and level.default == tk.SOURCE_LEVEL.FRIENDS and second == nil, "one row, under the kit's key and default")
 		assert(level.note == "Sends things. Others can tell.", "the one row does not say finds are sent: " .. tostring(level.note))
 		-- An answer saved by the switch that is gone stops nothing.
 		local spec = {}
 		pcall(tk.NewShare, tk, { addon = "Alpha", saved = { shareFinds = false }, characterSaved = { shareFinds = false } }, spec)
-		for _, value in ipairs({ tk.SOURCE_LEVEL.SOLO, tk.SOURCE_LEVEL.SELF, tk.SOURCE_LEVEL.FRIENDS }) do
+		for _, value in ipairs({ tk.SOURCE_LEVEL.SELF, tk.SOURCE_LEVEL.FRIENDS }) do
 			options.sourceLevel = value
 			assert(spec.sending() == true and spec.receiving() == true, "level " .. value .. " stopped sending or taking in")
 			assert(tk.TakesFriends(options) == (value == tk.SOURCE_LEVEL.FRIENDS), "level " .. value .. " shows the wrong finds")
@@ -1124,20 +1127,18 @@ describe("load order", function()
 			{ kind = "choice", key = "late", label = "Late Sources", default = 1, values = tk:SourceChoices({ self = "Tracks only things you see for yourself." }) } } } })
 		assert(not choiceSecond, "a sources section starts with its source choice")
 	end)
-	-- Fails if hand-built source choices pass, or a module's choice to drop the range openings is ignored.
-	it("source choices come only from the kit, in one sentence shape, with or without the range openings", function()
+	-- Fails if hand-built source choices pass, a level beyond Self Found and Friends is offered, or a module's choice to drop the range openings is ignored.
+	it("source choices come only from the kit, Self Found and Friends, in one sentence shape, with or without the range openings", function()
 		local handBuilt = pcall(tk.BuildOptions, tk, m, {}, { { heading = "Hand Sources", place = "sources", rows = {
 			{ kind = "choice", key = "hand", label = "Hand Sources", default = 1, values = { { value = 1, label = "Self Found", description = "Mine." } } } } } })
 		local choices = tk:SourceChoices({ self = "Tracks only fish you see for yourself.", openings = false })
 		local withOpenings = tk:SourceChoices({ self = "Tracks only recipes you see for yourself.", friends = true,
-			public = "Also tracks recipes people link in chat." })
-		local solo = tk:SourceChoices({ solo = "Tracks only recipes this character sees.", self = "Tracks only recipes you see for yourself." })
+			solo = "Tracks only recipes this character sees.", public = "Also tracks recipes people link in chat." })
 		assert(not handBuilt
-			and #solo == 2 and solo[1].value == 0 and solo[1].description == "Close range. Tracks only recipes this character sees." and solo[2].value == 1
 			and #choices == 1 and choices[1].description == "Tracks only fish you see for yourself."
-			and #withOpenings == 3 and withOpenings[2].description == "Medium range. Also tracks what your party, guild and friends find."
-			and withOpenings[3].description == "Long range. Also tracks recipes people link in chat.",
-			"source choices come only from the kit, in one sentence shape, with or without the range openings")
+			and #withOpenings == 2 and withOpenings[1].value == 1 and withOpenings[1].description == "Short range. Tracks only recipes you see for yourself."
+			and withOpenings[2].value == 2 and withOpenings[2].description == "Medium range. Also tracks what your party, guild and friends find.",
+			"source choices come only from the kit, Self Found and Friends, in one sentence shape, with or without the range openings")
 	end)
 	it("a setting is named after the addon and saved under its key", function()
 		assert(registered.record.variable == "Delta_record" and registered.record.varType == "boolean" and registered.mode.varType == "number",
