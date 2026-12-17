@@ -73,6 +73,7 @@ One file per decision across the toolkit and its modules, in the MADR shape (adr
 | 0007 | [Buffulator does one job: see, buff, thank](0007-buffulator-does-one-job-see-buff-thank.md) | Buffulator | accepted |
 | 0008 | [Buffulator scans anyone nearby from the start](0008-buffulator-scans-anyone-nearby-from-the-start.md) | Buffulator | accepted |
 | 0064 | [The fishing-data probe stays a working-build command](0064-the-fishing-data-probe-stays-a-working-build-command.md) | Tackletron | accepted |
+| 0132 | [Every module ships as its own addon](0132-every-module-ships-as-its-own-addon.md) | kit, all modules | accepted |
 
 ## Safety
 
