@@ -921,7 +921,7 @@ describe("load order", function()
 			"the once-only reset clears every module's once-ever flags")
 	end)
 
-	-- Fails if the kit's log line drifts from logfmt: key order, quoting, nil, booleans or the ms rounding.
+	-- Fails if the kit's log line drifts from logfmt: key order, quoting, nil, booleans, the ms rounding or a secret value.
 	it("the kit writes logfmt lines", function()
 		NewClient()
 		Load(CURRENT)
@@ -931,6 +931,13 @@ describe("load order", function()
 		assert(line == 'list shown id=171 name="Mana Well" kept=true gone=- ms=1.4 tiny_ms=0.04 rate=2.5 big=1795795181',
 			"the kit writes logfmt lines: " .. line)
 		assert(not pcall(tk.LogLine, "bad", "NotSnake", 1), "a key that is not snake_case is refused")
+		-- Stands in for a secret value: reading it errors, as comparing a real one does.
+		local secret, was = newproxy(true), issecretvalue
+		getmetatable(secret).__tostring = function() error("read a secret value") end
+		issecretvalue = function(value) return value == secret end
+		local wrote, secretLine = pcall(tk.LogLine, "layout", "mana_bar", secret, "scale", 1)
+		issecretvalue = was
+		assert(wrote and secretLine == "layout mana_bar=<secret> scale=1", "a secret value breaks the line: " .. tostring(secretLine))
 	end)
 
 	-- Fails if a chat line names an item by plain text when its link is known, or breaks before the item is cached.
