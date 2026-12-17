@@ -7,12 +7,15 @@
 # The folder holds:
 #   logs/<Module>.log   every line collected, each with its date; lines the game has dropped since stay
 #   game/               the game's files as last copied: each module's saved variables, Logs/taint.log, Screenshots
+#   game/<app id>/screenshots/  the owner's Steam captures (Steam + R1), named by the time taken; no log line marks them
 #   game/jbt-saves/     every save the Deck kept since (tools/deck-keep.sh); those the Deck has dropped stay
 #   taint/              each taint.log copied, named by the time the game last wrote it
 #   pulls.log           each pull's start, seconds and what it added
 # The Deck is named outside the repository: JBT_DECK_HOST, JBT_DECK_ADDONS and JBT_DECK_SAVED, from the environment or
 # from the file JBT_DECK_CONFIG names (default ~/.config/jig-boltgrip-toolkit/deck.env). JBT_DECK_PULLS moves the folder
 # (default ~/.local/share/jig-boltgrip-toolkit/deck); it holds character names, so it stays out of every repository.
+# JBT_DECK_STEAM_SHOTS, if set, is the game's Steam screenshot folder's parent on the Deck, from the home folder
+# (.local/share/Steam/userdata/<steam id>/760/remote/<app id>).
 # TOOLKIT_MODULES lists module roots (default: each folder beside the kit that embeds Libs/JigBoltgripToolkit).
 set -euo pipefail
 
@@ -28,6 +31,7 @@ pulls=${JBT_DECK_PULLS:-$HOME/.local/share/jig-boltgrip-toolkit/deck}
 	exit 2
 }
 root=${addons%/Interface/AddOns}
+steam=${JBT_DECK_STEAM_SHOTS:-}
 [[ $root != "$addons" && $saved == "$root"/* ]] || {
 	echo "JBT_DECK_ADDONS must end in /Interface/AddOns, with JBT_DECK_SAVED under the same game folder." >&2
 	exit 2
@@ -74,11 +78,17 @@ while read -r -d / name; do
 	filters+=("--include=$part/")
 done <<<"$account/"
 for module in "${modules[@]}"; do filters+=("--include=$account/$module.lua"); done
+sources=("$host:$root/" ":.local/share/jbt-saves")
+if [[ -n $steam ]]; then
+	app=${steam##*/}
+	filters+=("--include=/$app/" "--include=/$app/screenshots/" "--include=/$app/screenshots/*.jpg")
+	sources+=(":$steam")
+fi
 
 started=$(date '+%Y-%m-%d %H:%M:%S')
 SECONDS=0
 pull=(rsync -rt --itemize-changes -e "ssh -o BatchMode=yes -o ConnectTimeout=8" "${filters[@]}" --exclude='*'
-	--ignore-missing-args "$host:$root/" ":.local/share/jbt-saves" "$pulls/game/")
+	--ignore-missing-args "${sources[@]}" "$pulls/game/")
 copied=$("${pull[@]}") || {
 	echo "Could not copy from the Deck." >&2
 	exit 1

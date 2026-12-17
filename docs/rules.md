@@ -175,7 +175,7 @@ These follow community practice for WoW addons and Lua. Blizzard publishes no st
 11. Treat offline tests as evidence, not proof. Confirm in the client before calling work done.
 12. Never test offline what only the client decides. Taint, combat lockdown, gamepad navigation, frame timing, load order, cost on the device.
     - Check those in game. Record the result with build and device.
-    - Put the game's behavior in the kit's `game.md`. Put a module's choice in its `docs/design.md`.
+    - Put what the game or the Deck does in the kit's `game.md`, never only in a module's memory or transcript. Put a module's choice in its `docs/design.md`.
 13. Open a fixture with where it came from. A real saved file, a recorded payload, or made up to a named shape.
 14. Set no target for coverage or test count. Build no stand-in for the whole client.
 15. Remove a spec that guards no named bug.
@@ -841,7 +841,9 @@ Test copies.
   - `JBT_DECK_ADDONS` is the game's `Interface/AddOns` folder.
   - `JBT_DECK_SAVED` is the account's `SavedVariables` folder.
 - Read the Deck's logs on the Mac. Do not log in to the Deck for a log.
-  - `tools/deck-pull.sh` copies every module's saved file, `taint.log` and the screenshots in one login.
+  - `tools/deck-pull.sh` copies every module's saved file, `taint.log`, the game's `Screenshots` and the owner's Steam captures in one login.
+  - The owner captures with Steam (Steam + R1), not the game's binding. "Capped" means a Steam capture. Set `JBT_DECK_STEAM_SHOTS` to the game's folder under `.local/share/Steam/userdata/<steam id>/760/remote/`. The captures land in `game/<app id>/screenshots/`.
+  - A Steam capture leaves no log line. Match it to the log by the time in its file name (`<YYYYMMDDHHMMSS>_N.jpg`).
   - The Deck keeps a copy of each save until it is pulled, the newest 200 (`tools/deck-keep.sh`, decision 0120). The pull collects them all, so several reloads between two pulls lose nothing.
   - Run it when the owner asks or says they have played. The game may be running. It saves its logs only at logout and reload, so never poll.
   - Read `~/.local/share/jig-boltgrip-toolkit/deck/logs/<Module>.log`. Every line carries its date. Lines the game has dropped since stay.
