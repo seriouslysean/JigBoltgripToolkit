@@ -32,7 +32,7 @@ From the kit repository (`~/Developer/JigBoltgripToolkit`), the current versions
    ~/Developer/JigBoltgripToolkit/tools/deck-session.sh <module-folder-name> [commit-prefix]
    ```
 
-   Expected: the session header, events by name, faults with their stacks, `slow frame` and `peak rose` lines, timings by `max_ms`, the `cpu` and `memory` lines, tier counts, and the log's path last. The first fails if the Deck is unreachable, the second if no session names the commit. Read the session by its header's commit and date. Never quote a character name.
+   Expected: the session header, events by name, faults with their stacks, `slow frame` and `peak rose` lines, timings by `max_ms`, the `cpu` and `memory` lines, tier counts, and the log's path last. The first fails if the Deck is unreachable, the second if no session names the commit. Read the session by its header's commit and date. Never quote a character name. When the owner says they "capped" something, it is a Steam capture: read the newest file in `~/.local/share/jig-boltgrip-toolkit/deck/game/<app id>/screenshots/` and match it to the log by the time in its name (rules.md, "Working build").
 
 6. Read in this order:
    - Errors and blocked actions with their stacks. A refusal names Blizzard's own function: read that function in the UI source (`~/.cache/wow-ui-source`, branch `forever`) before guessing.

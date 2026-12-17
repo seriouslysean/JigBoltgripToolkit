@@ -229,6 +229,7 @@ Read from source, `forever` branch, 2026-11-30.
 - `ContainerFrame1` to `ContainerFrame7` and `ContainerFrameCombinedBags` are made at load from XML, each with its own copy of its mixin's functions (source, `ContainerFrame.xml:298-313`).
   - The derived container mixins, the backpack's and the combined bags' among them, copy `ContainerFrameMixin` with `CreateFromMixins` (source, `ContainerFrame.lua:846,2692,2730,2790,2822`).
   - Hook each frame's `UpdateItems`. A hook on `ContainerFrameMixin` reaches none of them.
+- Put an overlay on bag items in the `HIGH` strata. The bag frames are `toplevel` in `MEDIUM`, so an opened bag is raised above every other `MEDIUM` frame, and an overlay there draws under the items at any frame level. Blizzard puts the combined bags' `CountContainer` in `HIGH` for this (source, `ContainerFrame.xml:227-229,313,326`). Seen on the Deck, build 71427: 17 marks shown at level 15 over buttons at level 10, none visible.
 
 ## Instances
 
