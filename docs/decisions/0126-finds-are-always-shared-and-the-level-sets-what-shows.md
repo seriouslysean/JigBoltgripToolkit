@@ -15,6 +15,7 @@ A module that shares had two settings: the level (Self Found, Friends) and Share
 - Friends' finds are always taken in and kept apart from the player's own.
 - The level sets only what shows. Below Friends nothing a friend found is listed, marked or said in chat.
 - `SourceRows` gives one row, the level. Its tooltip carries the module's sentences on what is sent.
+- The levels are Self Found and Friends, and both share. Solo Self Found and Public are not offered (2026-12-16); a level saved on either loads as the nearest offered one.
 - A player who had turned Share My Finds off shares again. The saved answer is no longer read, and `SharesFinds` is gone.
 - Chat being unavailable still stops the share (0107), and so does a module's own off switch.
 
@@ -37,7 +38,7 @@ A module that shares had two settings: the level (Self Found, Friends) and Share
 
 ## Versions
 
-- kit `MINOR` 145
+- kit `MINOR` 145; two levels, `MINOR` 148
 - client 1.60.1 (71346)
 
 ## Tests
