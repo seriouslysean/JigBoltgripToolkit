@@ -226,8 +226,7 @@ These follow community practice for WoW addons and Lua. Blizzard publishes no st
 - Run every check with `scripts/check`.
 - The pre-push hook and CI run it. The hook is `.githooks/pre-push`, copied byte for byte from splitleafhq/.github.
 - Turn the hook on once per clone with `git config core.hooksPath .githooks`. Never skip it.
-- Link a worktree into the game's `AddOns` folder, never the main clone ([game.md](game.md), "Repository and CI").
-- Set `git config core.fileMode false` in a checkout symlinked into the game's `AddOns` folder.
+- Copy a build into the game's `AddOns` folder with `scripts/deploy-mac`, never a link ([game.md](game.md), "Repository and CI").
 - Give a new script its bit with `git update-index --chmod=+x`.
 - Run the kit's shared steps from a module's `scripts/check` with `Libs/JigBoltgripToolkit/tests/module-check.sh`.
   - Lua 5.1 syntax, ShellCheck, shfmt, `xmllint` on the module's own XML, file modes, luacheck and conformance.
@@ -834,15 +833,17 @@ Traces.
 Test copies.
 
 - Label a test copy by its commit and copy second (conformance). The TOC version becomes `<short>[+]@SS <full hash> <UTC time>`.
-  - `+` marks uncommitted work. `deploy-deck` keeps it as a snapshot commit under `refs/deck/`.
+  - `+` marks uncommitted work. The copy keeps it as a snapshot commit under `refs/deck/`.
   - Use no build counter.
-- Make every module's `scripts/deploy-deck` the skeleton's one line, calling the kit's `tests/deploy-deck.sh`.
+- Copy a test build with `scripts/deploy-deck` for the Deck and `scripts/deploy-mac` for the Mac, the skeleton's one-line scripts. Both run the kit's shared copy, `tests/deploy.sh`.
+- Copy into the Mac's `AddOns` folder, never link a checkout there (decision 0133). `deploy-mac` refuses a link.
 - Releases take the tag through `@project-version@`.
 - Name the test device outside every repository (the scripts).
-  - `tests/deploy-deck.sh` and `tools/deck-pull.sh` read the environment, or the file `JBT_DECK_CONFIG` names (default `~/.config/jig-boltgrip-toolkit/deck.env`).
+  - `tests/deploy.sh` and `tools/deck-pull.sh` read the environment, or the file `JBT_DECK_CONFIG` names (default `~/.config/jig-boltgrip-toolkit/deck.env`).
   - `JBT_DECK_HOST` is the ssh host.
   - `JBT_DECK_ADDONS` is the game's `Interface/AddOns` folder.
   - `JBT_DECK_SAVED` is the account's `SavedVariables` folder.
+  - `JBT_MAC_ADDONS` is the Mac's `AddOns` folder, by default the Forever client's.
 - Read the Deck's logs on the Mac. Do not log in to the Deck for a log.
   - `tools/deck-pull.sh` copies every module's saved file, `taint.log`, the game's `Screenshots` and the Deck's Steam captures in one login.
   - Screenshots on the Deck are Steam captures (Steam + R1), not the game's binding. "Capped" means a Steam capture. Set `JBT_DECK_STEAM_SHOTS` to the game's folder under `.local/share/Steam/userdata/<steam id>/760/remote/`. The captures land in `game/<app id>/screenshots/`.
@@ -986,7 +987,7 @@ Conformance checks these.
 
 - Name the TOC file for the title without its spaces.
 - Keep `README.md`, `AGENTS.md`, a one-line `CLAUDE.md`, `LICENSE`, `.pkgmeta`, `.luacheckrc`, `.busted`, `.gitignore` and `.editorconfig`.
-- Keep `scripts/check`, `scripts/deploy-deck`, `.githooks/pre-push` and `.github/workflows/ci.yml`.
+- Keep `scripts/check`, `scripts/deploy-deck`, `scripts/deploy-mac`, `.githooks/pre-push` and `.github/workflows/ci.yml`.
 - Put every other document in lowercase `docs/`.
 - Open `AGENTS.md` with the kit's opening, then rules, file layout and a table of the docs.
 - Ship `Libs/Ace3-LICENSE.txt` with embedded Ace3.

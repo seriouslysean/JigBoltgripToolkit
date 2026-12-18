@@ -79,6 +79,11 @@ describe("tools/sync-modules.sh", function()
 		assert.are.equal("# Title\n\nintro\n\n" .. opening .. "\n\n## Own rules\n\nmine\n", Read(dir .. "/AGENTS.md"))
 		assert.are.equal("left alone\n", Read(lib .. "/tests/stray.lua"))
 		assert.are.equal("own code\n", Read(dir .. "/Core.lua"))
+		-- Fails if a new copy script from the skeleton never reaches a module, or arrives unable to run.
+		for _, script in ipairs({ "scripts/deploy-deck", "scripts/deploy-mac" }) do
+			assert.are.equal(Read(kit .. "/skeleton/" .. script), Read(dir .. "/" .. script), script)
+			assert.are.equal(0, select(2, Sh(("test -x %q"):format(dir .. "/" .. script))), script)
+		end
 		assert.are.equal("ran\n", Read(root .. "/ran"))
 		out = Run()
 		assert.truthy(out:find("alpha: unchanged; scripts/check exit 0", 1, true))

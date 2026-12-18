@@ -115,6 +115,10 @@ for root in "${modules[@]}"; do
 		fi
 	fi
 	[[ -n $agents ]] && changed+=("AGENTS.md")
+	# The device copy scripts are the skeleton's in every module (conformance), so a new one reaches every module here.
+	for script in scripts/deploy-deck scripts/deploy-mac; do
+		cmp -s "$kit/skeleton/$script" "$root/$script" 2>/dev/null || changed+=("$script")
+	done
 	workflows=()
 	for workflow in "$root"/.github/workflows/*.yml; do
 		[[ -f $workflow ]] || continue
@@ -139,6 +143,16 @@ for root in "${modules[@]}"; do
 		# Written in place, so the module's file modes and links stay as they are.
 		if [[ $file == AGENTS.md ]]; then
 			cat "$tmp/agents" >"$root/AGENTS.md"
+		elif [[ $file == scripts/* ]]; then
+			new=0
+			[[ -f $root/$file ]] || new=1
+			mkdir -p "$root/scripts"
+			cat "$kit/skeleton/$file" >"$root/$file"
+			# A new script is staged executable, since a linked checkout keeps core.fileMode false (rules.md, "Checks").
+			if ((new)); then
+				chmod +x "$root/$file"
+				if git -C "$root" rev-parse --git-dir >/dev/null 2>&1; then git -C "$root" update-index --add --chmod=+x "$file"; fi
+			fi
 		elif [[ $file != .github/* ]]; then
 			cat "$kit/$file" >"$lib/$file"
 		fi
