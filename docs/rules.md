@@ -679,7 +679,7 @@ Calls.
 - `lib:Trace(module, "event", key, value, ...)` writes a line only while logging. `lib:IsLogging(module)` lets a caller skip building one.
 - `lib:LoggedCommand(module, action, run, details)` wraps a command with a header and shows its lines.
 - `lib:EventFrame(module, handlers, options)` registers every event `handlers` names, sets the one `OnEvent` and runs `handlers[event](...)`.
-  - It counts each event for the log. Once a second it writes one line of every event and its count, by name (`events names=BAG_UPDATE:3,LOOT_READY:1`).
+  - It counts each event for the log. Every 10 seconds it writes one line of every event and its count, by name (`events names=BAG_UPDATE:3,LOOT_READY:1`). Logout writes what is left.
   - `options.unit = { EVENT = "player" }` makes a unit event.
   - `options.later = { EVENT = true }` leaves an event unregistered until the module calls `frame:RegisterEvent`.
   - Conformance fails `SetScript("OnEvent"` or `WatchEvents(` in a module's files.
