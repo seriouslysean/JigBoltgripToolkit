@@ -28,7 +28,7 @@ describe("sharing", function()
 	local holding -- a test that delivers requests itself
 	local probe, data, share, db, toolkit
 
-	-- A fresh client with one share connected, Mallory in the party, and our own entries to send: `found` of them, or
+	-- A fresh client with one share connected, Mallory in the party, and the player's own entries to send: `found` of them, or
 	-- the list given, each `{ s = bytes }` standing for a row of that encoded size. With `beta`, the module is a beta from
 	-- the start, so its log keeps only a beta's lines.
 	local function Connect(found, beta)
@@ -192,7 +192,7 @@ describe("sharing", function()
 		if share.frame.events[event] then share.frame:OnEvent(event, ...) end
 	end
 
-	-- Mallory's reply to our request: `value` is what its payload decodes to.
+	-- Mallory's reply to the player's request: `value` is what its payload decodes to.
 	local function Reply(id, after, through, value, sender)
 		store[#store + 1] = value
 		data(nil, ("D %s PeerGeneration01 %d %d T%d"):format(id, after, through, #store), "WHISPER", sender or "Mallory")
@@ -603,7 +603,7 @@ describe("sharing", function()
 		assert(save.exchange.id == id and save.exchange.revision == 6, "a second load renumbered again")
 	end)
 
-	-- Fails if a player who turned Share My Finds off still sends the account's collection ID, which tells a guild
+	-- Fails if a player who turned "Share My Finds" off still sends the account's collection ID, which tells a guild
 	-- or group which characters are one player. Their own probe, echoed by the channel, must still get no answer.
 	it("a player who does not share sends no collection ID", function()
 		Connect(3)
@@ -978,14 +978,14 @@ describe("sharing", function()
 		assert(before == false and after == true and module.savedHeld == nil, "held, then usable: " .. tostring(before) .. ", " .. tostring(after))
 	end)
 
-	-- Fails if our own echo is counted as another player's: the client's sender for it carries a second part after a hyphen,
+	-- Fails if the player's own echo is counted as another player's: the client's sender for it carries a second part after a hyphen,
 	-- and a comparison with the name alone missed it, so a party of two read as one hearing the other.
 	it("our own echo is ours whatever the sender's form, and another player's is not", function()
 		for _, case in ipairs({ { "the name alone", nil, "Tester", "own_party" }, { "the name and its second part", "Smith", "Tester-Smith", "own_party" },
 			{ "another player's name and the same second part", "Smith", "Mallory-Smith", "probe_party" },
 			-- Blizzard's rule needs both parts (NameUtil.IsPlayerMe): a player of ours' name on another realm is another player.
 			{ "our name and another second part", "Smith", "Tester-Realm", "probe_party" },
-			-- A sender with no second part has nothing to compare ours with: it is ours when it is our first part.
+			-- A sender with no second part has nothing to compare the player's name with: it is the player's when it is the name's first part.
 			{ "our name alone while we have a second part", "Smith", "Tester", "own_party" },
 			-- This client's chat joins the two parts with a space, as its own full-name code does (NameUtil).
 			{ "the two parts joined by a space", "Smith", "Tester Smith", "own_party" },
@@ -997,8 +997,8 @@ describe("sharing", function()
 		end
 	end)
 
-	-- Fails if the share's own check and its count disagree on who is me: with sending off, our own hello coming back as
-	-- "Tester-Smith" was counted as ours and still read as a peer's, answered and kept as a peer.
+	-- Fails if the share's own check and its count disagree on who is the player: with sending off, the player's own hello coming back as
+	-- "Tester-Smith" was counted as the player's and still read as a peer's, answered and kept as a peer.
 	it("one test of who is me serves the probe, the way announce and the count", function()
 		Connect()
 		surname = "Smith"
@@ -1029,8 +1029,8 @@ describe("sharing", function()
 		assert(share.counts.own_party == 2, "a joined name was not split before the comparison")
 	end)
 
-	-- Fails if the log cannot say which form of the player's name a sender takes, or whether a message that carries our own
-	-- collection ID was also taken as ours: an echo counted as another player's gave no reason.
+	-- Fails if the log cannot say which form of the player's name a sender takes, or whether a message that carries the player's own
+	-- collection ID was also taken as the player's: an echo counted as another player's gave no reason.
 	it("the shape line says which of the client's forms of our name the sender equals, and own id says what the test made of it", function()
 		Connect()
 		surname = "Smith"
@@ -1107,8 +1107,8 @@ describe("sharing", function()
 		end
 	end)
 
-	-- Fails if a Battle.net friend the client says is on our realm gets no hello, as when realm IDs were compared and
-	-- ours is 0; if one it says is elsewhere gets one; or if the log does not count them, so a friend never whispered
+	-- Fails if a Battle.net friend the client says is on the player's realm gets no hello, as when realm IDs were compared and
+	-- the player's is 0; if one it says is elsewhere gets one; or if the log does not count them, so a friend never whispered
 	-- looks the same as one with nothing to share.
 	-- A call that errors, as a client that refuses it to an addon might, whispers no one, is counted, and stops nothing.
 	for _, row in ipairs({ { friend = 7, same = true, zero = "0", equal = "0", counted = "1", failed = "0" },
@@ -1635,7 +1635,7 @@ describe("sharing", function()
 	end)
 
 	-- Fails if another member can take over a collection: its announce, an offer of the same ID and an empty group batch
-	-- moved the position past the owner's rows, which were then never asked for.
+	-- moved the position past the sender's rows, which were then never asked for.
 	it("another member's announce and offer of a collection do not let its group data move that collection", function()
 		Follower(10)
 		members.Bob = true
@@ -1887,7 +1887,7 @@ describe("sharing", function()
 			"the log does not say which name came from Battle.net: " .. table.concat(paused, " | "))
 		Reply("1700000002-2", 0, 9, Rows(1), "Bob")
 		assert(share.active == nil, "a player who is not playing took the request")
-		-- The line was late: Mallory is playing, and the reply already on its way to us still counts.
+		-- The line was late: Mallory is playing, and the reply already on its way to the player still counts.
 		Reply("1700000002-1", 0, 4, Rows(1))
 		assert(db.exchange.received["1700000002-1"] == 4, "a reply in flight when the line came was lost")
 		assert(share.active and share.active.sender == "Mallory" and share.active.after == 4, "a player heard from again was not asked on")

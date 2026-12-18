@@ -13,7 +13,7 @@ The client keeps one temporary value for a CVar, whoever set it, and removing it
 
 - `lib:HoldCVar(module, name, value)` and `lib:ReleaseCVar(module, name)`. The core keeps each module's demand.
 - The highest demand wins. The value goes with the last demand. Nothing is set where the player's own value is already as high.
-- A value another addon raises above ours is theirs. The kit leaves it, and does not remove it.
+- A value another addon raises above the kit's is theirs. The kit leaves it, and does not remove it.
 - A value another addon lowers is put back, on `CVAR_UPDATE`. One it removes is put back when a holder asks again.
 - In a fight a secure CVar waits for the end of it. A reload in a fight leaves a claim in the holder's saved table (another module's when the holder's is not written), and the next load takes the value back or removes it.
 - On the gamepad interface the kit sets and removes nothing, and settles up when the keyboard's comes back. Blizzard sets and removes the same values there.

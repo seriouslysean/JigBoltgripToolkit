@@ -20,7 +20,7 @@ Tackletron has one key setting, its own binding in Keybindings, shown as Blizzar
 
 ## Rejected
 
-- Key checkboxes, Interact Key borrowing and key capture of our own (`03b03db`).
+- Key checkboxes, Interact Key borrowing and key capture of the module's own (`03b03db`).
 - F with its usual job while a pole is in hand.
 
 ## Versions

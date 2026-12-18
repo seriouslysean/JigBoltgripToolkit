@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
 # Copies what the game saved on the Steam Deck to one folder on this machine, in one connection, and adds each module's
 # new log lines to the log kept there. Every session reads that folder, so none logs in to the Deck for a log. It only
-# reads from the Deck. The game writes its saved files at logout and reload, so run it when the owner asks or says
-# they have played; the game may be running.
+# reads from the Deck. The game writes its saved files at logout and reload, so run it when asked or once
+# a session on the Deck is over; the game may be running.
 #   tools/deck-pull.sh
 # The folder holds:
 #   logs/<Module>.log   every line collected, each with its date; lines the game has dropped since stay
 #   game/               the game's files as last copied: each module's saved variables, Logs/taint.log, Screenshots
-#   game/<app id>/screenshots/  the owner's Steam captures (Steam + R1), named by the time taken; no log line marks them
+#   game/<app id>/screenshots/  the Deck's Steam captures (Steam + R1), named by the time taken; no log line marks them
 #   game/jbt-saves/     every save the Deck kept since (tools/deck-keep.sh); those the Deck has dropped stay
 #   taint/              each taint.log copied, named by the time the game last wrote it
 #   pulls.log           each pull's start, seconds and what it added

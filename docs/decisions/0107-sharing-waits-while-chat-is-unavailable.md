@@ -25,7 +25,7 @@ A proxy setting registered by an addon with a function default taints Blizzard's
 - The Share My Finds row is unavailable (a modify predicate), its tooltip gaining the reason in red, as Blizzard's Disable Chat row does. The level row stays changeable, since Solo and Self need no chat, and its tooltip gains the same reason.
 - The Share My Finds row is a proxy setting (`Settings.RegisterProxySetting`) with a plain default, its getter and setter reading and writing the module's table. Defaults ignores a modify predicate, so the setter refuses a write while chat is unavailable and Defaults leaves the choice alone, as Blizzard's Disable Chat row does (`Social.lua`, `GetDisableChatDefaultValue`). Blizzard calls the getter and setter under `securecallfunction` (`Blizzard_Setting.lua:346-352`). The kit passes no function as any setting's default or name, and writes nothing on the setting object Blizzard owns.
 - An unset choice stays unset in the saved data and the getter answers the default; every reader treats an absent value as the default (`~= false`).
-- The reason is Blizzard's string: `RESTRICT_CHAT_MESSAGE_SUPPRESSED`, `ERR_PARENTAL_CONTROLS_CHAT_MUTED`, or the age strings of the Social page. No text of ours, and no chat line.
+- The reason is Blizzard's string: `RESTRICT_CHAT_MESSAGE_SUPPRESSED`, `ERR_PARENTAL_CONTROLS_CHAT_MUTED`, or the age strings of the Social page. No text of the module's, and no chat line.
 - A working build logs `chat chat_available=` on each change and reads the `restrictions` line again.
 
 ## Reasons
@@ -37,9 +37,9 @@ A proxy setting registered by an addon with a function default taints Blizzard's
 
 - A function default on the proxy setting: its creation calls it unprotected and taints the settings table every action button reads (Context). Refused by the kit's settings stand-ins.
 - A function default on the add-on setting: its inbound call refuses a function in any argument (`Blizzard_SettingsInbound.lua:18-31`, `ErrorIfFunctionArgs`).
-- Writing the default accessor on the setting, as Blizzard's Disable Chat row does: a field of ours on an object Blizzard owns.
+- Writing the default accessor on the setting, as Blizzard's Disable Chat row does: a field of the module's on an object Blizzard owns.
 - Greying the level row: it would lock the steps that need no chat.
-- A chat line or a text of ours: the reason is Blizzard's and the row shows it.
+- A chat line or a text of the module's: the reason is Blizzard's and the row shows it.
 
 ## Known gaps
 

@@ -16,12 +16,12 @@ A control that needs a protected frame has one behaviour, and in combat it is of
 - On `PLAYER_REGEN_DISABLED`, while changes are still allowed, hide and unanchor the protected frame and grey out the control. Its tooltip gives the game's `ERR_NOT_IN_COMBAT`.
 - On `PLAYER_REGEN_ENABLED`, place the protected frame again and restore the control.
 - If the control's window is open when combat starts, the device says why once a session, in its voice. Recipe Vacuum: "Hostiles detected! Refusing to triangulate under fire!"
-- Parent the protected frame to `UIParent` and lay it over our control, so none of our frames becomes protected.
+- Parent the protected frame to `UIParent` and lay it over the module's control, so none of the module's frames becomes protected.
 
 ## Reasons
 
 - One behaviour: no fallback path to build, test and keep in step.
-- The game greys out its own controls in combat with the same message; ours read the same.
+- The game greys out its own controls in combat with the same message; the module's read the same.
 - The gamepad cannot land on a greyed-out control, so the chat line is the only place a gamepad player learns why; once a session keeps it from repeating every pull.
 
 ## Rejected

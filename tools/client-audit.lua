@@ -1,5 +1,5 @@
 -- Writes sections 2 to 5 of the client-update report (tools/client-audit.sh runs it): the API diff, the deprecated and
--- global-strings lists against ours, where our code meets what changed, and the notes to re-measure.
+-- global-strings lists against the kit's, where toolkit code meets what changed, and the notes to re-measure.
 --   lua tools/client-audit.lua old=<AddOns dir> new=<AddOns dir> source=<repo> from=<ref> to=<ref>
 --     changed=<file of changed paths> kit=<dir> [deprecated=<file>] [strings=<file>] <module dir>...
 local opt, modules = {}, {}
@@ -112,7 +112,7 @@ diffKind("tables", "Tables (enums, structures, constants)", function(a, b)
 	return serialize(a) ~= serialize(b) and { a.Type .. " contents" } or {}
 end)
 
--- Section 3: the generated lists against ours.
+-- Section 3: the generated lists against the kit's.
 local function loadList(path)
 	local ok, t = pcall(dofile, path)
 	return ok and type(t) == "table" and t or nil
@@ -152,10 +152,10 @@ diffList("tests/deprecated.lua", opt.kit .. "/tests/deprecated.lua", opt.depreca
 local stringHits = diffList("tests/globalstrings.lua", opt.kit .. "/tests/globalstrings.lua", opt.strings,
 	"pass `--strings` (reads Ketho/BlizzardInterfaceResources over the network), then `lua tools/global-strings.lua <commit>`")
 
--- Our files: tracked, outside Libs/ (the embedded kit copies and vendored Ace3).
+-- The toolkit's files: tracked, outside Libs/ (the embedded kit copies and vendored Ace3).
 local repos = { opt.kit }
 for _, m in ipairs(modules) do repos[#repos + 1] = m end
--- The generated lists are Blizzard's names, not our uses.
+-- The generated lists are Blizzard's names, not the toolkit's uses.
 local GENERATED = { ["tests/deprecated.lua"] = true, ["tests/globalstrings.lua"] = true }
 local function tracked(repo, patterns)
 	local files = {}
@@ -166,7 +166,7 @@ local function tracked(repo, patterns)
 end
 local function name(repo) return repo:match("([^/]+)/?$") end
 
--- Section 4: our exposure.
+-- Section 4: the toolkit's exposure.
 say("## 4. Our exposure")
 say()
 local globals, methods, cNames = {}, {}, {}

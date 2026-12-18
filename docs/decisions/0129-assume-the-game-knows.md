@@ -11,7 +11,7 @@ Bindarang ranked consumables with built-in lists, such as the First Aid skill ea
 
 ## Decision
 
-Rule 2 of the ethos, after rule 1: "Assume the game knows, and try every way to ask it before shipping a list." Before a module ships a list, it names every client call that could answer the question, from the client's API documentation, and tries each one in a working build. Reading text the game shows, such as a tooltip, comes next and needs the owner's approval. A shipped list comes last, with the tries in its decision record.
+Rule 2 of the ethos, after rule 1: "Assume the game knows, and try every way to ask it before shipping a list." Before a module ships a list, it names every client call that could answer the question, from the client's API documentation, and tries each one in a working build. Reading text the game shows, such as a tooltip, comes next and needs approval. A shipped list comes last, with the tries in its decision record.
 
 ## Reasons
 

@@ -1555,7 +1555,7 @@ describe("load order", function()
 			"a block inside another module's burst is filed by its own stack")
 	end)
 
-	-- Fails if a stack the client hands back as a secret is read: 67 errors of our own in one fault (the Deck, 2026-12-13).
+	-- Fails if a stack the client hands back as a secret is read: 67 errors of the module's own in one fault (the Deck, 2026-12-13).
 	it("a block or refused interface action with a secret stack is logged without reading it", function()
 		local core = LibStub("JigBoltgripToolkit-2.0")
 		local secret, was = newproxy(), issecretvalue -- stands in for a secret string
@@ -1699,7 +1699,7 @@ describe("load order", function()
 		end)
 	end)
 
-	-- Fails if a refusal with none of ours on its stack leaves out the addon that is there, names a Blizzard folder
+	-- Fails if a refusal with no toolkit addon on its stack leaves out the addon that is there, names a Blizzard folder
 	-- instead, or keeps only the top of the stack, where the addon that set it off is seldom found.
 	it("a refusal names the first other addon on its stack, and keeps the stack's bottom", function()
 		FullBuild(function(client)
@@ -2177,7 +2177,7 @@ describe("load order", function()
 			client.fighting = false
 			client.fire("PLAYER_REGEN_ENABLED")
 			assert(client.temp.Interact == nil, "a holder with no written save lost the claim")
-			-- A value another addon set is not ours to remove after a reload.
+			-- A value another addon set is not the kit's to remove after a reload.
 			client.temp.Range = "30"
 			client.fire("PLAYER_LOGOUT")
 			client.start(true)

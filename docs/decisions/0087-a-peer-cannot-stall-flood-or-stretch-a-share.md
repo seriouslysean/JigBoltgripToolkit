@@ -23,7 +23,7 @@ No hostile peer has been seen. The first row needs no intent: any reply damaged 
 1. A reply that is not a list is skipped without reading its length; the cursor moves past it and the request finishes.
 2. One reply in flight per sender. A request that arrives before the last reply's final chunk has left is dropped; a reply that never reports back stops counting after the request timeout (30 seconds).
 3. A reply never holds more rows than the revisions it covers, and one request takes at most 64 replies. A peer with more is asked again at its next probe, from the saved cursor. Recipe Vacuum also caps the shared sources one recipe keeps.
-4. A player who does not send their finds sends `0-0` in place of the collection ID. A probe from our own character with that ID is our own, echoed by the channel, and gets no answer.
+4. A player who does not send their finds sends `0-0` in place of the collection ID. A probe from the player's own character with that ID is the player's own, echoed by the channel, and gets no answer.
 
 ## Reasons
 
@@ -47,7 +47,7 @@ No hostile peer has been seen. The first row needs no intent: any reply damaged 
 ## Tests
 
 - `tests/share_spec.lua`, one spec per row of the table, each failing on `MINOR` 86: "a reply that is a number or a boolean is skipped, and the request finishes", "a sender gets one reply at a time" (from `MINOR` 88 also a reply that leaves after the timeout, which failed on 87), "a reply with more rows than the revisions it covers is refused", "a request ends after a fixed number of replies", "a player who does not share sends no collection ID".
-- Not tested in game: two clients have not exchanged finds since this change, and whether a channel hands our own probe back under our own plain name is read from AceComm's sender handling, not seen.
+- Not tested in game: two clients have not exchanged finds since this change, and whether a channel hands the player's own probe back under the player's plain name is read from AceComm's sender handling, not seen.
 
 ## Reopen if
 

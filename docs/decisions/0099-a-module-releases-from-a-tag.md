@@ -12,7 +12,7 @@ No module had been released. Recipe Vacuum goes first, as a beta on CurseForge; 
 ## Decision
 
 - A pushed version tag releases one module, through `.github/workflows/module-release.yml`: the module's checks, then the BigWigs packager at a pinned commit.
-- A tag is pushed only after the owner says yes to that version. There is no approval step on GitHub.
+- A tag is pushed only after an explicit yes to that version. There is no approval step on GitHub.
 - Each module has its own version, `v0.1.0-beta.1` first. "beta" in the tag makes it a beta on GitHub and CurseForge.
 - The same zip goes to a GitHub release and to CurseForge. CurseForge needs `X-Curse-Project-ID` in the TOC and the repository secret `CF_API_TOKEN`.
 - `CHANGELOG.md` follows Keep a Changelog, in plain words for players. A change a player can see adds its line under Unreleased in the same commit; a change they cannot see adds none. The packager publishes it (`manual-changelog`).

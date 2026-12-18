@@ -15,7 +15,7 @@ Each sparkle row's tooltip says it is needed with keyboard and mouse only.
 
 ## Reasons
 
-- The controller picks without it (it was never on in our tests, and it is off by default).
+- The controller picks without it (it was never on in the in-game tests, and it is off by default).
 - Each tooltip must read alone in search (`docs/options.md`, "Labels" 7).
 
 ## Rejected

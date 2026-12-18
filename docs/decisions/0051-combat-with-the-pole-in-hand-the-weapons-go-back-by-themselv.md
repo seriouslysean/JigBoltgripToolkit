@@ -11,7 +11,7 @@ A fight can start with the pole in hand, or the pole can go on mid-fight, and in
 
 ## Decision
 
-Combat has three states. `armed` is a fight with a pole equipped, whether it started that way or the pole went on during it. `combat` is a fight without one, and `peace` is everything else. Just before combat lockdown, on `PLAYER_REGEN_DISABLED`, Tackletron puts the weapons back with no key press and hides the row. Not while the line is out, where the swap would cut the cast; there the fishing key swaps. If the swap cannot happen, the button's next press puts the weapons back, from the default key too, and then every key has its usual job. The secure owner holds the hook override and drops it in combat, which only restricted code can do; Tackletron puts it back after combat. Swap Automatically is a setting, on by default.
+Combat has three states. `armed` is a fight with a pole equipped, whether it started that way or the pole went on during it. `combat` is a fight without one, and `peace` is everything else. Just before combat lockdown, on `PLAYER_REGEN_DISABLED`, Tackletron puts the weapons back with no key press and hides the row. Not while the line is out, where the swap would cut the cast; there the fishing key swaps. If the swap cannot happen, the button's next press puts the weapons back, from the default key too, and then every key has its usual job. The secure frame holds the hook override and drops it in combat, which only restricted code can do; Tackletron puts it back after combat. Swap Automatically is a setting, on by default.
 
 ## Reasons
 

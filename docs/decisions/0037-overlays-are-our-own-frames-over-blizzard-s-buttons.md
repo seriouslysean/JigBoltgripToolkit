@@ -1,4 +1,4 @@
-# 0037. Overlays are our own frames over Blizzard's buttons
+# 0037. Overlays are the module's own frames over Blizzard's buttons
 
 - Date: 2026-11-27
 - Status: accepted
@@ -11,11 +11,11 @@ The first marks were children of Blizzard's item buttons.
 
 ## Decision
 
-The marks are our own frames, positioned over the buttons and drawn just above them.
+The marks are the module's own frames, positioned over the buttons and drawn just above them.
 
 ## Reasons
 
-- The toolkit's Gamepad UI rule puts nothing of ours on Blizzard's frames (`docs/rules.md`, "Gamepad UI").
+- The toolkit's Gamepad UI rule puts nothing of a module's on Blizzard's frames (`docs/rules.md`, "Gamepad UI").
 
 ## Rejected
 

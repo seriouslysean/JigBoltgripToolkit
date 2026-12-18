@@ -17,7 +17,7 @@ Shipped data shows only at the Public level. A module may ship data on for every
 
 - Buzzbuckle's quest drop list ships on for everyone, at Self Found too.
 - Ship data on by default only where the game tells the player something an addon cannot read.
-- The client's tooltip names the creature for some ordinary quest items and not for others, and we found no other call that does before one drops. The list is to hold only the ones it leaves out, once the working log shows which they are.
+- The client's tooltip names the creature for some ordinary quest items and not for others, and no other call was found that does before one drops. The list is to hold only the ones it leaves out, once the working log shows which they are.
   - Left out: quest 555's turtles had no quest line in 169 reads. Named: quest 384's Crag Boar had one, in 1 read (build 71346).
   - Known gap: what decides it is not known, and the list also holds items the client names. How many is not known.
 - The player's own finds still come first, and what others told them is kept apart.
