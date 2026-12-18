@@ -17,14 +17,14 @@ A module's page opened with a question about the chore and one sentence naming t
 - Jig is very smart and would rather smash; each device makes room for more of that.
 - The shape is the ethos, not a cadence: one module's sentences are not a template for the next.
 - Plain speech. Generic props only: no named place, character, item or machine from the game.
-- The text is given, not written. A draft starts from a given moment or rough line and is edited only for grammar; nothing is added.
+- Explore story ideas, then trade drafts until one is approved. After that, only grammar changes, and nothing is added.
 - The project page's description is the README's player part, word for word: from the short line to the last line, without the badges, the images and the Install section.
 - The voiced chat lines are the device speaking and keep their own rules (rules.md, "Voice").
 
 ## Reasons
 
 - A small true-sounding story says what the module is for and who made it in fewer words than a pitch.
-- Every draft that began from a word list or another module's cadence was rejected; the two accepted texts began from given lines.
+- Every draft that began from a word list or another module's cadence was rejected; the two accepted texts grew from rough lines explored in drafts.
 
 ## Rejected
 

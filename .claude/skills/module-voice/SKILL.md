@@ -5,7 +5,7 @@ description: The method of writing a chat line in a toolkit module, voiced or pl
 
 # Module voice
 
-Agree what happens before choosing words. The words are given, never originated.
+Agree what happens before choosing words. Explore the words in drafts, and ship only an approved one.
 
 ## Read first
 
