@@ -682,7 +682,7 @@ Calls.
   - `options.later = { EVENT = true }` leaves an event unregistered until the module calls `frame:RegisterEvent`.
   - Conformance fails `SetScript("OnEvent"` or `WatchEvents(` in a module's files.
 - `lib:FrameWork(module, name, ms)` (MINOR 109) sums a module's work a frame (`tests/loadorder_spec.lua`).
-  - The dispatcher and `lib:Coalesce` report theirs. A module reports only work it puts off itself.
+  - The dispatcher, `lib:Coalesce` and the `StartLog` handlers (as `log <EVENT>`, MINOR 150) report theirs. A module reports only work it puts off itself.
   - A frame of 5 ms or more writes one line, `slow frame at=<time> work_ms=<total> tier=<watch|slow|hitch|freeze> ran=<name:ms,...>`, with the six largest.
   - At most 40 a session. The last is marked `capped`.
   - The first 10 seconds are marked `login` and not counted.
