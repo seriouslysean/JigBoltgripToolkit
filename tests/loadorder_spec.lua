@@ -1127,6 +1127,28 @@ describe("load order", function()
 			assert(not pcall(tk.BuildOptions, tk, m, {}, sections), name .. " is refused")
 		end
 	end)
+	-- Fails if a working build's section is not the very last on the page, after Commands, or a tester build may show one.
+	it("a working section goes at the very bottom, after Commands, and only in a working build", function()
+		local module = tk:RegisterModule("Epsilon")
+		buttons = {}
+		local settings = tk:BuildOptions(module, {}, {
+			{ heading = "Working Build", place = "working", rows = {
+				{ kind = "checkbox", key = "probe", label = "Probe Things", tooltip = "t", default = false } } },
+			{ heading = "Things", place = "features", rows = {} },
+		})
+		tk:RegisterCommands(module, "epsilon", { { action = "go", description = "Go", run = function() end } })
+		tk:FinishModule(module)
+		local shown = {}
+		for _, row in ipairs(buttons) do shown[#shown + 1] = row.header or row.checkbox or row.button or "?" end
+		local text = table.concat(shown, ",")
+		assert(text:find("^Things,Commands,.*,Working Build,probe$"), "the working section is last: " .. text)
+		assert(settings.probe ~= nil, "a working row's setting joins the returned table")
+		local metadata = C_AddOns.GetAddOnMetadata
+		C_AddOns.GetAddOnMetadata = function(_, field) return field == "X-Toolkit-Build" and "tester" or nil end
+		local ok = pcall(tk.BuildOptions, tk, tk:RegisterModule("Zeta"), {}, { { heading = "Working Build", place = "working", rows = {} } })
+		C_AddOns.GetAddOnMetadata = metadata
+		assert(not ok, "a tester build refuses a working section")
+	end)
 	-- Fails if a sources section may put another row above its source choice.
 	it("a sources section starts with its source choice", function()
 		local choiceSecond = pcall(tk.BuildOptions, tk, m, {}, { { heading = "Late Sources", place = "sources", rows = {
