@@ -257,7 +257,7 @@ These follow community practice for WoW addons and Lua. Blizzard publishes no st
 - Merge once `scripts/check` passed locally and CI is green on the head it tested.
 - Take the kit into a module only from the kit's `main`.
 - Hold a module's pull request until the kit's pull request merges. Then copy `Libs/JigBoltgripToolkit` and its `tests/` from `main`.
-- Do kit work in a git worktree. The kit checkout beside the modules stays equal to `main`, and a module's check compares against it.
+- Do kit work in a git worktree. The kit checkout beside the modules stays equal to `main`, and a module's check reads its pinned kit commit from it.
 - Embed a kit branch only in a test build tried in game. Never push it.
 
 ## Conformance
@@ -303,7 +303,7 @@ It also checks these.
 - Packager markers alone on their lines and in pairs.
 - A log call with a call or `...` as its last value is parenthesized.
 - `Debug` takes a finished string.
-- The embedded kit is the same three files as the toolkit checkout beside the addon.
+- The embedded kit is the same three files as the toolkit's at the commit the module's workflows pin. A newer kit `main` is a notice, not a failure.
 - The TOC loads the core, then `Work.lua`. It loads `Share.lua` after them when the module calls `NewShare`, and only then.
 - No module file looks the kit up.
 - `AGENTS.md` opens with the kit's `tests/agents-opening.md` as its first `##` section, word for word.
