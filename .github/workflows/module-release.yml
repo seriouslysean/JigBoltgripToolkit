@@ -43,6 +43,19 @@ jobs:
           grep -q '^manual-changelog:' .pkgmeta || { echo "::error::.pkgmeta has no manual-changelog"; missing=1; }
           grep -q '^## X-Curse-Project-ID: [0-9]' ./*.toc || { echo "::error::the TOC has no X-Curse-Project-ID"; missing=1; }
           exit "$missing"
+      # A release ships the kit its module is pinned to, so players never get kit files no module checked together. The pin
+      # is the commit the module's release.yml calls this workflow at, which tools/sync-modules.sh writes into every module.
+      - name: Check the embedded kit
+        run: |
+          pin=$(grep -ohE 'JigBoltgripToolkit/\.github/workflows/module-release\.yml@[0-9a-f]{40}' .github/workflows/*.yml | grep -oE '[0-9a-f]{40}$' | sort -u)
+          [ "$(echo "$pin" | grep -c .)" = 1 ] || { echo "::error::the workflows call this release at no single kit commit: ${pin:-none}"; exit 1; }
+          git clone -q --no-checkout https://github.com/seriouslysean/JigBoltgripToolkit.git "$RUNNER_TEMP/kit"
+          git -C "$RUNNER_TEMP/kit" checkout -q "$pin"
+          differs=0
+          for file in JigBoltgripToolkit.lua Work.lua Share.lua; do
+            cmp -s "$RUNNER_TEMP/kit/$file" "Libs/JigBoltgripToolkit/$file" || { echo "::error::Libs/JigBoltgripToolkit/$file is not the kit's at $pin; run tools/sync-modules.sh"; differs=1; }
+          done
+          exit "$differs"
       # The packager strips every debug block and copies the working tree, so the blocks are renamed out of its reach here.
       - name: Build as a tester build
         run: |
