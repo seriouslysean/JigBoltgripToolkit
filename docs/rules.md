@@ -1068,6 +1068,8 @@ Review checks these.
 - Use the brief description as the summary, word for word.
 - Use the README as the description, from the brief description to its last line, "Part of Jig Boltgrip's Toolkit", word for word.
 - Leave the badges, the images and Install out of the description.
+- Print both from the release tag's README with `tools/curseforge-page.lua`, and paste them at each release.
+- Set the description editor to Markdown. The WYSIWYG editor escapes `<account>` twice.
 - Upload the numbered images to the gallery by hand.
 
 ### Docs
