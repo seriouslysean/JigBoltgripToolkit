@@ -1422,6 +1422,24 @@ describe("load order", function()
 		assert(toolkit:IsLogging(other) and seen[1] == 7,
 			"every module that starts a log is logging, and gets its own events")
 	end)
+	-- Fails if a log's own handler is left out of its frame's sum, so a slow frame line could not name the log's work.
+	it("times a log's handlers toward their frame, by event", function()
+		local other, counted = { addon = "Timed", title = "Timed" }, {}
+		local realCreateFrame, realFrameWork, listener = CreateFrame, toolkit.FrameWork, nil
+		CreateFrame = function()
+			local frame = { UnregisterAllEvents = function() end }
+			frame.RegisterEvent = function(self, event) if event == "LOOT_READY" then listener = self end end
+			frame.SetScript = function(self, _, fn) self.script = fn end
+			return frame
+		end
+		toolkit:StartLog(other, {}, { LOOT_READY = function() error("bag") end })
+		CreateFrame = realCreateFrame
+		toolkit.FrameWork = function(_, whose, name) if whose == other then counted[#counted + 1] = name end end
+		local ok, problem = pcall(listener.script, listener, "LOOT_READY")
+		toolkit.FrameWork = realFrameWork
+		assert(ok, tostring(problem))
+		assert(counted[1] == "log LOOT_READY" and #counted == 1, "the handler's time is counted once, by its event, even when it fails")
+	end)
 	-- Fails if a log an older build left off (watch = false in its saved table) stays off, or the unread flag is kept or written.
 	it("a working build always logs, even after an older build turned it off", function()
 		freshSaved = { watch = false }
