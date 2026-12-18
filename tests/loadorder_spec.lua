@@ -2040,9 +2040,9 @@ describe("load order", function()
 	-- Fails if a flush writes a line per event name, or drops a name or its count.
 	it("a flush writes every event's count on one line", function()
 		local realCreateFrame, realTimer, realClock, realTime = CreateFrame, C_Timer, debugprofilestop, GetTime
-		local flush
+		local flush, delay
 		debugprofilestop, GetTime = os.clock, os.clock
-		C_Timer = { After = function(_, fn) flush = fn end }
+		C_Timer = { After = function(seconds, fn) flush, delay = fn, seconds end }
 		CreateFrame = function()
 			local frame = { RegisterEvent = function() end }
 			frame.SetScript = function(self, _, fn) self.script = fn end
@@ -2059,6 +2059,32 @@ describe("load order", function()
 		local written = #freshSaved.devLog - before
 		assert(written == 1 and freshSaved.devLog[#freshSaved.devLog]:find("events names=BAG_UPDATE:1,PLAYER_LOGIN:2$"),
 			"one flush wrote " .. written .. " lines, the last " .. tostring(freshSaved.devLog[#freshSaved.devLog]))
+		assert(delay == 10, "event counts flush every " .. tostring(delay) .. " seconds")
+	end)
+
+	-- Fails if counts still waiting for their timer at logout are lost.
+	it("logout writes the event counts still waiting", function()
+		local realCreateFrame, realTimer, realClock, realTime = CreateFrame, C_Timer, debugprofilestop, GetTime
+		debugprofilestop, GetTime = os.clock, os.clock
+		C_Timer = { After = function() end }
+		CreateFrame = function()
+			local frame = { RegisterEvent = function() end }
+			frame.SetScript = function(self, _, fn) self.script = fn end
+			return frame
+		end
+		local frame = toolkit:EventFrame(fresh, { BAG_UPDATE = function() end })
+		CreateFrame = realCreateFrame
+		frame.script(frame, "BAG_UPDATE")
+		C_Timer, debugprofilestop, GetTime = realTimer, realClock, realTime
+		toolkit:FlushEvents(fresh)
+		local found = false
+		for _, line in ipairs(freshSaved.devLog) do
+			if line:find("events names=BAG_UPDATE:1$") then found = true end
+		end
+		assert(found, "the waiting counts were not written")
+		local before = #freshSaved.devLog
+		toolkit:FlushEvents(fresh)
+		assert(#freshSaved.devLog == before, "a flush with nothing counted wrote a line")
 	end)
 
 	-- The shared hold, on a client of its own: `own` is the player's saved values, `temp` the temporary ones. Removing a
