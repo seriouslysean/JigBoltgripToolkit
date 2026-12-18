@@ -21,7 +21,7 @@ From the kit repository (`~/Developer/JigBoltgripToolkit`), the current versions
 
 2. Add a bounded trace line only when it answers that question, and name the question in the module's `Troubleshooting.lua` (rules.md, "Working build"). What is deployed is the real code path (`module-build`, step 4); never a stand-in behind a switch.
 
-3. Deploy a working build with `scripts/deploy-deck` from any checkout or worktree of the module. The script names the Deck folder from the `.toc`.
+3. Deploy a working build with `scripts/deploy-deck` (or `scripts/deploy-mac` on the Mac) from any checkout or worktree of the module. The script names the game folder from the `.toc`.
 
 4. In game, the player does one action per message. A development command is typed with the Deck's on-screen keyboard. Other addons are disabled when attributing taint or cost. The player logs out to save the log.
 

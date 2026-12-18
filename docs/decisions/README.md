@@ -73,6 +73,7 @@ One file per decision across the toolkit and its modules, in the MADR shape (adr
 | 0007 | [Buffulator does one job: see, buff, thank](0007-buffulator-does-one-job-see-buff-thank.md) | Buffulator | accepted |
 | 0008 | [Buffulator scans anyone nearby from the start](0008-buffulator-scans-anyone-nearby-from-the-start.md) | Buffulator | accepted |
 | 0064 | [The fishing-data probe stays a working-build command](0064-the-fishing-data-probe-stays-a-working-build-command.md) | Tackletron | accepted |
+| 0133 | [The Mac takes a stamped copy, never a link](0133-the-mac-takes-a-stamped-copy.md) | kit, all modules | accepted |
 | 0132 | [Every module ships as its own addon](0132-every-module-ships-as-its-own-addon.md) | kit, all modules | accepted |
 
 ## Safety
@@ -224,7 +225,7 @@ One file per decision across the toolkit and its modules, in the MADR shape (adr
 | 0101 | [A tester build logs only what is listed, and no names](0101-a-tester-build-logs-only-what-is-listed-and-no-names.md) | all modules | accepted |
 | 0128 | [Help the player use what they earn by playing](0128-help-the-player-use-what-they-earn-by-playing.md) | all modules | accepted, each module's review open |
 | 0129 | [Assume the game knows](0129-assume-the-game-knows.md) | all modules | accepted |
-| 0131 | [Link a worktree into AddOns, never the main clone](0131-link-a-worktree-into-addons.md) | kit, all modules | accepted, tested on the Mac |
+| 0131 | [Link a worktree into AddOns, never the main clone](0131-link-a-worktree-into-addons.md) | kit, all modules | superseded by 0133 |
 | 0102 | [Recipe Vacuum speaks by level, and its pin line carries the link](0102-recipe-vacuum-speaks-by-level-and-its-pin-line-carries-the-link.md) | Recipe Vacuum | accepted, amended by 0109 |
 | 0103 | [Share My Finds is one switch for the account](0103-share-my-finds-is-one-switch-for-the-account.md) | all modules | superseded by 0126 |
 | 0104 | [A module may use its own icon in game](0104-a-module-may-use-its-own-icon-in-game.md) | all modules | accepted, checks in game pending |

@@ -33,7 +33,7 @@ ADDON=$1 TITLE=$2 COMMAND=$3 NOTES=$4 KIT_COMMIT=$(git -C "$kit" rev-parse HEAD)
 
 mkdir -p Libs/JigBoltgripToolkit/tests Libs/LibStub Libs/AceLocale-3.0 .githooks
 cp "$kit/JigBoltgripToolkit.lua" "$kit/Work.lua" "$kit/Share.lua" Libs/JigBoltgripToolkit/
-cp "$kit"/tests/{stubs.lua,conformance.lua,module-check.sh,check-steps.sh,deploy-deck.sh,agents-opening.md,deprecated.lua,globalstrings.lua,clientapi.lua,listing.lua} Libs/JigBoltgripToolkit/tests/
+cp "$kit"/tests/{stubs.lua,conformance.lua,module-check.sh,check-steps.sh,deploy.sh,deploy-deck.sh,agents-opening.md,deprecated.lua,globalstrings.lua,clientapi.lua,listing.lua} Libs/JigBoltgripToolkit/tests/
 cp "$kit/tests/LibStub.lua" Libs/LibStub/
 cp "$kit/.githooks/pre-push" .githooks/
 ace=$(mktemp -d)
@@ -47,7 +47,7 @@ git init -q
 git config core.hooksPath .githooks
 git add -A
 # The index holds the execute bit for the scripts and nothing else, whatever the folder's modes become.
-git update-index --chmod=+x scripts/check scripts/deploy-deck .githooks/pre-push Libs/JigBoltgripToolkit/tests/module-check.sh Libs/JigBoltgripToolkit/tests/deploy-deck.sh
+git update-index --chmod=+x scripts/check scripts/deploy-deck scripts/deploy-mac .githooks/pre-push Libs/JigBoltgripToolkit/tests/module-check.sh Libs/JigBoltgripToolkit/tests/deploy.sh Libs/JigBoltgripToolkit/tests/deploy-deck.sh
 scripts/check
 echo "new-module: $target is ready; commit it, then add the GitHub repository when the owner says so."
 echo "new-module: link a worktree into the game's AddOns folder, never this clone; then set git config core.fileMode false in that worktree"

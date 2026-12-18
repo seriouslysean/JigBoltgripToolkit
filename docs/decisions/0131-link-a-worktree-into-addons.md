@@ -1,7 +1,7 @@
 # 0131. Link a worktree into AddOns, never the main clone
 
 - Date: 2026-12-16
-- Status: accepted, tested on the Mac
+- Status: superseded by 0133
 - Scope: kit, every module
 - Kind: process
 
