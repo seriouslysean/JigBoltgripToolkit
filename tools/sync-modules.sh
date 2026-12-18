@@ -2,11 +2,13 @@
 # Brings each module's embedded kit up to this checkout in one command, so a kit merge does not leave every module's
 # scripts/check failing until its files are copied by hand (docs/setup.md, step 1): the kit's Lua files and the shared
 # files of tests/ byte for byte, and the first ## section of AGENTS.md, which is tests/agents-opening.md. Then it runs
-# each module's scripts/check and prints one line per module. Nothing else in a module changes, and no git command runs
-# there: a module may be dirty, on a feature branch, with another session in it.
+# each module's scripts/check and prints one line per module. It also points the module's workflows at this checkout's
+# commit, the one pin every module shares, which the release job compares the embedded files against. Nothing else in a
+# module changes, and no git command runs there: a module may be dirty, on a feature branch, with another session in it.
 #   tools/sync-modules.sh [--dry-run | --check]
 # TOOLKIT_MODULES lists module roots (default: each folder beside the kit that embeds Libs/JigBoltgripToolkit).
-# --dry-run (or --check) lists what differs and changes nothing.
+# --dry-run (or --check) lists what differs, with each module's kit MINOR, workflow pin and newest released kit, and
+# changes nothing.
 set -euo pipefail
 
 kit=$(cd "$(dirname "$0")/.." && pwd)
@@ -39,6 +41,21 @@ done
 
 minor() { grep -m1 -oE 'MAJOR, MINOR = "[^"]+", [0-9]+' "$1" | grep -oE '[0-9]+$' || true; }
 kitMinor=$(minor "$kit/JigBoltgripToolkit.lua")
+pin=$(git -C "$kit" rev-parse HEAD)
+uses='seriouslysean/JigBoltgripToolkit/\.github/workflows/module-(ci|release)\.yml@'
+
+# The commits the module's workflows call the kit's at, short and comma separated, or "none".
+pins() {
+	local found
+	found=$(grep -ohE "${uses}[0-9a-f]{40}" "$1"/.github/workflows/*.yml 2>/dev/null | grep -oE '[0-9a-f]{40}$' | sort -u | cut -c1-7 | paste -sd, -)
+	echo "${found:-none}"
+}
+# The newest kit MINOR a release of the module put in players' hands (tests/released.txt), or "none".
+released() {
+	local found
+	found=$(awk -v name="$1" '!/^#/ && index($0, " " name " v") { print $2 }' "$kit/tests/released.txt" | sort -n | tail -1)
+	echo "${found:-none}"
+}
 
 modules=()
 if [[ -n ${TOOLKIT_MODULES:-} ]]; then
@@ -98,12 +115,21 @@ for root in "${modules[@]}"; do
 		fi
 	fi
 	[[ -n $agents ]] && changed+=("AGENTS.md")
+	workflows=()
+	for workflow in "$root"/.github/workflows/*.yml; do
+		[[ -f $workflow ]] || continue
+		if grep -oE "${uses}[0-9a-f]{40}" "$workflow" | grep -v "@$pin$" >/dev/null; then
+			workflows+=("$workflow")
+			changed+=(".github/workflows/$(basename "$workflow")")
+		fi
+	done
 
 	if ((dry)); then
+		facts="kit $theirs, pin $(pins "$root"), released $(released "$name")"
 		if ((${#changed[@]})); then
-			printf '%s: differs (%d): %s\n' "$name" "${#changed[@]}" "${changed[*]}"
+			printf '%s: differs (%d): %s; %s\n' "$name" "${#changed[@]}" "${changed[*]}" "$facts"
 		else
-			echo "$name: unchanged"
+			echo "$name: unchanged; $facts"
 		fi
 		continue
 	fi
@@ -111,7 +137,15 @@ for root in "${modules[@]}"; do
 	mkdir -p "$lib/tests"
 	for file in "${changed[@]}"; do
 		# Written in place, so the module's file modes and links stay as they are.
-		if [[ $file == AGENTS.md ]]; then cat "$tmp/agents" >"$root/AGENTS.md"; else cat "$kit/$file" >"$lib/$file"; fi
+		if [[ $file == AGENTS.md ]]; then
+			cat "$tmp/agents" >"$root/AGENTS.md"
+		elif [[ $file != .github/* ]]; then
+			cat "$kit/$file" >"$lib/$file"
+		fi
+	done
+	for workflow in "${workflows[@]}"; do
+		sed -E "s#(${uses})[0-9a-f]{40}#\\1$pin#g" "$workflow" >"$tmp/workflow"
+		cat "$tmp/workflow" >"$workflow"
 	done
 	state=unchanged
 	((${#changed[@]})) && state="synced (${#changed[@]}): ${changed[*]}"

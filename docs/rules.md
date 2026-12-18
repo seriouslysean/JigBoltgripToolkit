@@ -990,7 +990,9 @@ Conformance checks these.
 - Keep only the kit's shared files in the embedded tests folder.
 - Embed the kit's three files unchanged ([setup.md](setup.md)).
 - Raise `MINOR` on a core change. Every module then takes the same files.
-  - Run `tools/sync-modules.sh` after a kit merge. It copies the three files, the shared `tests/` files and the opening into each module, then runs its `scripts/check`. `--dry-run` lists what differs.
+  - Run `tools/sync-modules.sh` after a kit merge. It copies the three files, the shared `tests/` files and the opening into each module, points its workflows at the kit's commit, then runs its `scripts/check`.
+  - `--dry-run` lists what differs, with each module's kit `MINOR`, workflow pin and newest released kit.
+  - Call the kit's workflows at the one commit the sync writes. Every module shares it.
 
 ### License
 
@@ -1004,6 +1006,7 @@ The release workflow's first step checks these.
 - Keep `CHANGELOG.md`, and set `manual-changelog` in `.pkgmeta`.
 - Call the kit's `module-release.yml` from `.github/workflows/release.yml`.
 - Set `X-Curse-Project-ID` in the TOC.
+- Embed the kit's three files as they are at the commit `release.yml` calls. The release fails otherwise.
 
 ### Changelog
 

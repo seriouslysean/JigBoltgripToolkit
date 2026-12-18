@@ -109,6 +109,29 @@ describe("tools/sync-modules.sh", function()
 		assert.are.equal("ran\n", Read(root .. "/ran"))
 	end)
 
+	-- Fails if a module's workflows keep calling the kit's at another commit than the one its embedded files come from, so
+	-- the release job's compare would fail, or if the dry run hides the module's kit, pin or released kit.
+	it("points every module's workflows at this checkout's commit, and the dry run says each module's kit, pin and release", function()
+		local dir = Module("Alpha")
+		local old, other = ("a"):rep(40), ("b"):rep(40)
+		local ci = "jobs:\n  test:\n    uses: seriouslysean/JigBoltgripToolkit/.github/workflows/module-ci.yml@" .. old .. "\n"
+		local release = "jobs:\n  release:\n    uses: seriouslysean/JigBoltgripToolkit/.github/workflows/module-release.yml@" .. other
+			.. "\n    with: { note: other@" .. old .. " }\n"
+		Write(dir .. "/.github/workflows/ci.yml", ci)
+		Write(dir .. "/.github/workflows/release.yml", release)
+		local out = Run("--dry-run")
+		assert.truthy(out:find("Alpha: differs[^\n]*%.github/workflows/ci%.yml[^\n]*%.github/workflows/release%.yml"), out)
+		assert.truthy(out:find(("; kit %d, pin aaaaaaa,bbbbbbb, released none"):format(kitMinor - 1), 1, true), out)
+		assert.are.equal(ci, Read(dir .. "/.github/workflows/ci.yml"))
+		Run()
+		local head = assert(io.popen(("git -C %q rev-parse HEAD"):format(kit))):read("*l")
+		assert.are.equal(ci:gsub(old, head), Read(dir .. "/.github/workflows/ci.yml"))
+		assert.are.equal((release:gsub("module%-release%.yml@" .. other, "module-release.yml@" .. head)), Read(dir .. "/.github/workflows/release.yml"),
+			"only the kit's calls change")
+		out = Run("--dry-run")
+		assert.truthy(out:find(("Alpha: unchanged; kit %s, pin %s, released none"):format(kitMinor, head:sub(1, 7)), 1, true), out)
+	end)
+
 	it("exits non-zero and shows the check's code when a module's check fails", function()
 		Module("alpha", { exit = 3 })
 		Module("beta")
