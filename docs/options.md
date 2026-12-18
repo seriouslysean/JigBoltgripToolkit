@@ -155,7 +155,8 @@ The kit adds a row's `note` as the tooltip's last line, as Blizzard adds its own
    - sources;
    - the module's features;
    - sections Blizzard names (Combat, Audio), in Blizzard's page order;
-   - the kit's Commands.
+   - the kit's Commands;
+   - a working build's own section (`place = "working"`), always at the bottom.
 2. In a section the feature's switch is first, then its key binding, then its children, then its choices (`Frame/Controls.lua:72-98`).
 3. Most used first. Rows on one subject sit together.
 4. Put a key binding straight after its feature's switch (`Frame/Controls.lua:83-95`).
