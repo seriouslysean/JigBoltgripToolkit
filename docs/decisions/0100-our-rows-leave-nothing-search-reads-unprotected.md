@@ -1,4 +1,4 @@
-# 0100. Our rows leave nothing that Options search reads unprotected
+# 0100. The module's rows leave nothing that Options search reads unprotected
 
 - Date: 2026-11-28
 - Status: accepted, checks in game pending
@@ -7,7 +7,7 @@
 
 ## Context
 
-Options search raised `ADDON_ACTION_FORBIDDEN` for `IsUserOAuthed`, blamed on Buffulator (0075). Search walks every row of every category in one execution (`Blizzard_Settings_Shared/Blizzard_SettingsPanel.lua:612-640`) and then draws what matched, where Blizzard's Discord row asks `C_Discord.IsUserOAuthed` (`Blizzard_SettingsDefinitions_Frame/Social.lua:290-338`). The list itself is read through `securecallfunction` (`Blizzard_SettingsLayouts.lua:49`). Two fields of our rows are not:
+Options search raised `ADDON_ACTION_FORBIDDEN` for `IsUserOAuthed`, blamed on Buffulator (0075). Search walks every row of every category in one execution (`Blizzard_Settings_Shared/Blizzard_SettingsPanel.lua:612-640`) and then draws what matched, where Blizzard's Discord row asks `C_Discord.IsUserOAuthed` (`Blizzard_SettingsDefinitions_Frame/Social.lua:290-338`). The list itself is read through `securecallfunction` (`Blizzard_SettingsLayouts.lua:49`). Two fields of the module's rows are not:
 
 - `initializer:MatchesSearchTags(words)` (`:628`). `CreateKeybindingEntryInitializer`, run by an addon, replaces that function on the row with one of its own (`Blizzard_Keybindings.lua:546`).
 - `initializer.parentInitializer` (`:712`), read for each match. `SetParentInitializer`, run by an addon, writes it (`Blizzard_SettingControls.lua:145`). One letter matches nearly every row.
@@ -16,7 +16,7 @@ A slider could not be a child either: `BuildOptions` ignored `under` on a `choic
 
 ## Decision
 
-- A key binding row is `Settings.CreateElementInitializer("KeyBindingFrameBindingTemplate", { bindingIndex, search = true })`, the template and data Blizzard's helper passes. Options search no longer finds our row by its key; Blizzard's Keybindings page still lists the binding. `docs/options.md` bans `CreateElementInitializer` with a template of ours, which is what the Deck measured; here the helper makes the same call (`Blizzard_Keybindings.lua:534`) and then replaces the search function, so the row differs from the helper's only there.
+- A key binding row is `Settings.CreateElementInitializer("KeyBindingFrameBindingTemplate", { bindingIndex, search = true })`, the template and data Blizzard's helper passes. Options search no longer finds the module's row by its key; Blizzard's Keybindings page still lists the binding. `docs/options.md` bans `CreateElementInitializer` with a module's own template, which is what the Deck measured; here the helper makes the same call (`Blizzard_Keybindings.lua:534`) and then replaces the search function, so the row differs from the helper's only there.
 - `under` works on a checkbox and on a choice. The kit calls `Indent`, `AddModifyPredicate` and `AddEvaluateStateCVar` with the parent setting's variable, and never `SetParentInitializer`. Those are read in a row's `Init`, which runs inside `securecallfunction` (`Blizzard_SettingsList.lua`, the element factory).
 
 ## Reasons
@@ -26,7 +26,7 @@ A slider could not be a child either: `BuildOptions` ignored `under` on a `choic
 ## Rejected
 
 - Leaving it as Blizzard's gap: 0075's evidence was two reads Blizzard does protect.
-- Hiding our rows from search: `SetSearchIgnoredInLayout` writes a field search reads earlier still.
+- Hiding the module's rows from search: `SetSearchIgnoredInLayout` writes a field search reads earlier still.
 
 ## Versions
 

@@ -15,7 +15,7 @@ Blizzard's own Settings pages, cut down to what the Gamepad UI can reach.
 - `Mounts.lua` and `AdvancedOptions.lua` are counted but do not load on Forever.
 - Deck: Steam Deck, Gamepad UI, other addons off, 2026-11-26.
 - Unproven: no clean Deck pass recorded. Run one on the first page that uses the shape.
-- Kit pick: our choice between forms Blizzard mixes.
+- Kit pick: the kit's choice between forms Blizzard mixes.
 
 ## Allowed controls
 
@@ -30,7 +30,7 @@ Build every row with `lib:BuildOptions` from one of these, and nothing else.
 - Kit buttons (Commands): an action with no saved value. Unproven: a page with button rows blocked once, passed once.
 
 1. On or off is a `checkbox`. Two named modes, neither "off", is a `choice` (Chat Style, `Frame/Social.lua:165-170`).
-2. A `choice` is Blizzard's slider with a name at each stop. It is our one departure. Blizzard's sliders show numbers (`Frame/Controls.lua:135`).
+2. A `choice` is Blizzard's slider with a name at each stop. It is the kit's one departure. Blizzard's sliders show numbers (`Frame/Controls.lua:135`).
 3. Order stops from least to most, left to right (Self Found, Friends, Public).
 4. Never add a button row. `lib:FinishModule` builds buttons from the command table.
 5. No number slider kind exists until a module has a number to set.
@@ -42,11 +42,11 @@ Each Deck result is one run on 2026-11-26 or 27, kept as a summary with no log. 
 - Dropdown (`Settings.CreateDropdown`, `Settings.SetupCVarDropdown`). Deck: it cycles, but opening it traps the cursor and breaks navigation for the session.
 - Checkbox with a dropdown (`CreateSettingsCheckboxDropdownInitializer`): the same dropdown. Never tested alone on the Deck.
 - A row hidden by state (`AddShownPredicate`). Deck: it blocks the page switch.
-- A custom row: added through `Settings.RegisterInitializer`, or built with `Settings.CreateElementInitializer` from our own template. Deck: the d-pad cannot reach it and it renders differently.
+- A custom row: added through `Settings.RegisterInitializer`, or built with `Settings.CreateElementInitializer` from the kit's own template. Deck: the d-pad cannot reach it and it renders differently.
   - Only the kit calls `Settings.CreateElementInitializer`, and only for the key binding row (decision 0100).
 - Checkbox with a slider (`CreateSettingsCheckboxSliderInitializer`). Deck: blocked once, passed once.
 - A canvas page (`Settings.RegisterCanvasLayoutCategory`, `...Subcategory`): the d-pad cannot enter it ("Toolkit page").
-- An expandable section (Blizzard's `SettingsExpandableSectionTemplate`) holding our checkboxes. Deck, 2026-12-12: the d-pad stuck on the checkbox above the first group.
+- An expandable section (Blizzard's `SettingsExpandableSectionTemplate`) holding the module's checkboxes. Deck, 2026-12-12: the d-pad stuck on the checkbox above the first group.
   - 12 more presses of Down never left it (Buffulator 0501feb).
   - Setting up its four groups cost one frame of 117.7 ms.
   - Cause not known. The taint log was empty and the other addons were on.
@@ -241,7 +241,7 @@ Working log (after the Deck pass):
 `tests/conformance.lua` checks these numbered rules from above on every module's options page, naming the rule and each row that breaks it.
 
 - Labels 2, 4 (end punctuation), 6 ("tick", "ticked", "untick"), 8, 10.
-- Headings 1, for a heading written by us.
+- Headings 1, for a heading the module writes.
 - Tooltips 1, 5, 6, 7, 10 (the word "default", in a note too), 11.
 - A tooltip does not start with its own label.
 - Notes 4 (one sentence, 120 characters) and 6 (none on a `keybinding` row).

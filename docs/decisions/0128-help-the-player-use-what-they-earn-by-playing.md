@@ -11,7 +11,7 @@ The ethos said what a module does and how it looks, but not where its help stops
 
 ## Decision
 
-Rule 1 of the ethos, ahead of the rest: "Help the player use what they earn by playing, and never hand it to them." Each module is reviewed against it. Every conflict found goes to the owner with a fix to choose, and nothing changes until then.
+Rule 1 of the ethos, ahead of the rest: "Help the player use what they earn by playing, and never hand it to them." Each module is reviewed against it. Every conflict found goes for approval with a fix to choose, and nothing changes until then.
 
 ## Reasons
 

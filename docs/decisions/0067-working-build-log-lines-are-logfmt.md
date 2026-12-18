@@ -39,7 +39,7 @@ The same facts in fewer bytes, with nothing a module declares. Each one-second f
 
 ## Tests
 
-- Kit specs in `tests/loadorder_spec.lua` assert the logfmt forms of tainted fields, timings, blame owners and event counts.
+- Kit specs in `tests/loadorder_spec.lua` assert the logfmt forms of tainted fields, timings, blamed addons and event counts.
 - `tools/perf-deck` parses both formats (checked on sample lines; the Deck was offline at the time).
 
 ## Reopen if

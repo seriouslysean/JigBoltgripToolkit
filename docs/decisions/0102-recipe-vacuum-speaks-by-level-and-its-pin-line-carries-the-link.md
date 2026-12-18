@@ -36,7 +36,7 @@ Four voiced lines, one switch. The window line ("2 recipes seen!") named no wind
 ## Tests
 
 - RecipeVacuum `tests/simulate_spec.lua`: "a drop from a source with no name says the place", "a seen recipe's first source is said as located", and the "seen line" group.
-- In game, pending: the link in our line is clickable; clicking it leaves the Gamepad UI clean; the slider row on the Deck.
+- In game, pending: the link in the module's line is clickable; clicking it leaves the Gamepad UI clean; the slider row on the Deck.
 
 ## Reopen if
 

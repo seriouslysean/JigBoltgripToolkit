@@ -7,7 +7,7 @@
 
 ## Context
 
-A working build's log is made for the owner's own clients. On the Deck it held 19,672 lines, at the 20,000 cap, with d-pad moves 24% and event counts 15% of its bytes; the save was 3.8 MB and took 100 to 135 ms to load. It also holds character names, other players' names in sharing lines, errors from other addons, and turns on the taint log. A build for friends has to send back finds, drops, boss and sharing results, performance and errors only.
+A working build's log is made for the developer's own clients. On the Deck it held 19,672 lines, at the 20,000 cap, with d-pad moves 24% and event counts 15% of its bytes; the save was 3.8 MB and took 100 to 135 ms to load. It also holds character names, other players' names in sharing lines, errors from other addons, and turns on the taint log. A build for friends has to send back finds, drops, boss and sharing results, performance and errors only.
 
 ## Decision
 

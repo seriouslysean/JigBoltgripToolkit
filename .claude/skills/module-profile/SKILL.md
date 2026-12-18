@@ -23,16 +23,16 @@ From the kit repository (`~/Developer/JigBoltgripToolkit`), the current versions
 
 3. Deploy a working build with `scripts/deploy-deck` from any checkout or worktree of the module. The script names the Deck folder from the `.toc`.
 
-4. In game, the owner does one action per message from you. A development command is typed with the Deck's on-screen keyboard. Other addons are disabled when attributing taint or cost. The owner logs out to save the log.
+4. In game, the player does one action per message. A development command is typed with the Deck's on-screen keyboard. Other addons are disabled when attributing taint or cost. The player logs out to save the log.
 
-5. Collect the session once the owner says they have played or asks for it. The first command is the only one that logs in to the Deck, and it copies every module's log:
+5. Collect the session once the session on the Deck is over, or when asked. The first command is the only one that logs in to the Deck, and it copies every module's log:
 
    ```sh
    ~/Developer/JigBoltgripToolkit/tools/deck-pull.sh
    ~/Developer/JigBoltgripToolkit/tools/deck-session.sh <module-folder-name> [commit-prefix]
    ```
 
-   Expected: the session header, events by name, faults with their stacks, `slow frame` and `peak rose` lines, timings by `max_ms`, the `cpu` and `memory` lines, tier counts, and the log's path last. The first fails if the Deck is unreachable, the second if no session names the commit. Read the session by its header's commit and date. Never quote a character name. When the owner says they "capped" something, it is a Steam capture: read the newest file in `~/.local/share/jig-boltgrip-toolkit/deck/game/<app id>/screenshots/` and match it to the log by the time in its name (rules.md, "Working build").
+   Expected: the session header, events by name, faults with their stacks, `slow frame` and `peak rose` lines, timings by `max_ms`, the `cpu` and `memory` lines, tier counts, and the log's path last. The first fails if the Deck is unreachable, the second if no session names the commit. Read the session by its header's commit and date. Never quote a character name. "Capped" means a Steam capture: read the newest file in `~/.local/share/jig-boltgrip-toolkit/deck/game/<app id>/screenshots/` and match it to the log by the time in its name (rules.md, "Working build").
 
 6. Read in this order:
    - Errors and blocked actions with their stacks. A refusal names Blizzard's own function: read that function in the UI source (`~/.cache/wow-ui-source`, branch `forever`) before guessing.
@@ -57,4 +57,4 @@ From the kit repository (`~/Developer/JigBoltgripToolkit`), the current versions
 
 ## Report
 
-One table of before and after. Then what is confirmed, what is still unexplained and how it is now tracked (the `peak rose` line, a named timing), and what the owner is to do next.
+One table of before and after. Then what is confirmed, what is still unexplained and how it is now tracked (the `peak rose` line, a named timing), and what the player is to do next.

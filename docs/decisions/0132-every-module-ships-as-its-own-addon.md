@@ -16,7 +16,7 @@ Every module, large or small, is its own addon with the kit embedded. No bundle 
 ## Reasons
 
 - The game names one addon for taint and blocked actions. Separate addons keep that name to one module. On 2026-12-16 the blame for a Deck controller block was settled only because the kit core's stack named the addon whose copy LibStub kept.
-- A player turns one module off in the game's addon list, with nothing of ours in the way.
+- A player turns one module off in the game's addon list, with nothing of the toolkit's in the way.
 - The release work separate addons add is already the kit's: `tools/sync-modules.sh`, conformance and the shared Deck tools.
 - Loading by command adds a step every session, typed on the Deck's on-screen keyboard.
 

@@ -1,4 +1,4 @@
-# 0003. A split always advances; no frame of ours over 5 ms
+# 0003. A split always advances; no toolkit frame over 5 ms
 
 - Date: 2026-11-26
 - Status: accepted, the 5 ms bar for first opens superseded by the tiers (`docs/rules.md`, "Performance")

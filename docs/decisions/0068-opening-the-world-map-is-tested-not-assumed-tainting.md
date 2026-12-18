@@ -66,4 +66,4 @@ RecipeVacuum 91a2101 (working build only): the secure Map Pin ran the macro `/ma
 
 ## Result, the shipped Map Pin (2026-11-27)
 
-RecipeVacuum 3cefaa4, release path: a secure button over Map Pin runs `/mappin`, our control then super-tracks the pin and says so; in combat Map Pin is greyed out and the Vacuum says once a session that it refuses to triangulate. On the Deck the map opened on Westfall before and after a fight (`map opened down=true shown=true map=1436`, 23:15 and 23:18), and 75 gamepad moves logged no blocked action and no tainted field. `OpenWorldMap` is no longer called by any module; ban it again in conformance.
+RecipeVacuum 3cefaa4, release path: a secure button over Map Pin runs `/mappin`, the module's control then super-tracks the pin and says so; in combat Map Pin is greyed out and the Vacuum says once a session that it refuses to triangulate. On the Deck the map opened on Westfall before and after a fight (`map opened down=true shown=true map=1436`, 23:15 and 23:18), and 75 gamepad moves logged no blocked action and no tainted field. `OpenWorldMap` is no longer called by any module; ban it again in conformance.

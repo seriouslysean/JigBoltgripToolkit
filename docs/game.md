@@ -20,10 +20,10 @@ What WoW Forever's client does, measured or read in Blizzard's code. Game facts 
   - A later secure reader is blocked with `ADDON_ACTION_FORBIDDEN: SetPreferredGamepadInteractTarget()` (`MainActionBarFrame.lua`, `UpdateInteractIcons`).
 - Taint spreads. After Recipe Vacuum's list insertion, opening the character window from the gamepad radial raised "attempt to compare a secret number value (execution tainted by 'RecipeVacuum')" in `TextStatusBar.lua`.
 - Smart navigation focuses any `Button` or `EditBox`, and anything with an `OnMouseUp` or `OnMouseDown` script, among a window's child frames (`Utility.lua`, `SmartNavigation_CanFocusFrame`). A plain `ScrollFrame` it scrolls with `SetVerticalScroll` only.
-- `SmartNavigation_AddJumpNavigationOverride(button, SMART_NAV_INPUT_DIRECTION.RIGHT, target)` and the matching Clear functions jump the d-pad between our buttons (`Utility.lua`).
+- `SmartNavigation_AddJumpNavigationOverride(button, SMART_NAV_INPUT_DIRECTION.RIGHT, target)` and the matching Clear functions jump the d-pad between an addon's buttons (`Utility.lua`).
   - An override set in combat is refused, and a stale one shows the blocked-action message there. Set and clear out of combat, and after `PLAYER_REGEN_ENABLED` (Recipe Vacuum, 2026-11-26).
 - A template from a load-on-demand Blizzard addon (`CollectionsProgressBarTemplate`, `Blizzard_Collections`) does not exist until that addon loads. `CreateFrame` errors on it (Recipe Vacuum, Deck, 2026-11-26).
-  - Loading Blizzard's addon from ours risks taint. Build the frame from the template's own textures.
+  - Loading Blizzard's addon from a module risks taint. Build the frame from the template's own textures.
 - `ProfessionsOutputButtonTemplate`'s ring is 68 px on a 47 px button. It needs about 10 px clear on each side. Blizzard's schematic gives it 28.
 - The professions window's gamepad Create press clicks `CraftingPage.CreateButton` whenever it is enabled, even hidden (`Blizzard_ProfessionsFrame.lua`, `CanCreate`).
 - Under the Gamepad UI Forever shows one UI window at a time.
@@ -34,7 +34,7 @@ What WoW Forever's client does, measured or read in Blizzard's code. Game facts 
   - Seen on the Deck, 2026-11-27. `taint.log` showed Tackletron's options built from `AutoOmniadjustor/Libs/JigBoltgripToolkit`.
   - The work file runs from each module's folder and is named for its module. The split's taint attribution is not yet seen on the Deck.
   - The working build files each error and block under the module its stack names, not the game's blame (decision 0065).
-  - A refusal made in Blizzard's own code names no addon, and its stack may hold none of ours. The line then adds `stack_addon=`, the first other addon on the stack. On the Deck, 2026-12-15, two refusals in `SecureHelper.lua` (`RefreshButtonGroups`) were set off by another addon's `CreateFrame` on the loot window, and were logged as `owner=unknown blamed=-`.
+  - A refusal made in Blizzard's own code names no addon, and its stack may hold no toolkit addon. The line then adds `stack_addon=`, the first other addon on the stack. On the Deck, 2026-12-15, two refusals in `SecureHelper.lua` (`RefreshButtonGroups`) were set off by another addon's `CreateFrame` on the loot window, and were logged as `owner=unknown blamed=-`.
   - The stack keeps its top 12 lines and bottom 8. With only the top, a refusal under `Menu.lua` lost the code that opened the menu (Deck, 2026-12-15).
 - A block with no "Execution tainted ... while reading global" line before it means the tainted value is a field on a Blizzard table, which `taintLog` never names.
   - The working build lists, on each blocked action, every field an addon wrote in the gamepad and action bar tables, as `tainted field path=… addon=…`, depth 4, first 40. The gamepad tables are walked first, so the action bar never crowds them out of the 40.
@@ -54,7 +54,7 @@ What WoW Forever's client does, measured or read in Blizzard's code. Game facts 
 - A gamepad bar trigger held with a face button arrives as that button's binding, RT + X as `PAD3`, LT + X as `SHIFT-PAD3` (Tackletron, 2026-11-26).
   - `GamepadMode.OnCrossBarModifierChanged`, run by the `GAMEPADLEFTMOD`/`GAMEPADRIGHTMOD` bindings, is the hookable moment a trigger changes.
 - A normal key binding on a pad button loses to the gamepad bars' binding context (`GamepadModeInGameCore`). Only an override binding outranks it (Tackletron, 2026-11-26).
-  - Set an override click on our own secure frame, out of combat.
+  - Set an override click on the addon's own secure frame, out of combat.
 - `GAME_PAD_ACTIVE_CHANGED (isActive)` fires on switching between gamepad and keyboard and mouse. Working-build logs record it as `input device=…`.
 - The Steam Deck's key picker has no Print Screen. Bind a numpad key (Num Pad \* ignores Num Lock) to a back button with Double Press, and WoW's Screen Shot to that key.
   - Each screenshot is logged (`SCREENSHOT_SUCCEEDED`) with the file's time stamp.
@@ -219,7 +219,7 @@ Read from source, `forever` branch, 2026-11-30.
 
 - The game rebuilds an item tooltip on `TOOLTIP_DATA_UPDATE` and drops lines added after the first build (Mac, 71139, 2026-12-01).
 - Add lines in `TooltipDataProcessor.AddTooltipPostCall`. It runs on every build.
-- Added `GameTooltip` lines stay when the owner has `UpdateTooltip`. `GameTooltip_OnUpdate` then never runs `RefreshData` (Tackletron; source, `Blizzard_GameTooltip/Mainline/GameTooltip.lua`).
+- Added `GameTooltip` lines stay when the frame the tooltip is anchored to has `UpdateTooltip`. `GameTooltip_OnUpdate` then never runs `RefreshData` (Tackletron; source, `Blizzard_GameTooltip/Mainline/GameTooltip.lua`).
 
 ## Bags
 
@@ -333,10 +333,10 @@ WoW Forever 1.60.1 (Interface 16001), Camelot overrides, Gamepad UI. Read this b
 1. Whoever starts the Lua execution decides taint. A Blizzard function called by addon code runs tainted, and so is all it writes or selects.
 2. Hand Blizzard data, not code. That is a button attribute, a macro line naming a Blizzard slash command, a hyperlink, a binding name, a C API that fires an event.
 3. Let the engine or Blizzard start the call. That is a press on a `SecureActionButtonTemplate`, a binding, a hyperlink clicked in a Blizzard chat frame, an event.
-   - Our code runs before (`PreClick`) or after (`PostClick`, `hooksecurefunc`), never inside.
+   - Addon code runs before (`PreClick`) or after (`PostClick`, `hooksecurefunc`), never inside.
 4. Script text is code: `/run`, `/script`, `/dump` and any `macrotext` that runs them taint (DECK: `ForceTaint_Strong`). A Blizzard-handled slash command (`/mappin`) does not (DECK).
 5. Reading is free (post-hooks, events, `C_*` getters). Taint starts at a write into Blizzard tables, frames, menus, panels, `UIPanelWindows` or SmartNavigation state, or a `ShowUIPanel`/`HideUIPanel` call.
-6. In combat no protected frame can be shown, hidden, moved, enabled or given attributes. Hide and unanchor ours on `PLAYER_REGEN_DISABLED`. Place them again on `PLAYER_REGEN_ENABLED` (rules.md, "Gamepad UI").
+6. In combat no protected frame can be shown, hidden, moved, enabled or given attributes. Hide and unanchor the addon's on `PLAYER_REGEN_DISABLED`. Place them again on `PLAYER_REGEN_ENABLED` (rules.md, "Gamepad UI").
 
 ## B. Clean patterns
 
@@ -344,7 +344,7 @@ WoW Forever 1.60.1 (Interface 16001), Camelot overrides, Gamepad UI. Read this b
   - `SECURE_ACTIONS.click` calls `delegate:Click(button)` unless the delegate has access constraints or the `ScriptedInput` forbidden aspect (SRC `Blizzard_FrameXML/SecureTemplates.lua:557-564`).
   - Micro buttons: `Blizzard_MicroMenu/Mainline/MainMenuBarMicroButtons.xml:51-344`. Camelot's `ProfessionMicroButton` toggles `ProfessionsFrame` (`Blizzard_MicroMenu/Camelot/MainMenuBarMicroButtonsOverrides.lua:33`).
   - `MinimapCluster.ZoneTextButton`: DECK clean. Other buttons: SRC only, UNVERIFIED on the Deck (E1).
-- B2. SmartNavigation's gamepad A press clicks any focusable `Button`, our own secure button included.
+- B2. SmartNavigation's gamepad A press clicks any focusable `Button`, an addon's own secure button included.
   - Call path: `SmartNavigationMixin:Click`, `PerformClick`, `SecureHelper.SecureCallOptionalFunction(button,"MouseDown"/"MouseUp")`. A field `OnSmartNavClick` replaces the click (SRC `Blizzard_GamepadSmartNavigation/SmartNavigation.lua:1639-1652`, `SecureHelper.lua:206-210`).
   - Addon `PreClick` runs tainted without tainting the secure OnClick. DECK clean (map opened, bags and game menu clean after; RecipeVacuum 85d4bb9).
 - B3. Secure button, `type="macro"`, `macrotext="/<blizzard slash> args"`: runs any slash handler Blizzard registered (C).
@@ -357,7 +357,7 @@ WoW Forever 1.60.1 (Interface 16001), Camelot overrides, Gamepad UI. Read this b
 - B5. The other secure button types with plain attributes ("SECURE_ACTIONS"): SRC `SecureTemplates.lua:262-665`, not tested on the Deck.
 - B6. `SetOverrideBinding(owner, true, key, "<BINDING NAME>")`, `SetOverrideBindingClick(owner, true, key, "<global button name>", button)`, `SetOverrideBindingMacro`: the client runs the binding body from the press.
   - Names: `TOGGLEPROFESSIONBOOK` (`ToggleProfessionsBook()`), `TOGGLEWORLDMAP`, `TOGGLEQUESTLOG`, `TOGGLESPELLBOOK`, `TOGGLETALENTS`, `TOGGLEACHIEVEMENT`, `TOGGLECOLLECTIONS*`, `TOGGLEFRIENDSTAB`, `TOGGLEGAMEMENU`, `TOGGLEENCOUNTERJOURNAL`, `CLICK <button>:<mouse button>` (SRC `Blizzard_FrameXML/Bindings_Camelot.xml:1169-1271`).
-  - Out of combat only for addon owners. Restricted-snippet form: `Blizzard_RestrictedAddOnEnvironment/RestrictedFrames.lua:545-596`.
+  - Out of combat only, for the addon that made the frame. Restricted-snippet form: `Blizzard_RestrictedAddOnEnvironment/RestrictedFrames.lua:545-596`.
   - UNVERIFIED on the Deck (E3). Override bindings outrank the gamepad bar context (client notes; Tackletron 2026-11-26).
 - B7. A hyperlink the player clicks in a Blizzard chat frame runs Blizzard's handler ("Hyperlink handlers").
   - Call path: `ChatFrameMixin:OnHyperlinkClick`, `SetItemRef`, `LinkUtil.ProcessLink` (SRC `Blizzard_ChatFrameBase/Shared/ChatFrame.lua:19-25`, `Blizzard_UIPanels_Game/Mainline/ItemRef.lua:6-26`, `Blizzard_SharedXML/LinkUtil.lua:1-65,170-205`).
@@ -378,10 +378,10 @@ WoW Forever 1.60.1 (Interface 16001), Camelot overrides, Gamepad UI. Read this b
   - UNVERIFIED (E7): the refusal in combat, windows opened later in the session, the rest of the list.
   - A wrapped call validates the call, not the values: reading a tainted argument inside can still taint.
 - B12. Tooltips: `GameTooltip:SetItemByID`, `SetSpellByID` and the like run through secure delegates, so tainted code may show standard tooltips (SRC `Blizzard_SharedXMLGame/Tooltip/TooltipDataHandler.lua:489-503`).
-- B13. `UISpecialFrames`: Esc closes our frame. `CloseSpecialWindows` reads the name list through `securecall` (SRC `Blizzard_UIParentPanelManager/Shared/UIParentPanelManager.lua:1093-1168`).
-- B14. `|Haddon:...|h` links in Blizzard chat text: the `LinkTypes.AddOn` handler triggers `EventRegistry:TriggerEvent("SetItemRef", link, text, button, frame)`. Our callback runs isolated (SRC `Shared/ItemRefHandlersShared.lua:279`). UNVERIFIED on the Deck.
-- B15. Restricted environment (SecureHandlers): snippets change our protected frames in combat with `Run`, `SetAttribute`, `Show/Hide`, `SetBinding*`. `CallMethod` forces insecure (SRC `Blizzard_RestrictedAddOnEnvironment/*`).
-  - They cannot touch Blizzard panels: `GetFrameHandle` serves only protected frames and handles we pass.
+- B13. `UISpecialFrames`: Esc closes the addon's frame. `CloseSpecialWindows` reads the name list through `securecall` (SRC `Blizzard_UIParentPanelManager/Shared/UIParentPanelManager.lua:1093-1168`).
+- B14. `|Haddon:...|h` links in Blizzard chat text: the `LinkTypes.AddOn` handler triggers `EventRegistry:TriggerEvent("SetItemRef", link, text, button, frame)`. The addon's callback runs isolated (SRC `Shared/ItemRefHandlersShared.lua:279`). UNVERIFIED on the Deck.
+- B15. Restricted environment (SecureHandlers): snippets change the addon's protected frames in combat with `Run`, `SetAttribute`, `Show/Hide`, `SetBinding*`. `CallMethod` forces insecure (SRC `Blizzard_RestrictedAddOnEnvironment/*`).
+  - They cannot touch Blizzard panels: `GetFrameHandle` serves only protected frames and handles the addon passes.
 - B16. CVars as data Blizzard's UI reads (`ActionButtonUseKeyDown`): `SetCVar` needs a valid, public, non-secure, non-read-only CVar and no secret arguments (SRC `Blizzard_APIDocumentationGenerated/CVarDocumentation.lua:131-136`).
 
 ### SECURE_ACTIONS (SecureTemplates.lua)
@@ -474,10 +474,10 @@ Macro-run caveats:
   - Professions book page (`Blizzard_ProfessionsFrame.lua:644`), recipe page (`:716`), search box (`:989`), `CharacterFrame.lua:401-496` (Camelot), and merchant, loot, quest, gossip frames.
 - D8. Loading a load-on-demand Blizzard addon from addon code (`ProfessionsFrame_LoadUI()`, `C_AddOns.LoadAddOn("Blizzard_*")`, `Calendar_LoadUI()`) risks taint (client notes). UNVERIFIED whether the load alone taints.
   - Blizzard's own handlers load untainted (`HandleTradeSkillShow` calls `ShowProfessionsFrame`, SRC `Blizzard_Game/Mainline/EventImplementation.lua:475`).
-- D9. Calling `SetItemRef(link, ...)` or `ChatFrame:OnHyperlinkClick` from our frame's OnHyperlinkClick: the handler runs under addon taint, like D1 (SRC `ChatFrame.lua:19-25`, `ItemRef.lua:6`).
+- D9. Calling `SetItemRef(link, ...)` or `ChatFrame:OnHyperlinkClick` from an addon frame's OnHyperlinkClick: the handler runs under addon taint, like D1 (SRC `ChatFrame.lua:19-25`, `ItemRef.lua:6`).
 - D10. `type="click"` on a delegate with `ScriptedInput` forbidden or access constraints: silently refused (SRC `SecureTemplates.lua:561`).
 - D11. A secure button registered `AnyUp` only while `ActionButtonUseKeyDown` is 1, or the reverse, does nothing: the click fires on the event `useOnKeyDown` selects (SRC `SecureTemplates.lua:792-826`).
-- D12. A custom `_type` function, `menu-function`, `OnSmartNavClick` and `PreClick` are addon code and run insecure (`forceinsecure()`, `SecureTemplates.lua:744`). Fine for our frame, never for Blizzard state.
+- D12. A custom `_type` function, `menu-function`, `OnSmartNavClick` and `PreClick` are addon code and run insecure (`forceinsecure()`, `SecureTemplates.lua:744`). Fine for the addon's frame, never for Blizzard state.
 - D13. Changing attributes of, showing, hiding, moving or enabling a protected button in combat is refused. SmartNavigation overrides likewise (`IsSecureOrOutOfCombatRestriction`). WEB. SRC `SecureHelper.lua:25-27`.
 - D14. `C_SettingsUtil.OpenSettingsPanel` or `Settings.OpenToCategory` from addon code: `FocusContainer`/`SelectButton` were blocked after it (client notes). Whether the event path alone is clean is unmeasured.
   - SRC `Blizzard_Settings.lua:144`, `SettingsPanel.lua:145`.
@@ -501,9 +501,9 @@ Macro-run caveats:
   - Run twice: with and without `ProfessionsFrame_LoadUI()` first (D8).
 - E5. Print a `|Hworldmap:<...>|h` link (`C_Map.GetUserWaypointHyperlink()` after `C_Map.SetUserWaypoint`) to `DEFAULT_CHAT_FRAME`. Click it with the Deck cursor. Pass: the map opens on the pin's zone.
   - Check a pad can click a chat link at all. If not, B7 is mouse-only.
-- E6. `C_SettingsUtil.OpenSettingsPanel(<our categoryID>)` from PreClick of a secure button with a harmless action (`type="click"` on a hidden dummy). Pass: Settings opens on our category with pad focus.
+- E6. `C_SettingsUtil.OpenSettingsPanel(<the module's categoryID>)` from PreClick of a secure button with a harmless action (`type="click"` on a hidden dummy). Pass: Settings opens on the module's category with pad focus.
   - Compare with `Settings.OpenToCategory`, and with a secure click on `MainMenuMicroButton` then Options.
-- E7. `SmartNavigation:SetTargetButtonForFrame(ourPanel, ourButton)` out of combat after our panel shows. Pass: the cursor lands on our button. Then in combat: it refuses without taint.
+- E7. `SmartNavigation:SetTargetButtonForFrame(panel, button)` out of combat after the module's panel shows. Pass: the cursor lands on its button. Then in combat: it refuses without taint.
 - E8. `type="click"` with `RegisterForClicks("AnyUp","AnyDown")`, `useOnKeyDown` false and true, `ActionButtonUseKeyDown` 0 and 1. Pass: exactly one action per pad press in all four (resolves D11).
 - E9. A protected secure button pressed in combat, `type="macro"`, `/mappin ...`. Pass: the map opens in combat. Decision 0068 lists this as unmeasured.
 - E10. `type="togglemenu"` with `unit="target"`. Pass: the unit popup opens and the pad navigates it. Run only if an addon wants a unit menu.

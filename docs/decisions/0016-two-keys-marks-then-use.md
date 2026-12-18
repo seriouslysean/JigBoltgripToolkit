@@ -24,7 +24,7 @@ The marks key shows every item the use key can act on, and the use key acts on t
 
 ## Versions
 
-- AutoOmniadjustor `0a2883d` (keys and stick defaults), `798ccdd` (stick keys dropped in combat by a secure state owner)
+- AutoOmniadjustor `0a2883d` (keys and stick defaults), `798ccdd` (stick keys dropped in combat by a secure state driver)
 - client 1.60.1 (71139)
 
 ## Tests

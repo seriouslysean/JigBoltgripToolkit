@@ -1,4 +1,4 @@
-# 0075 Key binding rows carry no search tag of ours
+# 0075 Key binding rows carry no search tag of the module's
 
 - Date: 2026-11-27
 - Status: accepted; not the cause (tested 2026-11-27)
@@ -39,4 +39,4 @@ Not the cause: with every module on MINOR 85 the search still blocked `IsUserOAu
 
 ## Correction (2026-11-28)
 
-The result above blames reads that Blizzard wraps: `_G[cat]` runs inside `securecallfunction(GetBindingCategoryName, cat)` (Keybindings.lua:248) and the name inside `securecallfunction(GetBindingName, action)` (:204); the Mac's taint.log of 2026-11-28 shows that wrapper in both stacks. Two fields of ours are read unprotected by search instead, and decision 0100 removes both.
+The result above blames reads that Blizzard wraps: `_G[cat]` runs inside `securecallfunction(GetBindingCategoryName, cat)` (Keybindings.lua:248) and the name inside `securecallfunction(GetBindingName, action)` (:204); the Mac's taint.log of 2026-11-28 shows that wrapper in both stacks. Two of the module's fields are read unprotected by search instead, and decision 0100 removes both.

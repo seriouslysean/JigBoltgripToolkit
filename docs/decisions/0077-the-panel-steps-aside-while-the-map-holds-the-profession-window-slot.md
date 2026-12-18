@@ -15,7 +15,7 @@ The panel steps aside whenever the profession window is not in the left slot or 
 
 ## Reasons
 
-- Looking For Group already takes the center slot over our window, a decent pattern, so the panel steps aside rather than the profession window closing.
+- Looking For Group already takes the center slot over the profession window, a decent pattern, so the panel steps aside rather than the profession window closing.
 - One rule for every window that shares the profession window's slots, from Blizzard's own layout; no call into Blizzard's windows.
 
 ## Rejected
@@ -29,7 +29,7 @@ The panel steps aside whenever the profession window is not in the left slot or 
 
 ## Tests
 
-- Mac: Map Pin on a recipe with a place; the map opens on the zone, the profession window stays open beside it, our panel is hidden; close the map and the panel returns. Pending.
+- Mac: Map Pin on a recipe with a place; the map opens on the zone, the profession window stays open beside it, the panel is hidden; close the map and the panel returns. Pending.
 - Deck: with decision 0068's test.
 
 ## Reopen if

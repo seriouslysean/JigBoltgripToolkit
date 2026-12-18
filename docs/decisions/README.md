@@ -206,7 +206,7 @@ One file per decision across the toolkit and its modules, in the MADR shape (adr
 
 ## Open, not decided
 
-- Sparklescope 6000: the zoom formula and scene camera come only from our own measurements (decision 0086); the replacement values stay open until a Mac session with the mouse wheel confirms them.
+- Sparklescope 6000: the zoom formula and scene camera come only from in-game measurements (decision 0086); the replacement values stay open until a Mac session with the mouse wheel confirms them.
 - Buffulator: skip a player after a failed cast, rebuff early, a voiced macro line, the macro on mouse and keyboard, full character macros, a fail-closed stranger macro.
 - Omniadjustor: the Deck taint (`SetPreferredGamepadInteractTarget` blocked, `MainActionBarFrame.lua:373`). With the module off, the menu and radial check passed on 2026-11-27, without an Options step, so it does not place the cause. On 2026-11-28 another module was blocked the same way with this one off. The cause is open.
 

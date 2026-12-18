@@ -40,7 +40,7 @@ A module shares its player's finds with other players of the module, and takes t
 - Nothing is sent during chat lockdown. The share retries when it ends.
   - It greets its channels, the friends who have answered this session and any who came online meanwhile.
   - A probe whispered during the lockdown and dropped unread makes it greet every friend.
-  - Known gap: the client may not deliver a message at all in lockdown. A friend whose first hello or answer went that way is not greeted until they come online again or greet us later. Never seen. Fix on: a friend's finds missing after a lockdown.
+  - Known gap: the client may not deliver a message at all in lockdown. A friend whose first hello or answer went that way is not greeted until they come online again or greet the player later. Never seen. Fix on: a friend's finds missing after a lockdown.
 - A failed `C_EncodingUtil` step drops the message.
 - Size:
   - A reply is one message. AceComm-3.0 sends up to 255 bytes unsplit (`SendCommMessage`). It splits a longer text into chunks of 254 marked only first, next or last, and glues the chunks around a lost one into a shorter message.
@@ -55,7 +55,7 @@ A module shares its player's finds with other players of the module, and takes t
   - At most 64 replies taken for one request. A peer with more waits its turn again, behind any player already waiting.
     - No probe is needed. A steady group sends none, and a sync once sat idle at the cap until a reload.
   - The sender counts each requester's replies. It whispers an offer after every 64th once it has gone, so a first sync goes on.
-  - One answer per channel, 3 seconds after the first hello (our choice, not measured with more than one client). A later hello does not put it off.
+  - One answer per channel, 3 seconds after the first hello (chosen, not measured with more than one client). A later hello does not put it off.
   - A hello for a group or guild goes out once its roster has stopped changing for 3 seconds.
     - Joining a channel starts the wait. A roster event restarts it while a hello is due.
     - It never goes more than 15 seconds after the first change.
@@ -82,7 +82,7 @@ A module shares its player's finds with other players of the module, and takes t
 
 1. Probes with the collection ID and revision, on joining a guild, group or instance, on reconnecting, when a friend comes online, and when a sharing setting changes with receiving on.
 2. A peer that is behind whispers a request for everything after its cursor. A cursor saved under another generation is validated first ("Generations").
-3. The owner replies with one batch. The receiver validates, merges, saves its cursor and asks again until the tip.
+3. The player whose rows were asked for replies with one batch. The receiver validates, merges, saves its cursor and asks again until the tip.
 4. Hears only a friend, guild member or group member. Accepts a reply only from the peer asked, for the generation and range asked.
 
 ## Generations
@@ -280,8 +280,8 @@ A working build's lines:
   - One test serves every place the share compares a sender with the player (the probe, the way announce, a group send and the arrival counts).
     - The test is Blizzard's `NameUtil.IsPlayerMe` (`Blizzard_FrameXMLUtil/Camelot/NameUtil.lua`), the unmodified name and its second part both equal.
     - The test reads the sender's parts joined by the client's surname separator (a space in this client, measured in game) or split at a hyphen, as a realm is.
-    - A sender with no second part is ours when it equals our name's first part. It carries no second part to compare.
-- `own id`: once a session, when a probe carries our own collection ID. It gives `own_id=true` and `own_sender`, whether the sender test also took the sender for ours. `own_sender=false` shows a form of sender the test misses.
+    - A sender with no second part is the player's when it equals the player's first part. It carries no second part to compare.
+- `own id`: once a session, when a probe carries the player's own collection ID. It gives `own_id=true` and `own_sender`, whether the sender test also took the sender for the player. `own_sender=false` shows a form of sender the test misses.
 - `arrival lookups`: once a session for the group channels and once for the guild, for the first sender that is another player.
   - Fields: `channel`, then `party_received`, `party_plain`, `party_head` and `raid_received`, `raid_plain`, `raid_head` (`n/a` outside a raid), or `guild_received`, `guild_plain`, `guild_head`.
   - Each says whether the game's lookup (`UnitInParty`, `UnitInRaid`, the guild member lookup) accepts the sender as received, as `Ambiguate` gives it, or by its first part alone.
@@ -290,20 +290,20 @@ A working build's lines:
   - `own_zero` says whether `GetRealmID()` is 0 (`n/a` for a call the client lacks or a secret value).
   - `accounts` counts those friends' characters in this game.
   - `account_zero` counts those whose `realmID` is 0.
-  - `account_equal` counts those whose `realmID` equals ours.
-  - `account_same` counts those `C_BattleNet.IsGameAccountOnSameRealm` says are on our realm.
+  - `account_equal` counts those whose `realmID` equals the player's.
+  - `account_same` counts those `C_BattleNet.IsGameAccountOnSameRealm` says are on the player's realm.
   - `same_failed` counts those the call is missing for, errors on, or answers with a secret.
-  - The friends test whispers only a character the client says is on our realm.
+  - The friends test whispers only a character the client says is on the player's realm.
   - No name is logged.
 - `lockdown`: one line with the messages dropped unread when chat lockdown lifts.
 - `session`: one line of counts at logout. The arrival counts are made while the log is on, as the client delivers each message on one of the share's prefixes, before AceComm, any parse or any trust check. A release does not listen to every addon's messages, so its arrival counts are always 0 and prove nothing.
   - `probe_party`, `probe_raid`, `probe_instance`, `probe_guild`, `probe_whisper`: messages from other players on the probe prefix, by channel. They count hellos, answers, offers and the group kinds alike.
-  - `own_party`, `own_raid`, `own_instance`, `own_guild`: our own probe messages coming back on a channel.
+  - `own_party`, `own_raid`, `own_instance`, `own_guild`: the player's own probe messages coming back on a channel.
   - `data_arrived`: messages from other players on the data prefix, a split message counting each chunk.
   - `sends_refused`: chunks the client did not send. AceComm hands on only a boolean (ChatThrottleLib passes the client's `SendAddonMessageResult` as a third argument), so the reason is not counted. Each refused chunk's `send failed` line gives the rest.
   - What they prove.
-    - `probe_party=0` with `own_party>0` means our party messages come back and no probe-prefix message from another player arrived on the party.
-    - `probe_party=0` and `own_party=0` after we sent on the party means our own message did not come back either.
+    - `probe_party=0` with `own_party>0` means the player's party messages come back and no probe-prefix message from another player arrived on the party.
+    - `probe_party=0` and `own_party=0` after a send on the party means the player's own message did not come back either.
     - `probe_party>0` means only that some probe-prefix message from another player arrived on the party, of any kind (a hello, an answer, an offer or a group message).
     - What became of it is in `hellos_heard` and `offers_heard`, and in the `heard` and `probe ignored` lines, which name the kind, sender and reason.
     - `probe_party>0` with `hellos_heard=0` is not a refusal. An accepted offer gives exactly that.
@@ -367,7 +367,7 @@ Each gap, who can reach it today, and what would make it worth fixing.
   - Reach: a raid with a member who is no friend or guild member. Fix on: `not_friend_guild_or_group` for a raid member in a log.
 - Every client that hears a guild or group probe answers 3 seconds later. One login among N copies makes N answers.
   - Reach: a guild or raid with many copies. Not measured with more than one client. Fix on: a burst seen in a guild-size test.
-  - The fix is a random delay, the answer dropped when another at or past our revision arrives first.
+  - The fix is a random delay, the answer dropped when another at or past this client's revision arrives first.
 - A probe carrying `0-0` with a revision above 0 is queued like any collection, so every client would keep a cursor for it. No copy of the kit sends one.
   - Reach: a friend, guild or group member on a modified client, sending the same rows under their own ID. Never seen.
   - Fix on: a report, or a `0-0` entry in a save's `exchange.received`.

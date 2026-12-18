@@ -11,7 +11,7 @@ Docs, decision records and comments across the toolkit and its modules carried t
 
 ## Decision
 
-Write docs, decision records and comments imperatively in one voice: no third person, no attributions or quotes of who decided. A record states what we chose and why; a doc states the rule and its reason. Dates, status, options and reasons stay. The records lose their quoted-words section, and every existing text is rewritten to this voice.
+Write docs, decision records and comments imperatively in one voice: no third person, no attributions or quotes of who decided. A record states what was chosen and why; a doc states the rule and its reason. Dates, status, options and reasons stay. The records lose their quoted-words section, and every existing text is rewritten to this voice.
 
 ## Reasons
 

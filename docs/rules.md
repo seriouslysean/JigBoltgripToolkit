@@ -42,22 +42,25 @@ These outrank everything below. The first five outrank the rest.
    - Drive behavior from tables and the game's data.
    - Treat a reading of the source or a simulation as a prediction. Ask the game first where it can be asked.
    - When a "likely" decides what ships, test it before building on it.
-   - Ask the game first and shipped data second. Log both in a working build, so our data never hides what the game gives.
+   - Ask the game first and shipped data second. Log both in a working build, so shipped data never hides what the game gives.
    - Log what the game gives, in a working build, before shipping data to fill a gap.
    - Ship only what the game leaves out. Cut an entry once the log shows the game gives it.
 9. Write as one author (conformance, luacheck).
    - Write each job one way.
    - Give parts the same shape only where their jobs are alike. Add no field or twin method for symmetry.
-   - Write docs, decision records and comments in the imperative, in one voice.
+   - Write docs, decision records and comments in the imperative, in one voice, with no person words.
+   - Name the player, the module or the game where a person word would go. The README's story is the one exception, told by Jig (decision 0112).
    - Never say or quote who decided (decision 0081).
 10. Follow the game's patterns (conformance).
-   - Blizzard's own code is the default and needs no citation. Game data and our in-game tests are the other evidence.
+   - Blizzard's own code is the default, and following it needs no citation. Game data and in-game tests are the other evidence.
+   - Mark a value or pattern copied from Blizzard's source once, with its file and no line number. Lines move with each client.
+   - Cite `file:line` only in `docs/game.md`, which names the commit its lines were read at.
    - Never name another addon as a source, model or comparison (decision 0086).
    - Name embedded libraries with their licenses, development tools, game-data sites and run-time compatibility checks freely.
    - Cite an outside data source where its numbers are used. Use the data tool, the generated file's header or the docs, never a code comment.
    - Build nothing custom without a real need. Use Blizzard's form (Part 3) wherever it works on this client.
-   - Get a measured reason and the owner's approval before building on a departure. Another addon doing it is not a reason.
-   - Record each departure under "Departs from Blizzard" in the module's `docs/design.md`. Give Blizzard's way, ours, the measurement with build and device, the approval date, and what would let the module return.
+   - Get a measured reason and approval before building on a departure. Another addon doing it is not a reason.
+   - Record each departure under "Departs from Blizzard" in the module's `docs/design.md`. Give Blizzard's way, the module's, the measurement with build and device, the approval date, and what would let the module return.
 11. Stay quiet (conformance, quality bar).
    - Speak only when the module did something the player wants to know, or needs a setting changed.
    - Speak only to the device's own player. Never send visible chat to other people for them. The kit's sharing uses addon messages, which no chat window shows.
@@ -88,14 +91,13 @@ These outrank everything below. The first five outrank the rest.
 
 ## Look before designing
 
-- List what Blizzard's equivalent does for the player, from its source, before building a surface. Hold ours to that list.
+- List what Blizzard's equivalent does for the player, from its source, before building a surface. Hold the module's to that list.
 - Look first at [Blizzard's UI source](https://github.com/Gethe/wow-ui-source/tree/forever) (`forever`), [Forever's strings](https://github.com/Ketho/BlizzardInterfaceResources/tree/forever) (`Resources/GlobalStrings/enUS.lua`) and the game.
 - Then see how installed addons handle it, to learn what to test.
-- Re-derive what is kept from Blizzard's source or our own test. Copy nothing (decision 0086).
+- Re-derive what is kept from Blizzard's source or an in-game test. Copy nothing (decision 0086).
 - Clone and read the projects a survey covers. List what was read. Report a thin survey as thin.
 - Never count another project's volume of rules, tests or guards as evidence.
 - Learn whether an approach works by building it on the real code path and deploying it. Never use a stand-in behind a debug switch.
-- Mark a value or pattern copied from Blizzard's source once, with its file and no line number.
 - Name a copied value at the top of the file.
 - Never imitate the game's message formats ("says:", "whispers:", bracketed names).
 - Never use color as the only signal (quality bar).
@@ -249,7 +251,7 @@ These follow community practice for WoW addons and Lua. Blizzard publishes no st
 ## Pull requests
 
 - Give each repository's `main` the standard ruleset. A pull request with CI's `test` passing, squash only, no force push.
-- The owner's account can bypass it. The owner's own work goes straight to `main`.
+- Only the repository's admin can bypass it, and that work goes straight to `main`.
 - Put any other feature or issue work on a branch.
 - Bring it to `main` through a pull request.
 - Merge once `scripts/check` passed locally and CI is green on the head it tested.
@@ -312,12 +314,13 @@ It also checks these.
 - A name that appears as a string, or a table indexed by a variable, counts as read for the last three checks.
 - No tracked file holds another addon's name. The names are kept as SHA-256 hashes (decision 0086).
 - No line in docs or comments names who decided. The kit's own checks run the same patterns with `--voice`.
+- The kit's `--voice` also fails a person word (Ethos 9). Modules take that check once their docs pass it.
 
 Keep runtime checks for what would break the page or the line. Never make style a load error for a player.
 
 # Part 3. WoW addon standards
 
-Built from Blizzard's UI Add-On policy, Forever's own interface code and our in-game tests.
+Built from Blizzard's UI Add-On policy, Forever's own interface code and in-game tests.
 
 ## Blizzard's form
 
@@ -330,23 +333,23 @@ Read Blizzard's way of doing a job before writing a pattern.
 | Job | Blizzard's form | Read |
 |---|---|---|
 | Start after the addon and its saved variables load | `EventUtil.ContinueOnAddOnLoaded`, `ContinueAfterAllEvents` | `Blizzard_SharedXML/EventUtil.lua` |
-| Events between our own parts | `CallbackRegistryMixin`, `EventRegistry` | `Blizzard_SharedXMLBase/CallbackRegistry.lua` |
+| Events between a module's own parts | `CallbackRegistryMixin`, `EventRegistry` | `Blizzard_SharedXMLBase/CallbackRegistry.lua` |
 | A burst of events | A dirty flag and one deferred pass with `RunNextFrame` | `Blizzard_SharedXMLBase/FunctionUtil.lua` |
 | Item or spell data not loaded yet | `Item:ContinueOnItemLoad`. `C_Item.RequestLoadItemDataByID` with `ITEM_DATA_LOAD_RESULT` for many items. `ContinuableContainer`. Nil means not loaded. The callback also runs on failure | `Blizzard_ObjectAPI/Mainline/Item.lua`, `ContinuableContainer.lua`, `AsyncCallbackSystem.lua`, `AG/ItemDocumentation.lua` |
 | Reading a tooltip | `C_TooltipInfo` lines by type and ID, `TooltipDataProcessor`. Never the text | `Blizzard_SharedXMLGame/Tooltip/TooltipDataHandler.lua`, `AG/TooltipInfoDocumentation.lua` |
-| A list | A data provider and a ScrollBox. Ours is a native scroll frame ("Gamepad UI") | `Blizzard_SharedXML/Shared/Scroll/ScrollUtil.lua`, `ScrollBoxListView.lua` |
+| A list | A data provider and a ScrollBox. The kit's is a native scroll frame ("Gamepad UI") | `Blizzard_SharedXML/Shared/Scroll/ScrollUtil.lua`, `ScrollBoxListView.lua` |
 | Reusing frames | `CreateUnsecuredFramePool`, `CreateObjectPool`, with a reset function | `Blizzard_SharedXMLBase/Pools.lua` |
 | Options | The Settings API ("Options") | `Blizzard_Settings_Shared/Blizzard_ImplementationReadme.lua` |
 | A menu | `MenuUtil`. Taints under the Gamepad UI when opened from addon code (game.md, "Clean paths") | `Blizzard_Menu/11_0_0_MenuImplementationGuide.lua` |
-| A tooltip of our own | `GameTooltip_SetTitle`, `GameTooltip_AddNormalLine` | `Blizzard_SharedXML/SharedTooltipTemplates.lua` |
-| Gamepad navigation of our frames | Buttons, `SmartNavigation_Mark*`, `SmartNavigation_SetCustomCursorAnchorPointForFrame`, out of combat ("Gamepad UI") | `Blizzard_GamepadSmartNavigation/Utility.lua`, `SecureHelper.lua` |
+| A module's own tooltip | `GameTooltip_SetTitle`, `GameTooltip_AddNormalLine` | `Blizzard_SharedXML/SharedTooltipTemplates.lua` |
+| Gamepad navigation of a module's frames | Buttons, `SmartNavigation_Mark*`, `SmartNavigation_SetCustomCursorAnchorPointForFrame`, out of combat ("Gamepad UI") | `Blizzard_GamepadSmartNavigation/Utility.lua`, `SecureHelper.lua` |
 | Secret values and restrictions | `issecretvalue`, `C_RestrictedActions` | `AG/FrameScriptDocumentation.lua`, `AG/RestrictedActionsDocumentation.lua` |
 | Export and addon messages | `C_EncodingUtil`, `C_ChatInfo.SendAddonMessage` ("Sharing") | `AG/EncodingUtilDocumentation.lua`, `AG/ChatConstantsDocumentation.lua` |
 | Measuring cost | `C_AddOnProfiler`, `MeasureCall` ("Performance") | `AG/AddOnProfilerDocumentation.lua`, `Blizzard_AddOnList/AddonList.lua` |
 | An entry in the game's addon menu | `AddonCompartmentFunc` in the TOC | `Blizzard_Minimap/Mainline/AddonCompartment.lua` |
 
 - Blizzard defers once and rebuilds. It never spreads work across frames with a time budget.
-- Ours does ("Resilience", "Performance"). It is a departure kept for the measured cost on the Deck.
+- The kit's does ("Resilience", "Performance"). It is a departure kept for the measured cost on the Deck.
 - List each place a module uses one (Part 1, rule 10).
 
 ## IDs, never text
@@ -511,27 +514,27 @@ Rules.
   - Never put `/run`, `/script` or `/dump` in a macro. Script text runs tainted even from a secure button.
   - Read [game.md](game.md), "Clean paths", before opening, clicking or changing anything of Blizzard's.
   - Decision 0068 (Steam Deck, 2026-11-27). The map opened or moved from addon code tainted the gamepad bindings until a reload. `/mappin` from a secure button stayed clean through combat.
-- Make our controls real `Button`s, so the gamepad cursor can focus and click them.
+- Make every control a real `Button`, so the gamepad cursor can focus and click them.
 - Give a control that needs a protected frame one behavior (decision 0083).
   - On `PLAYER_REGEN_DISABLED` hide and unanchor the frame. Grey the control with `ERR_NOT_IN_COMBAT` as its tooltip.
   - Place it again on `PLAYER_REGEN_ENABLED`.
   - Build no combat fallback that does part of the job.
   - Say why once a session if the control's window is open when combat starts.
-- Keep a decoration on a Blizzard frame in our weak table keyed by that frame.
+- Keep a decoration on a Blizzard frame in the module's weak table keyed by that frame.
   - Recipe Vacuum's rows inserted into Blizzard's recipe list stopped the d-pad, refused in `EnsureIsSecure` (Steam Deck, 2026-11-26).
-- Make our panel a child of a Blizzard window, never a window of its own.
+- Make a module's panel a child of a Blizzard window, never a window of its own.
   - Share the gamepad record of a window the panel extends.
   - Forever shows one window at a time. Opening the character window from the gamepad radial closed Professions (Steam Deck, 2026-11-26).
   - Set only one shared value, the window's scroll frame, through `SmartNavigation:SetScrollFrameForFrame`. Restore the value it read.
-- Let the game's nearest-button search move between our frames and Blizzard's. Never move the cursor after it lands.
-  - Arrange or mark our frames so the search answers right. Ignore them, or set a cursor anchor at a wide row's left edge (`Blizzard_Settings_Shared/Blizzard_CategoryList.lua`).
+- Let the game's nearest-button search move between the module's frames and Blizzard's. Never move the cursor after it lands.
+  - Arrange or mark the module's frames so the search answers right. Ignore them, or set a cursor anchor at a wide row's left edge (`Blizzard_Settings_Shared/Blizzard_CategoryList.lua`).
   - Measurements are in `game.md`, "Gamepad", and Recipe Vacuum's `docs/design.md`, "Entering the panel".
 - Open the options page with `lib:OpenOptions(module)`, never `Settings.OpenToCategory` (conformance).
-  - That call selects our category from addon code. The Steam Deck log shows the selection blocked (`SettingsPanel.lua` `FocusContainer`, `SelectButton`, `EnsureIsSecure`).
+  - That call selects the module's category from addon code. The Steam Deck log shows the selection blocked (`SettingsPanel.lua` `FocusContainer`, `SelectButton`, `EnsureIsSecure`).
   - The kit says where the page is under the Gamepad UI instead.
   - Ask for the interface style where it is used. Never keep it. The client switches on `INPUT_DEVICE_INTERFACE_TRANSITION` without a reload.
   - Untested on the Deck is whether `C_SettingsUtil.OpenSettingsPanel` alone avoids the block.
-- Make our list a native `ScrollFrame` (`UIPanelScrollFrameTemplate` or `ScrollFrameTemplate`) holding the list's full height in one child.
+- Make a module's list a native `ScrollFrame` (`UIPanelScrollFrameTemplate` or `ScrollFrameTemplate`) holding the list's full height in one child.
   - Make real `Button`s only for items near the view, at their true positions, from `CreateUnsecuredFramePool`.
   - Never give a frame another item while it is in the window.
   - Measured 88 and 104 cursor moves with no refusal (Recipe Vacuum, Steam Deck, build 71139, 2026-11-30).
@@ -645,7 +648,7 @@ Known limits.
 
 Applies to a panel drawn to sit beside or match a Blizzard frame.
 
-- Measure Blizzard's live frame, then draw ours.
+- Measure Blizzard's live frame, then draw the module's.
 - Pass a script diff of matching anchors, sizes and gaps before anyone looks in game (decision 0071).
 - Stop on a second correction of the same kind. Name the cause and extend the diff to catch it.
 
@@ -841,16 +844,16 @@ Test copies.
   - `JBT_DECK_ADDONS` is the game's `Interface/AddOns` folder.
   - `JBT_DECK_SAVED` is the account's `SavedVariables` folder.
 - Read the Deck's logs on the Mac. Do not log in to the Deck for a log.
-  - `tools/deck-pull.sh` copies every module's saved file, `taint.log`, the game's `Screenshots` and the owner's Steam captures in one login.
-  - The owner captures with Steam (Steam + R1), not the game's binding. "Capped" means a Steam capture. Set `JBT_DECK_STEAM_SHOTS` to the game's folder under `.local/share/Steam/userdata/<steam id>/760/remote/`. The captures land in `game/<app id>/screenshots/`.
+  - `tools/deck-pull.sh` copies every module's saved file, `taint.log`, the game's `Screenshots` and the Deck's Steam captures in one login.
+  - Screenshots on the Deck are Steam captures (Steam + R1), not the game's binding. "Capped" means a Steam capture. Set `JBT_DECK_STEAM_SHOTS` to the game's folder under `.local/share/Steam/userdata/<steam id>/760/remote/`. The captures land in `game/<app id>/screenshots/`.
   - A Steam capture leaves no log line. Match it to the log by the time in its file name (`<YYYYMMDDHHMMSS>_N.jpg`).
   - The Deck keeps a copy of each save until it is pulled, the newest 200 (`tools/deck-keep.sh`, decision 0120). The pull collects them all, so several reloads between two pulls lose nothing.
-  - Run it when the owner asks or says they have played. The game may be running. It saves its logs only at logout and reload, so never poll.
+  - Run it when asked, or once a session on the Deck is over. The game may be running. It saves its logs only at logout and reload, so never poll.
   - Read `~/.local/share/jig-boltgrip-toolkit/deck/logs/<Module>.log`. Every line carries its date. Lines the game has dropped since stay.
   - A line dated `0000-00-00` came before the first dated line. Its day is not known.
   - A `-- gap` line marks lines the game dropped before they were copied.
   - The folder holds character names. Keep it out of every repository.
-  - Copy a build to the Deck when the owner asks, with the game running or not. A reload loads it. A new addon's folder needs the game restarted.
+  - Copy a build to the Deck when asked, with the game running or not. A reload loads it. A new addon's folder needs the game restarted.
 - Type a module's development commands in chat. `/<module> help` lists them.
   - On the Deck that is the on-screen keyboard.
   - The toolkit page keeps Working Log and Once-Only Lines.
@@ -911,7 +914,7 @@ Rules.
 - Before reading anything only for a log line, ask `lib:Keeps(module, event)` (MINOR 145).
 - `devLogKind` records which kind of build wrote the log. A beta empties a working build's, a release empties a beta's too (MINOR 145).
 - Write the player's characters `me-1`, `me-2` and other players `peer-1`, for that session only.
-  - Keep only our own frames in an error line, with the player's name taken out.
+  - Keep only the toolkit's own frames in an error line, with the player's name taken out.
   - Other names inside free error text cannot be known.
   - Keep a character's number in its own saved table (`Character`). The account's file holds no character ID.
   - Mark data by that number, never a GUID.
@@ -1012,6 +1015,7 @@ The release workflow's first step checks these.
 
 - Write it for players.
 - Write one line per thing a player sees or feels.
+- Leave out a change no player sees or feels, such as a refactor, a test or a doc.
 - Start with the verb. One idea, no period, no semicolons.
 - Keep the game's words and the addon's terms.
 - Join only lines that share one verb and one place.
@@ -1029,8 +1033,8 @@ Conformance checks Install and the toolkit link. Review checks the rest.
 - Follow it with one sentence naming the module and what the character gains.
 - Tell the story as Jig, in the first person (decision 0112).
 - Give the story three beats. A chore wasted his time, he built something, and it frees him.
-- Take the story from the owner. Edit it only for grammar.
-- Change only what the owner was shown. Never add a section.
+- Take the story as given. Edit it only for grammar.
+- Change only what was shown and approved. Never add a section.
 - Rewrite Features and Settings whole. Never append.
 - Name each option by its label.
 
@@ -1125,14 +1129,14 @@ Check every line before a release. Parts 1 to 3 hold too. These lines add what t
 - [ ] Nothing is reachable only one way.
 - [ ] Both were checked in game, mouse and keyboard on a desktop and a gamepad on the Steam Deck.
 - [ ] The options page passed options.md, "Validating a page".
-- [ ] A panel of ours in or beside a Blizzard gamepad window does what the window's own frames do, seen on a gamepad.
-  - [ ] The cursor starts on a sensible button, and again when it enters our frames.
+- [ ] A module's panel in or beside a Blizzard gamepad window does what the window's own frames do, seen on a gamepad.
+  - [ ] The cursor starts on a sensible button, and again when it enters the module's frames.
   - [ ] A row is one stop.
   - [ ] Leaving a list and returning lands on the row left.
   - [ ] The right stick scrolls the list in focus and hands back to Blizzard's when the cursor leaves it.
   - [ ] The focus glow matches the window's, and the stick icon shows on the bar being scrolled.
   - [ ] A selects and the d-pad only moves.
-  - [ ] B and the hint bar act on our frames as on the window's own. Any difference is recorded.
+  - [ ] B and the hint bar act on the module's frames as on the window's own. Any difference is recorded.
   - [ ] When the focused button disappears, the cursor lands on one still there.
   - [ ] Nothing is set or cleared in combat.
 - Blizzard's code for that panel is `Blizzard_GamepadSmartNavigation/SmartNavigation.lua` and `Utility.lua`, `Blizzard_GamepadSharedUtility/FrameControlsManager.lua` and `Blizzard_SharedXMLBase/FocusEffects.lua`.
@@ -1171,7 +1175,7 @@ Check every line before a release. Parts 1 to 3 hold too. These lines add what t
 ## Fast
 
 - [ ] Speed is measured in the game, not judged from the code.
-- [ ] No frame of ours is over its bar (Part 3, "Performance") in a Deck session that used every feature.
+- [ ] No frame of the module's is over its bar (Part 3, "Performance") in a Deck session that used every feature.
 - [ ] `tools/perf-deck` passes.
 - [ ] Login (its first 10 s) is measured and reported apart (decision 0003).
 - [ ] Every cache has a named reason it refreshes.
@@ -1186,7 +1190,7 @@ Check every line before a release. Parts 1 to 3 hold too. These lines add what t
 
 - [ ] `scripts/check` passes.
 - [ ] Everything has been seen working in the game. What has not is reported as untested.
-- [ ] Before any Deck copy, `scripts/check` and the layout diff pass, and the last frame-time table has no frame of ours over its bar.
+- [ ] Before any Deck copy, `scripts/check` and the layout diff pass, and the last frame-time table has no frame of the module's over its bar.
 - [ ] No new control type goes out without a clean Deck pass.
 - [ ] A bug reported twice gets a test at its cause before the next copy (decision 0071).
 - [ ] Before a release the code audit ran (`module-review`, "Code audit"), each fix in its own commit.

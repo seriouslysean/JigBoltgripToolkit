@@ -31,7 +31,7 @@ Seen on the Steam Deck, 2026-12-13 09:41:25, Tackletron `00e255e`, `MINOR` 139, 
 ## Known gaps
 
 - A second fault of the same module within a burst is only counted. Its call shows if the count doubles on it. A fault whose stack names another module gets its own report.
-- The scan is set up when a working build starts its log. If the newest kit copy comes with an addon that starts none and loads later, the scan does not run that session. Reach: only a mix of our own test builds.
+- The scan is set up when a working build starts its log. If the newest kit copy comes with an addon that starts none and loads later, the scan does not run that session. Reach: only a mix of the toolkit's own test builds.
 - The cost of the narrower scan is not measured. Its line gives it.
 - What taints the binding table is not known. This finds the step, not the cause.
 
