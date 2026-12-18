@@ -1,7 +1,7 @@
 -- Lint on the client's Lua (5.1). The library's three files list every game global they read, so a misspelled
 -- game function fails lint (113 on); writing a global is reported everywhere, so the only globals the files set are
--- listed here. The core and the work file add to SlashCmdList; the core alone sets the /boltgrip word and the
--- binding header, and nothing else is set.
+-- listed here. The core and the work file add to SlashCmdList; the core alone sets the /boltgrip word, the
+-- binding header and the three addon menu functions every module's TOC names, and nothing else is set.
 std = "lua51"
 globals = { "SlashCmdList" }
 max_line_length = false
@@ -9,10 +9,11 @@ ignore = { "113", "21./self", "212" }
 
 files["JigBoltgripToolkit.lua"] = {
 	enable = { "113" },
-	globals = { "SLASH_BOLTGRIP1", "BINDING_HEADER_JIGBOLTGRIPTOOLKIT" },
+	globals = { "SLASH_BOLTGRIP1", "BINDING_HEADER_JIGBOLTGRIPTOOLKIT", "JigBoltgripToolkit_OnAddonCompartmentClick",
+		"JigBoltgripToolkit_OnAddonCompartmentEnter", "JigBoltgripToolkit_OnAddonCompartmentLeave" },
 	read_globals = { "C_AddOnProfiler", "C_AddOns", "C_CVar", "C_Timer", "ChatFrameUtil", "CreateFrame", "CreateSettingsButtonInitializer",
 		"CreateSettingsListSectionHeaderInitializer", "date", "debugprofilestop", "debugstack", "CHAT_FRAMES", "DEFAULT_CHAT_FRAME", "DisplayInterfaceActionBlockedMessage", "Enum",
-		"EventRegistry", "EventUtil", "GamepadSharedUtility", "GetTime", "InCombatLockdown",
+		"EventRegistry", "EventUtil", "GamepadSharedUtility", "GameTooltip", "GameTooltip_Hide", "GameTooltip_SetTitle", "GetTime", "InCombatLockdown",
 		"GRAY_FONT_COLOR", "hooksecurefunc", "InputUtil", "INTERFACE_ACTION_BLOCKED", "issecretvalue", "issecurevariable",
 		"LibStub", "LIGHTGRAY_FONT_COLOR", "RESET", "ScriptErrorsFrame", "ScrollUtil", "Settings",
 		"SMART_NAV_INPUT_DIRECTION", "SmartNavigation", "strtrim", "UIParent", "UISpecialFrames", "UnitName",

@@ -345,7 +345,7 @@ Read Blizzard's way of doing a job before writing a pattern.
 | Secret values and restrictions | `issecretvalue`, `C_RestrictedActions` | `AG/FrameScriptDocumentation.lua`, `AG/RestrictedActionsDocumentation.lua` |
 | Export and addon messages | `C_EncodingUtil`, `C_ChatInfo.SendAddonMessage` ("Sharing") | `AG/EncodingUtilDocumentation.lua`, `AG/ChatConstantsDocumentation.lua` |
 | Measuring cost | `C_AddOnProfiler`, `MeasureCall` ("Performance") | `AG/AddOnProfilerDocumentation.lua`, `Blizzard_AddOnList/AddonList.lua` |
-| An entry in the game's addon menu | `AddonCompartmentFunc` in the TOC | `Blizzard_Minimap/Mainline/AddonCompartment.lua` |
+| An entry in the game's addon menu | `AddonCompartmentFunc` in the TOC, naming the core's `JigBoltgripToolkit_OnAddonCompartment*` functions | `Blizzard_Minimap/Mainline/AddonCompartment.lua` |
 
 - Blizzard defers once and rebuilds. It never spreads work across frames with a time budget.
 - The kit's does ("Resilience", "Performance"). It is a departure kept for the measured cost on the Deck.
@@ -1047,6 +1047,7 @@ Conformance checks these.
 - Set `Title`, `Notes`, `Author`, `Version: @project-version@` and `X-License: GPL-3.0`.
 - Use the brief description as `Notes`, word for word.
 - Set `Category: Jig Boltgrip's Toolkit`.
+- Set `AddonCompartmentFunc: JigBoltgripToolkit_OnAddonCompartmentClick`, `AddonCompartmentFuncOnEnter: JigBoltgripToolkit_OnAddonCompartmentEnter` and `AddonCompartmentFuncOnLeave: JigBoltgripToolkit_OnAddonCompartmentLeave`. The sync writes them. A press opens the module's options out of combat.
 - Point `IconTexture` at a Blizzard icon (`Interface\Icons\...`), or at `Interface\AddOns\<Module>\Art\Icon`.
 - Ship the module's own icon as `.tga`, `.blp` or `.png`.
 - Make the icon read at 20 and 16 px (`AddonList.lua`, `AddonCompartment.lua`). Judge it in game.
