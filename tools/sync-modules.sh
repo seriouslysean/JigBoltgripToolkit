@@ -85,6 +85,37 @@ reopen() {
 	' "$1"
 }
 
+# The TOC with the game's addon menu pointed at the core's three functions: any earlier AddonCompartmentFunc lines go,
+# and the kit's follow the IconTexture line, else the Version line (conformance asks for these exact values).
+remenu() {
+	awk '
+		/^## AddonCompartmentFunc/ { next }
+		{ print }
+		/^## IconTexture:/ { put() }
+		/^## Version:/ { version = NR }
+		function put() {
+			if (done) return
+			print "## AddonCompartmentFunc: JigBoltgripToolkit_OnAddonCompartmentClick"
+			print "## AddonCompartmentFuncOnEnter: JigBoltgripToolkit_OnAddonCompartmentEnter"
+			print "## AddonCompartmentFuncOnLeave: JigBoltgripToolkit_OnAddonCompartmentLeave"
+			done = 1
+		}
+	' "$1" >"$tmp/menu"
+	# No IconTexture line: a second pass puts them after Version.
+	if ! grep -q '^## AddonCompartmentFunc:' "$tmp/menu"; then
+		awk '
+			{ print }
+			/^## Version:/ && !done {
+				print "## AddonCompartmentFunc: JigBoltgripToolkit_OnAddonCompartmentClick"
+				print "## AddonCompartmentFuncOnEnter: JigBoltgripToolkit_OnAddonCompartmentEnter"
+				print "## AddonCompartmentFuncOnLeave: JigBoltgripToolkit_OnAddonCompartmentLeave"
+				done = 1
+			}
+		' "$tmp/menu" >"$tmp/menu2"
+		mv "$tmp/menu2" "$tmp/menu"
+	fi
+}
+
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 failed=0
@@ -119,6 +150,13 @@ for root in "${modules[@]}"; do
 	for script in scripts/deploy-deck scripts/deploy-mac; do
 		cmp -s "$kit/skeleton/$script" "$root/$script" 2>/dev/null || changed+=("$script")
 	done
+	tocs=("$root"/*.toc)
+	toc=""
+	if [[ ${#tocs[@]} -eq 1 && -f ${tocs[0]} ]]; then
+		toc=${tocs[0]}
+		remenu "$toc"
+		cmp -s "$tmp/menu" "$toc" || changed+=("$(basename "$toc")")
+	fi
 	workflows=()
 	for workflow in "$root"/.github/workflows/*.yml; do
 		[[ -f $workflow ]] || continue
@@ -153,6 +191,8 @@ for root in "${modules[@]}"; do
 				chmod +x "$root/$file"
 				if git -C "$root" rev-parse --git-dir >/dev/null 2>&1; then git -C "$root" update-index --add --chmod=+x "$file"; fi
 			fi
+		elif [[ -n $toc && $file == "$(basename "$toc")" ]]; then
+			cat "$tmp/menu" >"$toc"
 		elif [[ $file != .github/* ]]; then
 			cat "$kit/$file" >"$lib/$file"
 		fi

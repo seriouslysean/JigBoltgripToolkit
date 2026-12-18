@@ -1149,6 +1149,33 @@ describe("load order", function()
 		C_AddOns.GetAddOnMetadata = metadata
 		assert(not ok, "a tester build refuses a working section")
 	end)
+	-- Fails if the game's addon menu cannot reach a module through the core's functions: a press opens another module's page
+	-- or acts in a fight, or hovering names no module.
+	it("the addon menu opens the pressed module's options out of combat, and its tooltip names the module", function()
+		local kept = { sub = Settings.RegisterVerticalLayoutSubcategory, open = Settings.OpenToCategory, fight = InCombatLockdown }
+		local ids, opened, fighting = 0, {}, false
+		Settings.RegisterVerticalLayoutSubcategory = function()
+			ids = ids + 1
+			local id = ids
+			return { GetID = function() return id end, SetExpanded = function() end }, { AddInitializer = function() end }
+		end
+		Settings.OpenToCategory = function(id) opened[#opened + 1] = id end
+		InCombatLockdown = function() return fighting end
+		local first, second = tk:RegisterModule("MenuOne"), tk:RegisterModule("MenuTwo")
+		JigBoltgripToolkit_OnAddonCompartmentClick("MenuTwo")
+		fighting = true
+		JigBoltgripToolkit_OnAddonCompartmentClick("MenuOne")
+		local tip = {}
+		GameTooltip = { SetOwner = function(_, owner, anchor) tip.owner, tip.anchor = owner, anchor end, Show = function() tip.shown = true end }
+		GameTooltip_SetTitle = function(_, title) tip.title = title end
+		JigBoltgripToolkit_OnAddonCompartmentEnter("MenuOne", "button")
+		Settings.RegisterVerticalLayoutSubcategory, Settings.OpenToCategory, InCombatLockdown = kept.sub, kept.open, kept.fight
+		GameTooltip, GameTooltip_SetTitle = nil, nil
+		assert(#opened == 1 and opened[1] == second.category:GetID() and first.category:GetID() ~= second.category:GetID(),
+			"a press opens only the pressed module's page, and none in a fight: " .. table.concat(opened, ","))
+		assert(tip.owner == "button" and tip.anchor == "ANCHOR_RIGHT" and tip.title == first.title and tip.shown,
+			"the tooltip names the hovered module")
+	end)
 	-- Fails if a sources section may put another row above its source choice.
 	it("a sources section starts with its source choice", function()
 		local choiceSecond = pcall(tk.BuildOptions, tk, m, {}, { { heading = "Late Sources", place = "sources", rows = {

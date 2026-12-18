@@ -9,7 +9,7 @@ How every toolkit addon is written, this library included, ending with the check
 - Any change to the core raises its `MINOR`. Every addon then takes the identical files; copies never differ at the same `MINOR`. A call of the core is never removed or renamed (`tests/public-api.txt`); `Work.lua` and `Share.lua` call only those.
 - A newer core can load after an older one has modules and commands registered. State lives on the library table (`lib.modules`, `lib.commands`) and is kept with `lib.x = lib.x or {}`; behavior that older hooks rely on goes in methods, so it runs the newest code. `Work.lua` keeps its state in its own tables, one set for each addon.
 - Blizzard's templates, Settings initializers, global strings and chat colors only. Mark any copied value with the file it came from.
-- The only globals are the slash commands, the binding header and one named frame, all the core's (see `.luacheckrc`); the work file sets only each module's slash word and saved variables.
+- The only globals are the slash commands, the binding header, the three addon menu functions and one named frame, all the core's (see `.luacheckrc`); the work file sets only each module's slash word and saved variables.
 - Comment why, briefly.
 
 ## Checks

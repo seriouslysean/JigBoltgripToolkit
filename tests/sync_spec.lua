@@ -137,6 +137,28 @@ describe("tools/sync-modules.sh", function()
 		assert.truthy(out:find(("Alpha: unchanged; kit %s, pin %s, released none"):format(kitMinor, head:sub(1, 7)), 1, true), out)
 	end)
 
+	-- Fails if a module's TOC keeps its own addon menu functions, or never gets the core's, so the menu skips the module or
+	-- conformance fails on the next sync.
+	local MENU = "## AddonCompartmentFunc: JigBoltgripToolkit_OnAddonCompartmentClick\n"
+		.. "## AddonCompartmentFuncOnEnter: JigBoltgripToolkit_OnAddonCompartmentEnter\n"
+		.. "## AddonCompartmentFuncOnLeave: JigBoltgripToolkit_OnAddonCompartmentLeave\n"
+	for _, case in ipairs({
+		{ what = "replaces its own menu lines", toc = "## Version: x\n## IconTexture: i\n## AddonCompartmentFunc: Mine_Click\n"
+			.. "## AddonCompartmentFuncOnEnter: Mine_Enter\n\nCore.lua\n", want = "## Version: x\n## IconTexture: i\n" .. MENU .. "\nCore.lua\n" },
+		{ what = "adds them after the icon", toc = "## Version: x\n## IconTexture: i\n\nCore.lua\n",
+			want = "## Version: x\n## IconTexture: i\n" .. MENU .. "\nCore.lua\n" },
+		{ what = "adds them after the version with no icon", toc = "## Version: x\n## X-License: GPL-3.0\n\nCore.lua\n",
+			want = "## Version: x\n" .. MENU .. "## X-License: GPL-3.0\n\nCore.lua\n" },
+	}) do
+		it("points a module's TOC at the core's addon menu functions: " .. case.what, function()
+			local dir = Module("Alpha")
+			Write(dir .. "/Alpha.toc", case.toc)
+			Run()
+			assert.are.equal(case.want, Read(dir .. "/Alpha.toc"))
+			assert.truthy(Run():find("Alpha: unchanged", 1, true))
+		end)
+	end
+
 	it("exits non-zero and shows the check's code when a module's check fails", function()
 		Module("alpha", { exit = 3 })
 		Module("beta")
