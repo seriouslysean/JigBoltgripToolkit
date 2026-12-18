@@ -1,7 +1,9 @@
--- conformance.lua run for real on a module checked out in a worktree inside its clone (decision 0131).
+-- conformance.lua run for real on a module whose embedded kit is compared with the toolkit's checkout beside its clone, at
+-- the commit the module's workflows pin (decision 0131 for the worktree, cairn:9179m for the pin).
 local here = debug.getinfo(1, "S").source:sub(2):match("^(.*)/[^/]*$") or "."
 local kit = assert(io.popen("cd " .. here .. "/.. && pwd")):read("*l")
 local lua = assert(io.popen("command -v lua5.1 || command -v lua")):read("*l")
+local GIT = "git -c user.name=t -c user.email=t@t -c commit.gpgsign=false"
 
 local function Sh(command)
 	local pipe = assert(io.popen(command .. " 2>&1"))
@@ -10,24 +12,65 @@ local function Sh(command)
 	return out
 end
 
+local function Line(command)
+	return (Sh(command):gsub("%s+$", ""))
+end
+
+-- A toolkit checkout of the kit's files as they are now, with two commits: `old`, then `new` with a changed core.
+-- A module in a worktree inside its clone embeds the files of `embeds` and pins `pins` in its workflows.
+local function Run(embeds, pins, stale)
+	local root = Line("mktemp -d")
+	local toolkit, clone, worktree = root .. "/JigBoltgripToolkit", root .. "/Mod", root .. "/Mod/.claude/worktrees/w"
+	Sh(("mkdir -p %q && cd %q && git ls-files -z | xargs -0 tar -cf - | tar -xf - -C %q"):format(toolkit, kit, toolkit))
+	Sh(("cd %q && git init -q && git add -A && %s commit -q -m old"):format(toolkit, GIT))
+	local commits = { old = Line(("git -C %q rev-parse HEAD"):format(toolkit)) }
+	Sh(("cd %q && echo '-- newer' >> JigBoltgripToolkit.lua && %s commit -q -am new"):format(toolkit, GIT))
+	commits.new = Line(("git -C %q rev-parse HEAD"):format(toolkit))
+	commits.unknown = ("0"):rep(40)
+	Sh(("mkdir -p %q && git -C %q init -q && %s -C %q commit -q --allow-empty -m x && git -C %q worktree add -q %q")
+		:format(clone, clone, GIT, clone, clone, worktree))
+	-- A module made from the kit's skeleton, as tools/new-module.sh starts one, its workflows pinned.
+	Sh(("cp -R %q/skeleton/. %q/ && mv %q/__ADDON__.toc %q/w.toc"):format(toolkit, worktree, worktree, worktree))
+	Sh(("sed -i.bak 's/__KIT_COMMIT__/%s/' %q/.github/workflows/*.yml && rm %q/.github/workflows/*.bak")
+		:format(commits[pins], worktree, worktree))
+	local lib = worktree .. "/Libs/JigBoltgripToolkit"
+	Sh(("mkdir -p %q && git -C %q archive %s JigBoltgripToolkit.lua Work.lua Share.lua tests | tar -xf - -C %q")
+		:format(lib, toolkit, commits[embeds], lib))
+	-- The libraries the skeleton lists; an empty locale library is enough for the client check to read.
+	Sh(("mkdir -p %q/Libs/LibStub %q/Libs/AceLocale-3.0 && cp %q/tests/LibStub.lua %q/Libs/LibStub/ && touch %q/Libs/AceLocale-3.0/AceLocale-3.0.lua")
+		:format(worktree, worktree, kit, worktree, worktree))
+	if stale then Sh(("echo '# stale' >> %q/tests/module-check.sh"):format(lib)) end
+	local out = Sh(("cd %q && %q Libs/JigBoltgripToolkit/tests/conformance.lua ."):format(worktree, lua))
+	os.execute(("rm -rf %q"):format(root))
+	return out
+end
+
 describe("the embedded kit check", function()
 	-- Fails if a module in <clone>/.claude/worktrees/<name> skips the comparison with the kit's checkout beside its clone.
 	it("compares a worktree's embedded files with the kit beside its clone", function()
-		local root = assert(io.popen("mktemp -d")):read("*l")
-		local clone, worktree = root .. "/Mod", root .. "/Mod/.claude/worktrees/w"
-		Sh(("ln -s %q %q/JigBoltgripToolkit && mkdir -p %q && git -C %q init -q && git -C %q -c user.name=t -c user.email=t@t commit -q --allow-empty -m x && git -C %q worktree add -q %q")
-			:format(kit, root, clone, clone, clone, clone, worktree))
-		-- A module made from the kit's skeleton, as tools/new-module.sh starts one.
-		Sh(("cp -R %q/skeleton/. %q/ && mv %q/__ADDON__.toc %q/w.toc"):format(kit, worktree, worktree, worktree))
-		local lib = worktree .. "/Libs/JigBoltgripToolkit"
-		Sh(("mkdir -p %q/tests && cp %q/*.lua %q/ && cp %q/tests/*.lua %q/tests/*.sh %q/tests/*.md %q/tests/"):format(lib, kit, lib, kit, kit, kit, lib))
-		-- The libraries the skeleton lists; an empty locale library is enough for the client check to read.
-		Sh(("mkdir -p %q/Libs/LibStub %q/Libs/AceLocale-3.0 && cp %q/tests/LibStub.lua %q/Libs/LibStub/ && touch %q/Libs/AceLocale-3.0/AceLocale-3.0.lua")
-			:format(worktree, worktree, kit, worktree, worktree))
-		Sh(("echo '# stale' >> %q/tests/module-check.sh"):format(lib))
-		local out = Sh(("cd %q && %q Libs/JigBoltgripToolkit/tests/conformance.lua ."):format(worktree, lua))
-		os.execute(("rm -rf %q"):format(root))
+		local out = Run("new", "new", true)
 		assert.truthy(out:find("FAIL the embedded tests/module-check.sh is the toolkit's", 1, true), out)
 		assert.falsy(out:find("SKIP the embedded", 1, true), out)
+	end)
+
+	-- Fails if a kit commit newer than the module's pin turns the module's check red, as it did before the pin was read.
+	it("passes a module on its pinned kit while the toolkit's checkout is ahead, with a notice", function()
+		local out = Run("old", "old")
+		assert.truthy(out:find("PASS the embedded JigBoltgripToolkit.lua is the toolkit's", 1, true), out)
+		assert.falsy(out:find("FAIL the embedded [%w%./%-]+ is the toolkit's"), out)
+		assert.truthy(out:find("NOTE the toolkit's checkout differs from the pinned kit", 1, true), out)
+	end)
+
+	-- Fails if embedded files older than the pin pass, which the release would then refuse.
+	it("fails embedded files that are not the pinned commit's", function()
+		local out = Run("old", "new")
+		assert.truthy(out:find("FAIL the embedded JigBoltgripToolkit.lua is the toolkit's", 1, true), out)
+		assert.falsy(out:find("NOTE the toolkit's checkout differs", 1, true), out)
+	end)
+
+	-- Fails if a pin the toolkit's checkout does not have passes unchecked.
+	it("fails a pin the toolkit's checkout does not have", function()
+		local out = Run("new", "unknown")
+		assert.truthy(out:find("FAIL the toolkit's checkout has the pinned commit", 1, true), out)
 	end)
 end)
