@@ -69,7 +69,7 @@ These outrank everything below. The first five outrank the rest.
     - Treat mouse and keyboard and gamepad as first-class.
     - Never break the controller.
     - Only an extra beside the main feature may be mouse and keyboard only. It never gets in the controller's way.
-    - Add no minimap icon.
+    - Add no minimap button. The game's addon menu holds each module's one entry.
     - Release only after both are checked in game.
 13. Put Self Found and friends first.
     - Know what the character could know. Their own finds come first, then what friends, guild or group told them, kept apart.
