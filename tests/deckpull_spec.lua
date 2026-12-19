@@ -197,6 +197,14 @@ describe("tools/deck-pull.sh", function()
 		Save({ "2026-12-12 12:00:00 session client=1", "12:05:00 cpu avg_ms=0.1 peak_ms=9.5 over_5ms=3.0 over_10ms=0.0 over_50ms=0.0" })
 		Run("deck-pull.sh")
 		assert.equal(0, select(2, Run("perf-deck 1"))) -- the newest session has none
+		-- A release check read every module's log, so one module's freeze failed another's release.
+		Write(root .. "/pulls/logs/Other.log",
+			"2026-12-12 12:00:00 session client=1\n2026-12-12 12:05:00 cpu avg_ms=0.1 peak_ms=90 over_5ms=1 over_10ms=1 over_50ms=1\n")
+		assert.equal(1, select(2, Run("perf-deck 1")))
+		out, code = Run("perf-deck 1 Mod")
+		assert.equal(0, code, out)
+		assert.not_matches("Other", out)
+		assert.equal(2, select(2, Run("perf-deck 1 Nope")))
 		os.execute(("rm %q"):format(root .. "/logins"))
 		assert.is_nil(Read(root .. "/logins"))
 	end)
