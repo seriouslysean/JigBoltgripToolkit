@@ -78,6 +78,7 @@ A module may use its own icon in the AddOns list and the addon menu (rules.md, "
 | Tackletron | `--ink --tilt -45 --crop 375 520 1447` on its `docs/logo-ink.png`: the float stands upright, centred and a little low, at 80% of the square |
 | Sparklescope 6000 | `--ink --crop 655 503 1575` on its `docs/logo-ink.png` (photo built with `--ruled`): the drawing fills 77% of the sheet's width, as Tackletron's float fills its height, and its top margin is 1.62 times its bottom one, so it sits a little low |
 | Buzzbuckle | `--ink --crop 640 430 1300` on its `docs/logo-ink.png` (photo built with `--region 285 355 1700 1220 --ruled`): the buckle sits on its strap, which runs off both sides, with the keeper loop inside the square |
+| Druidic Manalyzer | `--ink --crop 1797 1101 2138` on its `docs/logo-ink.png`, the drawing with 700 px of white added on every side: the earring lies on a table with its clasp resting on its shadow, the gem at half size low on the sheet |
 
 ## A new grid or punch
 

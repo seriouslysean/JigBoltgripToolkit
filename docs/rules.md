@@ -855,7 +855,8 @@ Test copies.
   - `tools/deck-pull.sh` copies every module's saved file, `taint.log`, the game's `Screenshots` and the Deck's Steam captures in one login.
   - Screenshots on the Deck are Steam captures (Steam + R1), not the game's binding. "Capped" means a Steam capture. Set `JBT_DECK_STEAM_SHOTS` to the game's folder under `.local/share/Steam/userdata/<steam id>/760/remote/`. The captures land in `game/<app id>/screenshots/`.
   - List a test's captures with `tools/captures.sh deck|mac <Module>`. It names each capture since the last mark, the session it fell in and its full path.
-  - Read every capture it lists before answering, then run the `--mark` line the listing ends with.
+  - Read captures only for a reported test, and read every one from that test's sessions before answering.
+  - With no test reported, run the `--mark` line the listing ends with and open none.
   - The Deck keeps a copy of each save until it is pulled, the newest 200 (`tools/deck-keep.sh`, decision 0120). The pull collects them all, so several reloads between two pulls lose nothing.
   - Run it when asked, or once a session on the Deck is over. The game may be running. It saves its logs only at logout and reload, so never poll.
   - Read `~/.local/share/jig-boltgrip-toolkit/deck/logs/<Module>.log`. Every line carries its date. Lines the game has dropped since stay.
