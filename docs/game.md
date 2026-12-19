@@ -134,6 +134,10 @@ Tackletron.
   - 7 slots and 10 macros, 3.3 ms on average over 177 edits.
   - 14 slots and 27 macros, 4.7 to 10.0 ms over 15 edits. A later run gave 6.4 ms on average, 8.7 at most, over 50.
   - A new icon costs the same as a new body.
+- A secure attribute and a macro body set in `PLAYER_REGEN_DISABLED` hold through the fight. `EditMacro` there took 6.5 ms (Buffulator de4adb8, Deck, 71542, 2026-12-18).
+- Auras still read in `PLAYER_REGEN_DISABLED` (Buffulator de4adb8, Deck, 71542, 2026-12-18).
+- A self buff cast from a macro in cat form leaves the form and casts (Buffulator de4adb8, Deck, 71542, 2026-12-18).
+- A `/castsequence` starts over at its first step after its last step succeeds (source, `Blizzard_ChatFrameBase/Shared/CastSequenceManager.lua:44-50`, and seen on the Deck, 71542, 2026-12-18).
 - `C_Spell.GetSpellQueueWindow()` gives milliseconds. It read 400 (Buffulator 5443fd2, Deck, 71346, 2026-12-14). The API documentation names no unit.
 - `PlayerCastingBarFrame` is a bottom managed frame with anchor points only while shown (source, `ManagedFrameSystem.lua`).
 - What is anchored to the cast bar is not drawn while it is hidden, and jumps when it hides (seen).

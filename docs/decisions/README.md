@@ -32,7 +32,7 @@ One file per decision across the toolkit and its modules, in the MADR shape (adr
 | 0075 | [Key binding rows carry no search tag of ours](0075-keybinding-rows-carry-no-search-tag-of-ours.md) | all modules | accepted; not the cause |
 | 0100 | [Our rows leave nothing that Options search reads unprotected](0100-our-rows-leave-nothing-search-reads-unprotected.md) | all modules | accepted, checks in game pending |
 | 0077 | [The panel steps aside while the map holds the profession window's slot](0077-the-panel-steps-aside-while-the-map-holds-the-profession-window-slot.md) | Recipe Vacuum | accepted, test pending |
-| 0083 | [Protected controls grey out in combat](0083-protected-controls-grey-out-in-combat.md) | all modules | accepted |
+| 0083 | [Protected controls grey out in combat](0083-protected-controls-grey-out-in-combat.md) | all modules | accepted, Buffulator exception 0134 |
 
 ## Data
 
@@ -132,7 +132,8 @@ One file per decision across the toolkit and its modules, in the MADR shape (adr
 | 0010 | [Buff Next casts only on a press](0010-buff-next-casts-only-on-a-press.md) | Buffulator | accepted |
 | 0011 | [Buff Next picks the best rank the target can take](0011-buff-next-picks-the-best-rank-the-target-can-take.md) | Buffulator | accepted |
 | 0032 | [Buff Next is a secure button, a key binding and a /click macro](0032-buff-next-is-a-secure-button-a-key-binding-and-a-click-macro.md) | Buffulator | accepted, macro superseded by 0094 |
-| 0094 | [Buff Next's macro gets its cast as it is pressed](0094-buff-nexts-macro-gets-its-cast-as-it-is-pressed.md) | Buffulator | accepted, checks in game pending |
+| 0094 | [Buff Next's macro gets its cast as it is pressed](0094-buff-nexts-macro-gets-its-cast-as-it-is-pressed.md) | Buffulator | accepted, checks in game pending, combat limit superseded by 0134 |
+| 0134 | [Buff Next casts a sequence in combat](0134-buff-next-casts-a-sequence-in-combat.md) | Buffulator | accepted, check in game pending |
 | 0033 | [PvP-flagged strangers are buffed by default, told once](0033-pvp-flagged-strangers-are-buffed-by-default-told-once.md) | Buffulator | accepted |
 | 0070 | [Buffulator's need line casts Buff Next on a tap](0070-buffulators-need-line-casts-buff-next-on-a-tap.md) | Buffulator | accepted, check in game pending |
 | 0076 | [Buffulator's buffs go to everyone, each with a switch](0076-buffulator-buffs-go-to-everyone-each-with-a-switch.md) | Buffulator | accepted |

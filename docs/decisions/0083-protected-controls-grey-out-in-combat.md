@@ -4,6 +4,7 @@
 - Status: accepted
 - Scope: all modules
 - Kind: gamepad and taint
+- Exception: Buffulator's Buff Next in combat, decision 0134
 
 ## Context
 
