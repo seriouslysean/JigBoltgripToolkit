@@ -1091,7 +1091,9 @@ Review checks these.
 - Use the README as the description, from the brief description to its last line, "Part of Jig Boltgrip's Toolkit", word for word.
 - Leave the badges, the images and Install out of the description.
 - Print both from the release tag's README with `tools/curseforge-page.lua`, and paste them at each release.
-- Set the description editor to Markdown. The WYSIWYG editor escapes `<account>` twice.
+- Paste the description in the editor's Markdown mode and save.
+  - Then switch to WYSIWYG, set the saved-file path line again as plain text, and save. A save from Markdown mode escapes `<account>` twice and drops the backslash before it.
+  - Reload the editor and check the line. The public page can lag by several minutes.
 - Upload the numbered images to the gallery by hand.
 - Create the module's GitHub repository before its CurseForge project, so the README's issue link works.
 - Give every project the same settings.
@@ -1100,7 +1102,6 @@ Review checks these.
   - Set the donation method to PayPal with the address the other projects use, and keep that address out of every repository.
   - Set Source to GitHub with `https://github.com/seriouslysean/<Repo>`.
   - Set the issue tracker to External with `https://github.com/seriouslysean/<Repo>/issues`, on the legacy site's Issues settings page.
-  - Read and save Source and the issue tracker on the legacy site's settings pages, since the new editor shows them empty.
 
 ### Docs
 
