@@ -549,7 +549,6 @@ Chat lines show a gnomish machine at work, its noise then its report.
 - The model line is "Boltgrip's Recipe Vacuum whirs and rattles. Intake complete! 2 recipes from Corporal Bluth!"
 - Make each line a little odd and mostly helpful, the way a gnomish device talks.
 - Say it in terms of what the device does in the world, never in screen or controller terms.
-  - Approved, "Boltgrip's Omniadjustor clicks and whirs. Servo-balancers tuned! Augmenting visual acuity of usable items! Preparing optimal tool routines!"
   - Rejected, "Right stick takes over the bags while they're open!"
   - Rejected, "Dimming everything but the usable items while the bags are open!"
 - Name an item in a chat line by its link, through `lib.ItemText(itemID)`.
