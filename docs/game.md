@@ -332,6 +332,26 @@ WoW Forever 1.60.1 (Interface 16001), Camelot overrides, Gamepad UI. Read this b
 - UNVERIFIED: inferred. Run its test in E before relying on it, then mark it DECK.
 - The source tree has no `GlobalStrings`. Read a typed slash string in game from `_G["SLASH_"..KEY.."1"]`.
 
+## Gamepad UI at a glance
+
+What addon code can do under the Gamepad UI, each row with its source. Safe is measured clean on the Deck; taints is measured or read to taint; unknown is untested or contradicted. Only a proven cause becomes a ban in rules.md.
+
+| Call or path | Status | Source |
+|---|---|---|
+| Secure button `type="click"` on a Blizzard button (`MinimapCluster.ZoneTextButton`) | safe | B1 |
+| SmartNavigation's A press on an addon's secure button | safe | B2 |
+| Secure button macro `/mappin` | safe | B3, B4 |
+| Blizzard queries that build shared state on first use: `IsAnyBagOpen`, `IsBagOpen`, `ContainerFrameUtil_Enumerate*` | taints | D20 |
+| `OpenWorldMap`, `ToggleWorldMap`, `ShowUIPanel`, `HideUIPanel` from addon code | taints | D1, D4 |
+| `/run`, `/script`, `/dump` in a macro | taints | D3 |
+| Writing into Blizzard frames, menus, Settings lists, `ScrollBox` data, `HelpTip:Show` | taints | D5, D17 |
+| SmartNavigation methods called directly | taints | D6 |
+| A function as a proxy setting's default or name | taints | D19 |
+| `SetOverrideBinding*`, `ClearOverrideBindings` from insecure Lua on a module's own binding frame | unknown | B6, E3, D20 |
+| Other secure button types and macro slash commands | unknown | B1, B3, B5, E1, E2 |
+| `C_SettingsUtil.OpenSettingsPanel`, `Settings.OpenToCategory` | unknown | D14, E6 |
+| Loading a Blizzard load-on-demand addon | unknown | D8, E4 |
+
 ## A. Rule of thumb
 
 1. Whoever starts the Lua execution decides taint. A Blizzard function called by addon code runs tainted, and so is all it writes or selects.
@@ -491,6 +511,10 @@ Macro-run caveats:
 - D18. Camelot has no `ProfessionsBookFrame`: the Professions micro button toggles `ProfessionsFrame` (SRC `Camelot/MainMenuBarMicroButtonsOverrides.lua:33`).
 - D19. A function as a proxy setting's default or name, from addon code: `ProxySettingMixin:Init` calls it unprotected, so `SettingsPanel:RegisterSetting` writes a tainted entry in `SettingsPanel.settings`. Every action button's click walks that table (`Settings.GetValue("lockActionBars")`) and is blocked when the walk passes the entry first. DECK, 71309, 2026-12-07 (`UseAction()` blocked from a gamepad press, 1 of 3 sessions).
   - SRC `Blizzard_Settings_Shared/Blizzard_Setting.lua:3,32,46,340`, `Blizzard_SettingsInbound.lua:213-216`, `Blizzard_SettingsPanel.lua:760,778-786`, `Blizzard_ActionBar/Shared/ActionButton.lua:1409`. Getter and setter are called under `securecallfunction` and are safe ([decision 0107](decisions/0107-sharing-waits-while-chat-is-unavailable.md)).
+
+- D20. A Blizzard query that builds shared state the first time it is asked runs that build under the caller's taint. `IsAnyBagOpen` and `IsBagOpen` walk `ContainerFrameUtil_EnumerateContainerFrames`, which fills the private `containerFrames` and `bagFrames` tables when they are empty, and `InitializeGamepad` empties them (SRC `Blizzard_UIPanels_Game/Mainline/ContainerFrame.lua:368-376,2235-2238,2346-2372,3086`). Asked from addon code with every bag closed after the switch to the Gamepad UI, the tables are built tainted, and Blizzard's next reader is blocked. Read the frames' `IsShown` instead.
+  - DECK, 71542, 2026-12-19: a login call that reached `IsAnyBagOpen` with the bags closed blocked the first game-menu click (`ADDON_ACTION_FORBIDDEN: SetPreferredGamepadInteractTarget()`, `InputBindingManager.activeBindings.*` tainted). Removing that call cleared it. The bisect removed the module's override binding calls with it, so the `IsShown` fix is the test that separates the two (Omniadjustor 71364ea).
+  - Tackletron makes override binding calls from insecure Lua on the same secure template and never asks about bags; its gamepad sessions show no such block.
 
 ## E. Smallest Deck tests for the unverified patterns
 
