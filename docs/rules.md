@@ -1093,13 +1093,14 @@ Review checks these.
 - Print both from the release tag's README with `tools/curseforge-page.lua`, and paste them at each release.
 - Set the description editor to Markdown. The WYSIWYG editor escapes `<account>` twice.
 - Upload the numbered images to the gallery by hand.
-- Set the same project settings on every project, in General, Source and the legacy Issues settings.
-  - Main category the module's own, Addons class, comments on, listed.
-  - License GNU General Public License version 3 (GPLv3).
-  - Donation method PayPal, with the same address on every project.
-  - Source GitHub, the module's repository URL.
-  - Issue tracker External, the repository's GitHub issues URL.
-- Create a module's GitHub repository before its CurseForge project, so the README's issue link works.
+- Create the module's GitHub repository before its CurseForge project, so the README's issue link works.
+- Give every project the same settings.
+  - Choose the module's own main category and the Addons class, allow comments and keep the project listed.
+  - Set the license to GNU General Public License version 3 (GPLv3).
+  - Set the donation method to PayPal with the address the other projects use, and keep that address out of every repository.
+  - Set Source to GitHub with `https://github.com/seriouslysean/<Repo>`.
+  - Set the issue tracker to External with `https://github.com/seriouslysean/<Repo>/issues`, on the legacy site's Issues settings page.
+  - Read and save Source and the issue tracker on the legacy site's settings pages, since the new editor shows them empty.
 
 ### Docs
 
