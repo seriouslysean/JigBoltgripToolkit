@@ -256,12 +256,34 @@ describe("tools/captures.sh", function()
 		assert.matches("No captures since 2026%-12%-19 09:06:46", (Run("deck Mod")))
 	end)
 
+	-- With no mark the last session's start hid every earlier run's captures; the day's are listed and the start is said.
+	it("lists the whole day of the last session with no mark, and says so", function()
+		local out = Run("deck Mod")
+		assert.matches("08:57:39", out)
+		assert.matches("No mark yet: listing from the start of 2026%-12%-19", out)
+	end)
+
+	-- A mark on one second hid a second capture taken in that same second.
+	it("keeps a second capture from the marked second, and warns of a name it cannot read", function()
+		Write(root .. "/pulls/game/123/screenshots/20261219090646_2.png", "")
+		Write(root .. "/pulls/game/123/screenshots/notes.txt", "")
+		Write(root .. "/seen/deck-Mod", "20261219090646|20261219090646_1.jpg\n")
+		local out = Run("deck Mod")
+		assert.matches("20261219090646_2.png", out)
+		assert.matches("1 captures since", out)
+		assert.matches("1 files in the capture folders have a name not read as a capture", out)
+	end)
+
 	-- The Mac keeps its log inside the saved file, each line a Lua string with escaped quotes.
-	it("reads the Mac's sessions from the saved file and the game's own captures", function()
+	it("reads every Mac account's sessions from its saved file, and the game's own captures", function()
 		Write(root .. "/mac/_forever_/WTF/Account/A/SavedVariables/Mod.lua",
 			'Mod = { devLog = { "2026-12-18 17:16:08 session client=1 addon=\\"ccc3333@3 x\\" level=1" } }\n')
+		Write(root .. "/mac/_forever_/WTF/Account/B/SavedVariables/Mod.lua",
+			'Mod = { devLog = { "2026-12-18 17:20:00 session client=1 addon=\\"ddd4444@4 x\\" level=1" } }\n')
+		Write(root .. "/mac/_forever_/Screenshots/WoWScrnShot_121826_171946.jpg", "")
 		Write(root .. "/mac/_forever_/Screenshots/WoWScrnShot_121826_172046.jpg", "")
 		local out = Run("mac Mod")
-		assert.matches("2026%-12%-18 17:20:46  session 2026%-12%-18 17:16:08 ccc3333@3 ", out)
+		assert.matches("2026%-12%-18 17:19:46  session 2026%-12%-18 17:16:08 ccc3333@3 ", out)
+		assert.matches("2026%-12%-18 17:20:46  session 2026%-12%-18 17:20:00 ddd4444@4 ", out)
 	end)
 end)
