@@ -14,6 +14,8 @@ These addons are physical devices that Jig, a gnome engineer and warrior, builds
 These outrank everything below. The first five outrank the rest.
 
 1. Help the player use what they earn by playing, and never hand it to them.
+   - Pick, suggest or equip only an item the character can use now, its level and skill included.
+   - Showing an item the character cannot use yet as information, as a recipe or drop list does, is fine.
 2. Assume the game knows, and try every way to ask it before shipping a list.
 3. Fit WoW (conformance).
    - Use Blizzard's templates, atlases, fonts, colors, global strings, enums and APIs.
