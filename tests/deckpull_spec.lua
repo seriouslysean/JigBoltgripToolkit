@@ -201,3 +201,29 @@ describe("tools/deck-pull.sh", function()
 		assert.is_nil(Read(root .. "/logins"))
 	end)
 end)
+
+describe("tools/deck-smoke.sh", function()
+	local root
+	before_each(function() root = assert(io.popen("mktemp -d")):read("*l") end)
+	after_each(function() os.execute(("rm -rf %q"):format(root)) end)
+
+	local session = '2026-12-19 06:39:58 session client=1.60.1 build=71542 addon="304f166+@34 304f166 2026-12-19T11:00:00Z"'
+	local taintBlock = "12/19 06:40:05.120  An action was blocked because of taint from Mod - SetPreferredGamepadInteractTarget()"
+	-- Each row is one way a run is judged: its log lines, its taint.log copies by name, the commit asked for, the exit.
+	local cases = {
+		{ "a clean run passes", { session, "2026-12-19 06:40:10 pad move dir=UP" }, { ["2026-12-19_064012"] = "12/19 06:40:01.000  Global variable read\n" }, nil, 0 },
+		{ "a refusal in the module's log fails, though taint.log never gets it", { session, "2026-12-19 06:40:05 interface blocked text=x owner=unknown" }, { ["2026-12-19_064012"] = "" }, nil, 1 },
+		{ "a blocked line in taint.log fails", { session, "2026-12-19 06:40:10 pad move dir=UP" }, { ["2026-12-19_064012"] = taintBlock .. "\n" }, nil, 1 },
+		{ "taint.log lines after the module's last line belong to a later session", { session, "2026-12-19 06:40:04 pad move dir=UP" }, { ["2026-12-19_064012"] = taintBlock .. "\n" }, nil, 0 },
+		{ "no taint.log copied since the run is inconclusive", { session, "2026-12-19 06:40:10 pad move dir=UP" }, { ["2026-12-19_063000"] = "" }, nil, 2 },
+		{ "another build's run is inconclusive", { session }, { ["2026-12-19_064012"] = "" }, "3fed297", 2 },
+	}
+	for _, case in ipairs(cases) do
+		it(case[1], function()
+			Write(root .. "/logs/Mod.log", table.concat(case[2], "\n") .. "\n")
+			for name, text in pairs(case[3]) do Write(root .. "/taint/" .. name .. ".log", text) end
+			local out, code = Sh(("JBT_DECK_PULLS=%q %s/tools/deck-smoke.sh Mod %s"):format(root, kit, case[4] or ""))
+			assert.equals(case[5], code, out)
+		end)
+	end
+end)

@@ -856,6 +856,10 @@ Test copies.
   - A `-- gap` line marks lines the game dropped before they were copied.
   - The folder holds character names. Keep it out of every repository.
   - Copy a build to the Deck when asked, with the game running or not. A reload loads it. A new addon's folder needs the game restarted.
+- Smoke-test each Deck copy before relying on it ([game.md](game.md), "Gamepad UI at a glance").
+  - Enable only that module, then open the game menu and AddOns by pad, close them, open and close the bags, and open the radial.
+  - Reload, run `tools/deck-pull.sh`, then `tools/deck-smoke.sh <Module> <commit>`.
+  - Exit 0 passes, 1 is a refusal to fix before anything else, and 2 gives no verdict, so run the path again.
 - Type a module's development commands in chat. `/<module> help` lists them.
   - On the Deck that is the on-screen keyboard.
   - The toolkit page keeps Working Log and Once-Only Lines.
