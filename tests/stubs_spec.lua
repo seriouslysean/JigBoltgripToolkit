@@ -12,7 +12,7 @@ describe("stand-ins", function()
 		assert(table.concat(order, " ") == "script hook")
 	end)
 
-	-- A stub in place of the game's gamepad key names failed to join a binding key, so a module wrote the keys out.
+	-- A stub in place of the game's gamepad key names dropped out of a joined binding key, so a module wrote the keys out.
 	it("give the game's gamepad key names as strings", function()
 		assert.equals("CTRL-PAD1", GAMEPAD_MOD_RIGHT .. "-" .. GAMEPAD_FACE_BOTTOM)
 		assert.equals("PADRSTICK", GAMEPAD_STICK_RIGHT_PRESS)
