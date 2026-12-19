@@ -519,7 +519,8 @@ Macro-run caveats:
   - Read the bag frames' `IsShown` instead of asking these queries.
 
 - D21. Collapsing a bag under the Gamepad UI from addon code taints the gamepad bindings. Blizzard's own collapse sets the bag button's `isCollapsed` and calls `ContainerFrame_GenerateFrame(containerFrame, 0, 0)` from the pad's context action (SRC `Blizzard_UIPanels_Game/Mainline/ContainerFrame.lua:3345-3354,3493`). The same two steps from addon code, on `GamepadBagBar:GetBagButton(bag)` and `ContainerFrameCombinedBags`, run the rebuild tainted.
-  - DECK, 71542, 2026-12-19: `InputBindingManager.activeBindings` (PAD1, PAD3, PAD4, PADBACK) turned tainted, and after the bags closed `ADDON_ACTION_FORBIDDEN: SetPreferredGamepadInteractTarget()` was blocked (`MainActionBarFrame.lua:373`, `tools/deck-smoke.sh` exit 1). The same build without those steps ran clean (Omniadjustor f643481).
+  - DECK, 71542, 2026-12-19: `InputBindingManager.activeBindings` (PAD1, PAD3, PAD4, PADBACK) turned tainted, and `ADDON_ACTION_FORBIDDEN: SetPreferredGamepadInteractTarget()` was blocked (`Blizzard_GamepadActionBars/MainActionBarFrame.lua:373`, `tools/deck-smoke.sh` exit 1, Omniadjustor f643481). The builds just before and after it, without those steps, ran clean (3b8deab, dfa2ffe).
+  - Leave a bag's collapse to the player's pad.
 
 ## E. Smallest Deck tests for the unverified patterns
 
