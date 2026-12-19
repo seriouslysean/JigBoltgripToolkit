@@ -12,6 +12,12 @@ describe("stand-ins", function()
 		assert(table.concat(order, " ") == "script hook")
 	end)
 
+	-- A stub in place of the game's gamepad key names failed to join a binding key, so a module wrote the keys out.
+	it("give the game's gamepad key names as strings", function()
+		assert.equals("CTRL-PAD1", GAMEPAD_MOD_RIGHT .. "-" .. GAMEPAD_FACE_BOTTOM)
+		assert.equals("PADRSTICK", GAMEPAD_STICK_RIGHT_PRESS)
+	end)
+
 	-- With no chat windows named, the kit's line went to a stub window and a module's spec read no chat lines.
 	it("give a printed line to client.chat once", function()
 		local G = getfenv(0)
