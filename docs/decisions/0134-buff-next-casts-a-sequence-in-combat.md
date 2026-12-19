@@ -17,8 +17,7 @@ A test build set a cast sequence of the player's missing buffs when the fight st
 
 A product choice, 2026-12-18 (`cairn:5rkag`).
 
-- On `PLAYER_REGEN_DISABLED`, Buff Next's macro body and secure button get one line: `/castsequence [@target,help,nodead][@player] reset=target/combat`, then every buff the player can cast on others, most important first.
-- The player's own missing buffs lead the list, so a press with no friendly target buffs the player first.
+- On `PLAYER_REGEN_DISABLED`, Buff Next's macro body and secure button get one line: `/castsequence [combat,@target,help,nodead][combat,@player] reset=target/combat`, then every buff the player can cast, by pass, whatever they wear.
 - A friendly target takes the list from its first step. Changing target starts it over.
 - After the last step the sequence starts over, as the game's cast sequences do.
 - A blessing chosen by class is picked for the player, since the list is set before the target is known.
@@ -33,7 +32,7 @@ A product choice, 2026-12-18 (`cairn:5rkag`).
 
 ## Rejected
 
-- Only the player's missing buffs: a fully buffed player had nothing to cast on a friend.
+- Only missing buffs: the list is the same every fight, and a fully buffed player had nothing to cast on a friend.
 - A last step that can never cast, to stop the list: not a pattern in Blizzard's code, and its error would show on every press.
 - Buff Next off in combat (0083's form): a press in a fight did nothing while buffs were missing.
 
