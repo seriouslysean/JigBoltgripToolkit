@@ -1093,6 +1093,13 @@ Review checks these.
 - Print both from the release tag's README with `tools/curseforge-page.lua`, and paste them at each release.
 - Set the description editor to Markdown. The WYSIWYG editor escapes `<account>` twice.
 - Upload the numbered images to the gallery by hand.
+- Set the same project settings on every project, in General, Source and the legacy Issues settings.
+  - Main category the module's own, Addons class, comments on, listed.
+  - License GNU General Public License version 3 (GPLv3).
+  - Donation method PayPal, with the same address on every project.
+  - Source GitHub, the module's repository URL.
+  - Issue tracker External, the repository's GitHub issues URL.
+- Create a module's GitHub repository before its CurseForge project, so the README's issue link works.
 
 ### Docs
 
