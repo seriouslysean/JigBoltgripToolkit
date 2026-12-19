@@ -332,6 +332,26 @@ WoW Forever 1.60.1 (Interface 16001), Camelot overrides, Gamepad UI. Read this b
 - UNVERIFIED: inferred. Run its test in E before relying on it, then mark it DECK.
 - The source tree has no `GlobalStrings`. Read a typed slash string in game from `_G["SLASH_"..KEY.."1"]`.
 
+## Gamepad UI at a glance
+
+What addon code can do under the Gamepad UI, each row with its source. Safe is measured clean on the Deck. Taints is measured on the Deck (DECK) or read in Blizzard's source (SRC). Unknown is untested, contradicted or a cause not yet separated. Only a proven cause becomes a ban in rules.md.
+
+| Call or path | Status | Source |
+|---|---|---|
+| Secure button `type="click"` on a Blizzard button (`MinimapCluster.ZoneTextButton`) | safe | B1, DECK |
+| SmartNavigation's A press on an addon's secure button | safe | B2, DECK |
+| Secure button macro `/mappin` | safe | B3, B4, DECK |
+| Blizzard queries that build shared state on first use: `IsAnyBagOpen`, `IsBagOpen`, `ContainerFrameUtil_Enumerate*` | unknown | D20, E11 |
+| `OpenWorldMap`, `ToggleWorldMap`, `ShowUIPanel`, `HideUIPanel` from addon code | taints | D1 DECK, D4 SRC |
+| `/run`, `/script`, `/dump` in a macro | taints | D3, DECK |
+| Writing into Blizzard frames, menus, Settings lists, `ScrollBox` data, `HelpTip:Show` | taints | D5, D17, DECK |
+| SmartNavigation methods called directly | taints | D6, DECK |
+| A function as a proxy setting's default or name | taints | D19, DECK |
+| `SetOverrideBinding*`, `ClearOverrideBindings` from insecure Lua on a module's own binding frame | unknown | B6, E3, D20 |
+| Other secure button types and macro slash commands | unknown | B1, B3, B5, E1, E2 |
+| `C_SettingsUtil.OpenSettingsPanel`, `Settings.OpenToCategory` | unknown | D14, E6 |
+| Loading a Blizzard load-on-demand addon | unknown | D8, E4 |
+
 ## A. Rule of thumb
 
 1. Whoever starts the Lua execution decides taint. A Blizzard function called by addon code runs tainted, and so is all it writes or selects.
@@ -492,6 +512,11 @@ Macro-run caveats:
 - D19. A function as a proxy setting's default or name, from addon code: `ProxySettingMixin:Init` calls it unprotected, so `SettingsPanel:RegisterSetting` writes a tainted entry in `SettingsPanel.settings`. Every action button's click walks that table (`Settings.GetValue("lockActionBars")`) and is blocked when the walk passes the entry first. DECK, 71309, 2026-12-07 (`UseAction()` blocked from a gamepad press, 1 of 3 sessions).
   - SRC `Blizzard_Settings_Shared/Blizzard_Setting.lua:3,32,46,340`, `Blizzard_SettingsInbound.lua:213-216`, `Blizzard_SettingsPanel.lua:760,778-786`, `Blizzard_ActionBar/Shared/ActionButton.lua:1409`. Getter and setter are called under `securecallfunction` and are safe ([decision 0107](decisions/0107-sharing-waits-while-chat-is-unavailable.md)).
 
+- D20. A Blizzard query that builds shared state the first time it is asked runs that build under the caller's taint. UNVERIFIED on the Deck (E11).
+  - SRC: `IsAnyBagOpen` reaches `IsBagOpen` through `CheckIsBagOpen_Internal`, and `IsBagOpen` reaches `ContainerFrameUtil_EnumerateContainerFrames` through `ContainerFrameUtil_GetShownFrameForID`. That function fills the private `containerFrames` and `bagFrames` tables when they are empty. `InitializeGamepad` empties them, as does a switch between combined and separate bags (`Blizzard_UIPanels_Game/Mainline/ContainerFrame.lua:368-376,2219-2238,2346-2372,2416-2422,2491,2498,3082-3088`).
+  - DECK, 71542, 2026-12-19: a login call that reached `IsAnyBagOpen` with the bags closed blocked the first game-menu click (`ADDON_ACTION_FORBIDDEN: SetPreferredGamepadInteractTarget()`, `InputBindingManager.activeBindings.*` tainted). Removing the call cleared it, but the same change removed the module's override binding calls, so the cause is not yet separated.
+  - Read the bag frames' `IsShown` instead of asking these queries.
+
 ## E. Smallest Deck tests for the unverified patterns
 
 - Working build only. One action per press, one test per session, a reload between.
@@ -511,6 +536,8 @@ Macro-run caveats:
 - E8. `type="click"` with `RegisterForClicks("AnyUp","AnyDown")`, `useOnKeyDown` false and true, `ActionButtonUseKeyDown` 0 and 1. Pass: exactly one action per pad press in all four (resolves D11).
 - E9. A protected secure button pressed in combat, `type="macro"`, `/mappin ...`. Pass: the map opens in combat. Decision 0068 lists this as unmeasured.
 - E10. `type="togglemenu"` with `unit="target"`. Pass: the unit popup opens and the pad navigates it. Run only if an addon wants a unit menu.
+
+- E11. With only the module enabled, switch to the Gamepad UI with every bag closed, call `IsAnyBagOpen()` once from addon code, then open the game menu > AddOns by pad. Again with the bag frames' `IsShown` in its place. Pass: no block with `IsShown`, a block with `IsAnyBagOpen` (resolves D20).
 
 ## Clean-path sources
 

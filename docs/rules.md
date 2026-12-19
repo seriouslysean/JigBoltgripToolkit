@@ -492,7 +492,7 @@ Known gaps.
 
 - Under the Gamepad UI (Steam Deck) anything addon code adds to Blizzard's Settings list or menus is tainted. Gamepad navigation refuses it.
 - Build one way for every input. Never a gamepad-only branch.
-- Shared findings are in [game.md](game.md).
+- Shared findings are in [game.md](game.md). What is safe, what taints and what is unknown: "Gamepad UI at a glance".
 
 Rules.
 
