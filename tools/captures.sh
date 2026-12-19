@@ -104,4 +104,4 @@ if ((count == 0)); then
 	exit 0
 fi
 echo "$count captures since $(Pretty "${since%%/*}"). Read every one before answering, then mark them read:"
-echo "  tools/captures.sh $device $module --mark $newest"
+echo "  $(cd "$(dirname "$0")" && pwd)/captures.sh $device $module --mark $newest"
