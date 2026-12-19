@@ -7,7 +7,7 @@
 # The folder holds:
 #   logs/<Module>.log   every line collected, each with its date; lines the game has dropped since stay
 #   game/               the game's files as last copied: each module's saved variables, Logs/taint.log, Screenshots
-#   game/<app id>/screenshots/  the Deck's Steam captures (Steam + R1), named by the time taken; no log line marks them
+#   game/<app id>/screenshots/  the Deck's Steam captures (Steam + R1), named by the time taken; tools/captures.sh lists them by session
 #   game/jbt-saves/     every save the Deck kept since (tools/deck-keep.sh); those the Deck has dropped stay
 #   taint/              each taint.log copied, named by the time the game last wrote it
 #   pulls.log           each pull's start, seconds and what it added
