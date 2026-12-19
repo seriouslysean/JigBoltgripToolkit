@@ -217,6 +217,8 @@ describe("tools/deck-smoke.sh", function()
 		{ "taint.log lines after the module's last line belong to a later session", { session, "2026-12-19 06:40:04 pad move dir=UP" }, { ["2026-12-19_064012"] = taintBlock .. "\n" }, nil, 0 },
 		{ "no taint.log copied since the run is inconclusive", { session, "2026-12-19 06:40:10 pad move dir=UP" }, { ["2026-12-19_063000"] = "" }, nil, 2 },
 		{ "another build's run is inconclusive", { session }, { ["2026-12-19_064012"] = "" }, "3fed297", 2 },
+		{ "a run that ends on an undated, blank or gap line still checks up to its last dated line", { session, "2026-12-19 06:40:10 pad move dir=UP", "-- gap", "0000-00-00 06:41:00 x", "" }, { ["2026-12-19_064012"] = taintBlock .. "\n" }, nil, 1 },
+		{ "a run across the new year checks January's lines", { '2026-12-31 23:50:00 session client=1 addon="304f166+@34"', "2027-01-01 00:05:00 pad move dir=UP" }, { ["2027-01-01_000600"] = "01/01 00:02:00.000  An action was blocked because of taint from Mod - X()\n" }, nil, 1 },
 	}
 	for _, case in ipairs(cases) do
 		it(case[1], function()
