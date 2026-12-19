@@ -1190,7 +1190,7 @@ Check every line before a release. Parts 1 to 3 hold too. These lines add what t
 
 - [ ] Speed is measured in the game, not judged from the code.
 - [ ] No frame of the module's is over its bar (Part 3, "Performance") in a Deck session that used every feature.
-- [ ] `tools/perf-deck` passes.
+- [ ] `tools/perf-deck 4 <Module>` passes.
 - [ ] Login (its first 10 s) is measured and reported apart (decision 0003).
 - [ ] Every cache has a named reason it refreshes.
 - [ ] Per-row and per-redraw work is cached or done only for what is on screen.
