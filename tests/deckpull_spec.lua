@@ -246,14 +246,20 @@ describe("tools/captures.sh", function()
 	after_each(function() os.execute(("rm -rf %q"):format(root)) end)
 	local function Run(args) return Sh(env .. kit .. "/tools/captures.sh " .. args) end
 
-	-- A session that read only the newest run's captures missed the run before it: once marked, every later capture lists.
-	it("lists each capture since the mark under its session, and --mark stops them listing again", function()
+	-- A session that read only the newest run's captures missed the run before it, and a capture taken between a listing
+	-- and its mark was marked unread: the mark line names the last capture listed.
+	it("lists each capture since the mark under its session, and its mark line leaves a later capture listed", function()
 		Write(root .. "/seen/deck-Mod", "20261219085000\n")
-		local out = Run("deck Mod --mark")
+		local out = Run("deck Mod")
 		assert.matches("08:57:39  session 2026%-12%-19 08:57:04 aaa1111@1 ", out)
 		assert.matches("09:06:46  session 2026%-12%-19 09:06:29 bbb2222@2 ", out)
 		assert.matches("3 captures since", out)
-		assert.matches("No captures since 2026%-12%-19 09:06:46", (Run("deck Mod")))
+		local markLine = assert(out:match("(deck Mod %-%-mark %S+)"))
+		Write(root .. "/pulls/game/123/screenshots/20261219092449_1.jpg", "")
+		Run(markLine)
+		out = Run("deck Mod")
+		assert.matches("1 captures since 2026%-12%-19 09:06:46", out)
+		assert.matches("20261219092449_1.jpg", out)
 	end)
 
 	-- With no mark the last session's start hid every earlier run's captures; the day's are listed and the start is said.

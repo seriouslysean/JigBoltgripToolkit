@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
 # Lists every game capture taken on the Deck or the Mac since a module's session last marked them read, each under the
 # session it fell in, so a test's captures are all read and none from an older run is taken for a new one.
-#   tools/captures.sh deck|mac <Module> [--mark]
+#   tools/captures.sh deck|mac <Module> [--mark <last>]
 # Each line: the capture's time, the session it fell in (its start and build) and the capture's full path.
-# --mark records the newest listed capture as read; the next run lists only later ones. With no mark yet it lists from
+# A listing ends with the --mark line to run once every capture is read. It names the last capture listed, so one taken
+# since is not marked unread. The next run lists only later ones. With no mark yet it lists from
 # the start of the day of the module's last session, and says so.
 # Deck: run tools/deck-pull.sh first. It reads the pull folder (JBT_DECK_PULLS): logs/<Module>.log, the Steam captures
 # in game/<app id>/screenshots/ (YYYYMMDDHHMMSS_N.jpg) and the game's own in game/Screenshots/.
@@ -15,11 +16,19 @@ set -euo pipefail
 device=${1:-}
 module=${2:-}
 mark=${3:-}
-[[ ($device == deck || $device == mac) && -n $module && (-z $mark || $mark == --mark) ]] || {
-	echo "usage: tools/captures.sh deck|mac <Module> [--mark]" >&2
+last=${4:-}
+[[ ($device == deck || $device == mac) && -n $module && (-z $mark || ($mark == --mark && $last =~ ^[0-9]{14}/[^/\ ]+$)) ]] || {
+	echo "usage: tools/captures.sh deck|mac <Module> [--mark <last>]  (<last> as a listing prints it)" >&2
 	exit 2
 }
 seen=${JBT_CAPTURES_SEEN:-$HOME/.local/share/jig-boltgrip-toolkit/captures}
+Pretty() { echo "${1:0:4}-${1:4:2}-${1:6:2} ${1:8:2}:${1:10:2}:${1:12:2}"; }
+if [[ $mark == --mark ]]; then
+	mkdir -p "$seen"
+	echo "$last" >"$seen/$device-$module"
+	echo "Marked read up to $(Pretty "$last") (${last#*/})."
+	exit 0
+fi
 
 # Session starts, "YYYYMMDDHHMMSS build", oldest first. "perf session" lines are the profiler's, not a load.
 if [[ $device == deck ]]; then
@@ -54,9 +63,9 @@ for shot in "${shots[@]}"; do
 	[[ -f $shot ]] || continue
 	name=$(basename "$shot")
 	if [[ $name =~ ^([0-9]{14})_[0-9]+\. ]]; then
-		list+=("${BASH_REMATCH[1]}|$name $shot")
+		list+=("${BASH_REMATCH[1]}/$name $shot")
 	elif [[ $name =~ ^WoWScrnShot_([0-9]{2})([0-9]{2})([0-9]{2})_([0-9]{6})\. ]]; then
-		list+=("20${BASH_REMATCH[3]}${BASH_REMATCH[1]}${BASH_REMATCH[2]}${BASH_REMATCH[4]}|$name $shot")
+		list+=("20${BASH_REMATCH[3]}${BASH_REMATCH[1]}${BASH_REMATCH[2]}${BASH_REMATCH[4]}/$name $shot")
 	else
 		skipped=$((skipped + 1))
 	fi
@@ -66,19 +75,19 @@ done
 file=$seen/$device-$module
 if [[ -f $file ]]; then
 	since=$(<"$file")
+	since=${since/|//}
 else
 	# No mark yet: every session on the day of the module's last one.
 	day=$(tail -1 <<<"$sessions" | cut -c1-8)
-	since="${day:-0}000000|"
+	since="${day:-0}000000/"
 	echo "No mark yet: listing from the start of $(tail -1 <<<"$sessions" | cut -c1-4)-${day:4:2}-${day:6:2}. Earlier captures are not listed." >&2
 fi
 
-Pretty() { echo "${1:0:4}-${1:4:2}-${1:6:2} ${1:8:2}:${1:10:2}:${1:12:2}"; }
 newest=""
 count=0
 while IFS=' ' read -r key shot; do
 	[[ -n $key && $key > $since ]] || continue
-	when=${key%%|*}
+	when=${key%%/*}
 	# The session a capture fell in is the last one that started at or before it.
 	session=$(awk -v at="$when" '$1 <= at { last = $0 } END { print last }' <<<"$sessions")
 	if [[ -n $session ]]; then
@@ -91,12 +100,8 @@ while IFS=' ' read -r key shot; do
 done < <(((${#list[@]})) && printf '%s\n' "${list[@]}" | sort)
 
 if ((count == 0)); then
-	echo "No captures since $(Pretty "${since%%|*}")."
+	echo "No captures since $(Pretty "${since%%/*}")."
 	exit 0
 fi
-echo "$count captures since $(Pretty "${since%%|*}"). Read every one before answering, then run again with --mark."
-if [[ $mark == --mark ]]; then
-	mkdir -p "$seen"
-	echo "$newest" >"$file"
-	echo "Marked read up to $(Pretty "${newest%%|*}") (${newest#*|})."
-fi
+echo "$count captures since $(Pretty "${since%%/*}"). Read every one before answering, then mark them read:"
+echo "  $(cd "$(dirname "$0")" && pwd)/captures.sh $device $module --mark $newest"
