@@ -343,6 +343,7 @@ What addon code can do under the Gamepad UI, each row with its source. Safe is m
 | Secure button macro `/mappin` | safe | B3, B4, DECK |
 | Blizzard queries that build shared state on first use: `IsAnyBagOpen`, `IsBagOpen`, `ContainerFrameUtil_Enumerate*` | taints | D20, DECK |
 | `OpenWorldMap`, `ToggleWorldMap`, `ShowUIPanel`, `HideUIPanel` from addon code | taints | D1 DECK, D4 SRC |
+| Collapsing a gamepad bag from addon code (`isCollapsed`, `ContainerFrame_GenerateFrame`) | taints | D21, DECK |
 | `/run`, `/script`, `/dump` in a macro | taints | D3, DECK |
 | Writing into Blizzard frames, menus, Settings lists, `ScrollBox` data, `HelpTip:Show` | taints | D5, D17, DECK |
 | SmartNavigation methods called directly | taints | D6, DECK |
@@ -516,6 +517,10 @@ Macro-run caveats:
   - SRC: `IsAnyBagOpen` reaches `IsBagOpen` through `CheckIsBagOpen_Internal`, and `IsBagOpen` reaches `ContainerFrameUtil_EnumerateContainerFrames` through `ContainerFrameUtil_GetShownFrameForID`. That function fills the private `containerFrames` and `bagFrames` tables when they are empty. `InitializeGamepad` empties them, as does a switch between combined and separate bags (`Blizzard_UIPanels_Game/Mainline/ContainerFrame.lua:368-376,2219-2238,2346-2372,2416-2422,2491,2498,3082-3088`).
   - DECK, 71542, 2026-12-19: a login call that reached `IsAnyBagOpen` with the bags closed blocked the first game-menu click (`ADDON_ACTION_FORBIDDEN: SetPreferredGamepadInteractTarget()`, `InputBindingManager.activeBindings.*` tainted). Reading the bag frames' `IsShown` in its place cleared it, with the module's `SetOverrideBindingClick` and `ClearOverrideBindings` calls from insecure Lua kept: two sessions, no refusal, clean taint scans (Omniadjustor 71364ea, 799937f). The bag query was the cause, not the binding calls.
   - Read the bag frames' `IsShown` instead of asking these queries.
+
+- D21. Collapsing a bag under the Gamepad UI from addon code taints the gamepad bindings. Blizzard's own collapse sets the bag button's `isCollapsed` and calls `ContainerFrame_GenerateFrame(containerFrame, 0, 0)` from the pad's context action (SRC `Blizzard_UIPanels_Game/Mainline/ContainerFrame.lua:3345-3354,3493`). The same two steps from addon code, on `GamepadBagBar:GetBagButton(bag)` and `ContainerFrameCombinedBags`, run the rebuild tainted.
+  - DECK, 71542, 2026-12-19: `InputBindingManager.activeBindings` (PAD1, PAD3, PAD4, PADBACK) turned tainted, and `ADDON_ACTION_FORBIDDEN: SetPreferredGamepadInteractTarget()` was blocked (`Blizzard_GamepadActionBars/MainActionBarFrame.lua:373`, `tools/deck-smoke.sh` exit 1, Omniadjustor f643481). The builds just before and after it, without those steps, ran clean (3b8deab, dfa2ffe).
+  - Leave a bag's collapse to the player's pad.
 
 ## E. Smallest Deck tests for the unverified patterns
 
