@@ -25,8 +25,8 @@ ACE3_COMMIT=075bafb435f950f940e10c620510b3bd66ec9695
 cp -R "$kit/skeleton" "$target"
 cd "$target"
 mv __ADDON__.toc "$1.toc"
-cat AGENTS.md.head "$kit/tests/agents-opening.md" >AGENTS.md
-rm AGENTS.md.head
+cat AGENTS.md.head "$kit/tests/agents-opening.md" AGENTS.md.tail >AGENTS.md
+rm AGENTS.md.head AGENTS.md.tail
 ADDON=$1 TITLE=$2 COMMAND=$3 NOTES=$4 KIT_COMMIT=$(git -C "$kit" rev-parse HEAD) \
 	find . -type f -exec perl -pi -e 's/__ADDON__/$ENV{ADDON}/g; s/__TITLE__/$ENV{TITLE}/g;
 		s/__COMMAND__/$ENV{COMMAND}/g; s/__NOTES__/$ENV{NOTES}/g; s/__KIT_COMMIT__/$ENV{KIT_COMMIT}/g' {} +

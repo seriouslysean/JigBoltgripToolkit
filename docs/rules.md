@@ -1131,8 +1131,8 @@ Review checks these, except where named.
 - Give the execute bit only to scripts (`tests/check-steps.sh` checks it).
 - Give every tracked file a reader. A reader is the game, the packager, a check, a named tool or a doc that links it.
 - Give every tool under `tools/` a line in `dev.md` (conformance checks it).
-- Ignore only paths that exist in `.pkgmeta`.
-- Exclude `AGENTS.md`, `CLAUDE.md`, `docs`, `scripts`, `tests`, `tools` and `Libs/JigBoltgripToolkit/tests` from the package.
+- Exclude `AGENTS.md`, `CLAUDE.md`, `docs`, `scripts`, `tests`, `tools` and `Libs/JigBoltgripToolkit/tests` from the package in `.pkgmeta`, whether or not the module has them yet.
+- Add any other path there only when it exists.
 - Never commit working notes. Keep them out through `.git/info/exclude`.
 - List the tracked files before a first push.
 - Put decisions in the kit's `docs/decisions`.

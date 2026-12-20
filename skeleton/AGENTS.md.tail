@@ -1,0 +1,21 @@
+
+## Rules
+
+This module has no rules of its own yet.
+
+## Files
+
+- `Core.lua` names the module to the toolkit and loads the saved data.
+- `Settings.lua` holds the options page and the chat commands.
+- `Locales/enUS.lua` holds every word a player sees.
+- `Libs/JigBoltgripToolkit` holds the toolkit's files and its shared checks.
+- `scripts/` holds the check and the copies to the Deck and the Mac.
+
+## Docs
+
+| File | What it holds |
+|---|---|
+| [docs/design.md](docs/design.md) | Choices, each with its test or measurement |
+| [docs/data.md](docs/data.md) | Saved data and what is shared |
+| [docs/voice.md](docs/voice.md) | Chat lines |
+| [docs/dev.md](docs/dev.md) | Setup, checks, tools and release |
