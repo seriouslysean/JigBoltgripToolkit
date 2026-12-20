@@ -17,7 +17,7 @@ A module's page opened with a question about the chore and one sentence naming t
 - Jig is very smart and would rather smash; each device makes room for more of that.
 - The shape is the ethos, not a cadence: one module's sentences are not a template for the next.
 - Plain speech. Generic props only: no named place, character, item or machine from the game.
-- Explore story ideas, then trade drafts until one is approved. After that, only grammar changes, and nothing is added.
+- A story starts from a rough line, which the draft edits. Trade drafts until one is approved. After that, only grammar changes, and nothing is added. The method is the `module-voice` skill, "Jig's story".
 - The project page's description is the README's player part, word for word: from the short line to the last line, without the badges, the images and the Install section.
 - The voiced chat lines are the device speaking and keep their own rules (rules.md, "Voice").
 
