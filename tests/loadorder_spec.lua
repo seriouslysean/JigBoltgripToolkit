@@ -452,6 +452,17 @@ describe("load order", function()
 		-- The next login is the same tester build: its own log stays.
 		tk:StartLog(module, saved, {})
 		assert(table.concat(saved.devLog, "\n"):find("drop kept", 1, true), "a tester build keeps the log it wrote")
+		-- Cleared lines stayed in an open log window. A window showing other text is left alone.
+		local shown
+		core.textFrame = { IsShown = function() return true end, Show = function() end, Title = { SetText = function() end },
+			ScrollingEditBox = { SetText = function(_, value) shown = value end } }
+		core:ShowAllLogs(true, true)
+		assert(shown:find("drop kept", 1, true), "the window shows the log")
+		SlashCmdList.BOLTGRIP("log clear")
+		assert(not shown:find("drop kept", 1, true), "the cleared lines are still shown")
+		core:ShowText("Other", "report", true)
+		SlashCmdList.BOLTGRIP("log clear")
+		assert(shown == "report", "another window's text is replaced")
 	end)
 
 	-- Fails if a release keeps a beta's lines (the module's testerKeep, a routine share step, the zone, timings) or runs a
