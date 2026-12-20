@@ -100,7 +100,7 @@ A module may use its own icon in the AddOns list and the addon menu (rules.md, "
    ```
 
 5. Show `main.png` in the README after the brief description, then every image in a collapsed block.
-6. Upload the numbered set to the project page's gallery by hand.
+6. Upload `main.png` and the numbered set to the project page's gallery by hand. The order and the stars are in [rules.md](rules.md), "Project page".
 
 # Translations
 

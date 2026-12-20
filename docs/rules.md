@@ -1076,7 +1076,7 @@ Review checks these.
 
 - Keep at most six in `docs/media/`, named in page order (`1-...png`).
 - Make 1 and 2 the main view with a mouse, then on a gamepad, same framing.
-- Make 3 the choice a new player makes first.
+- Make 3 the choice a new player makes first, when the module asks for one. Otherwise number the next images from 3.
 - Add up to three more, one per thing the module does, showing the result.
 - Never show an options page.
 - Crop to the module's own windows.
@@ -1094,7 +1094,10 @@ Review checks these.
 - Paste the description in the editor's Markdown mode and save. That save breaks the path of the saved file, and doubling its backslash does not help.
   - Switch to WYSIWYG, replace the text of the path with `_forever_\WTF\Account\<account>\SavedVariables\<Module>.lua`, keep it as code, and save again.
   - Reload the editor and check that the path reads `Account\<account>\`, not `Account&lt;account&gt;\`. The public page can lag by several minutes.
-- Upload the numbered images to the gallery by hand.
+- Upload `main.png` and the numbered images to the gallery by hand.
+  - Order them `main.png` first, then 1, 2, 3 as in the README.
+  - Star `main.png` and the images that show the module's main use. A star puts an image in the slideshow above the description.
+  - Leave the extras, such as a chat line, unstarred.
 - Create the module's GitHub repository before its CurseForge project, so the README's issue link works.
 - Give every project the same settings.
   - Choose the module's own main category and the Addons class, allow comments and keep the project listed.
