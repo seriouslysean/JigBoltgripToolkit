@@ -37,6 +37,7 @@ From the kit repository (`~/Developer/JigBoltgripToolkit`), the current versions
    - **Needed:** could anything in the change (a comment, a trace, a guard, a helper, a parameter) be removed without loss, by the rules for helpers and guards (rules.md, Part 1, rules 7 and 16)?
 
 3. Run the antagonists below on a change of behavior. A release runs them in its code audit.
+   - Skip them for a log-only change or an obvious one-line fix. The checks still run, and the PR says why the antagonists did not.
 
 4. For a release, also walk `docs/rules.md`, Part 4 line by line, marking each met, not met, or untested in game, and run the code audit below.
 

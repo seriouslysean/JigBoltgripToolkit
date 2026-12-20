@@ -50,7 +50,8 @@ The steps for a module's logo, in-game icon, page images and translations. The r
    - Turn the drawing with `--tilt DEG`, clockwise, only where a different lean reads better.
    - Choose the square with `--crop CX CY SIDE`, in pixels of the cleaned and tilted drawing.
    - The default fits the whole drawing with a little room.
-   - A tighter square that lets the drawing run off the sheet fills the logo better.
+   - Size the gadget against the other logos, as the real things compare, rather than filling the square.
+   - A small gadget sits small, with grid around it. Measured as the drawing's larger side over the square's side, with 1% of the ink trimmed: Druidic Manalyzer's earring 0.62, Transmogocle's monocle 0.68, Recipe Vacuum's device 0.86.
    - Keep the part that says what the gadget is inside the square.
    - Leave that part room at the sheet's edge. A corner that nearly touches the edge reads as cut (Recipe Vacuum's device was moved left for this).
 6. Look at the 400 px logo, and at 64 and 36 px. The outline should still read. Fine hatching turning to a mid-tone is expected. Check that no grid shows inside the gadget, except through an opening named with `--open`. Where it does, its outline is open there.
@@ -79,6 +80,7 @@ A module may use its own icon in the AddOns list and the addon menu (rules.md, "
 | Sparklescope 6000 | `--ink --crop 655 503 1575` on its `docs/logo-ink.png` (photo built with `--ruled`): the drawing fills 77% of the sheet's width, as Tackletron's float fills its height, and its top margin is 1.62 times its bottom one, so it sits a little low |
 | Buzzbuckle | `--ink --crop 640 430 1300` on its `docs/logo-ink.png` (photo built with `--region 285 355 1700 1220 --ruled`): the buckle sits on its strap, which runs off both sides, with the keeper loop inside the square |
 | Druidic Manalyzer | `--ink --crop 1797 1101 2138` on its `docs/logo-ink.png`, the drawing with 700 px of white added on every side: the earring lies on a table with its clasp resting on its shadow, the gem at half size low on the sheet |
+| Transmogocle | `--ruled --region 120 640 1400 1640 --crop 624 486 1620` on the photo: the monocle lies on its side, framed larger than the default square (1371) so it sits at 0.68, about a buckle's size |
 
 ## A new grid or punch
 
