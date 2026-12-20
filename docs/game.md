@@ -234,6 +234,7 @@ Read from source, `forever` branch, 2026-11-30.
   - The derived container mixins, the backpack's and the combined bags' among them, copy `ContainerFrameMixin` with `CreateFromMixins` (source, `ContainerFrame.lua:846,2692,2730,2790,2822`).
   - Hook each frame's `UpdateItems`. A hook on `ContainerFrameMixin` reaches none of them.
 - Put an overlay on bag items in the `HIGH` strata. The bag frames are `toplevel` in `MEDIUM`, so an opened bag is raised above every other `MEDIUM` frame, and an overlay there draws under the items at any frame level. Blizzard puts the combined bags' `CountContainer` in `HIGH` for this (source, `ContainerFrame.xml:227-229,313,326`). Seen on the Deck, build 71427: 17 marks shown at level 15 over buttons at level 10, none visible.
+- Put an overlay on the gamepad's Loot Rolls window (`GamepadGroupLootRollFrame`) in the `HIGH` strata too. The window is in `MEDIUM` at level 1, and a `MEDIUM` frame at level 6 over it is hidden. `HIGH` is the lowest strata that shows. Seen on the Deck, build 71542, 2026-12-20 (Transmogocle 872cbe6).
 
 ## Instances
 

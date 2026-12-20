@@ -7,7 +7,7 @@ Read first:
 - `.audit/rules.md`: the toolkit's rules (Part 1 ethos, Part 2 Lua, Part 3 WoW standards, Part 4 quality bar).
 - `.audit/game.md`: what the game does, and the clean paths that avoid taint.
 - `Libs/` is the toolkit's code and third-party libraries. Use it as reference and do not audit it.
-- Blizzard's UI source is not here. Mark any claim about Blizzard's code or the client's behavior UNVERIFIED, and name the file you believe holds it.
+- Blizzard's UI source is not here, except for these files in `.audit/`: <copied Blizzard files, or none>. Mark any other claim about Blizzard's code or the client's behavior UNVERIFIED, and name the file you believe holds it.
 
 Audit <every module file in full, with files, tests and tools listed by name; or the change in `.audit/change.diff` and every file it touches>.
 
