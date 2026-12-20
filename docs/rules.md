@@ -1091,16 +1091,16 @@ Review checks these.
 - Use the README as the description, from the brief description to its last line, "Part of Jig Boltgrip's Toolkit", word for word.
 - Leave the badges, the images and Install out of the description.
 - Print both from the release tag's README with `tools/curseforge-page.lua`, and paste them at each release.
-- Paste the description in the editor's Markdown mode and save.
-  - Then switch to WYSIWYG, set the saved-file path line again as plain text, and save. A save from Markdown mode escapes `<account>` twice and drops the backslash before it.
-  - Reload the editor and check the line. The public page can lag by several minutes.
+- Paste the description in the editor's Markdown mode and save. That save breaks the path of the saved file, and doubling its backslash does not help.
+  - Switch to WYSIWYG, replace the text of the path with `_forever_\WTF\Account\<account>\SavedVariables\<Module>.lua`, keep it as code, and save again.
+  - Reload the editor and check that the path reads `Account\<account>\`, not `Account&lt;account&gt;\`. The public page can lag by several minutes.
 - Upload the numbered images to the gallery by hand.
 - Create the module's GitHub repository before its CurseForge project, so the README's issue link works.
 - Give every project the same settings.
   - Choose the module's own main category and the Addons class, allow comments and keep the project listed.
-  - Set the license to GNU General Public License version 3 (GPLv3).
+  - Set the license to GNU General Public License version 3 (GPLv3) and allow distribution to 3rd parties.
   - Set the donation method to PayPal with the address the other projects use, and keep that address out of every repository.
-  - Set Source to GitHub with `https://github.com/seriouslysean/<Repo>`.
+  - Set Source to GitHub with `https://github.com/seriouslysean/<Repo>`, on the legacy site's Source settings page.
   - Set the issue tracker to External with `https://github.com/seriouslysean/<Repo>/issues`, on the legacy site's Issues settings page.
 
 ### Docs
