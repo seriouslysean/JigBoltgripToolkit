@@ -1047,7 +1047,7 @@ Conformance checks Install and the toolkit link. Review checks the rest.
 - Follow it with one sentence naming the module and what the character gains.
 - Tell the story as Jig, in the first person (decision 0112).
 - Give the story three beats. A chore wasted his time, he built something, and it frees him.
-- Explore story ideas, then trade drafts until one is approved. After that, fix only grammar.
+- Start the story from a rough line, and trade drafts until one is approved (`module-voice`, "Jig's story"). After that, fix only grammar.
 - Change only what was shown and approved. Never add a section.
 - Rewrite Features and Settings whole. Never append.
 - Name each option by its label.
