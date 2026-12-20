@@ -1255,10 +1255,13 @@ check("LICENSE is the GNU General Public License, version 3",
 local embedsAce = false
 for _, file in ipairs(libraries) do embedsAce = embedsAce or file:find("^Libs/Ace") ~= nil or file:find("^Libs/CallbackHandler") ~= nil end
 check("an embedded Ace3 library comes with Libs/Ace3-LICENSE.txt", not embedsAce or Read(addonDir .. "/Libs/Ace3-LICENSE.txt") ~= nil)
--- The folder, the TOC file and every name built from them are the title without its spaces, so one name serves all.
+-- The folder, the TOC file and every name built from them are the title's letters and digits, so one name serves all
+-- and stays a valid Lua name. Only the case may differ ("Grab-o-Matic" is GrabOMatic).
 local title = tocText:match("## Title:%s*([^\r\n]*)") or ""
-check(("the TOC file is named for its Title without spaces (%s.toc)"):format((title:gsub("%s", ""))),
-	addonName == title:gsub("%s", ""), ("%s.toc has the Title %q"):format(addonName, title))
+local titleLetters = title:gsub("[^%w]", "")
+check(("the TOC file is named for its Title's letters and digits (%q)"):format(title),
+	addonName:find("^%a%w*$") ~= nil and addonName:lower() == titleLetters:lower(),
+	("%s.toc has the Title %q"):format(addonName, title))
 local fields = {}
 for _, field in ipairs({ { "Title", "." }, { "Notes", "." }, { "Author", "." }, { "Category", "^Jig Boltgrip's Toolkit$" },
 	{ "Version", "^@project%-version@$" }, { "X-License", "^GPL%-3%.0$" },

@@ -991,14 +991,14 @@ Known gap, mixed generations.
 
 - Capitalize each word of the title ("Recipe Vacuum").
 - Write a coined word as one word with one capital ("Tackletron").
-- Name the folder, the TOC file and the repository for the title without its spaces (`RecipeVacuum`).
+- Name the folder, the TOC file and the repository for the title's letters and digits, starting with a letter (`RecipeVacuum`, `GrabOMatic` for "Grab-o-Matic").
 - `tools/new-module.sh` refuses an addon name that differs.
 
 ### Root files
 
 Conformance checks these.
 
-- Name the TOC file for the title without its spaces.
+- Name the TOC file for the title's letters and digits. Only the case may differ.
 - Keep `README.md`, `AGENTS.md`, a one-line `CLAUDE.md`, `LICENSE`, `.pkgmeta`, `.luacheckrc`, `.busted`, `.gitignore` and `.editorconfig`.
 - Keep `scripts/check`, `scripts/deploy-deck`, `scripts/deploy-mac`, `.githooks/pre-push` and `.github/workflows/ci.yml`.
 - Put every other document in lowercase `docs/`.
