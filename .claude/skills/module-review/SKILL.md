@@ -61,7 +61,11 @@ Two runners attack a change once, read-only and in parallel. One is a Claude sub
    git -C <module-root> diff <base> <commit> -- . ':!Libs' ><copy>/.audit/change.diff   # a change only
    ```
 
+   Copy the Blizzard source files the change rests on into `<copy>/.audit/` too, and name them in the brief (its Blizzard files line).
+
 2. Fill [audit-brief.md](audit-brief.md) and send both the same brief.
+   - Run Grok with every flag of the machine's command, `--tools read_file,grep,list_dir` included. Without that list it asks for the web or a shell, and a headless run is cancelled there with no findings. It can still exit 0.
+   - Count a Grok run only when its JSON has `"stopReason": "end_turn"` and an answer in `text`.
 3. Check every finding against the source. Two models agreeing is not a check.
 4. Report only what is seen or proven by reading. Remove the copy.
 5. Report a runner that did not run by name, with its error. Put no other model in its place.
