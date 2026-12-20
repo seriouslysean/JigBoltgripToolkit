@@ -1030,7 +1030,7 @@ The release workflow's first step checks these.
 - Write it for players.
 - Write one line per thing a player sees or feels.
 - Leave out a change no player sees or feels, such as a refactor, a test or a doc.
-- Start with the verb. One idea, no period, no semicolons.
+- Start with the verb. One idea, no period, no semicolons (conformance checks the period).
 - Keep the game's words and the addon's terms.
 - Join only lines that share one verb and one place.
 - Name what the player saw in a fix, not its cause.
@@ -1050,6 +1050,8 @@ Conformance checks Install and the toolkit link. Review checks the rest.
 - Start the story from a rough line, and trade drafts until one is approved (`module-voice`, "Jig's story"). After that, fix only grammar.
 - Change only what was shown and approved. Never add a section.
 - Rewrite Features and Settings whole. Never append.
+- Write each Features and Settings bullet as a fragment with no period (conformance).
+- Name an option in bold, then say what it does, with no colon between (conformance).
 - Name each option by its label.
 
 ### TOC
