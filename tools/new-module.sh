@@ -8,9 +8,11 @@ set -euo pipefail
 	echo 'usage: tools/new-module.sh <Addon> "<Title>" <command> "<one sentence>" <new folder>' >&2
 	exit 2
 }
-# The addon's name is its title without spaces, so the folder, the TOC and the saved names all follow the title.
-[[ -n $1 && $1 == "${2// /}" ]] || {
-	echo "new-module: <Addon> must be the title without its spaces: ${2// /}" >&2
+# The addon's name is its title's letters and digits, so the folder, the TOC and the saved names all follow the title
+# and stay valid Lua names. Only the case may differ ("Grab-o-Matic" is GrabOMatic).
+letters=$(LC_ALL=C tr -cd "[:alnum:]" <<<"$2")
+[[ $1 =~ ^[A-Za-z][A-Za-z0-9]*$ && $(tr '[:upper:]' '[:lower:]' <<<"$1") == $(tr '[:upper:]' '[:lower:]' <<<"$letters") ]] || {
+	echo "new-module: <Addon> must be the title's letters and digits, like $letters" >&2
 	exit 2
 }
 kit=$(cd "$(dirname "$0")/.." && pwd)
