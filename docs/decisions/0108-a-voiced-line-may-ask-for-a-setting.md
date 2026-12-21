@@ -1,7 +1,7 @@
 # 0108. A voiced line may ask for a setting
 
 - Date: 2026-12-09
-- Status: accepted
+- Status: superseded by 0141
 - Scope: all modules
 - Kind: voice
 - Amends: 0091, its second reason

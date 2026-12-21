@@ -343,7 +343,7 @@ Give each kind of data one home and never copy one into another.
 
 - Load saved data through `lib:LoadSaved(module, globalName, spec)`, whose `spec` holds `schema`, `oldest`, `migrations`, `characterMigrations`, `defaults`, `character`, `characterDefaults`, `newer` and `fresh`.
 - Save options on the account and facts about a character on the character.
-- Keep an option on the character only where characters need different answers, as Buffulator's buffs follow the class.
+- Keep a module's options on the character only where characters need different answers, as Buffulator's buffs follow the class. The whole page moves together.
 - Keep a said-once flag in `onceKeys` only.
 - Keep a schema number and ordered migrations, one function per step.
 - Write a step only when it saves the last beta's players something they would miss.
@@ -493,7 +493,8 @@ Chat lines show a gnomish machine at work, its noise then its report.
 4. Keep real counts, names and places exact.
 5. Keep an invented reading as flavor, never with a number.
 6. End a line that changes a setting with the plain effect ("A lure for every cast!"), and let no other line explain what the addon will do.
-   - A line may tell the player to change a setting when it sounds plausible in the game or like a switch on the device.
+   - Keep a voiced line in the world. It never says PvP, a nameplate, a setting, a key or anything else of the screen (decision 0141).
+   - Follow it with a plain notice where the player needs the game's side ("Buffing flagged players will flag you for PvP.").
 7. Read real in-game gnome text first and model on it without copying.
    - The game's name and text shapes are in [lingo.md](lingo.md).
    - Read Homing Robot OOX-17/TN ([Rescue OOX-17/TN!](https://warcraft.wiki.gg/wiki/Rescue_OOX-17/TN!)), the Mobile Alert System and Tinkmaster Overspark.
@@ -581,7 +582,7 @@ These apply to a panel drawn to sit beside or match a Blizzard frame.
 ## Options
 
 - Build every options page from data with `lib:BuildOptions(module, db, sections)`, then `lib:RegisterCommands` and `lib:FinishModule`.
-  - `db` is the account's options, or the character's where decision 0139 names the module.
+  - `db` is the account's options, or the character's where the whole page saves there (decision 0139).
 - Never build rows in a module, because every row is one of Blizzard's own controls.
 - Ship no XML in the library, because every addon defines a named template in an embedded library again.
 - Controls, wording, order, defaults and validation are in [options.md](options.md).

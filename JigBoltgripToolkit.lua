@@ -1036,7 +1036,7 @@ SlashCmdList.BOLTGRIP = function(message)
 			table.insert(rows, row)
 		end
 	end
-	lib:PrintBlock(lib.title .. ": /boltgrip <module> <command>", rows)
+	lib:PrintBlock(lib.title .. ": /boltgrip <name> <command>", rows)
 end
 
 -- The game's addon menu calls the functions a TOC names, with the addon's name first, and runs them insecurely

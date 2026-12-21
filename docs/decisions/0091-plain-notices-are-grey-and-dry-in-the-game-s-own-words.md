@@ -1,7 +1,7 @@
 # 0091. Plain notices are grey and dry, in the game's own words
 
 - Date: 2026-11-28
-- Status: accepted, amended by 0108
+- Status: accepted
 - Scope: all modules
 - Kind: chat
 

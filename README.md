@@ -35,7 +35,7 @@ Each module's README follows `tests/readme-template.md`.
 ## What it gives a module
 
 - One "Jig Boltgrip's Toolkit" category in Blizzard's Settings panel, with a page per installed module.
-- Slash commands: `/boltgrip <module> <command>` and `/<module> <command>`, with a `help` command built from the module's command table.
+- Slash commands: `/boltgrip <name> <command>` and `/<name> <command>`, with a `help` command built from the module's command table.
 - A Commands section on each module's page, built from the same table.
 - A window with selectable text, for copying text out of the game.
 - Sharing between players of one module: party, raid, guild and friends.
