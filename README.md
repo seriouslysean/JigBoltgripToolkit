@@ -1,30 +1,36 @@
 # Jig Boltgrip's Toolkit
 
-The shared library behind Jig Boltgrip's Toolkit, a set of small WoW Forever addons. It is two Lua files that each addon embeds: a small core that exists once per game session, and a work file each addon loads into its own namespace. It is not an addon on its own.
+The shared library behind Jig Boltgrip's Toolkit, a set of small WoW Forever addons, and not an addon on its own. Each addon embeds three Lua files, a core that exists once per game session, a work file it loads into its own namespace and a sharing file only an addon that shares loads.
 
 ## Modules
 
-| Module | What it does | Repository |
-|---|---|---|
-| Recipe Vacuum | Tracks the recipes you don't know yet, and where they come from | https://github.com/seriouslysean/RecipeVacuum |
-| Tackletron | One key to fish | https://github.com/seriouslysean/Tackletron |
-| Buffulator | Buffs players who need it and thanks those who buff you | https://github.com/seriouslysean/Buffulator |
-| Omniadjustor | Disenchants, picks locks and reads scrolls from your bags with one key | https://github.com/seriouslysean/Omniadjustor |
-| Sparklescope 6000 | Sparkles on the herb, ore, chest or fishing bobber the Interact Key has picked | https://github.com/seriouslysean/Sparklescope6000 |
+| Module | What it does |
+|---|---|
+| [Recipe Vacuum](https://github.com/seriouslysean/RecipeVacuum) | Remembers the recipes you come across and where you saw them |
+| [Tackletron](https://github.com/seriouslysean/Tackletron) | Keeps your pole, lure and food handy for fishing |
+| [Sparklescope 6000](https://github.com/seriouslysean/Sparklescope6000) | Makes the things you gather easy to spot |
+| [Buzzbuckle](https://github.com/seriouslysean/Buzzbuckle) | Tells you which creatures might have what your quest needs |
+| [Buffulator](https://github.com/seriouslysean/Buffulator) | Buffs players who need yours and thanks those who buff you |
+| [Omniadjustor](https://github.com/seriouslysean/Omniadjustor) | Disenchants, picks locks and reads scrolls from your bags with one key |
+| [Transmogocle](https://github.com/seriouslysean/Transmogocle) | Spots the looks you have not collected |
+| [Druidic Manalyzer](https://github.com/seriouslysean/DruidicManalyzer) | Watches your mana while you are shapeshifted |
+| [Grab-o-Matic](https://github.com/seriouslysean/GrabOMatic) | Sells junk and repairs your gear at a vendor |
+| [Bindarang](https://github.com/seriouslysean/Bindarang) | Sets out your gamepad action bars and puts them back |
 
-None is released yet. Each module's README has the same shape, from `tests/readme-template.md`.
+Each module's README follows `tests/readme-template.md`.
 
 ## Docs
 
-- Rules: [docs/rules.md](docs/rules.md), how every module is written, ending with the checklist before a release.
-- Game: [docs/game.md](docs/game.md), what the client does as measured, and how to act on Blizzard's UI without taint.
-- Jobs:
-  - [docs/setup.md](docs/setup.md), moving a module to a newer kit.
-  - [docs/options.md](docs/options.md), options pages.
-  - [docs/sharing.md](docs/sharing.md), sharing between players of one module.
-  - [docs/assets.md](docs/assets.md), logo, icon, page images and translations.
-  - [docs/lingo.md](docs/lingo.md), how the game names a device and words its text, and how a module does.
-- Every choice, one file each: [docs/decisions/](docs/decisions/README.md).
+| Doc | What it holds |
+|---|---|
+| [docs/rules.md](docs/rules.md) | How every module is written, ending with the checklist before a release |
+| [docs/game.md](docs/game.md) | What the client does, and how to act on Blizzard's UI without taint |
+| [docs/options.md](docs/options.md) | Options pages |
+| [docs/sharing.md](docs/sharing.md) | Sharing between players of one module |
+| [docs/setup.md](docs/setup.md) | Taking a newer kit, test copies and logs |
+| [docs/assets.md](docs/assets.md) | Logo, icon, page images, project page and translations |
+| [docs/lingo.md](docs/lingo.md) | How the game names a device and words its text |
+| [docs/decisions/](docs/decisions/README.md) | Every choice, one file each |
 
 ## What it gives a module
 
@@ -57,8 +63,7 @@ local module = toolkit:RegisterModule(addonName) -- the record NewModule made at
 toolkit:BuildOptions(module, savedTable, {
 	{ heading = L["Thing Sources"], place = "sources", rows = {
 		{ kind = "choice", key = "level", label = L["Thing Sources"], default = toolkit.SOURCE_LEVEL.FRIENDS,
-			values = toolkit:SourceChoices({ self = L["Tracks only things you see for yourself."], friends = true,
-				public = L["Also tracks things people link in chat."] }) },
+			values = toolkit:SourceChoices({ self = L["Tracks only things you see for yourself."], friends = true }) },
 	} },
 	{ heading = L["Things"], place = "features", rows = {
 		{ kind = "checkbox", key = "record", label = L["Record Things"], default = true, tooltip = L["Remembers the things you see."] },
@@ -72,26 +77,19 @@ toolkit:FinishModule(module)
 
 - Never add a row by hand. The conformance check rejects it.
 - Row kinds, fields and the section order are in [docs/rules.md](docs/rules.md), "Options".
-- A command entry is `{ action, description, note, run, troubleshooting }`.
+- A command entry is `{ action, usage, description, note, run, troubleshooting, label, button }`.
 - Entries marked `troubleshooting = true` show in the chat help only.
 
 ## Versions
 
-- Every module carries its own copy of the three files.
-- LibStub keeps the newest core loaded.
-- Each module's work file runs in that module only.
-- Any change to the core raises its `MINOR`. Every module then takes the identical new files.
-- A call of the core is never removed, so a work file keeps working on a newer core ([docs/rules.md](docs/rules.md), "Versions").
+Every module carries its own copy of the three files, LibStub keeps the newest core loaded and each module's work file runs in that module only. [docs/rules.md](docs/rules.md), "Versions", says how the files change.
 
 ## Checks
 
-- `scripts/check` runs every check.
-  - Lua 5.1 syntax, ShellCheck and shfmt, luacheck.
-  - File modes. The execute bit is for scripts only.
-  - The comment rule on the three files.
-  - The voice and other-addon checks.
-  - The specs (busted).
-- The pre-push hook and CI run it too.
+- `scripts/check` runs every check, which the pre-push hook and CI also run.
+  - Lua 5.1 syntax, ShellCheck, shfmt, actionlint and luacheck.
+  - File modes, the comment rule and client calls on the three kit files.
+  - The voice and other-addon checks and the specs (busted).
 - Turn the hook on once per clone with `git config core.hooksPath .githooks`.
 - Each module runs the kit's shared check from its embedded copy, `Libs/JigBoltgripToolkit/tests/module-check.sh`, through its own `scripts/check`.
 - A module's CI calls the shared workflow `.github/workflows/module-ci.yml` at a pinned commit.
