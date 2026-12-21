@@ -253,8 +253,11 @@ local function UsableSave(globalName, spec)
 	local schema = type(saved.schema) == "number" and saved.schema or spec.oldest and 0 or spec.schema
 	if schema > spec.schema then return {}, "newer" end
 	if schema < (spec.oldest or 0) then return {}, "old" end
-	-- The steps work on a copy, so one that fails leaves the save whole for the next login.
-	return schema < spec.schema and CopyDefault(saved) or saved
+	return saved
+end
+
+local function IsBehind(target, spec)
+	return target ~= nil and target.schema ~= nil and target.schema < spec.schema
 end
 
 -- The player's line for a save that was not used: a module's voiced line ({ noise, report }) in its voice, else the kit's.
@@ -275,8 +278,8 @@ end
 
 -- The account's saved table, and the character's when spec.character names one.
 -- spec: schema, the number of the shape now; oldest, the lowest number still read, below which a save starts fresh (without it
--- nothing does); migrations and characterMigrations, a step for each number above it; defaults and characterDefaults; newer and fresh, the module's own
--- lines for a save that was not used.
+-- nothing does); migrations and characterMigrations, a step for each number above it; defaults and characterDefaults; newer and
+-- fresh, the module's own lines for a save that was not used.
 function work:LoadSaved(module, globalName, spec)
 	local db, why = UsableSave(globalName, spec)
 	local characterDb, characterWhy
@@ -286,6 +289,9 @@ function work:LoadSaved(module, globalName, spec)
 	-- The log has not started yet; StartLog writes the line.
 	module.savedHeld = (why == "newer" or characterWhy == "newer") and "newer" or nil
 	if module.savedHeld then db, characterDb = {}, characterDb and {} end
+	-- The steps work on copies of both, since the account's may move data out of the character's, so one that fails leaves both
+	-- saves whole for the next login.
+	if IsBehind(db, spec) or IsBehind(characterDb, spec) then db, characterDb = CopyDefault(db), characterDb and CopyDefault(characterDb) end
 	module.saved, module.characterSaved = db, characterDb
 	if module.savedHeld then
 		TellSave(module, spec.newer, L["Saved data is from a newer version of %s; it was left unchanged."])

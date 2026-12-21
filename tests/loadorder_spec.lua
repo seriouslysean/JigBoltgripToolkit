@@ -1825,17 +1825,20 @@ describe("load order", function()
 	end)
 
 	-- Fails if a step that fails half way leaves a half-changed save: the next login would run it again on data it had moved.
-	it("a step that fails leaves both saves as they were", function()
-		local account, character = { schema = 1, options = { shown = false } }, { schema = 1, found = { 5 } }
-		_G.HalfDB, _G.HalfChar = account, character
-		local ok = pcall(toolkit.LoadSaved, toolkit, Shipped(), "HalfDB", { schema = 2, character = "HalfChar",
-			migrations = { [2] = function(db, characterDb) db.options.shown, db.found, characterDb.found[1] = nil, characterDb.found, nil end },
-			characterMigrations = { [2] = function() error("step failed") end } })
-		local kept = _G.HalfDB == account and _G.HalfChar == character
-		_G.HalfDB, _G.HalfChar = nil, nil
-		assert(not ok and kept and account.schema == 1 and account.options.shown == false and account.found == nil
-			and character.schema == 1 and character.found[1] == 5, "the saves were changed")
-	end)
+	-- The character's save may already be current when an account step takes something out of it.
+	for _, characterSchema in ipairs({ 1, 3 }) do
+		it("a step that fails leaves both saves as they were, the character's at schema " .. characterSchema, function()
+			local account, character = { schema = 1, options = { shown = false } }, { schema = characterSchema, found = { 5 } }
+			_G.HalfDB, _G.HalfChar = account, character
+			local ok = pcall(toolkit.LoadSaved, toolkit, Shipped(), "HalfDB", { schema = 3, character = "HalfChar",
+				migrations = { [2] = function(db, characterDb) db.options.shown, db.found, characterDb.found[1] = nil, characterDb.found[1], nil end,
+					[3] = function() error("step failed") end } })
+			local kept = _G.HalfDB == account and _G.HalfChar == character
+			_G.HalfDB, _G.HalfChar = nil, nil
+			assert(not ok and kept and account.schema == 1 and account.options.shown == false and account.found == nil
+				and character.schema == characterSchema and character.found[1] == 5, "the saves were changed")
+		end)
+	end
 
 	-- Fails if a step that fails leaves the player untold: the next login finds a table and says nothing.
 	it("a save started again is told before any step runs", function()
