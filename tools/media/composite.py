@@ -38,6 +38,11 @@ def main(out, files):
         height = round(width / sum(ratios))
         widths = [round(r * height) for r in ratios]
         widths[-1] = width - sum(widths[:-1])  # rounding goes to the last, so the row meets both edges
+        # A thin strip beside a tall image, under a narrower row, can leave one of them a sliver or nothing.
+        for p, im, w in zip(files[2 * len(placed):], row, widths):
+            if w < im.width / 4 or height < 1:
+                sys.exit(f"composite: {p} would be shrunk to {w} pixels wide beside images of another shape; "
+                         "crop the images closer to one shape or order them so like shapes share a row")
         placed.append([(im.resize((w, height), Image.LANCZOS), w) for im, w in zip(row, widths)])
     sheet = Image.new("RGBA", (width, sum(row[0][0].height for row in placed)), (0, 0, 0, 0))
     y = 0
