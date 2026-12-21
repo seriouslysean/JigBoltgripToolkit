@@ -331,11 +331,11 @@ describe("load order", function()
 		Load(CURRENT)
 		local tk = LoadWork("Alpha")
 		local options = { sourceLevel = 3 }
-		local level, second = tk:SourceRows({ addon = "Alpha" }, options, { self = "Tracks only things you see.", friends = true,
+		local level, second = tk:SourceRows({ addon = "Alpha" }, options, { self = "Only track things you find yourself.", friends = "Track things you, your party, your guild and your friends find.",
 			label = "Track Things From", shareTooltip = "Sends things.", shareNote = "Others can tell." })
 		assert(options.sourceLevel == tk.SOURCE_LEVEL.FRIENDS, "a saved level that is not offered becomes the nearest below it")
 		options.sourceLevel = 0
-		tk:SourceRows({ addon = "Alpha" }, options, { self = "Tracks only things you see.", friends = true })
+		tk:SourceRows({ addon = "Alpha" }, options, { self = "Only track things you find yourself.", friends = "Track things you, your party, your guild and your friends find." })
 		assert(options.sourceLevel == tk.SOURCE_LEVEL.SELF, "a saved level below every offered one becomes the lowest")
 		assert(level.key == "sourceLevel" and level.default == tk.SOURCE_LEVEL.FRIENDS and second == nil, "one row, under the kit's key and default")
 		assert(level.note == "Sends things. Others can tell.", "the one row does not say finds are sent: " .. tostring(level.note))
@@ -988,7 +988,7 @@ describe("load order", function()
 			} },
 			{ heading = "Thing Sources", place = "sources", rows = {
 				{ kind = "choice", key = "level", label = "Thing Sources", default = 1,
-					values = tk:SourceChoices({ self = "Tracks only things you see for yourself.", public = "Also tracks things people link in chat.", openings = false }) },
+					values = tk:SourceChoices({ self = "Only track things you find yourself." }) },
 			} },
 		})
 		-- Fails if a module's sections are not put in the toolkit's one order: sources, features, Blizzard's, key bindings.
@@ -1069,21 +1069,20 @@ describe("load order", function()
 	it("a sources section starts with its source choice", function()
 		local choiceSecond = pcall(tk.BuildOptions, tk, m, {}, { { heading = "Late Sources", place = "sources", rows = {
 			{ kind = "checkbox", key = "early", label = "Early", default = true },
-			{ kind = "choice", key = "late", label = "Late Sources", default = 1, values = tk:SourceChoices({ self = "Tracks only things you see for yourself." }) } } } })
+			{ kind = "choice", key = "late", label = "Late Sources", default = 1, values = tk:SourceChoices({ self = "Only track things you find yourself." }) } } } })
 		assert(not choiceSecond, "a sources section starts with its source choice")
 	end)
-	-- Fails if hand-built source choices pass, a level beyond Self Found and Friends is offered, or a module's choice to drop the range openings is ignored.
-	it("source choices come only from the kit, Self Found and Friends, in one sentence shape, with or without the range openings", function()
+	-- Fails if hand-built source choices pass, a level beyond Self Found and Friends is offered, or a sentence is not the module's own.
+	it("source choices come only from the kit, Self Found and Friends, in the module's sentences", function()
 		local handBuilt = pcall(tk.BuildOptions, tk, m, {}, { { heading = "Hand Sources", place = "sources", rows = {
 			{ kind = "choice", key = "hand", label = "Hand Sources", default = 1, values = { { value = 1, label = "Self Found", description = "Mine." } } } } } })
-		local choices = tk:SourceChoices({ self = "Tracks only fish you see for yourself.", openings = false })
-		local withOpenings = tk:SourceChoices({ self = "Tracks only recipes you see for yourself.", friends = true,
-			solo = "Tracks only recipes this character sees.", public = "Also tracks recipes people link in chat." })
-		assert(not handBuilt
-			and #choices == 1 and choices[1].description == "Tracks only fish you see for yourself."
-			and #withOpenings == 2 and withOpenings[1].value == 1 and withOpenings[1].description == "Short range. Tracks only recipes you see for yourself."
-			and withOpenings[2].value == 2 and withOpenings[2].description == "Medium range. Also tracks what your party, guild and friends find.",
-			"source choices come only from the kit, Self Found and Friends, in one sentence shape, with or without the range openings")
+		local alone = tk:SourceChoices({ self = "Only track fish you find yourself." })
+		local both = tk:SourceChoices({ self = "Only track recipes you find yourself.",
+			friends = "Track recipes you, your party, your guild and your friends find.", public = "Track recipes people link in chat." })
+		assert(not handBuilt and #alone == 1 and alone[1].description == "Only track fish you find yourself."
+			and #both == 2 and both[1].value == 1 and both[1].description == "Only track recipes you find yourself."
+			and both[2].value == 2 and both[2].description == "Track recipes you, your party, your guild and your friends find.", "the choices")
+		assert(not pcall(tk.SourceChoices, tk, { self = "Only track fish you find yourself.", friends = true }), "a sentence is missing")
 	end)
 	it("a setting is named after the addon and saved under its key", function()
 		assert(registered.record.variable == "Delta_record" and registered.record.varType == "boolean" and registered.mode.varType == "number",
@@ -1195,7 +1194,7 @@ describe("load order", function()
 
 	-- Fails if a command on the options page loses the note that explains it, or gets another row's note.
 	local goRow
-	it("a command's note joins its button's tooltip, and one without a note repeats nothing", function()
+	it("a command's button says its help line with a period, then its note", function()
 		buttons = {}
 		local epsilon = toolkit:RegisterModule("Epsilon")
 		toolkit:RegisterCommands(epsilon, "epsilon", {
@@ -1208,8 +1207,7 @@ describe("load order", function()
 			if row.button then tips[row.button] = row.tooltip end
 			if row.button == "/epsilon go" then goRow = row end
 		end
-		assert(tips["/epsilon go"] == "Go\nGoes somewhere." and tips["/epsilon stop"] == "Stop",
-			"a command's note joins its button's tooltip, and one without a note repeats nothing")
+		assert(tips["/epsilon go"] == "Go.\nGoes somewhere." and tips["/epsilon stop"] == "Stop.", tostring(tips["/epsilon go"]))
 	end)
 	-- Fails if a module's page shows more of the kit's rows than its commands: a row for help, whose label is a slash
 	-- command, a button for a development command, or a Links section from the TOC's addresses.
@@ -1734,7 +1732,7 @@ describe("load order", function()
 		local told, text = LoadAndLog(tell, { schema = 2 })
 		local schema = _G.TellDB.schema
 		_G.TellDB = nil
-		assert(schema == 9 and tell.savedHeld == "newer" and told:find("Saved data is from a newer version of Tell; it was left unchanged.", 1, true),
+		assert(schema == 9 and tell.savedHeld == "newer" and told:find("Tell is out of date. Update it to use your saved data.", 1, true),
 			"the player was told: " .. told)
 		assert(text:find("saved held reason=newer sharing=false", 1, true), "the release's log: " .. text)
 	end)
@@ -1767,7 +1765,7 @@ describe("load order", function()
 			assert(steps == 0 and tell.savedHeld == nil and tell.saved == db and tell.characterSaved == characterDb, "after " .. steps .. " steps")
 			assert(db.schema == 3 and db.shown and db.kept == (case.account == nil and "mine" or nil), "the account's table")
 			assert(characterDb.schema == 3 and characterDb.mine and characterDb.kept == (case.character == nil and "mine" or nil), "the character's table")
-			assert(told:find("Saved data for Tell could not be read; it was started again.", 1, true) and again == 0,
+			assert(told:find("Your Tell data has been reset.", 1, true) and again == 0,
 				"the player was told: " .. told .. ", then " .. again .. " lines")
 			assert(text:find("saved fresh " .. case.why, 1, true), "the release's log: " .. text)
 		end)
@@ -1795,7 +1793,7 @@ describe("load order", function()
 			local account, character = _G.TellDB, _G.TellChar
 			_G.TellDB, _G.TellChar = nil, nil
 			assert(account == case.account and character == case.character and tell.savedHeld == "newer"
-				and told:find("from a newer version", 1, true) and not told:find("could not be read", 1, true), "held: " .. told)
+				and told:find("is out of date", 1, true) and not told:find("has been reset", 1, true), "held: " .. told)
 			assert((case.account.schema or case.character.schema) == 9, "the newer save is untouched")
 		end)
 	end
@@ -1847,7 +1845,7 @@ describe("load order", function()
 		local ok = pcall(toolkit.LoadSaved, toolkit, Shipped(), "StepDB", { schema = 2, oldest = 1, character = "StepChar",
 			characterMigrations = { [2] = function() error("step failed") end } })
 		_G.StepDB, _G.StepChar = nil, nil
-		assert(not ok and #chat == 1 and chat[1]:find("could not be read", 1, true), "the player was told: " .. table.concat(chat, " | "))
+		assert(not ok and #chat == 1 and chat[1]:find("has been reset", 1, true), "the player was told: " .. table.concat(chat, " | "))
 	end)
 
 	-- Fails if a newer character save is rewritten while the account save is older (stamp, defaults and an account step

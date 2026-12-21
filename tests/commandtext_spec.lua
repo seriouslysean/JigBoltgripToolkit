@@ -34,7 +34,11 @@ describe("the command text check", function()
 		{ what = "a troubleshooting command's button is the working build's and passes", passes = true,
 			entry = { label = "Recipe Sources", button = "Export", description = "Export the recipe sources", troubleshooting = true } },
 		{ what = "a troubleshooting command's description over one chat line fails", passes = false,
-			entry = { description = ("Show the recipe sources "):rep(3), troubleshooting = true } },
+			entry = { description = ("Show the recipe sources "):rep(4), troubleshooting = true } },
+		{ what = "a description as long as most of Blizzard's own help lines passes", passes = true,
+			entry = { description = "Update your action bars with your best food, drink, potions and bandages" } },
+		{ what = "a description that ends in a period fails, as the kit adds it to the button's tooltip", passes = false,
+			entry = { description = "Copy the recipe sources you know." } },
 	}) do
 		it(case.what, function()
 			local passes, output = Passes(case.entry)

@@ -13,7 +13,7 @@ One file per decision across the toolkit and its modules, numbered by date, in t
 | 0027 | [Enable Interact Key is named on each sparkle row](0027-enable-interact-key-is-named-on-each-sparkle-row.md) | Sparklescope 6000 | accepted |
 | 0028 | [Toolkit page: no module rows, no reload, no clear, no watch switch](0028-toolkit-page-no-module-rows-no-reload-no-clear-no-watch-swit.md) | all modules | accepted |
 | 0029 | [Button rows name the thing, verb on the button](0029-button-rows-name-the-thing-verb-on-the-button.md) | all modules | accepted |
-| 0040 | [Every page follows one order](0040-every-page-follows-one-order.md) | all modules | accepted, Working Build and Links superseded by 0115 |
+| 0040 | [Every page follows one order](0040-every-page-follows-one-order.md) | all modules | accepted, amended 2026-12-11, Working Build and Links superseded by 0115 |
 | 0041 | [Each action gets a key binding and a /click macro](0041-each-action-gets-a-key-binding-and-a-click-macro.md) | all modules | accepted |
 | 0042 | [Labels name the thing](0042-labels-name-the-thing.md) | all modules | accepted |
 | 0043 | [A repeating chat line gets an Announce checkbox](0043-a-repeating-chat-line-gets-an-announce-checkbox.md) | all modules | accepted, superseded by 0109 |
@@ -86,7 +86,7 @@ One file per decision across the toolkit and its modules, numbered by date, in t
 |---|---|---|---|
 | 0002 | [Omniadjustor never acts on equipment set items; no other gate yet](0002-autoomniadjustor-never-acts-on-equipment-set-items-no-other.md) | Omniadjustor | accepted, "no other gate yet" superseded by 0098 |
 | 0036 | [The use key acts only while the marks are on](0036-the-use-key-acts-only-while-the-marks-are-on.md) | Omniadjustor | accepted |
-| 0098 | [Disenchant takes epics and item sets only when allowed](0098-disenchant-takes-epics-and-item-sets-only-when-allowed.md) | Omniadjustor | accepted, options per character superseded by 0139 |
+| 0098 | [Disenchant takes epics and item sets only when allowed](0098-disenchant-takes-epics-and-item-sets-only-when-allowed.md) | Omniadjustor | accepted |
 | 0051 | [Combat with the pole in hand: the weapons go back by themselves, the key is the fallback](0051-combat-with-the-pole-in-hand-the-weapons-go-back-by-themselv.md) | Tackletron | accepted |
 | 0087 | [A peer cannot stall, flood or stretch a share](0087-a-peer-cannot-stall-flood-or-stretch-a-share.md) | Recipe Vacuum, Sparklescope 6000 | accepted |
 
@@ -181,9 +181,10 @@ One file per decision across the toolkit and its modules, numbered by date, in t
 | 0096 | [Buffulator's line goes you, your group, your target, strangers](0096-buffulators-line-goes-you-group-target-strangers.md) | Buffulator | accepted, its order superseded by 0124 |
 | 0124 | [Buffulator holds a name, and puts your group before strangers](0124-buffulator-holds-a-name-and-puts-your-group-before-strangers.md) | Buffulator | accepted |
 | 0084 | [Devices speak in the terms of their work](0084-devices-speak-in-the-terms-of-their-work.md) | all modules | accepted |
-| 0091 | [Plain notices are grey and dry, in the game's own words](0091-plain-notices-are-grey-and-dry-in-the-game-s-own-words.md) | all modules | accepted, amended by 0108 |
+| 0091 | [Plain notices are grey and dry, in the game's own words](0091-plain-notices-are-grey-and-dry-in-the-game-s-own-words.md) | all modules | accepted |
 | 0093 | [A monitoring line is one fuller diagnostic sentence](0093-a-monitoring-line-is-one-fuller-diagnostic-sentence.md) | all modules | accepted |
-| 0108 | [A voiced line may ask for a setting](0108-a-voiced-line-may-ask-for-a-setting.md) | all modules | accepted |
+| 0108 | [A voiced line may ask for a setting](0108-a-voiced-line-may-ask-for-a-setting.md) | all modules | superseded by 0141 |
+| 0141 | [A device speaks only of the world](0141-a-device-speaks-only-of-the-world.md) | all modules | accepted |
 | 0109 | [A required line always speaks](0109-a-required-line-always-speaks.md) | all modules | accepted, each line's kind not yet settled |
 | 0110 | [A plain notice names its addon inside the sentence](0110-a-plain-notice-names-its-addon-inside-the-sentence.md) | all modules | accepted |
 

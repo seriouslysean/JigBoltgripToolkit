@@ -1,7 +1,7 @@
 # 0098. Disenchant takes epics and item sets only when allowed
 
 - Date: 2026-11-28
-- Status: accepted, options per character superseded by 0139
+- Status: accepted
 - Scope: Omniadjustor
 - Kind: safety
 - Supersedes: "no other gate yet" in 0002

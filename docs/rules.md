@@ -343,7 +343,7 @@ Give each kind of data one home and never copy one into another.
 
 - Load saved data through `lib:LoadSaved(module, globalName, spec)`, whose `spec` holds `schema`, `oldest`, `migrations`, `characterMigrations`, `defaults`, `character`, `characterDefaults`, `newer` and `fresh`.
 - Save options on the account and facts about a character on the character.
-- Keep an option on the character only where characters need different answers, as Buffulator's buffs follow the class.
+- Keep a module's options on the character only where characters need different answers, as Buffulator's buffs follow the class. The whole page moves together.
 - Keep a said-once flag in `onceKeys` only.
 - Keep a schema number and ordered migrations, one function per step.
 - Write a step only when it saves the last beta's players something they would miss.
@@ -358,7 +358,7 @@ Give each kind of data one home and never copy one into another.
 The kit leaves a save from a newer build untouched and runs the module on an empty copy.
 
 - It writes neither save in that load, even when only one of the account and character saves is newer, because a repaired table beside a newer one would pair data of two builds.
-- It tells the player at every login with the module's voiced `newer` line, else "Saved data is from a newer version of %s; it was left unchanged."
+- It tells the player at every login with the module's voiced `newer` line, else "%s is out of date. Update it to use your saved data."
 - It keeps the share off (`module.savedHeld`), because an empty copy would ask every peer for everything again.
 - It writes `saved held reason=newer sharing=false`.
 
@@ -366,7 +366,7 @@ The kit starts a save fresh when it is not a table, or when `oldest` is set and 
 
 - The account and the character are judged apart, so one kept beside one started fresh is normal.
 - It loads the fresh table as a first run does, and the module shares.
-- It tells the player with the module's voiced `fresh` line, else "Saved data for %s could not be read; it was started again." It says so before any step runs, so a failing step cannot leave it untold.
+- It tells the player with the module's voiced `fresh` line, else "Your %s data has been reset." It says so before any step runs, so a failing step cannot leave it untold.
 - It writes `saved fresh account=<old|unreadable|-> character=<old|unreadable|->`.
 
 A `newer` or `fresh` line is a `Voice.lua` entry `{ noise = ..., report = ... }`, and nil gets the kit's line.
@@ -493,7 +493,8 @@ Chat lines show a gnomish machine at work, its noise then its report.
 4. Keep real counts, names and places exact.
 5. Keep an invented reading as flavor, never with a number.
 6. End a line that changes a setting with the plain effect ("A lure for every cast!"), and let no other line explain what the addon will do.
-   - A line may tell the player to change a setting when it sounds plausible in the game or like a switch on the device.
+   - Keep a voiced line in the world. It never says PvP, a nameplate, a setting, a key or anything else of the screen (decision 0141).
+   - Follow it with a plain notice where the player needs the game's side ("Buffing flagged players will flag you for PvP.").
 7. Read real in-game gnome text first and model on it without copying.
    - The game's name and text shapes are in [lingo.md](lingo.md).
    - Read Homing Robot OOX-17/TN ([Rescue OOX-17/TN!](https://warcraft.wiki.gg/wiki/Rescue_OOX-17/TN!)), the Mobile Alert System and Tinkmaster Overspark.
@@ -524,7 +525,7 @@ These apply to everything a player reads outside the voiced line, such as labels
 6. Give source choices one sentence shape through `lib:SourceChoices` (conformance, "Options").
 7. Write short sentences (conformance).
    - No colons or semicolons.
-   - At most 16 words a sentence.
+   - At most 16 words a sentence, and 20 in a tooltip or a stop.
    - At most 120 characters a note.
 
 ### Translations
@@ -581,6 +582,7 @@ These apply to a panel drawn to sit beside or match a Blizzard frame.
 ## Options
 
 - Build every options page from data with `lib:BuildOptions(module, db, sections)`, then `lib:RegisterCommands` and `lib:FinishModule`.
+  - `db` is the account's options, or the character's where the whole page saves there (decision 0139).
 - Never build rows in a module, because every row is one of Blizzard's own controls.
 - Ship no XML in the library, because every addon defines a named template in an embedded library again.
 - Controls, wording, order, defaults and validation are in [options.md](options.md).
@@ -610,14 +612,13 @@ Rows.
 - `{ kind = "keybinding", binding = the Bindings.xml name }`
 - A `choice` is Blizzard's slider with a name at each stop, its saved value is the option's `value`, and a saved value no option has reads as the default (conformance checks row kinds).
 - A note is the tooltip's last line, a command's note goes in its Run button's tooltip and a key binding row takes none (conformance).
-- Keep a command's description to 60 characters, with its arguments in `usage` (conformance).
+- Keep a command's description to 78 characters, with no end period and its arguments in `usage` (conformance). The kit adds the period to its button's tooltip.
 
 Sources and sharing.
 
 - Take a `choice` row's source values from `lib:SourceChoices(spec)`, which gives Self Found and Friends (`lib.SOURCE_LEVEL` 1 and 2), and `BuildOptions` refuses choices made elsewhere.
-  - Give `spec.self` the module's whole sentence ("Tracks only recipes you see for yourself."), because word order changes around a slot in other languages.
-  - Set `spec.friends = true` when the module shares, and the kit words it ("Also tracks what your party, guild and friends find.").
-  - Set `spec.openings = false` to leave out the "Short range." and "Medium range." openings (Tackletron).
+  - Give `spec.self` and, when the module shares, `spec.friends` a whole sentence each, because word order changes around a slot in other languages.
+  - Write them "Only track recipes you find yourself." and "Track recipes you, your party, your guild and your friends find." (conformance).
 - Make the first row of a sources section with `lib:SourceRows(module, options, spec)`.
   - It holds the level (`sourceLevel`, default Friends where offered), and `spec` adds `label` ("Track <things> From"), `shareTooltip`, `shareNote` and `onChange`.
   - Its tooltip ends with `shareTooltip` and `shareNote`, the one place the page says finds are sent.
