@@ -367,6 +367,7 @@ The kit starts a save fresh when it is not a table, or when `oldest` is set and 
 - The account and the character are judged apart, so one kept beside one started fresh is normal.
 - It loads the fresh table as a first run does, and the module shares.
 - It tells the player with the module's voiced `fresh` line, else "Your %s data has been reset." It says so before any step runs, so a failing step cannot leave it untold.
+- It leaves a module's own `fresh` line unsaid when only the character's table was reset, because that line names what the account held. The log still has it.
 - It writes `saved fresh account=<old|unreadable|-> character=<old|unreadable|->`.
 
 A `newer` or `fresh` line is a `Voice.lua` entry `{ noise = ..., report = ... }`, and nil gets the kit's line.
@@ -375,6 +376,7 @@ Known gaps.
 
 - A fresh account table loses the count of character numbers given (`characters`), so a character made before the higher-numbered ones log in can take a number in use. Two characters then share a number in the log and in whatever a module keys by it.
 - A fresh character table gets a new number, so account data a module keeps under the old number is left with no character.
+- An account step moves only what the first character to log in held. A new character logging in first moves nothing, and an account table with no number runs no step, so the characters' old choices are dropped. It reaches a beta player once, who sets them again.
 - A held save leaves nothing in the file, because `saved held` and the rest of that session's log go to the empty copy, and a newer save is left untouched. It reaches a player whose save came from a newer build.
 
 ## Resilience
