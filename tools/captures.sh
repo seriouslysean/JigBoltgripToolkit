@@ -30,7 +30,7 @@ if [[ $mark == --mark ]]; then
 	exit 0
 fi
 
-# Session starts, "YYYYMMDDHHMMSS build", oldest first. "perf session" lines are the profiler's, not a load.
+# Session starts, "YYYYMMDDHHMMSS build", oldest first.
 if [[ $device == deck ]]; then
 	pulls=${JBT_DECK_PULLS:-$HOME/.local/share/jig-boltgrip-toolkit/deck}
 	log=$pulls/logs/$module.log
@@ -49,7 +49,8 @@ else
 		echo "No saved file for $module under $game/WTF/Account." >&2
 		exit 2
 	}
-	# The saved file holds each log line as a Lua string, its quotes escaped. Every account's sessions count.
+	# The saved file holds each session as a Lua string that starts with its session line, quotes escaped. Every account's
+	# sessions count.
 	sessions=$(grep -ohE '"[0-9]{4}-[0-9]{2}-[0-9]{2} [0-9:]{8} session [^"]*addon=\\"[^ \\]*' "${saved[@]}" |
 		sed -E 's/^"([0-9]{4})-([0-9]{2})-([0-9]{2}) ([0-9]{2}):([0-9]{2}):([0-9]{2}) .*addon=\\"(.*)/\1\2\3\4\5\6 \7/' | sort)
 	shots=("$game"/Screenshots/*)

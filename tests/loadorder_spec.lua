@@ -349,7 +349,6 @@ describe("load order", function()
 		end
 	end)
 
-	-- Fails if a build handed to other players changes a setting, keeps a name, writes a line or runs a handler that is not listed for it.
 	-- Fails if a line ignores the player's chat settings: it goes to each window that shows System messages, and to the
 	-- default window only when none does, so it is never lost.
 	it("a chat line goes to the windows that show System messages, else to the default one", function()
@@ -373,428 +372,307 @@ describe("load order", function()
 		assert(placed == "1 1 0 0", "general, loot, combat, default got " .. placed)
 		assert(fallback == "1 1 0 1", "with System on no window: " .. fallback)
 	end)
-	it("a tester build changes no setting, keeps no name, logs only what is listed and runs only listed handlers", function()
+
+	-- A client whose frames keep their events and script, for an addon of the given version, after what before() loads. Returns
+	-- the frames.
+	local function Watched(version, before)
 		NewClient()
-		local set, frames, watched = {}, {}, {}
-		debugstack = function() return "" end
-		C_AddOns.GetAddOnMetadata = function(_, field)
-			return field == "X-Toolkit-Build" and "tester" or field == "Title" and "Alpha title" or field == "Version" and "0.1.0-beta.5" or nil
-		end
-		C_CVar = { GetCVar = function() return "0.4" end, SetTempCVar = function(name) set[#set + 1] = name end }
+		local frames = {}
+		C_AddOns.GetAddOnMetadata = function(_, field) return field == "Title" and "Alpha title" or field == "Version" and version or nil end
+		C_CVar = { GetCVar = function() return "0.4" end, SetTempCVar = function(name) frames.set = name end }
 		CreateFrame = function()
-			local frame = { SetScript = function(self, _, fn) self.script = fn end, Show = function() end, Hide = function() end,
-				UnregisterAllEvents = function() end }
-			frame.RegisterEvent = function(self, event) watched[event] = true; self.events = self.events or {}; self.events[event] = true end
+			local frame = { events = {}, SetScript = function(self, _, fn) self.script = fn end, Show = function() end, Hide = function() end }
+			frame.RegisterEvent = function(self, event) self.events[event] = true end
+			frame.UnregisterAllEvents = function(self) self.events = {} end
 			frames[#frames + 1] = frame
 			return frame
+		end
+		frames.fire = function(event, ...)
+			for _, frame in ipairs(frames) do if frame.events[event] and frame.script then frame.script(frame, event, ...) end end
+		end
+		frames.hears = function(event)
+			for _, frame in ipairs(frames) do if frame.events[event] then return true end end
+			return false
 		end
 		GetBuildInfo = function() return "1.60.1", "71139" end
 		UnitName, UnitLevel, UnitGUID = function() return "Corvus" end, function() return 30 end, function() return "Player-1-00000001" end
 		UnitClass, UnitRace = function() return "Warrior", "WARRIOR", 1 end, function() return "Gnome", "Gnome", 7 end
+		GetProfessions = function() return 2, 1 end
+		GetProfessionInfo = function(index) return "x", 1, index * 100, 300, 0, 0, index == 1 and 202 or 185 end
 		GetPhysicalScreenSize, GetLocale = function() return 1280, 800 end, function() return "enUS" end
 		C_Map = { GetBestMapForUnit = function() return 1429 end, GetMapInfo = function() return { name = "Elwynn" } end,
 			GetPlayerMapPosition = function() return { GetXY = function() return 0.5, 0.25 end } end }
 		C_MapExplorationInfo = { GetExploredAreaIDsAtPosition = function() return { 42 } end }
 		IsInInstance = function() return false end
-		GetSubZoneText, date = function() return "" end, function() return "12:00:00 " end
-		hooksecurefunc = function() end
+		GetSubZoneText, debugstack, hooksecurefunc = function() return "" end, function() return "" end, function() end
+		date = function(format) return format:find("%Y", 1, true) and "2026-12-21 12:00:00 " or "12:00:00 " end
+		if before then before() end
 		Load(CURRENT)
-		local core = LibStub("JigBoltgripToolkit-2.0")
-		local tk = LoadWork("Alpha")
-		local module = tk:RegisterModule("Alpha")
-		module.testerKeep = { ["drop kept"] = true }
-		module.testerWatch = { LOOT_READY = true }
-		GetProfessions = function() return 2, 1 end
-		GetProfessionInfo = function(index) return "x", 1, index * 100, 300, 0, 0, index == 1 and 202 or 185 end
-		-- A working build ran here before: its log names the character.
-		local saved, own = { devLog = { "12:00:00 session character=Corvus" }, devLogRun = 1 }, {}
+		return frames, LoadWork("Alpha")
+	end
+	setfenv(Watched, G)
+	local function LogText() return table.concat(LibStub("JigBoltgripToolkit-2.0").logs.Alpha.lines, "\n") end
+	setfenv(LogText, G)
+
+	-- Fails if a player's build changes a setting, writes a name, or keeps another addon's fault.
+	it("a beta changes no setting, names nobody and keeps only our own faults", function()
+		local frames, tk = Watched("0.1.0-beta.5")
+		local core, module = LibStub("JigBoltgripToolkit-2.0"), tk:RegisterModule("Alpha")
+		local saved, own, probed, failing = {}, {}, false, false
 		module.saved, module.characterSaved = saved, own
-		local probed = false
 		tk:RegisterCommands(module, { { action = "probe", description = "Probe", troubleshooting = true, run = function() probed = true end } })
 		tk:Dispatch(module.command, "probe")
 		assert(not probed, "a development command is not there to run")
-		assert(tk.LogLine("x", tk:Place(module)) == "x instance=false", "a module that takes no place says none")
-		module.testerFacts = { place = true }
 		module.state, module.stateCVars = function() return "key", "F", "lure", nil end, { "Sound_SFXVolume" }
-		local failing = false
-		tk:StartLog(module, saved, { LOOT_READY = function() if failing then error("Corvus failed") end end, NAME_PLATE_UNIT_ADDED = function() end })
-		tk:Trace(module, "drop kept", "item", 5, "name", "Thrall")
-		tk:Trace(module, "pool slice", "rows", 5)
+		tk:StartLog(module, saved, { beta = { LOOT_READY = function() if failing then error("Corvus failed") end end } })
+		module.log.beta("drop kept", "item", 5, "name", "Thrall")
 		core:LogAll("pad move", "dir", "UP")
 		core:OnLuaError("Corvus broke", "Interface/AddOns/Alpha/Core.lua:1: x\nInterface/AddOns/Other/Other.lua:9: y")
 		core:OnLuaError("elsewhere", "Interface/AddOns/Other/Other.lua:9: y")
 		-- The world loads twice: the state and the character are each written once, while they do not change.
-		local watch
-		for _, frame in ipairs(frames) do if frame.events and frame.events.PLAYER_LOGOUT then watch = frame end end
-		watch.script(watch, "PLAYER_ENTERING_WORLD")
-		watch.script(watch, "PLAYER_ENTERING_WORLD")
-		local text = table.concat(saved.devLog, "\n")
-		assert(#set == 0, "no setting is changed")
-		assert(text:find("build_kind=tester map=1429", 1, true) and tk.LogLine("x", tk:Place(module)) == "x map=1429 instance=false",
-			"a module that takes the place gets the map, and no spot it did not take")
-		local _, states = text:gsub("state key=F lure=%- sound_sfxvolume=0.4", "")
-		assert(states == 1, "the module's state is one line, written again only when it changes")
-		assert(text:find("drop kept", 1, true) and not text:find("pool slice", 1, true) and not text:find("pad move", 1, true),
-			"only listed lines are kept")
+		frames.fire("PLAYER_ENTERING_WORLD")
+		frames.fire("PLAYER_ENTERING_WORLD")
+		failing = true
+		frames.fire("LOOT_READY")
+		local text = LogText()
+		assert(not frames.set, "a setting was changed")
+		assert(select(2, text:gsub("state key=F lure=%- sound_sfxvolume=0.4", "")) == 1, "the module's state is one line, written again only when it changes")
 		assert(not text:find("Corvus", 1, true) and text:find("character=me-1", 1, true), "no name is kept")
-		assert(not text:find("Thrall", 1, true) and text:find("name=peer-1", 1, true), "another player in a module's line is a label")
-		assert(watched.LOOT_READY and not watched.NAME_PLATE_UNIT_ADDED, "only listed handlers run")
-		assert(not text:find("Player-1", 1, true) and saved.characters == 1 and own.character == 1 and saved.testerCharacters == nil,
-			"the account's table holds no character ID")
-		local _, characters = text:gsub("character level=30 skills=185:200,202:100", "")
-		assert(text:find("class=1 race=7", 1, true) and characters == 1, "the session says class and race, and one line the level and skills")
+		assert(not text:find("Thrall", 1, true) and text:find("drop kept item=5 name=peer-1", 1, true), "another player in a module's line is a label")
+		assert(not text:find("pad move", 1, true), "a working build's line is not a player's")
+		assert(not text:find("Player-1", 1, true) and saved.characters == 1 and own.character == 1, "the account's table holds no character ID")
+		assert(text:find("class=1 race=7", 1, true) and select(2, text:gsub("character level=30 skills=185:200,202:100", "")) == 1,
+			"the session says class and race, and one line the level and skills")
 		assert(text:find("Alpha/Core.lua", 1, true) and not text:find("Other", 1, true) and not text:find("elsewhere", 1, true),
 			"only our own faults are kept")
-		failing = true
-		watch.script(watch, "LOOT_READY")
-		text = table.concat(saved.devLog, "\n")
-		assert(text:find("handler error event=LOOT_READY", 1, true) and not text:find("Corvus", 1, true), "a handler's error keeps no name")
-		-- The next login is the same tester build: its own log stays.
+		assert(text:find("handler error event=LOOT_READY", 1, true), "a handler's error is kept")
+		assert(tk.LogLine("x", tk:Place(module)) == "x map=1429 pos=0.500,0.250 instance=false", tk.LogLine("x", tk:Place(module)))
+	end)
+
+	-- Fails if a build reads its level wrong from its version, writes a fuller level's line, or listens for its events.
+	for _, case in ipairs({
+		{ version = "0.1.0-beta.5", level = "beta" },
+		{ version = "v1.0.0-ALPHA2", level = "beta" },
+		{ version = "1.2.3.4-beta1", level = "beta" },
+		{ version = "0.2.0", level = "release" },
+		{ version = "v0.2.0-rc1", level = "release" },
+		{ version = "1.0.0-1", level = "release" },
+		{ version = "827c1ef@08 827c1ef0 2026-12-09T12:00:00Z", level = "working" },
+		{ version = "1234567+@08 1234567+ 2026-12-09T12:00:00Z", level = "working" },
+		{ version = "@project-version@", level = "working" },
+		{ level = "working" },
+	}) do
+		it(("version %s is a %s build and logs as one"):format(tostring(case.version), case.level), function()
+			local frames, tk = Watched(case.version)
+			local module, saved = tk:RegisterModule("Alpha"), {}
+			local beta, working = case.level ~= "release", case.level == "working"
+			assert(module.log.BETA == beta and module.log.WORKING == working, "the level's flags")
+			assert((module.tester or false) == not working and (module.release or false) == not beta, "the record an older core reads")
+			tk:StartLog(module, saved, { release = { BAG_UPDATE = function() error("bag") end }, beta = { LOOT_READY = function() end },
+				working = { NAME_PLATE_UNIT_ADDED = function() end } })
+			module.log.release("release line")
+			module.log.beta("beta line")
+			module.log.working("working line")
+			tk:TimeMs(module, "build", 4)
+			frames.fire("ZONE_CHANGED")
+			frames.fire("GAME_PAD_ACTIVE_CHANGED", true)
+			frames.fire("BAG_UPDATE")
+			frames.fire("PLAYER_LOGOUT")
+			local text = saved.log[1]
+			local function Has(what) return text:find(what, 1, true) ~= nil end
+			assert(Has("release line") and Has("input device=gamepad") and Has("handler error event=BAG_UPDATE") and Has("build_kind=" .. case.level), text)
+			assert(Has("beta line") == beta and Has("\n12:00:00 zone map=1429") == beta, text)
+			assert(Has("working line") == working and Has("timing name=build") == working, text)
+			assert(Has("session client=1.60.1") and Has(" zone=Elwynn") == beta, "the session line gives the place above a release: " .. text)
+			assert(frames.hears("LOOT_READY") == beta and frames.hears("NAME_PLATE_UNIT_ADDED") == working and frames.hears("BAG_UPDATE"),
+				"the events listened for")
+			assert((tk.LogLine("x", tk:Place(module)) == "x instance=false") == not beta, "a release's lines give no place")
+		end)
+	end
+
+	-- Fails if timing a function costs a player anything, or if a wrapped function's arguments or returns, nils among them, change.
+	it("a timed function is itself in a release, and passes everything through above one", function()
+		local function Call(...) return select("#", ...), nil, ... end
+		local _, tk = Watched("1.0.0")
+		assert(tk:Timed(tk:RegisterModule("Alpha"), "call", Call) == Call, "a release got a wrapper")
+		_, tk = Watched(nil)
+		local module = tk:RegisterModule("Alpha")
+		tk:StartLog(module, {}, {})
+		local timed = tk:Timed(module, "call", Call)
+		local results = { n = select("#", timed("a", nil)), timed("a", nil) }
+		assert(results.n == 4 and results[1] == 2 and results[2] == nil and results[3] == "a" and results[4] == nil, "the values changed")
+		assert(tk:TimingLines(module)[1]:find("timing name=call runs=2", 1, true), "the runs were not timed")
+	end)
+
+	-- Fails if an addon that started its log on an older kit, as one does that loads before the addon with the newer kit, cannot
+	-- write or save a line once the newer core is in, or stops the others' logs from being saved.
+	for line in io.lines("tests/released.txt") do
+		local commit, minor, releases = line:match("^(%x+) (%d+) (.+)$")
+		local work = commit and Released(commit, "Work.lua")
+		for _, first in ipairs(work and { "released", "current" } or {}) do
+			it(("the log of an addon with the kit of %s (MINOR %s) goes on beside the current kit's, %s first"):format(releases, minor, first), function()
+				local older, olderModule, olderSaved = nil, nil, { devLog = { "an earlier session" } }
+				local function StartOlder()
+					assert(loadstring(Released(commit, "JigBoltgripToolkit.lua"), "JigBoltgripToolkit@released"))()
+					older = LoadWork("Older", work, nil, Released(commit, "Share.lua"))
+					olderModule = older:RegisterModule("Older")
+					older:StartLog(olderModule, olderSaved, {})
+					older:Trace(olderModule, "early line", "stack", "one\ntwo")
+				end
+				local frames, tk = Watched(nil, first == "released" and StartOlder or nil)
+				local module, saved = tk:RegisterModule("Alpha"), {}
+				tk:StartLog(module, saved, {})
+				if first == "current" then StartOlder() end
+				older:Trace(olderModule, "late line")
+				module.log.working("own line")
+				frames.fire("PLAYER_LOGOUT")
+				local text = olderSaved.log[1]
+				-- The first dated line: up to MINOR 128 a run began after its session line.
+				assert(#olderSaved.log == 1 and text:find("^2026%-12%-21 12:00:00 %l") and text:find("early line", 1, true)
+					and text:find("late line", 1, true) and not text:find("earlier session", 1, true), text)
+				assert(olderSaved.devLog == nil and olderSaved.logLevel == "working", "the older kit's log stays in the save")
+				assert(saved.log[1]:find("own line", 1, true), "the current addon's log")
+			end)
+		end
+	end
+
+	-- Fails if the saved sessions grow past their size, which the game reads at every login, or the newest is not kept whole.
+	it("the oldest sessions go once the save is full", function()
+		local frames, tk = Watched(nil)
+		local module, saved = tk:RegisterModule("Alpha"), { log = { ("a"):rep(900000), ("b"):rep(900000), ("c"):rep(900000) }, logLevel = "working" }
 		tk:StartLog(module, saved, {})
-		assert(table.concat(saved.devLog, "\n"):find("drop kept", 1, true), "a tester build keeps the log it wrote")
-		-- Cleared lines stayed in an open log window. A window showing other text is left alone.
-		local shown
+		frames.fire("PLAYER_LOGOUT")
+		assert(#saved.log == 3 and saved.log[1]:sub(1, 1) == "b" and saved.log[3]:find("session client", 1, true), #saved.log .. " sessions")
+		saved.log = { "small", ("d"):rep(3000000) }
+		LibStub("JigBoltgripToolkit-2.0").logs.Alpha.savedAt = nil
+		frames.fire("PLAYER_LOGOUT")
+		assert(#saved.log == 1 and saved.log[1]:find("session client", 1, true), "a session over the size stayed beside the newest")
+	end)
+
+	it("handlers are listed by level", function()
+		local _, tk = Watched("0.1.0")
+		assert(not pcall(tk.StartLog, tk, tk:RegisterModule("Alpha"), {}, { LOOT_READY = function() end }), "handlers outside a level were taken")
+	end)
+
+	-- Fails if the log is not one text for each session, loses a line written after the save, or keeps more sessions than it says.
+	it("logout saves the session as one text, with the lines that come after, and the oldest session goes", function()
+		local frames, tk = Watched(nil)
+		local core, module, saved = LibStub("JigBoltgripToolkit-2.0"), tk:RegisterModule("Alpha"), { log = {} }
+		for index = 1, 20 do saved.log[index] = "session " .. index end
+		tk:StartLog(module, saved, {})
+		module.log.working("step", "stack", "one\ntwo")
+		assert(#saved.log == 20 and not saved.log[20]:find("step", 1, true), "nothing is saved during play")
+		core.logFrame.script(core.logFrame, "PLAYER_LOGOUT")
+		module.log.working("last words")
+		core.logFrame.script(core.logFrame, "PLAYER_LOGOUT")
+		assert(#saved.log == 20 and saved.log[1] == "session 2" and saved.log[19] == "session 20", "the sessions kept")
+		assert(saved.log[20]:find("^2026%-12%-21 12:00:00 session client=") and saved.log[20]:find("step stack=\"one\n\ttwo\"", 1, true)
+			and saved.log[20]:find("\n12:00:00 last words$"), saved.log[20])
+		assert(frames.hears("PLAYER_LOGOUT"), "the core hears logout")
+	end)
+
+	-- Fails if a player's log keeps what a fuller build wrote: a working build's names, or a beta's places after its release;
+	-- or if the log an older kit kept as a table of lines stays in the save.
+	it("a build empties a log a fuller one wrote, keeps its own, and drops the old kit's", function()
+		for _, case in ipairs({ { "working", "1.0.0-beta.1", false, "beta" }, { "working", "1.0.0", false, "release" },
+			{ "beta", "1.0.0", false, "release" }, { "beta", "1.0.0-beta.2", true, "beta" }, { "release", "1.0.1", true, "release" },
+			{ "release", "1.1.0-beta.1", true, "beta" }, { "beta", nil, true, "working" }, { nil, "1.0.0", true, "release" } }) do
+			local _, tk = Watched(case[2])
+			local saved = { log = { "old session" }, logLevel = case[1], devLog = { "old line" }, devLogRun = 1, devLogKind = "tester", watch = false }
+			tk:StartLog(tk:RegisterModule("Alpha"), saved, {})
+			assert((saved.log[1] == "old session") == case[3] and saved.logLevel == case[4],
+				("%s then %s: %s %s"):format(tostring(case[1]), tostring(case[2]), tostring(saved.log[1]), saved.logLevel))
+			assert(saved.devLog == nil and saved.devLogRun == nil and saved.devLogKind == nil and saved.watch == nil, "the old kit's log stayed")
+		end
+		local _, tk = Watched(nil)
+		local damaged = { log = "damaged" }
+		tk:StartLog(tk:RegisterModule("Alpha"), damaged, {})
+		assert(type(damaged.log) == "table" and #damaged.log == 0, "a log that is not a table")
+	end)
+
+	-- Fails if what a load found, a share's reset counter among it, is lost because the log starts after the save is read.
+	it("lines from before the log starts are written as it starts, up to ten", function()
+		local _, tk = Watched("1.0.0")
+		local module = tk:RegisterModule("Alpha")
+		module.log.release("share counter reset", "renumbered", 3)
+		module.log.beta("a beta's line")
+		for _ = 1, 30 do module.log.release("flood") end
+		tk:StartLog(module, {}, {})
+		local text = LogText()
+		assert(text:find("share counter reset renumbered=3", 1, true) and not text:find("a beta's line", 1, true), text)
+		assert(select(2, text:gsub("flood", "")) == 9, "the early lines have no bound")
+	end)
+
+	-- Fails if the log window shows a cleared line, or clearing loses the line that says which build and session it is.
+	it("clearing the log empties its window and keeps the session's first line", function()
+		local _, tk = Watched(nil)
+		local core, module, saved, shown = LibStub("JigBoltgripToolkit-2.0"), tk:RegisterModule("Alpha"), { log = { "an older session" } }, nil
+		tk:StartLog(module, saved, {})
+		module.log.working("drop kept")
 		core.textFrame = { IsShown = function() return true end, Show = function() end, Title = { SetText = function() end },
 			ScrollingEditBox = { SetText = function(_, value) shown = value end } }
+		core:ShowAllLogs(false, true)
+		assert(shown:find("drop kept", 1, true) and not shown:find("an older session", 1, true), "the window shows this session")
 		core:ShowAllLogs(true, true)
-		assert(shown:find("drop kept", 1, true), "the window shows the log")
+		assert(shown:find("drop kept", 1, true) and shown:find("an older session", 1, true), "all shows the saved sessions too")
 		SlashCmdList.BOLTGRIP("log clear")
-		assert(not shown:find("drop kept", 1, true), "the cleared lines are still shown")
+		assert(not shown:find("drop kept", 1, true) and not shown:find("an older session", 1, true) and shown:find("session client=", 1, true)
+			and #saved.log == 0, "after a clear: " .. shown)
 		core:ShowText("Other", "report", true)
 		SlashCmdList.BOLTGRIP("log clear")
 		assert(shown == "report", "another window's text is replaced")
 	end)
 
-	-- Fails if a release keeps a beta's lines (the module's testerKeep, a routine share step, the zone, timings) or runs a
-	-- handler it does not list, if a beta is read as a release and loses them, or if a beta lacks what a release keeps.
-	for _, case in ipairs({
-		{ version = "0.1.0-beta.5", release = false },
-		{ version = "v1.0.0-ALPHA2", release = false },
-		{ version = "v0.2.0-rc1", release = true },
-		{ version = "0.2.0", release = true },
-		{ version = "827c1ef@08 827c1ef0 2026-12-09T12:00:00Z", release = true },
-		{ release = true },
-		-- Not semver words: a numeric pre-release part and a fourth number are releases; only alpha or beta makes a beta.
-		{ version = "1.0.0-1", release = true },
-		{ version = "1.2.3.4", release = true },
-		{ version = "1.2.3.4-beta1", release = false },
-	}) do
-		it(("a tester build versioned %s keeps %s lines"):format(tostring(case.version), case.release and "a release's" or "a beta's"), function()
-			NewClient()
-			local frames, watched = {}, {}
-			C_AddOns.GetAddOnMetadata = function(_, field)
-				return field == "X-Toolkit-Build" and "tester" or field == "Version" and case.version or nil
-			end
-			C_CVar = C_CVar or { GetCVar = function() end, SetTempCVar = function() end }
-			CreateFrame = function()
-				local frame = { SetScript = function(self, _, fn) self.script = fn end, Show = function() end, Hide = function() end,
-				UnregisterAllEvents = function() end }
-				frame.RegisterEvent = function(self, event) watched[event] = true; self.events = self.events or {}; self.events[event] = true end
-				frames[#frames + 1] = frame
-				return frame
-			end
-			Load(CURRENT)
-			local tk = LoadWork("Alpha")
-			local module = tk:RegisterModule("Alpha")
-			module.testerKeep, module.testerWatch, module.testerFacts = { ["beta line"] = true }, { LOOT_READY = true }, { place = true }
-			module.releaseKeep, module.releaseWatch = { ["release line"] = true }, { BAG_UPDATE = true }
+	-- Fails if memory, a walk of every addon in one frame, is read in play or in a player's build.
+	it("memory is read once, at a working build's logout", function()
+		for _, version in ipairs({ "1.0.0", "1.0.0-beta.1", "@project-version@" }) do
+			local reads, kept = 0, { UpdateAddOnMemoryUsage, GetAddOnMemoryUsage }
+			UpdateAddOnMemoryUsage = function() reads = reads + 1 end
+			GetAddOnMemoryUsage = function() return 101.4 end
+			local frames, tk = Watched(version)
 			local saved = {}
-			tk:StartLog(module, saved, { LOOT_READY = function() end, BAG_UPDATE = function() error("bag") end })
-			tk:Trace(module, "beta line")
-			tk:Trace(module, "release line")
-			tk:Trace(module, "share request", "after", 0)
-			tk:Trace(module, "share gave up")
-			for _, event in ipairs({ "share connected", "share chat", "share restrictions", "share prefixes", "share session",
-				"share validation", "share validated" }) do
-				tk:Trace(module, event, "kept", true)
-			end
-			tk:TimeMs(module, "build", 4)
-			assert((#tk:TimingLines(module) == 0) == case.release, "a release keeps no timing, a beta keeps it")
-			local watch
-			for _, frame in ipairs(frames) do if frame.events and frame.events.PLAYER_LOGOUT then watch = frame end end
-			watch.script(watch, "ZONE_CHANGED")
-			tk:Trace(module, "share gave up")
-			watch.script(watch, "GAME_PAD_ACTIVE_CHANGED", true)
-			watch.script(watch, "BAG_UPDATE")
-			watch.script(watch, "PLAYER_LOGOUT")
-			local text = table.concat(saved.devLog, "\n")
-			local function Has(what) return text:find(what, 1, true) ~= nil end
-			-- A line whose event is `event`: after its time, not inside another line's text.
-			local function HasEvent(event)
-				for _, line in ipairs(saved.devLog) do
-					if line:match("^[%d:]+ " .. event:gsub("%s", "%%s") .. " ") then return true end
-				end
-				return false
-			end
-			local beta = not case.release
-			assert(Has("beta line") == beta and Has("share request") == beta and HasEvent("zone") == beta and Has("timing name=build") == beta,
-				"the beta's lines: " .. text)
-			assert(Has("release line") and Has("share gave up") and Has("share connected kept") and Has("share chat kept")
-				and Has("share restrictions kept") and Has("share prefixes kept") and Has("share session kept")
-				and Has("share validation kept") and Has("share validated kept")
-				and Has("input device=gamepad") and Has("handler error event=BAG_UPDATE"),
-				"the release's lines, which a beta keeps too: " .. text)
-			assert(watched.LOOT_READY == (beta or nil) and watched.BAG_UPDATE, "the handlers run")
-		end)
-	end
-
-	-- Fails if a player's log keeps what a fuller build wrote: a working build's names, or a beta's places after its release.
-	it("a build empties a log a fuller kind wrote, and keeps its own", function()
-		NewClient()
-		Load(CURRENT)
-		local version, tester
-		C_AddOns.GetAddOnMetadata = function(_, field)
-			return field == "X-Toolkit-Build" and tester or field == "Version" and version or nil
-		end
-		local function After(was, stamp, number)
-			tester, version = stamp, number
-			local core = LibStub("JigBoltgripToolkit-2.0")
-			core.logs, core.logOrder = {}, {}
-			local tk = LoadWork("Alpha")
-			local saved = { devLog = { "old line" }, devLogKind = was }
 			tk:StartLog(tk:RegisterModule("Alpha"), saved, {})
-			return saved.devLog[1] == "old line", saved.devLogKind
-		end
-		for _, case in ipairs({ { nil, "tester", "1.0.0-beta.1", false, "tester" }, { "working", "tester", "1.0.0", false, "release" },
-			{ "tester", "tester", "1.0.0", false, "release" }, { "tester", "tester", "1.0.0-beta.2", true, "tester" },
-			{ "release", "tester", "1.0.1", true, "release" }, { "release", "tester", "1.1.0-beta.1", true, "tester" },
-			{ "release", nil, "1.0.0", true, "working" } }) do
-			local kept, kind = After(case[1], case[2], case[3])
-			assert(kept == case[4] and kind == case[5], ("%s then %s %s: kept=%s kind=%s"):format(tostring(case[1]), tostring(case[2]),
-				case[3], tostring(kept), tostring(kind)))
+			frames.fire("PLAYER_ENTERING_WORLD")
+			local during = reads
+			frames.fire("PLAYER_LOGOUT")
+			UpdateAddOnMemoryUsage, GetAddOnMemoryUsage = kept[1], kept[2]
+			local working = version == "@project-version@"
+			assert(during == 0 and reads == (working and 1 or 0), version .. ": " .. during .. " in play, " .. reads .. " in all")
+			assert((saved.log[1]:find("memory own_kb=101 all_lua_mb=", 1, true) ~= nil) == working, saved.log[1])
 		end
 	end)
 
-	-- Fails if what a load found, a share's reset counter among it, is lost because the log starts after the save is read.
-	it("lines from before the log starts are written as it starts, in a build that keeps them", function()
-		NewClient()
-		Load(CURRENT)
-		local tk = LoadWork("Alpha")
-		local module, saved = tk:RegisterModule("Alpha"), {}
-		tk:Trace(module, "share counter reset", "renumbered", 3)
-		assert(not tk:Keeps(module, "share counter reset"), "a log that has not started takes nothing")
-		for _ = 1, 30 do tk:Trace(module, "flood") end
-		tk:StartLog(module, saved, {})
-		local text = table.concat(saved.devLog, "\n")
-		assert(text:find("share counter reset renumbered=3", 1, true), "the early line was lost: " .. text)
-		assert(select(2, text:gsub("flood", "")) == 9, "the early lines have no bound")
-		assert(tk:Keeps(module, "anything"), "a working build keeps every line")
-	end)
-
-	-- Fails if a player's build walks every addon's memory during play, or a working build does it untimed, so the frame it
-	-- costs has no name, reads it in a fight, or makes one walk per module each round.
-	for _, tester in ipairs({ true, false }) do
-		it(tester and "a tester build reads memory only at logout"
-			or "a working build reads memory after login and every round outside a fight, once for all modules, and times it", function()
-			NewClient()
-			local kept = { C_Timer = C_Timer, debugprofilestop = debugprofilestop, GetTime = GetTime, RunNextFrame = RunNextFrame,
-				UpdateAddOnMemoryUsage = UpdateAddOnMemoryUsage, GetAddOnMemoryUsage = GetAddOnMemoryUsage,
-				InCombatLockdown = InCombatLockdown }
-			local ok, problem = xpcall(function()
-				local frames, timers, tickers, reads, clock, now, fighting = {}, {}, {}, 0, 0, 100, false
-				C_AddOns.GetAddOnMetadata = function(_, field) return field == "X-Toolkit-Build" and tester and "tester" or nil end
-				C_CVar = C_CVar or { GetCVar = function() end, SetTempCVar = function() end }
-				CreateFrame = function()
-					local frame = { SetScript = function(self, _, fn) self.script = fn end, Show = function() end, Hide = function() end,
-				UnregisterAllEvents = function() end }
-					frame.RegisterEvent = function(self, event) self.events = self.events or {}; self.events[event] = true end
-					frames[#frames + 1] = frame
-					return frame
-				end
-				C_Timer = { After = function(delay, fn) timers[#timers + 1] = { delay = delay, fn = fn } end,
-					NewTicker = function(every, fn) tickers[#tickers + 1] = { every = every, fn = fn } end }
-				InCombatLockdown = function() return fighting end
-				RunNextFrame = function(fn) fn() end
-				debugprofilestop = function() return clock end
-				GetTime = function() return now end
-				UpdateAddOnMemoryUsage = function() reads, clock = reads + 1, clock + 40 end
-				GetAddOnMemoryUsage = function() return 100 + reads end
-				Load(CURRENT)
-				local tk = LoadWork("Alpha")
-				local module = tk:RegisterModule("Alpha")
-				local saved = {}
-				tk:StartLog(module, saved, {})
-				now = 110
-				local other, otherSaved = tk:RegisterModule("Beta"), {}
-				tk:StartLog(other, otherSaved, {})
-				for _, timer in ipairs(timers) do if timer.delay == 10 then timer.fn() end end
-				assert(#tk:TimingLines(other) == 0, "a module whose call made no walk times none")
-				assert(reads == (tester and 0 or 1), "readings in play: " .. reads)
-				assert(#tickers == (tester and 0 or 2), "rounds started: " .. #tickers)
-				local function Round()
-					for _, ticker in ipairs(tickers) do
-						assert(ticker.every == 600, "round length: " .. ticker.every)
-						ticker.fn()
-						now = now + 1 -- modules' rounds fall in different frames
-					end
-				end
-				now, fighting = 710, true
-				Round()
-				assert(reads == (tester and 0 or 1), "a round in a fight read memory")
-				now, fighting = 720, false
-				Round()
-				assert(reads == (tester and 0 or 2), "one walk serves every module's round: " .. reads)
-				if not tester then
-					local text = table.concat(otherSaved.devLog, "\n")
-					assert(text:find("memory own_kb=102 login_kb=101", 1, true), "the module that made no walk logs its round: " .. text)
-				end
-				now = 1400
-				for _, frame in ipairs(frames) do if frame.events and frame.events.PLAYER_LOGOUT then frame.script(frame, "PLAYER_LOGOUT") end end
-				local text = table.concat(saved.devLog, "\n")
-				if tester then
-					assert(reads == 1 and text:find("memory own_kb=101 login_kb=- login_after_s=- growth_kb=-", 1, true), text)
-				else
-					assert(text:find("memory own_kb=103 login_kb=101 login_after_s=10 growth_kb=2", 1, true), text)
-					assert(text:find("ran=\"memory reading:40.0\"", 1, true) and text:find("timing name=\"memory reading\" runs=2", 1, true), text)
-				end
-			end, debug.traceback)
-			for _, name in ipairs({ "C_Timer", "debugprofilestop", "GetTime", "RunNextFrame", "UpdateAddOnMemoryUsage", "GetAddOnMemoryUsage",
-				"InCombatLockdown" }) do
-				_G[name] = kept[name]
-			end
-			assert(ok, tostring(problem))
-		end)
-	end
-
-	-- Fails if a working build is read as a release by its version, or holds its zone lines as a tester build does.
-	it("a working build with a release's version keeps every line and writes each zone line at once", function()
-		NewClient()
-		local frames, realMap = {}, C_Map
-		C_AddOns.GetAddOnMetadata = function(_, field) return field == "Version" and "0.2.0" or nil end
-		C_CVar = C_CVar or { GetCVar = function() end, SetTempCVar = function() end }
-		CreateFrame = function()
-			local frame = { SetScript = function(self, _, fn) self.script = fn end, Show = function() end, Hide = function() end,
-				UnregisterAllEvents = function() end }
-			frame.RegisterEvent = function(self, event) self.events = self.events or {}; self.events[event] = true end
-			frames[#frames + 1] = frame
-			return frame
-		end
-		C_Map = { GetBestMapForUnit = function() return 1430 end, GetMapInfo = function() return { name = "Map" } end,
-			GetPlayerMapPosition = function() return nil end }
-		Load(CURRENT)
-		local tk = LoadWork("Alpha")
-		local module = tk:RegisterModule("Alpha")
-		local saved = {}
-		tk:StartLog(module, saved, {})
-		local watch
-		for _, frame in ipairs(frames) do if frame.events and frame.events.PLAYER_LOGOUT then watch = frame end end
-		tk:Trace(module, "pool slice", "rows", 5)
-		watch.script(watch, "ZONE_CHANGED")
-		C_Map = realMap
-		assert(not tk.IsRelease(module) and not module.tester and saved.devLog[#saved.devLog - 1]:find("pool slice rows=5", 1, true)
-			and saved.devLog[#saved.devLog]:find("zone map=1430", 1, true), "the working build's last lines: " .. table.concat(saved.devLog, " | "))
-	end)
-
-	-- A beta that takes the place, logging, with its watch frame; the map the player stands on is set through the returned
-	-- function, and its lines are read from `saved`.
-	local function PlacedBeta()
-		NewClient()
-		local frames = {}
-		C_AddOns.GetAddOnMetadata = function(_, field)
-			return field == "X-Toolkit-Build" and "tester" or field == "Version" and "0.1.0-beta.5" or nil
-		end
-		C_CVar = C_CVar or { GetCVar = function() end, SetTempCVar = function() end }
-		CreateFrame = function()
-			local frame = { SetScript = function(self, _, fn) self.script = fn end, Show = function() end, Hide = function() end,
-				UnregisterAllEvents = function() end }
-			frame.RegisterEvent = function(self, event) self.events = self.events or {}; self.events[event] = true end
-			frames[#frames + 1] = frame
-			return frame
-		end
-		local map = 1429
-		C_Map = { GetBestMapForUnit = function() return map end, GetMapInfo = function() return { name = "Map" } end,
-			GetPlayerMapPosition = function() return nil end }
-		Load(CURRENT)
-		local tk = LoadWork("Alpha")
-		local module = tk:RegisterModule("Alpha")
-		module.testerKeep, module.testerFacts = { ["drop kept"] = true }, { place = true }
-		local saved = {}
-		tk:StartLog(module, saved, {})
-		local watch
-		for _, frame in ipairs(frames) do if frame.events and frame.events.PLAYER_LOGOUT then watch = frame end end
-		return tk, module, saved, function(event, ...) watch.script(watch, event, ...) end, function(value) map = value end
-	end
-	setfenv(PlacedBeta, G)
-
-	-- Fails if a tester build writes a zone change no kept line follows, or a kept line lacks the zone it happened in.
-	it("a tester build writes the latest zone only just before its next kept line", function()
-		local realMap = C_Map
-		local tk, module, saved, Fire, SetMap = PlacedBeta()
-		local before = #saved.devLog
-		SetMap(1430)
-		Fire("ZONE_CHANGED_NEW_AREA")
-		SetMap(1431)
-		Fire("ZONE_CHANGED")
-		local held = #saved.devLog - before
-		tk:Trace(module, "drop kept", "item", 5)
-		SetMap(1432)
-		Fire("ZONE_CHANGED")
-		C_Map = realMap
-		local written = { unpack(saved.devLog, before + 1) }
-		assert(held == 0 and #written == 2 and written[1]:find("zone map=1431", 1, true) and written[2]:find("drop kept item=5", 1, true),
-			"zone changes then a kept line wrote: " .. table.concat(written, " | "))
-	end)
-
-	-- Fails if a held zone is written after a later input line, or a zone nothing followed is written by the logout lines,
-	-- outside its session.
-	it("a held zone goes before a later input line, and one held at logout is dropped", function()
-		local realMap = C_Map
-		local tk, module, saved, Fire, SetMap = PlacedBeta()
-		local before = #saved.devLog
-		SetMap(1430)
-		Fire("ZONE_CHANGED")
-		Fire("GAME_PAD_ACTIVE_CHANGED", true)
-		SetMap(1431)
-		Fire("ZONE_CHANGED")
-		tk:TimeMs(module, "build", 4)
-		Fire("PLAYER_LOGOUT")
-		C_Map = realMap
-		local written = { unpack(saved.devLog, before + 1) }
-		local text = table.concat(written, " | ")
-		assert(written[1]:find("zone map=1430", 1, true) and written[2]:find("input device=gamepad", 1, true), "zone then input: " .. text)
-		assert(not text:find("map=1431", 1, true) and text:find("timing name=build", 1, true), "the zone held at logout: " .. text)
-	end)
-
-	-- Fails if a clean move carries cursor= or tainted_by=, or a tainted move or a recipe is left out.
-	it("a pad move writes the cursor's taint only when it is tainted", function()
+	-- Fails if a clean move is written, or a tainted one is not.
+	it("a pad move is written only when the cursor is tainted", function()
 		NewClient()
 		local hooked, realCVar, realDate = nil, C_CVar, date
 		EventUtil.ContinueOnAddOnLoaded = function(addon, callback) if addon == "Blizzard_GamepadSmartNavigation" then callback() end end
 		hooksecurefunc = function(t, name, fn) if t == SmartNavigation and name == "HandleNavigationInput" then hooked = fn end end
 		SmartNavigation, SMART_NAV_INPUT_DIRECTION = {}, { UP = 1, DOWN = 2 }
 		C_CVar = { GetCVar = function() end, SetTempCVar = function() end }
-		CreateFrame = function()
-			return { SetScript = function() end, RegisterEvent = function() end, UnregisterAllEvents = function() end,
-				Show = function() end, Hide = function() end }
-		end
 		date = function() return "" end
 		Load(CURRENT)
 		local tk = LoadWork("Alpha")
-		local module = tk:RegisterModule("Alpha")
-		local saved = {}
-		tk:StartLog(module, saved, {})
-		local tainted
+		tk:StartLog(tk:RegisterModule("Alpha"), {}, {})
+		local lines, tainted = LibStub("JigBoltgripToolkit-2.0").logs.Alpha.lines, false
 		issecurevariable = function() if tainted then return false, "Tackletron" end return true end
-		local function Move(direction, data)
-			local button = { IsForbidden = function() return false end, GetDebugName = function() return "Row" end,
-				GetElementData = function() return data end }
-			hooked({ currentButton = button }, false, direction)
-			return saved.devLog[#saved.devLog]
-		end
-		local clean, recipe = Move(1), Move(2, { recipeInfo = { recipeID = 2549 } })
+		local button = { IsForbidden = function() return false end, GetDebugName = function() return "Row" end }
+		local before = #lines
+		hooked({ currentButton = button }, false, 1)
+		local clean = #lines - before
 		tainted = true
-		local bad = Move(1)
-		tainted = false
+		hooked({ currentButton = button }, true, 1)
+		hooked({ currentButton = button }, false, 1)
+		local bad = lines[#lines]
 		-- A button of the trade window: the client raises an error for any method but IsForbidden.
 		local function Refuse() error("Attempt to access forbidden object from code tainted by an AddOn") end
-		hooked({ currentButton = { IsForbidden = function() return true end, GetDebugName = Refuse, GetElementData = Refuse } }, false, 1)
-		local forbidden = saved.devLog[#saved.devLog]
+		hooked({ currentButton = { IsForbidden = function() return true end, GetDebugName = Refuse } }, false, 2)
+		local forbidden, written = lines[#lines], #lines - before
 		issecurevariable, hooksecurefunc, SmartNavigation, SMART_NAV_INPUT_DIRECTION = nil, nil, nil, nil
 		C_CVar, date = realCVar, realDate
-		assert(clean == "pad move dir=UP to=Row", "a clean move: " .. tostring(clean))
-		assert(recipe == "pad move dir=DOWN to=Row recipe=2549", "a clean move on a recipe: " .. tostring(recipe))
+		assert(clean == 0 and written == 2, "clean moves wrote " .. clean .. " lines, all moves " .. written)
 		assert(bad == "pad move dir=UP to=Row cursor=tainted tainted_by=Tackletron", "a tainted move: " .. tostring(bad))
-		assert(forbidden == "pad move dir=UP to=forbidden", "a move onto a forbidden button: " .. tostring(forbidden))
+		assert(forbidden == "pad move dir=DOWN to=forbidden cursor=tainted tainted_by=Tackletron", "a forbidden button: " .. tostring(forbidden))
 	end)
 
 	-- Fails if the d-pad hook builds its line itself: a copy that hooked first would keep its own line shape, and no newer
@@ -1138,7 +1016,7 @@ describe("load order", function()
 			assert(not pcall(tk.BuildOptions, tk, m, {}, sections), name .. " is refused")
 		end
 	end)
-	-- Fails if a working build's section is not the very last on the page, after Commands, or a tester build may show one.
+	-- Fails if a working build's section is not the very last on the page, after Commands, or a player's build may show one.
 	it("a working section goes at the very bottom, after Commands, and only in a working build", function()
 		local module = tk:RegisterModule("Epsilon")
 		buttons = {}
@@ -1155,10 +1033,10 @@ describe("load order", function()
 		assert(text:find("^Things,Commands,.*,Working Build,probe$"), "the working section is last: " .. text)
 		assert(settings.probe ~= nil, "a working row's setting joins the returned table")
 		local metadata = C_AddOns.GetAddOnMetadata
-		C_AddOns.GetAddOnMetadata = function(_, field) return field == "X-Toolkit-Build" and "tester" or nil end
-		local ok = pcall(tk.BuildOptions, tk, tk:RegisterModule("Zeta"), {}, { { heading = "Working Build", place = "working", rows = {} } })
+		C_AddOns.GetAddOnMetadata = function(_, field) return field == "Version" and "1.0.0" or nil end
+		local ok = pcall(tk.BuildOptions, tk, tk:RegisterModule("ZetaReleased"), {}, { { heading = "Working Build", place = "working", rows = {} } })
 		C_AddOns.GetAddOnMetadata = metadata
-		assert(not ok, "a tester build refuses a working section")
+		assert(not ok, "a player's build refuses a working section")
 	end)
 	-- Fails if the game's addon menu cannot reach a module through the core's functions: a press opens another module's page
 	-- or acts in a fight, or hovering names no module.
@@ -1416,7 +1294,7 @@ describe("load order", function()
 		assert(cvars.scriptErrors == "1" and cvars.taintLog == "2" and frames == 1, "a working build shows Lua errors and listens once")
 	end)
 	it("timings are kept per module", function()
-		local one, two = { addon = "One" }, { addon = "Two" }
+		local one, two = toolkit:NewModule("One"), toolkit:NewModule("Two")
 		toolkit:TimeMs(one, "build", 4); toolkit:TimeMs(one, "build", 2); toolkit:TimeMs(two, "scan", 1)
 		local lines = toolkit:TimingLines(one)
 		assert(#lines == 1 and lines[1]:find("runs=2", 1, true) ~= nil
@@ -1424,9 +1302,9 @@ describe("load order", function()
 			"timings are kept per module")
 	end)
 
-	-- Working-build log. Fails if lines go to another module's log, lose their order, or the cap drops the newest.
-	local saved, module, freshSaved, fresh
-	it("the log keeps the newest lines, in order, per module, never more than its cap", function()
+	-- Fails if a full log loses its order, its newest lines or the first, which says what build and session it is.
+	local module, freshLog, freshCore, fresh
+	it("a full log keeps its first line and the newest, in order, never more than its cap", function()
 		date = date or os.date
 		GetBuildInfo = GetBuildInfo or function() return "1.60.1", "71091" end
 		C_AddOns = C_AddOns or {}
@@ -1441,34 +1319,32 @@ describe("load order", function()
 		GetLocale = GetLocale or function() return "enUS" end
 		C_Map.GetPlayerMapPosition = C_Map.GetPlayerMapPosition or function() return nil end
 		C_MapExplorationInfo = C_MapExplorationInfo or { GetExploredAreaIDsAtPosition = function() return nil end }
-		saved = {}
-		module = { addon = "Logger", title = "Logger" }
+		module = toolkit:NewModule("Logger")
 		local realCreateFrame = CreateFrame
 		CreateFrame = function()
 			local frame = { RegisterEvent = function() end, UnregisterAllEvents = function() end }
 			frame.SetScript = function(self, _, fn) self.script = fn end
 			return frame
 		end
-		toolkit:StartLog(module, saved)
+		toolkit:StartLog(module, {})
 		CreateFrame = realCreateFrame
 		local core = LibStub("JigBoltgripToolkit-2.0")
-		local cap, trim = tonumber(source:match("local LOG_LINES, LOG_TRIM = (%d+), %d+")), tonumber(source:match("local LOG_LINES, LOG_TRIM = %d+, (%d+)"))
-		saved.devLog = {} -- without the session header, so the count is exact
-		local most = 0
-		for index = 1, cap + trim + 1 do
+		local cap, trim = tonumber(source:match("WORKING_LINES, PLAYER_LINES, LOG_TRIM = %d+, (%d+)")), tonumber(source:match("LOG_TRIM = %d+, %d+, %d+, (%d+)"))
+		local lines, most = core.logs.Logger.lines, 0
+		local first = lines[1]
+		for index = #lines + 1, cap + 1 do
 			core:Log(module, "line " .. index, true)
-			most = math.max(most, #saved.devLog)
+			most = math.max(most, #lines)
 		end
-		assert(#saved.devLog == cap
-			and most == cap
-			and saved.devLog[1] == "line " .. (trim + 2) and saved.devLog[cap] == "line " .. (cap + trim + 1),
-			"the log keeps the newest lines, in order, per module, never more than its cap")
+		assert(first:find(" session client=", 1, true) and lines[1] == first and most == cap and #lines == cap + 1 - trim,
+			("first %s, most %d, now %d"):format(tostring(lines[1]), most, #lines))
+		assert(lines[2] == "line " .. (trim + 2) and lines[#lines] == "line " .. (cap + 1), lines[2] .. " to " .. lines[#lines])
 	end)
 	-- Fails if a module that started a log is not logging, or its events don't reach it.
-	local otherSaved, seen
+	local otherLog, seen
 	it("every module that starts a log is logging, and gets its own events", function()
-		otherSaved, seen = {}, {}
-		local other = { addon = "Other", title = "Other" }
+		seen = {}
+		local other = toolkit:NewModule("Other")
 		local realCreateFrame, listener = CreateFrame, nil
 		CreateFrame = function()
 			local frame = { UnregisterAllEvents = function() end }
@@ -1476,7 +1352,8 @@ describe("load order", function()
 			frame.SetScript = function(self, _, fn) self.script = fn end
 			return frame
 		end
-		toolkit:StartLog(other, otherSaved, { LOOT_READY = function(slot) seen[#seen + 1] = slot end })
+		toolkit:StartLog(other, {}, { working = { LOOT_READY = function(slot) seen[#seen + 1] = slot end } })
+		otherLog = LibStub("JigBoltgripToolkit-2.0").logs.Other
 		CreateFrame = realCreateFrame
 		listener.script(listener, "LOOT_READY", 7)
 		assert(toolkit:IsLogging(other) and seen[1] == 7,
@@ -1484,7 +1361,7 @@ describe("load order", function()
 	end)
 	-- Fails if a log's own handler is left out of its frame's sum, so a slow frame line could not name the log's work.
 	it("times a log's handlers toward their frame, by event", function()
-		local other, counted = { addon = "Timed", title = "Timed" }, {}
+		local other, counted = toolkit:NewModule("Timed"), {}
 		local realCreateFrame, realFrameWork, listener = CreateFrame, toolkit.FrameWork, nil
 		CreateFrame = function()
 			local frame = { UnregisterAllEvents = function() end }
@@ -1492,7 +1369,7 @@ describe("load order", function()
 			frame.SetScript = function(self, _, fn) self.script = fn end
 			return frame
 		end
-		toolkit:StartLog(other, {}, { LOOT_READY = function() error("bag") end })
+		toolkit:StartLog(other, {}, { working = { LOOT_READY = function() error("bag") end } })
 		CreateFrame = realCreateFrame
 		toolkit.FrameWork = function(_, whose, name) if whose == other then counted[#counted + 1] = name end end
 		local ok, problem = pcall(listener.script, listener, "LOOT_READY")
@@ -1500,54 +1377,40 @@ describe("load order", function()
 		assert(ok, tostring(problem))
 		assert(counted[1] == "log LOOT_READY" and #counted == 1, "the handler's time is counted once, by its event, even when it fails")
 	end)
-	-- Fails if a log an older build left off (watch = false in its saved table) stays off, or the unread flag is kept or written.
-	it("a working build always logs, even after an older build turned it off", function()
-		freshSaved = { watch = false }
-		fresh = { addon = "Fresh", title = "Fresh" }
-		toolkit:StartLog(fresh, freshSaved)
-		toolkit:Trace(fresh, "offer sent")
-		assert(freshSaved.watch == nil and toolkit:IsLogging(fresh) and freshSaved.devLog[#freshSaved.devLog]:find("offer sent", 1, true) ~= nil,
-			"a working build always logs, even after an older build turned it off")
-	end)
-	-- Fails if a hand-edited or damaged log stops the working build at load: StartLog indexed a devLog that was not a
-	-- table, and the first line written past the cap did arithmetic on a devLogRun that was not a number.
-	for _, case in ipairs({
-		{ what = "a log that is not a table", saved = { devLog = "damaged" } },
-		{ what = "a full log whose run start is not a number", full = true, saved = { devLogRun = { "damaged" } } },
-	}) do
-		it("a working build loads with " .. case.what .. ", writing a fresh session", function()
-			local cap = tonumber(source:match("local LOG_LINES, LOG_TRIM = (%d+), %d+"))
-			if case.full then
-				case.saved.devLog = {}
-				for index = 1, cap do case.saved.devLog[index] = "line " .. index end
-			end
-			local damaged = { addon = "Damaged " .. case.what, title = "Damaged" }
-			local ok, message = pcall(toolkit.StartLog, toolkit, damaged, case.saved)
-			local lines, header = case.saved.devLog, false
-			for _, line in ipairs(type(lines) == "table" and lines or {}) do
-				header = header or line:find(" session client=", 1, true) ~= nil
-			end
-			assert(ok and toolkit:IsLogging(damaged) and type(lines) == "table" and #lines <= cap and header
-				and tostring(lines[case.saved.devLogRun]):find(" session client=", 1, true) ~= nil,
-				"a working build loads with " .. case.what .. ": " .. tostring(message))
-		end)
-	end
-
 	-- Errors and blocks go once, to the module the stack names, not to every log, and not to whichever module's kit
 	-- copy the game blamed (the Deck, 2026-11-27: AutoOmniadjustor blamed for kit code).
-	local function Holds(t, text)
-		for _, line in ipairs(t.devLog) do if line:find(text, 1, true) then return true end end
+	local function Holds(log, text)
+		for _, line in ipairs(log.lines) do if line:find(text, 1, true) then return true end end
 		return false
 	end
 	it("an error goes once, to the module whose own file is in its stack", function()
-		LibStub("JigBoltgripToolkit-2.0"):OnLuaError("boom one", "Interface/AddOns/Other/Libs/JigBoltgripToolkit/JigBoltgripToolkit.lua:10: in x\n"
+		fresh = toolkit:NewModule("Fresh")
+		toolkit:StartLog(fresh, {})
+		local core = LibStub("JigBoltgripToolkit-2.0")
+		freshLog, freshCore = core.logs.Fresh, core
+		core:OnLuaError("boom one", "Interface/AddOns/Other/Libs/JigBoltgripToolkit/JigBoltgripToolkit.lua:10: in x\n"
 			.. "Interface/AddOns/Fresh/Core.lua:42: in y")
-		assert(Holds(freshSaved, "lua error message=\"boom one\" owner=Fresh") and not Holds(otherSaved, "boom one") and not Holds(saved, "boom one"),
+		assert(Holds(freshLog, "lua error message=\"boom one\" owner=Fresh") and not Holds(otherLog, "boom one") and not Holds(core.logs.Logger, "boom one"),
 			"an error goes once, to the module whose own file is in its stack")
+	end)
+	-- Fails if an addon is blamed for a library it holds that another addon's code ran (one copy serves them all), or a
+	-- toolkit module for an error further up its stack in another addon.
+	it("a library's frame names nobody, and an error is the first addon's on its stack", function()
+		local core = LibStub("JigBoltgripToolkit-2.0")
+		core:OnLuaError("in a library", "Interface/AddOns/Other/Libs/AceComm-3.0/AceComm-3.0.lua:5: in x\nInterface/AddOns/Fresh/Core.lua:42: in y")
+		assert(Holds(freshLog, 'message="in a library" owner=Fresh') and not Holds(otherLog, "in a library"), "the library's holder was blamed")
+		core:OnLuaError("their fault", "Interface/AddOns/Overlay/Loot.lua:5: in x\nInterface/AddOns/Fresh/Core.lua:42: in y")
+		assert(not Holds(freshLog, 'message="their fault" owner=Fresh') and Holds(core.logs[core.logOrder[1]], 'message="their fault" owner=unknown blamed=- stack_addon=Overlay'),
+			"another addon's error was ours")
+		-- What set off a block can lie under the code that was refused.
+		debugstack = function() return "Interface/AddOns/Overlay/Loot.lua:5: in x\nInterface/AddOns/Fresh/Core.lua:42: in y" end
+		core:OnBlocked("ADDON_ACTION_BLOCKED", "Overlay", "Under()")
+		debugstack = function() return "" end
+		assert(Holds(freshLog, "call=Under() owner=Fresh"), "a block with ours on its stack is ours")
 	end)
 	it("an error through kit code only goes to the module whose copy ran it, tagged as the kit's", function()
 		LibStub("JigBoltgripToolkit-2.0"):OnLuaError("boom two", "Interface/AddOns/Other/Libs/JigBoltgripToolkit/Work.lua:10: in x")
-		assert(Holds(otherSaved, "message=\"boom two\" owner=kit copy=Other") and not Holds(freshSaved, "boom two"),
+		assert(Holds(otherLog, "message=\"boom two\" owner=kit copy=Other") and not Holds(freshLog, "boom two"),
 			"an error through kit code only goes to the module whose copy ran it, tagged as the kit's")
 	end)
 	-- Fails if an error in an update, one a frame, pushes everything else out of the log, or keeps a surname.
@@ -1557,7 +1420,7 @@ describe("load order", function()
 		UnitName = function() return "Corvus", "Nightfall" end
 		for _ = 1, 40 do core:OnLuaError("loop broke", "Interface/AddOns/Fresh/Core.lua:9: in x") end
 		local full, again = 0, 0
-		for _, line in ipairs(freshSaved.devLog) do
+		for _, line in ipairs(freshLog.lines) do
 			if line:find('lua error message="loop broke"', 1, true) then full = full + 1 end
 			if line:find("lua error again count=", 1, true) then again = again + 1 end
 		end
@@ -1569,13 +1432,13 @@ describe("load order", function()
 	it("a block with no addon file in its stack goes to the module the game blamed", function()
 		debugstack = function() return "" end
 		LibStub("JigBoltgripToolkit-2.0"):OnBlocked("ADDON_ACTION_FORBIDDEN", "Fresh", "Thing()")
-		assert(Holds(freshSaved, "call=Thing() owner=Fresh source=game") and not Holds(otherSaved, "Thing()"),
+		assert(Holds(freshLog, "call=Thing() owner=Fresh source=game") and not Holds(otherLog, "Thing()"),
 			"a block with no addon file in its stack goes to the module the game blamed")
 	end)
 
-	local function Lines(t, text)
+	local function Lines(log, text)
 		local n = 0
-		for _, line in ipairs(t.devLog) do if line:find(text, 1, true) then n = n + 1 end end
+		for _, line in ipairs(log.lines) do if line:find(text, 1, true) then n = n + 1 end end
 		return n
 	end
 	-- Fails if every block of a burst is reported in full (the Deck, 2026-12-13: 453 blocks froze the game and pushed the
@@ -1591,11 +1454,11 @@ describe("load order", function()
 			now = now + 0.1
 			core:OnBlocked("ADDON_ACTION_BLOCKED", "Fresh", "Burst()")
 		end
-		local fullLines, counted, last = Lines(freshSaved, "blocked event=ADDON_ACTION_BLOCKED addon=Fresh call=Burst()"),
-			Lines(freshSaved, "blocked again"), Holds(freshSaved, "blocked again count=64 addon=Fresh call=Burst()")
+		local fullLines, counted, last = Lines(freshLog, "blocked event=ADDON_ACTION_BLOCKED addon=Fresh call=Burst()"),
+			Lines(freshLog, "blocked again"), Holds(freshLog, "blocked again count=64 addon=Fresh call=Burst()")
 		now = now + 60
 		core:OnBlocked("ADDON_ACTION_BLOCKED", "Fresh", "Burst()")
-		local after = Lines(freshSaved, "blocked event=ADDON_ACTION_BLOCKED addon=Fresh call=Burst()")
+		local after = Lines(freshLog, "blocked event=ADDON_ACTION_BLOCKED addon=Fresh call=Burst()")
 		GetTime, core.ScanTaint, core.fullBuild = clock, scan, full
 		assert(fullLines == 1 and counted == 6 and last and after == 2 and scans == 2,
 			("full=%d counted=%d last=%s after=%d scans=%d"):format(fullLines, counted, tostring(last), after, scans))
@@ -1611,7 +1474,7 @@ describe("load order", function()
 		core:OnBlocked("ADDON_ACTION_BLOCKED", "Fresh", "OtherFault()")
 		GetTime = clock
 		debugstack = function() return "" end
-		assert(Holds(otherSaved, "call=OtherFault() owner=Other") and not Holds(freshSaved, "OtherFault()"),
+		assert(Holds(otherLog, "call=OtherFault() owner=Other") and not Holds(freshLog, "OtherFault()"),
 			"a block inside another module's burst is filed by its own stack")
 	end)
 
@@ -1625,7 +1488,7 @@ describe("load order", function()
 		local refused, refusedError = pcall(core.OnInterfaceBlocked, core, "refused text", secret)
 		issecretvalue = was
 		debugstack = function() return "" end
-		assert(blocked and refused and Holds(otherSaved, "call=Hidden() owner=Other source=game") and Holds(otherSaved, "stack hidden by the game"),
+		assert(blocked and refused and Holds(otherLog, "call=Hidden() owner=Other source=game") and Holds(otherLog, "stack hidden by the game"),
 			tostring(blockedError) .. " | " .. tostring(refusedError))
 	end)
 
@@ -1647,11 +1510,11 @@ describe("load order", function()
 		core:WatchTaint("options_closed")
 		GamepadSharedUtility, SmartNavigation = nil, nil
 		core.fullBuild, InCombatLockdown, issecurevariable = full, lockdown, secure
-		assert(not Holds(freshSaved, "in_a_fight") and Holds(freshSaved, "taint scan why=options_closed paths=8 capped=false")
-			and Holds(freshSaved, "by=Fresh:8")
-			and Lines(freshSaved, "taint scan path addon=Fresh times=1 path=GamepadSharedUtility.InputBindingManager.activeBindings.PAD") == 5
-			and not Holds(freshSaved, "taint scan path addon=Other"),
-			table.concat(freshSaved.devLog, "\n", #freshSaved.devLog - 8))
+		assert(not Holds(freshLog, "in_a_fight") and Holds(freshLog, "taint scan why=options_closed paths=8 capped=false")
+			and Holds(freshLog, "by=Fresh:8")
+			and Lines(freshLog, "taint scan path addon=Fresh times=1 path=GamepadSharedUtility.InputBindingManager.activeBindings.PAD") == 5
+			and not Holds(freshLog, "taint scan path addon=Other"),
+			table.concat(freshLog.lines, "\n", #freshLog.lines - 8))
 	end)
 
 	-- Fails if the scan is never asked for: the options close or the input device changes and no line is written,
@@ -1672,8 +1535,9 @@ describe("load order", function()
 		C_CVar = C_CVar or { GetCVar = function() end, SetTempCVar = function() end }
 		InCombatLockdown = function() return false end
 		Load(CURRENT)
-		local kit, scanSaved = LoadWork("Alpha"), {}
-		kit:StartLog(kit:RegisterModule("Alpha"), scanSaved, {})
+		local kit = LoadWork("Alpha")
+		kit:StartLog(kit:RegisterModule("Alpha"), {}, {})
+		local scanLog = LibStub("JigBoltgripToolkit-2.0").logs.Alpha
 		C_Timer = { After = function(_, fn) timers[#timers + 1] = fn end }
 		if closed then closed() end
 		for _, frame in ipairs(frames) do
@@ -1683,8 +1547,8 @@ describe("load order", function()
 		end
 		for _, fn in ipairs(timers) do fn() end
 		CreateFrame, C_Timer, C_CVar, InCombatLockdown = makeFrame, timer, cvar, lockdown
-		assert(Lines(scanSaved, "taint scan why=options_closed") == 1 and Lines(scanSaved, "taint scan why=device_changed") == 1,
-			table.concat(scanSaved.devLog, "\n"))
+		assert(Lines(scanLog, "taint scan why=options_closed") == 1 and Lines(scanLog, "taint scan why=device_changed") == 1,
+			table.concat(scanLog.lines, "\n"))
 	end)
 
 	-- A full build on a client of its own, with what it made: fire(event, ...) reaches its listener.
@@ -1692,7 +1556,7 @@ describe("load order", function()
 		NewClient()
 		local kept = { CreateFrame = CreateFrame, C_Timer = C_Timer, C_CVar = C_CVar, InCombatLockdown = InCombatLockdown,
 			hooksecurefunc = hooksecurefunc, GetTime = GetTime, debugstack = debugstack }
-		local frames, makeFrame, client = {}, CreateFrame, { saved = {}, now = 500 }
+		local frames, makeFrame, client = {}, CreateFrame, { now = 500 }
 		CreateFrame = function()
 			local frame = makeFrame()
 			frame.events = {}
@@ -1717,8 +1581,9 @@ describe("load order", function()
 		local ok, problem = xpcall(function()
 			Load(CURRENT)
 			local kit = LoadWork("Alpha")
-			kit:StartLog(kit:RegisterModule("Alpha"), client.saved, {})
+			kit:StartLog(kit:RegisterModule("Alpha"), {}, {})
 			client.core = LibStub("JigBoltgripToolkit-2.0")
+			client.log = client.core.logs.Alpha
 			client.fire = function(event, ...)
 				for _, frame in ipairs(frames) do
 					if frame.events[event] and frame.script then frame.script(frame, event, ...) end
@@ -1730,7 +1595,7 @@ describe("load order", function()
 			_G[name] = kept[name]
 		end
 		DisplayInterfaceActionBlockedMessage, INTERFACE_ACTION_BLOCKED = nil, nil
-		assert(ok, tostring(problem) .. "\n" .. table.concat(client.saved.devLog or {}, "\n"))
+		assert(ok, tostring(problem) .. "\n" .. table.concat(client.log and client.log.lines or {}, "\n"))
 	end
 
 	setfenv(FullBuild, G)
@@ -1741,20 +1606,20 @@ describe("load order", function()
 		FullBuild(function(client)
 			client.fighting = true
 			for _ = 1, 20 do DisplayInterfaceActionBlockedMessage() end
-			assert(Lines(client.saved, "interface blocked text=refused") == 1 and Lines(client.saved, "interface blocked again") == 4, "one burst")
-			assert(Lines(client.saved, "taint scan") == 0, "no scan in the fight")
+			assert(Lines(client.log, "interface blocked text=refused") == 1 and Lines(client.log, "interface blocked again") == 4, "one burst")
+			assert(Lines(client.log, "taint scan") == 0, "no scan in the fight")
 			client.fighting = false
 			client.fire("PLAYER_REGEN_ENABLED")
 			client.fire("PLAYER_REGEN_ENABLED")
-			assert(Lines(client.saved, "taint scan why=interface_blocked") == 1, "one scan as the fight ends")
+			assert(Lines(client.log, "taint scan why=interface_blocked") == 1, "one scan as the fight ends")
 			client.now = client.now + 60
 			client.stack = "[Interface/AddOns/Blizzard_Game/Mainline/EventImplementation.lua]:377: in function 'HandleActionBlocked'"
 			DisplayInterfaceActionBlockedMessage()
 			client.core:OnInterfaceBlocked("refused", "") -- an older copy's hook on the chat line
-			assert(Lines(client.saved, "interface blocked") == 5, "a blocked call's own message, or its chat line, is not a refusal")
+			assert(Lines(client.log, "interface blocked") == 5, "a blocked call's own message, or its chat line, is not a refusal")
 			client.stack = "[Interface/AddOns/Blizzard_GamepadSmartNavigation/SecureHelper.lua]:77: in function 'x'"
 			DisplayInterfaceActionBlockedMessage()
-			assert(Lines(client.saved, "interface blocked text=refused") == 2 and Lines(client.saved, "taint scan why=interface_blocked") == 2,
+			assert(Lines(client.log, "interface blocked text=refused") == 2 and Lines(client.log, "taint scan why=interface_blocked") == 2,
 				"a later burst is its own")
 		end)
 	end)
@@ -1768,59 +1633,30 @@ describe("load order", function()
 				.. "[Interface/AddOns/Overlay/Loot.lua]:33: in function 'func'\n"
 				.. "[Interface/AddOns/Later/Core.lua]:1: in function 'z'"
 			DisplayInterfaceActionBlockedMessage()
-			assert(Holds(client.saved, "interface blocked text=refused owner=unknown blamed=- stack_addon=Overlay"),
-				table.concat(client.saved.devLog, "\n"))
+			assert(Holds(client.log, "interface blocked text=refused owner=unknown blamed=- stack_addon=Overlay"),
+				table.concat(client.log.lines, "\n"))
 			assert(client.bottom and client.bottom > 0, "the stack's bottom is kept")
 			client.now = client.now + 60
 			client.stack = "[Interface/AddOns/Blizzard_GamepadSmartNavigation/SecureHelper.lua]:19: in function 'x'"
 			DisplayInterfaceActionBlockedMessage()
-			assert(Holds(client.saved, "interface blocked text=refused owner=unknown blamed=- stack_addon=-"), "Blizzard alone names no addon")
+			assert(Holds(client.log, "interface blocked text=refused owner=unknown blamed=- stack_addon=-"), "Blizzard alone names no addon")
 			client.now = client.now + 60
 			client.stack = "[Interface/AddOns/Overlay/Loot.lua]:33: in function 'func'\n[Interface/AddOns/Alpha/Core.lua]:5: in function 'w'"
 			DisplayInterfaceActionBlockedMessage()
-			assert(Holds(client.saved, "interface blocked text=refused owner=Alpha"), "ours on the stack is the owner")
+			assert(Holds(client.log, "interface blocked text=refused owner=Alpha"), "ours on the stack is the owner")
 		end)
 	end)
 
-	-- Fails if a slow window leaves no line saying whose time it was, a quiet one fills the log, or the watch runs on.
-	it("an NPC window's first seconds are watched: long frames with their addons, then one line of the whole", function()
+	-- Fails if an older copy's listener, which hears the NPC windows too, has one read as a blocked action.
+	it("an older copy's other events are not blocks", function()
 		FullBuild(function(client)
-			local addons, enum, profiler = 2, Enum, C_AddOnProfiler
-			Enum = { PlayerInteractionType = { Trainer = 7, Merchant = 5 }, AddOnProfilerMetric = { LastTime = 3 } }
-			C_AddOnProfiler = { IsEnabled = function() return true end, GetOverallMetric = function() return addons end,
-				GetApplicationMetric = function() return 120 end,
-				GetTopKAddOnsForMetric = function() return { { addOnName = "Alpha", metricValue = 90 }, { addOnName = "Beta", metricValue = 4 } } end }
-			local before = client.core.windowFrame
-			client.fire("TRAINER_SHOW")
-			client.fire("PLAYER_INTERACTION_MANAGER_FRAME_SHOW", 7) -- both for the one window
-			local frame = client.core.windowFrame
-			local during = frame.shown
-			frame.script(frame, 0.9) -- still in the opening frame: the length of the one before it
-			client.now = client.now + 0.02
-			frame.script(frame, 0.02)
-			addons = 94
-			frame.script(frame, 0.12)
-			addons = 31
-			frame.script(frame, 0.06)
-			addons = 2
-			for _ = 1, 6 do frame.script(frame, 0.06) end
-			for _ = 1, 200 do
-				if frame.shown then frame.script(frame, 0.02) end
-			end
-			-- Opened after the frame's own updates ran: the first call is the next frame's, and gives the opening one.
-			client.fire("PLAYER_INTERACTION_MANAGER_FRAME_SHOW", 5)
-			client.now = client.now + 0.4
-			frame.script(frame, 0.4)
-			client.fire("PLAYER_INTERACTION_MANAGER_FRAME_SHOW", 7) -- ends that watch
-			Enum, C_AddOnProfiler = enum, profiler
-			assert(Holds(client.saved, "long frame window=Merchant after_s=0.4 frame_ms=400.0"), "the frame that opened the window")
-			client.core.windowWatch = nil
-			frame:Hide()
-			assert(not before and during and not frame.shown, "the frame runs only while a window is watched")
-			assert(Lines(client.saved, "long frame window=Trainer") == 5
-				and Holds(client.saved, "long frame window=Trainer after_s=0.1 frame_ms=120.0 game_ms=120.0 addons_ms=94.0 top=Alpha:90.0,Beta:4.0"),
-				"the long frame, with the addons' part of it")
-			assert(Lines(client.saved, "window frames window=Trainer") == 1 and Holds(client.saved, " long=8 worst_ms=120.0 addons_ms="), "the whole")
+			local before = #client.log.lines
+			local listener = client.core.blockedListener
+			listener.script(listener, "TRAINER_SHOW")
+			listener.script(listener, "PLAYER_INTERACTION_MANAGER_FRAME_SHOW", 7)
+			assert(#client.log.lines == before, table.concat(client.log.lines, "\n", before + 1))
+			listener.script(listener, "ADDON_ACTION_BLOCKED", "Alpha", "Thing()")
+			assert(Holds(client.log, "blocked event=ADDON_ACTION_BLOCKED addon=Alpha call=Thing()"), "a block was not heard")
 		end)
 	end)
 
@@ -1835,21 +1671,41 @@ describe("load order", function()
 		end)
 	end
 
+	-- A release's module on a name of its own, so its record and its log are new.
+	local shipped = 0
+	local function Shipped(title)
+		shipped = shipped + 1
+		local realMetadata = C_AddOns.GetAddOnMetadata
+		C_AddOns.GetAddOnMetadata = function(_, field) return field == "Title" and (title or "Tell") or field == "Version" and "1.0.0" or nil end
+		local record = toolkit:NewModule("Shipped" .. shipped)
+		C_AddOns.GetAddOnMetadata = realMetadata
+		return record
+	end
+	setfenv(Shipped, G)
+	-- What LoadSaved told the player, and the module's log once it started.
+	local function LoadAndLog(tell, spec)
+		chat = {}
+		toolkit:LoadSaved(tell, "TellDB", spec)
+		local told = table.concat(chat, " | ")
+		toolkit:StartLog(tell, {})
+		return told, table.concat(freshCore.logs[tell.addon].lines, "\n")
+	end
+	setfenv(LoadAndLog, G)
+
 	-- Fails if a save from a newer build is rewritten: lowering its schema number makes the next upgrade run
 	-- the migration steps again on migrated data (found in Tackletron and Buffulator).
 	it("a save from a newer build is left unchanged, and the module runs on an empty copy", function()
 		local newerSave = { schema = 9, kept = true }
 		_G.NewerDB = newerSave
 		local steps = {}
-		local db = toolkit:LoadSaved({ title = "Newer" }, "NewerDB", { schema = 3, defaults = { shown = true },
-			migrations = { [2] = function() steps[#steps + 1] = 2 end, [3] = function() steps[#steps + 1] = 3 end } })
+		local migrations = { [2] = function() steps[#steps + 1] = 2 end, [3] = function() steps[#steps + 1] = 3 end }
+		local db = toolkit:LoadSaved(Shipped(), "NewerDB", { schema = 3, oldest = 1, defaults = { shown = true }, migrations = migrations })
 		assert(_G.NewerDB == newerSave and newerSave.schema == 9 and newerSave.kept and #steps == 0
 			and db ~= newerSave and db.shown and db.schema == 3,
 			"a save from a newer build is left unchanged, and the module runs on an empty copy")
-		_G.OlderDB = { schema = 1 }
-		toolkit:LoadSaved({ title = "Older" }, "OlderDB", { schema = 3, migrations = {
-			[2] = function() steps[#steps + 1] = 2 end, [3] = function() steps[#steps + 1] = 3 end } })
-		assert(_G.OlderDB.schema == 3 and #steps == 2, "an older save runs each later step in order")
+		_G.OlderDB = { schema = 1, kept = true }
+		db = toolkit:LoadSaved(Shipped(), "OlderDB", { schema = 3, oldest = 1, migrations = migrations })
+		assert(db == _G.OlderDB and db.schema == 3 and db.kept and table.concat(steps, ",") == "2,3", "an older save runs each later step in order")
 	end)
 
 	-- Fails if a per-character table is migrated only when the account's own schema moves: the first character to log
@@ -1857,192 +1713,138 @@ describe("load order", function()
 	it("a character table runs the steps above its own schema number", function()
 		local steps = {}
 		_G.CharRunDB, _G.CharRunChar = { schema = 2 }, { schema = 1, keep = true }
-		local _, characterDb = toolkit:LoadSaved({ title = "Char" }, "CharRunDB", { schema = 2, character = "CharRunChar",
+		local _, characterDb = toolkit:LoadSaved(Shipped(), "CharRunDB", { schema = 2, oldest = 1, character = "CharRunChar",
 			migrations = {}, characterMigrations = { [2] = function(character) steps[#steps + 1] = character.keep end } })
 		assert(#steps == 1 and steps[1] and characterDb.schema == 2, "the character table ran its own step 2")
 	end)
 
-	-- Fails if an unnumbered character table takes its number from the account's: a later character's table skipped its
-	-- steps once the first login had raised the account, and an old account made the table run steps it was never owed.
-	it("an unnumbered character table is current and runs no step, whatever the account's number is", function()
-		local steps = {}
-		local spec = { schema = 3, character = "CharFloorChar", migrations = {},
-			characterMigrations = { [2] = function() steps[#steps + 1] = 2 end, [3] = function() steps[#steps + 1] = 3 end } }
-		_G.CharFloorDB, _G.CharFloorChar = { schema = 1 }, {}
-		local _, characterDb = toolkit:LoadSaved({ title = "Floor" }, "CharFloorDB", spec)
-		assert(#steps == 0 and characterDb.schema == 3, "an old account does not give an unnumbered character table steps")
-		_G.CharFloorDB, _G.CharFloorChar = { schema = 3 }, {}
-		_, characterDb = toolkit:LoadSaved({ title = "Floor" }, "CharFloorDB", spec)
-		assert(#steps == 0 and characterDb.schema == 3, "a current account does not change that")
+	-- Fails if an account step cannot move a character's options to the account: it gets the table of the character logged in.
+	it("an account step gets the character's table", function()
+		_G.MoveDB, _G.MoveChar = { schema = 1 }, { schema = 1, options = { shown = false } }
+		local db, characterDb = toolkit:LoadSaved(Shipped(), "MoveDB", { schema = 2, oldest = 1, character = "MoveChar",
+			migrations = { [2] = function(account, character) account.options, character.options = character.options, nil end } })
+		_G.MoveDB, _G.MoveChar = nil, nil
+		assert(db.options.shown == false and characterDb.options == nil and characterDb.schema == 2, "the options moved")
 	end)
-
-	-- A release's log after LoadSaved and StartLog for the module, with what the player was told.
-	local function LoadAndLog(tell, spec)
-		chat = {}
-		toolkit:LoadSaved(tell, "TellDB", spec)
-		local told = table.concat(chat, " | ")
-		local realMetadata = C_AddOns.GetAddOnMetadata
-		C_AddOns.GetAddOnMetadata = function(_, field) return field == "X-Toolkit-Build" and "tester" or nil end
-		local log = {}
-		toolkit:StartLog(tell, log)
-		C_AddOns.GetAddOnMetadata = realMetadata
-		return told, log.devLog[#log.devLog]
-	end
-	setfenv(LoadAndLog, G)
 
 	-- Fails if a newer build's save is touched or shared, or the player and the log are not told it was held.
 	it("a newer build's save is left unchanged and held, and the log says why", function()
 		_G.TellDB = { schema = 9 }
-		local tell = { addon = "Tell", title = "Tell" }
-		local told, last = LoadAndLog(tell, { schema = 2 })
+		local tell = Shipped()
+		local told, text = LoadAndLog(tell, { schema = 2 })
 		local schema = _G.TellDB.schema
 		_G.TellDB = nil
 		assert(schema == 9 and tell.savedHeld == "newer" and told:find("Saved data is from a newer version of Tell; it was left unchanged.", 1, true),
 			"the player was told: " .. told)
-		assert(tell.release and last:find("saved held reason=newer sharing=false", 1, true), "the release's log ends: " .. tostring(last))
+		assert(text:find("saved held reason=newer sharing=false", 1, true), "the release's log: " .. text)
 	end)
 
-	-- Fails if a saved variable that is not a table is left as it is (the module then ran on an empty copy every session and
-	-- did not share), loses the old value, keeps a value it cannot bound, runs a step on the fresh table (a legacy reading of
-	-- 1 would run step 2 without the current stamp), or tells the player again once it is a table. The account, the
-	-- character table and both are each repaired and named.
+	-- Fails if a save the steps cannot bring up is used, runs a step, stops the module sharing or is told again at the next
+	-- login: one from before the oldest shape the steps reach, one with no number, or one that is not a table. The account and
+	-- the character are each judged and named.
 	for _, case in ipairs({
-		{ value = "damaged", kept = "damaged" },
-		{ value = ("x"):rep(70000), kept = ("x"):rep(65536) },
-		{ value = 7, kept = 7 },
-		{ value = false, kept = false },
-		{ character = "damaged", kept = "damaged", which = "character" },
-		{ value = "damaged", character = 7, kept = "damaged", which = "account,character" },
+		{ account = "damaged", why = "account=unreadable character=-" },
+		{ account = false, why = "account=unreadable character=-" },
+		{ account = { schema = 1, kept = true }, why = "account=old character=-" },
+		{ account = { kept = true }, why = "account=old character=-" },
+		{ character = 7, why = "account=- character=unreadable" },
+		{ account = "damaged", character = { schema = 1, kept = true }, why = "account=unreadable character=old" },
 	}) do
-		local what = case.which or type(case.value) .. " " .. #tostring(case.value)
-		it(("a saved variable that is %s is set aside and started again, told once"):format(what), function()
-			_G.TellDB, _G.TellChar = case.value, case.character or { schema = 2 }
-			if case.value == nil then _G.TellDB = { schema = 2 } end
-			local steps = 0
+		it("a save that can't be brought up is started again, told once: " .. case.why, function()
+			local account, steps = { schema = 3, kept = "mine" }, 0
+			if case.account ~= nil then account = case.account end
+			_G.TellDB, _G.TellChar = account, case.character or { schema = 3, kept = "mine" }
 			local function Step() steps = steps + 1 end
-			local spec = { schema = 2, defaults = { shown = true }, character = "TellChar", characterDefaults = { mine = true },
-				legacy = function() return 1 end, migrations = { [2] = Step }, characterMigrations = { [2] = Step } }
-			local tell = { addon = "Tell", title = "Tell" }
-			local told, last = LoadAndLog(tell, spec)
-			local account, character = _G.TellDB, _G.TellChar
+			local spec = { schema = 3, oldest = 2, defaults = { shown = true }, character = "TellChar", characterDefaults = { mine = true },
+				migrations = { [2] = Step, [3] = Step }, characterMigrations = { [2] = Step, [3] = Step } }
+			local tell = Shipped()
+			local told, text = LoadAndLog(tell, spec)
+			local db, characterDb = _G.TellDB, _G.TellChar
 			chat = {}
-			toolkit:LoadSaved({ addon = "Tell", title = "Tell" }, "TellDB", spec)
+			toolkit:LoadSaved(Shipped(), "TellDB", spec)
 			local again = #chat
 			_G.TellDB, _G.TellChar = nil, nil
-			local repaired = case.value ~= nil and account or character
-			assert(type(repaired) == "table" and repaired.setAside == case.kept and repaired.schema == 2 and steps == 0
-				and account.shown == true and character.mine == true and tell.saved == account and tell.characterSaved == character
-				and tell.savedHeld == nil, "the repaired save, after " .. steps .. " steps")
-			assert(case.character == nil or character.setAside == case.character, "the character table kept its value")
-			assert(told:find("Saved data for Tell could not be read; it was set aside and started again.", 1, true) and again == 0,
+			assert(steps == 0 and tell.savedHeld == nil and tell.saved == db and tell.characterSaved == characterDb, "after " .. steps .. " steps")
+			assert(db.schema == 3 and db.shown and db.kept == (case.account == nil and "mine" or nil), "the account's table")
+			assert(characterDb.schema == 3 and characterDb.mine and characterDb.kept == (case.character == nil and "mine" or nil), "the character's table")
+			assert(told:find("Saved data for Tell could not be read; it was started again.", 1, true) and again == 0,
 				"the player was told: " .. told .. ", then " .. again .. " lines")
-			assert(last:find("saved repaired which=" .. (case.which or "account") .. "$"), "the release's log ends: " .. tostring(last))
+			assert(text:find("saved fresh " .. case.why, 1, true), "the release's log: " .. text)
 		end)
 	end
 
-	-- Fails if an older character table beside a repaired or missing account is left without its own steps: an account step
-	-- reaches only the character that logs in when the account runs it, so a character's setup lives in its own steps, and
-	-- a repaired account, like a missing one, runs none.
-	for _, account in ipairs({ "x", false }) do
-		it(("an older character table beside a %s account runs its own steps and no account step"):format(account and "repaired" or "missing"), function()
-			_G.StepDB, _G.StepChar = account or nil, { schema = 1 }
-			local spec = { schema = 2, character = "StepChar",
-				migrations = { [1] = function(_, character) character.bag = {} end, [2] = function(_, character) character.bag = {} end },
-				characterMigrations = { [2] = function(character) character.pouch = {} end } }
-			local ok, failure = pcall(toolkit.LoadSaved, toolkit, { addon = "Step", title = "Step" }, "StepDB", spec)
-			local character = _G.StepChar
-			_G.StepDB, _G.StepChar = nil, nil
-			assert(ok, "the load stopped: " .. tostring(failure))
-			assert(character.schema == 2 and character.pouch and character.bag == nil, "the character table after the load")
-		end)
-	end
+	it("a first login, and a save within the steps' reach, tell the player nothing", function()
+		for _, account in ipairs({ {}, { schema = 2, kept = true }, { schema = 3, kept = true } }) do
+			_G.TellDB = account
+			local told, text = LoadAndLog(Shipped(), { schema = 3, oldest = 2 })
+			assert(_G.TellDB.schema == 3 and _G.TellDB.kept == account.kept and told == "" and not text:find("saved fresh", 1, true), told .. text)
+		end
+		_G.TellDB = nil
+		assert(LoadAndLog(Shipped(), { schema = 3 }) == "" and _G.TellDB.schema == 3, "no save at all")
+		_G.TellDB = nil
+	end)
 
-	-- Fails if a character save that is not a table is repaired beside a newer account save: the two would pair data of two
+	-- Fails if a character save that is not a table is replaced beside a newer account save: the two would pair data of two
 	-- builds. The newer rule holds both, untouched.
 	for _, case in ipairs({ { account = { schema = 9 }, character = "damaged" }, { account = "damaged", character = { schema = 9 } } }) do
 		it(("a newer save beside one that is not a table holds both and touches neither (%s newer)"):format(
 			type(case.account) == "table" and "account" or "character"), function()
 			_G.TellDB, _G.TellChar = case.account, case.character
-			local tell = { addon = "Tell", title = "Tell" }
+			local tell = Shipped()
 			local told = LoadAndLog(tell, { schema = 2, character = "TellChar" })
 			local account, character = _G.TellDB, _G.TellChar
 			_G.TellDB, _G.TellChar = nil, nil
-			assert(account == case.account and character == case.character and tell.savedHeld == "newer" and tell.savedRepaired == nil
+			assert(account == case.account and character == case.character and tell.savedHeld == "newer"
 				and told:find("from a newer version", 1, true) and not told:find("could not be read", 1, true), "held: " .. told)
-			assert((case.account.schema or case.character.schema) == 9 and (case.account.setAside or case.character.setAside) == nil,
-				"the newer save is untouched")
+			assert((case.account.schema or case.character.schema) == 9, "the newer save is untouched")
 		end)
 	end
 
-	-- Fails if a module's own line for a held or repaired save is not said in its voice, is said for the other cause, or if a
-	-- string, the form released kits take, or a voiced line that fails Say's check stops the load instead of giving a plain
-	-- line; for a damaged save that came after the saved variable was replaced. Any other value gives the kit's own line.
-	local broken = { noise = "" }
-	for _, case in ipairs({
-		{ what = "a newer build's", value = { schema = 9 }, said = "whirs. Newer.", voiced = true },
-		{ what = "a damaged", value = "damaged", said = "clanks. Unreadable.", voiced = true },
-		{ what = "a newer build's", value = { schema = 9 }, said = "Newer, plain.", newer = "Newer, plain.", unreadable = "Unreadable, plain." },
-		{ what = "a damaged", value = "damaged", said = "Unreadable, plain.", newer = "Newer, plain.", unreadable = "Unreadable, plain." },
-		{ what = "a newer build's", value = { schema = 9 }, said = "from a newer version of Tell", newer = 5, unreadable = 5 },
-		{ what = "a damaged", value = "damaged", said = "Saved data for Tell could not be read", newer = 5, unreadable = 5 },
-		{ what = "a newer build's", value = { schema = 9 }, said = "from a newer version of Tell", newer = broken, unreadable = broken, failed = true },
-		{ what = "a damaged", value = "damaged", said = "Saved data for Tell could not be read", newer = broken, unreadable = broken, failed = true },
-	}) do
-		local shape = case.voiced and "voiced" or case.failed and "broken voiced" or type(case.newer)
-		it(("a module's %s line is told for %s save"):format(shape, case.what), function()
-			_G.TellDB = case.value
-			local newer, unreadable = case.newer, case.unreadable
-			if case.voiced then newer, unreadable = { noise = "whirs", report = "Newer." }, { noise = "clanks", report = "Unreadable." } end
-			local tell = { addon = "Tell", title = "Tell" }
-			local ok, told, last = pcall(LoadAndLog, tell, { schema = 2, defaults = { shown = true }, newer = newer, unreadable = unreadable })
-			local after = _G.TellDB
-			_G.TellDB = nil
-			assert(ok, "the load stopped: " .. tostring(told))
-			assert(#chat == 1 and (told:find("Boltgrip's", 1, true) ~= nil) == (case.voiced == true) and told:find(case.said, 1, true),
-				"the player was told: " .. told)
-			assert(case.value ~= "damaged" or (after.shown == true and after.setAside == "damaged"), "the repaired save is whole")
-			assert(last:find(case.value == "damaged" and "saved repaired" or "saved held", 1, true), "the log's saved line: " .. last)
-		end)
-	end
-
-	-- Fails if a fault in the kit's own saying is blamed on the module's line and hidden: only a line without a noise and a
-	-- report falls back, so a whole line whose saying fails still raises.
-	it("a whole voiced line whose saying fails raises", function()
-		local realSay = toolkit.Say
-		toolkit.Say = function() error("kit fault") end
-		_G.TellDB = "damaged"
-		local ok, failure = pcall(toolkit.LoadSaved, toolkit, { addon = "Tell", title = "Tell" }, "TellDB",
-			{ schema = 2, unreadable = { noise = "clanks", report = "Unreadable." } })
-		toolkit.Say, _G.TellDB = realSay, nil
-		assert(not ok and tostring(failure):find("kit fault", 1, true), "the load went on: " .. tostring(failure))
-	end)
-
-	-- Fails if the player is told before the module's tables exist (a held save's empty copies, a repair's stamped table).
-	it("a save's line is said once its tables exist", function()
-		local realPrint, toldWith = toolkit.Print, {}
-		for _, case in ipairs({ { value = { schema = 9 }, cause = "newer" }, { value = "damaged", cause = "unreadable" } }) do
-			local tell = { addon = "Tell", title = "Tell" }
-			_G.TellDB = case.value
-			toolkit.Print = function(self, text)
-				local db = tell.saved
-				-- A held save's copies are whole; a repaired table is in place and stamped, before any step or default.
-				toldWith[case.cause] = db ~= nil and db.schema == 2
-					and (case.cause == "newer" and db.shown == true or _G.TellDB == db and db.setAside == "damaged")
-				return realPrint(self, text)
-			end
-			toolkit:LoadSaved(tell, "TellDB", { schema = 2, defaults = { shown = true } })
-			toolkit.Print = realPrint
+	-- Fails if a module's own line for a held or a started-again save is not said in its voice, or is said for the other cause.
+	it("a module's voiced line is told for its own cause", function()
+		local spec = { schema = 2, newer = { noise = "whirs", report = "Newer." }, fresh = { noise = "clanks", report = "Fresh." } }
+		for _, case in ipairs({ { { schema = 9 }, "whirs. Newer." }, { "damaged", "clanks. Fresh." } }) do
+			_G.TellDB = case[1]
+			local told = LoadAndLog(Shipped(), spec)
+			assert(#chat == 1 and told:find("Boltgrip's", 1, true) and told:find(case[2], 1, true), "the player was told: " .. told)
 		end
 		_G.TellDB = nil
-		assert(toldWith.newer and toldWith.unreadable, "told before the tables existed: newer " .. tostring(toldWith.newer) .. ", unreadable "
-			.. tostring(toldWith.unreadable))
 	end)
 
-	-- Fails if a step that fails after a repair leaves the player untold: the next login finds a table and says nothing.
-	it("a repair is told before any step runs", function()
+	-- Fails if a module that does not say how far back it reads loses a save: an older one runs the steps there are, and one with
+	-- no number, from before the kit kept it, is current.
+	it("without oldest no save is started again", function()
+		local steps = {}
+		local function Step(name) return function() steps[#steps + 1] = name end end
+		_G.KeepDB, _G.KeepChar = { schema = 1, kept = true }, { kept = true }
+		local db, characterDb = toolkit:LoadSaved(Shipped(), "KeepDB", { schema = 3, character = "KeepChar",
+			migrations = { [3] = Step("account 3") }, characterMigrations = { [3] = Step("character 3") } })
+		_G.KeepDB, _G.KeepChar = nil, nil
+		assert(db.kept and characterDb.kept and db.schema == 3 and characterDb.schema == 3 and table.concat(steps, ",") == "account 3",
+			"the steps run: " .. table.concat(steps, ","))
+	end)
+
+	-- Fails if a step that fails half way leaves a half-changed save: the next login would run it again on data it had moved.
+	-- The character's save may already be current when an account step takes something out of it.
+	for _, characterSchema in ipairs({ 1, 3 }) do
+		it("a step that fails leaves both saves as they were, the character's at schema " .. characterSchema, function()
+			local account, character = { schema = 1, options = { shown = false } }, { schema = characterSchema, found = { 5 } }
+			_G.HalfDB, _G.HalfChar = account, character
+			local ok = pcall(toolkit.LoadSaved, toolkit, Shipped(), "HalfDB", { schema = 3, character = "HalfChar",
+				migrations = { [2] = function(db, characterDb) db.options.shown, db.found, characterDb.found[1] = nil, characterDb.found[1], nil end,
+					[3] = function() error("step failed") end } })
+			local kept = _G.HalfDB == account and _G.HalfChar == character
+			_G.HalfDB, _G.HalfChar = nil, nil
+			assert(not ok and kept and account.schema == 1 and account.options.shown == false and account.found == nil
+				and character.schema == characterSchema and character.found[1] == 5, "the saves were changed")
+		end)
+	end
+
+	-- Fails if a step that fails leaves the player untold: the next login finds a table and says nothing.
+	it("a save started again is told before any step runs", function()
 		chat = {}
 		_G.StepDB, _G.StepChar = "damaged", { schema = 1 }
-		local ok = pcall(toolkit.LoadSaved, toolkit, { addon = "Step", title = "Step" }, "StepDB", { schema = 2, character = "StepChar",
+		local ok = pcall(toolkit.LoadSaved, toolkit, Shipped(), "StepDB", { schema = 2, oldest = 1, character = "StepChar",
 			characterMigrations = { [2] = function() error("step failed") end } })
 		_G.StepDB, _G.StepChar = nil, nil
 		assert(not ok and #chat == 1 and chat[1]:find("could not be read", 1, true), "the player was told: " .. table.concat(chat, " | "))
@@ -2052,17 +1854,17 @@ describe("load order", function()
 	-- given a stand-in character table), or the reverse.
 	it("when either save is newer, neither is written in that load", function()
 		local steps = {}
-		local spec = { schema = 3, character = "BothChar", defaults = { shown = true }, characterDefaults = { mine = true },
+		local spec = { schema = 3, oldest = 2, character = "BothChar", defaults = { shown = true }, characterDefaults = { mine = true },
 			migrations = { [3] = function(_, character) steps[#steps + 1] = character end } }
 		local account, character = { schema = 2 }, { schema = 9, kept = true }
 		_G.BothDB, _G.BothChar = account, character
-		local db, characterDb = toolkit:LoadSaved({ title = "Both" }, "BothDB", spec)
+		local db, characterDb = toolkit:LoadSaved(Shipped(), "BothDB", spec)
 		assert(_G.BothDB == account and account.schema == 2 and account.shown == nil and #steps == 0
 			and _G.BothChar == character and character.schema == 9 and character.mine == nil
 			and db ~= account and characterDb ~= character and db.shown and characterDb.mine, "a newer character save leaves both alone")
 		account, character = { schema = 9 }, { schema = 2 }
 		_G.BothDB, _G.BothChar = account, character
-		toolkit:LoadSaved({ title = "Both" }, "BothDB", spec)
+		toolkit:LoadSaved(Shipped(), "BothDB", spec)
 		assert(account.schema == 9 and character.schema == 2 and character.mine == nil, "a newer account save leaves both alone")
 	end)
 
@@ -2070,81 +1872,55 @@ describe("load order", function()
 	-- player's shorter list is topped up from the defaults.
 	it("nested defaults are filled key by key and lists are left as saved", function()
 		_G.NestDB = { schema = 1, colors = { red = 1 }, list = { "a" } }
-		local db = toolkit:LoadSaved({ title = "Nest" }, "NestDB", { schema = 1,
+		local db = toolkit:LoadSaved(Shipped(), "NestDB", { schema = 1,
 			defaults = { colors = { red = 0, blue = 2 }, list = { "a", "b" } } })
 		assert(db.colors.red == 1 and db.colors.blue == 2 and #db.list == 1, "nested keys fill and a list stays")
 	end)
 
-	-- Fails if a frame's event count rides on a hook a module's own SetScript("OnEvent") can drop (found in
-	-- Tackletron: WatchEvents before SetScript logged no EVENT lines).
-	it("an event frame counts its events in its own dispatcher", function()
-		local realCreateFrame, realTimer, realClock, realTime = CreateFrame, C_Timer, debugprofilestop, GetTime
-		local flush
-		debugprofilestop, GetTime = os.clock, os.clock -- the dispatcher times its handler in a working build
-		C_Timer = { After = function(_, fn) flush = fn end }
+	-- An event frame of a build's, and what its frame hears; the stand-ins are put back at once.
+	local function HeardBy(whose, handlers, options)
+		local realCreateFrame, heard = CreateFrame, {}
 		CreateFrame = function()
-			local frame = { RegisterEvent = function() end }
+			local frame = { RegisterEvent = function(_, event) heard[event] = true end, RegisterUnitEvent = function(_, event, unit) heard[event] = unit end }
 			frame.SetScript = function(self, _, fn) self.script = fn end
 			return frame
 		end
+		local frame = toolkit:EventFrame(whose, handlers, options)
+		CreateFrame = realCreateFrame
+		return frame, heard
+	end
+	setfenv(HeardBy, G)
+
+	-- Fails if a working build does not count each event a frame receives, writes the counts during play or on more than one
+	-- line, or counts them again.
+	it("a working build's logout writes how often each event came, on one line", function()
+		local realClock = debugprofilestop
+		debugprofilestop = os.clock
 		local got
-		local frame = toolkit:EventFrame(fresh, { PLAYER_LOGIN = function(arg) got = arg end })
-		CreateFrame = realCreateFrame
+		local frame = HeardBy(fresh, { PLAYER_LOGIN = function(arg) got = arg end, BAG_UPDATE = function() end })
+		local before = #freshLog.lines
 		frame.script(frame, "PLAYER_LOGIN", 5)
-		C_Timer, debugprofilestop, GetTime = realTimer, realClock, realTime
-		flush()
-		assert(got == 5 and freshSaved.devLog[#freshSaved.devLog]:find("events names=PLAYER_LOGIN:1", 1, true),
-			"an event frame counts its events in its own dispatcher")
+		frame.script(frame, "BAG_UPDATE")
+		frame.script(frame, "PLAYER_LOGIN", 6)
+		local during = #freshLog.lines - before
+		toolkit:FlushEvents(fresh)
+		toolkit:FlushEvents(fresh)
+		debugprofilestop = realClock
+		assert(got == 6 and during == 0 and #freshLog.lines == before + 1
+			and freshLog.lines[#freshLog.lines]:find("events names=BAG_UPDATE:1,PLAYER_LOGIN:2$"), freshLog.lines[#freshLog.lines])
 	end)
 
-	-- Fails if a flush writes a line per event name, or drops a name or its count.
-	it("a flush writes every event's count on one line", function()
-		local realCreateFrame, realTimer, realClock, realTime = CreateFrame, C_Timer, debugprofilestop, GetTime
-		local flush, delay
-		debugprofilestop, GetTime = os.clock, os.clock
-		C_Timer = { After = function(seconds, fn) flush, delay = fn, seconds end }
-		CreateFrame = function()
-			local frame = { RegisterEvent = function() end }
-			frame.SetScript = function(self, _, fn) self.script = fn end
-			return frame
-		end
-		local frame = toolkit:EventFrame(fresh, { PLAYER_LOGIN = function() end, BAG_UPDATE = function() end })
-		CreateFrame = realCreateFrame
-		frame.script(frame, "PLAYER_LOGIN")
-		frame.script(frame, "BAG_UPDATE")
-		frame.script(frame, "PLAYER_LOGIN")
-		C_Timer, debugprofilestop, GetTime = realTimer, realClock, realTime
-		local before = #freshSaved.devLog
-		flush()
-		local written = #freshSaved.devLog - before
-		assert(written == 1 and freshSaved.devLog[#freshSaved.devLog]:find("events names=BAG_UPDATE:1,PLAYER_LOGIN:2$"),
-			"one flush wrote " .. written .. " lines, the last " .. tostring(freshSaved.devLog[#freshSaved.devLog]))
-		assert(delay == 10, "event counts flush every " .. tostring(delay) .. " seconds")
-	end)
-
-	-- Fails if counts still waiting for their timer at logout are lost.
-	it("logout writes the event counts still waiting", function()
-		local realCreateFrame, realTimer, realClock, realTime = CreateFrame, C_Timer, debugprofilestop, GetTime
-		debugprofilestop, GetTime = os.clock, os.clock
-		C_Timer = { After = function() end }
-		CreateFrame = function()
-			local frame = { RegisterEvent = function() end }
-			frame.SetScript = function(self, _, fn) self.script = fn end
-			return frame
-		end
-		local frame = toolkit:EventFrame(fresh, { BAG_UPDATE = function() end })
-		CreateFrame = realCreateFrame
-		frame.script(frame, "BAG_UPDATE")
-		C_Timer, debugprofilestop, GetTime = realTimer, realClock, realTime
-		toolkit:FlushEvents(fresh)
-		local found = false
-		for _, line in ipairs(freshSaved.devLog) do
-			if line:find("events names=BAG_UPDATE:1$") then found = true end
-		end
-		assert(found, "the waiting counts were not written")
-		local before = #freshSaved.devLog
-		toolkit:FlushEvents(fresh)
-		assert(#freshSaved.devLog == before, "a flush with nothing counted wrote a line")
+	-- Fails if a release pays for timing or counting on every event.
+	it("a release's event frame calls its handler and nothing else", function()
+		local realClock, read, got = debugprofilestop, 0, nil
+		debugprofilestop = function() read = read + 1 return 0 end
+		local whose = Shipped()
+		local frame, heard = HeardBy(whose, { UNIT_AURA = function(unit, info) got = unit .. info end, BAG_UPDATE = function() end },
+			{ unit = { UNIT_AURA = "player" }, later = { BAG_UPDATE = true } })
+		frame.script(frame, "UNIT_AURA", "player", "x")
+		debugprofilestop = realClock
+		assert(got == "playerx" and read == 0 and toolkit.eventCounts[whose.addon] == nil, "read the clock " .. read .. " times")
+		assert(heard.UNIT_AURA == "player" and not heard.BAG_UPDATE, "the events asked for")
 	end)
 
 	-- The shared hold, on a client of its own: `own` is the player's saved values, `temp` the temporary ones. Removing a
@@ -2309,11 +2085,11 @@ describe("load order", function()
 			client.core.ScanTaint = function() scans = scans + 1 return { "tainted field path=X.y addon=Alpha" } end
 			client.fighting = true
 			client.core:OnBlocked("ADDON_ACTION_BLOCKED", "Alpha", "Fight()")
-			assert(scans == 0 and Holds(client.saved, "call=Fight()"), "walked in the fight, or not reported")
+			assert(scans == 0 and Holds(client.log, "call=Fight()"), "walked in the fight, or not reported")
 			client.fighting = false
 			client.fire("PLAYER_REGEN_ENABLED")
 			client.fire("PLAYER_REGEN_ENABLED")
-			assert(scans == 1 and Lines(client.saved, "tainted field path=X.y") == 1, "not walked once as the fight ended")
+			assert(scans == 1 and Lines(client.log, "tainted field path=X.y") == 1, "not walked once as the fight ended")
 		end)
 	end)
 
@@ -2330,93 +2106,113 @@ describe("load order", function()
 		assert(lines:find("InputBindingManager.activeBindings.PAD1.key", 1, true), "the binding was not found: " .. lines)
 	end)
 
-	-- Fails if a frame whose work ran over the bar leaves no line naming it, a frame under it leaves one, or a tester
-	-- build times anything. The stand-ins are put back even when an assertion fails.
-	it("a frame whose work ran over the bar is one line naming it, in a working build only", function()
-		local kept = { CreateFrame = CreateFrame, C_Timer = C_Timer, debugprofilestop = debugprofilestop, GetTime = GetTime,
-			RunNextFrame = RunNextFrame }
+	-- Slow frames of one module, on a clock the body sets: at(frame, event, ...) runs the event in the given frame, work(ms) is
+	-- time passing in a handler, written() the lines so far. The stand-ins are put back even when an assertion fails.
+	local function SlowFrames(whose, handlers, body)
+		local kept = { debugprofilestop = debugprofilestop, GetTime = GetTime, RunNextFrame = RunNextFrame }
+		local clock, now, later = 0, 0, {}
+		debugprofilestop, GetTime = function() return clock end, function() return now end
+		RunNextFrame = function(fn) later[#later + 1] = fn end
+		local log = freshCore.logs[whose.addon]
+		local before = #log.lines
+		toolkit.frameWork[whose.addon] = nil
+		local frame = HeardBy(whose, handlers(function(ms) clock = clock + ms end))
 		local ok, problem = xpcall(function()
-			local later = {}
-			C_Timer = { After = function() end }
-			RunNextFrame = function(fn) later[#later + 1] = fn end
-			CreateFrame = function()
-				local frame = { RegisterEvent = function() end }
-				frame.SetScript = function(self, _, fn) self.script = fn end
-				return frame
-			end
-			local clock, frameAt = 0, 100 -- past the login seconds
-			debugprofilestop = function() return clock end
-			GetTime = function() return frameAt end
-			toolkit.frameWork.Fresh = { frame = { total = 0, topMs = 0, parts = {} }, lines = 0, since = 0, seen = 0 }
-			local frame = toolkit:EventFrame(fresh, { SLOW = function() clock = clock + 6 end, QUICK = function() clock = clock + 1 end })
-			frame.script(frame, "QUICK")
-			frameAt = 101
-			frame.script(frame, "SLOW")
-			frame.script(frame, "QUICK")
-			-- The next frame's own work can come before the line is written: the line still names only its own frame's.
-			frameAt = 102
-			frame.script(frame, "QUICK")
-			for _, fn in ipairs(later) do fn() end
-			local slow = 0
-			for _, line in ipairs(freshSaved.devLog) do
-				if line:find("slow frame", 1, true) then
-					slow = slow + 1
-					assert(line:find("work_ms=7", 1, true) and line:find("ran=SLOW:6.0,QUICK:1.0", 1, true), "the line names what ran: " .. line)
+			toolkit:FrameWork(whose, "first", clock) -- the login seconds count from here
+			body(function(at, event, ...)
+				now = at
+				frame.script(frame, event, ...)
+			end, function()
+				for _, fn in ipairs(later) do fn() end
+				later = {}
+				local lines = {}
+				for index = before + 1, #log.lines do
+					if log.lines[index]:find("slow frame", 1, true) then lines[#lines + 1] = log.lines[index] end
 				end
-			end
-			assert(slow == 1 and #later == 1, "one line for the one frame over the bar, none for the frames under it")
-			fresh.tester = true
-			frameAt = 103
-			frame.script(frame, "SLOW")
-			fresh.tester = nil
-			assert(#later == 1, "a tester build times nothing")
+				return lines
+			end)
 		end, debug.traceback)
-		for _, name in ipairs({ "CreateFrame", "C_Timer", "debugprofilestop", "GetTime", "RunNextFrame" }) do _G[name] = kept[name] end
+		toolkit.frameWork[whose.addon] = nil
+		for name, value in pairs(kept) do _G[name] = value end
+		RunNextFrame = kept.RunNextFrame
 		assert(ok, tostring(problem))
+	end
+	setfenv(SlowFrames, G)
+
+	-- Fails if a frame whose work ran over the bar leaves no line naming it, or a frame under it leaves one.
+	it("a frame whose work ran over the bar is one line naming it", function()
+		SlowFrames(fresh, function(work) return { SLOW = function() work(6) end, QUICK = function() work(1) end } end, function(at, written)
+			at(100, "QUICK")
+			at(101, "SLOW")
+			at(101, "QUICK")
+			-- The next frame's own work can come before the line is written: the line still names only its own frame's.
+			at(102, "QUICK")
+			local lines = written()
+			assert(#lines == 1 and lines[1]:find("work_ms=7", 1, true) and lines[1]:find("ran=SLOW:6.0,QUICK:1.0", 1, true)
+				and not lines[1]:find("login=true", 1, true), "wrote " .. #lines .. ": " .. tostring(lines[1]))
+			at(103, "SLOW")
+			assert(#written() == 2, "a later slow frame")
+		end)
+	end)
+
+	-- Fails if work inside work is counted twice: a handler that sets off another event, and a part of a handler timed on its
+	-- own (work:Time), both ran inside it.
+	it("work that ran inside other work is counted once", function()
+		local inner
+		SlowFrames(fresh, function(work)
+			return { INNER = function() work(4) end, PART = function()
+				work(1)
+				local started = debugprofilestop()
+				work(5)
+				toolkit:Time(fresh, "scan", started)
+			end, OUTER = function()
+				work(1)
+				inner()
+				inner()
+				work(1)
+			end }
+		end, function(at, written)
+			inner = function() at(100, "INNER") end
+			at(100, "OUTER")
+			at(101, "PART")
+			at(101, "INNER")
+			local lines = written()
+			assert(#lines == 2 and lines[1]:find("work_ms=10", 1, true) and lines[1]:find("ran=INNER:8.0,OUTER:2.0", 1, true), tostring(lines[1]))
+			assert(lines[2]:find("work_ms=10", 1, true) and lines[2]:find("ran=scan:5.0,INNER:4.0,PART:1.0", 1, true), tostring(lines[2]))
+		end)
+	end)
+
+	-- Fails if a beta writes the frames a player cannot feel, or more than ten a session, or if login's frames use those up.
+	it("a beta writes frames of 10 ms or more, ten a session, login's apart", function()
+		local realMetadata = C_AddOns.GetAddOnMetadata
+		C_AddOns.GetAddOnMetadata = function(_, field) return field == "Version" and "1.0.0-beta.1" or nil end
+		local beta = toolkit:NewModule("SlowBeta")
+		C_AddOns.GetAddOnMetadata = realMetadata
+		toolkit:StartLog(beta, {})
+		SlowFrames(beta, function(work) return { WORK = function(ms) work(ms) end } end, function(at, written)
+			at(5, "WORK", 60)
+			at(100, "WORK", 9.5)
+			for index = 1, 15 do at(100 + index, "WORK", 12) end
+			local lines = written()
+			assert(#lines == 11 and lines[1]:find("tier=hitch", 1, true) and lines[1]:find("login=true", 1, true)
+				and lines[2]:find("work_ms=12", 1, true) and lines[11]:find("capped=true", 1, true), #lines .. " lines, the last " .. tostring(lines[#lines]))
+		end)
 	end)
 
 	-- Fails if a slow frame line carries the wrong tier at a boundary of the game's profiler buckets (5, 10, 50, 100 ms), or
 	-- one under 5 ms is written, so a performance pass cannot bucket the lines.
 	it("a slow frame line carries its tier at each boundary", function()
-		local kept = { CreateFrame = CreateFrame, C_Timer = C_Timer, debugprofilestop = debugprofilestop, GetTime = GetTime,
-			RunNextFrame = RunNextFrame }
-		local ok, problem = xpcall(function()
-			local later = {}
-			C_Timer = { After = function() end }
-			RunNextFrame = function(fn) later[#later + 1] = fn end
-			CreateFrame = function()
-				local frame = { RegisterEvent = function() end }
-				frame.SetScript = function(self, _, fn) self.script = fn end
-				return frame
+		SlowFrames(fresh, function(work) return { WORK = function(ms) work(ms) end } end, function(at, written)
+			local tiers = { 4.75, false, 5, "watch", 9.75, "watch", 10, "slow", 49.75, "slow", 50, "hitch", 99.75, "hitch", 100, "freeze" }
+			local expected = 0
+			for index = 1, #tiers, 2 do
+				at(200 + index, "WORK", tiers[index])
+				local lines = written()
+				if tiers[index + 1] then expected = expected + 1 end
+				assert(#lines == expected and (not tiers[index + 1] or lines[#lines]:find(" tier=" .. tiers[index + 1] .. " ", 1, true)),
+					tiers[index] .. " ms: " .. tostring(lines[#lines]))
 			end
-			local clock, frameAt = 0, 200
-			debugprofilestop = function() return clock end
-			GetTime = function() return frameAt end
-			toolkit.frameWork.Fresh = { frame = { total = 0, topMs = 0, parts = {} }, lines = 0, since = 0, seen = 0 }
-			local cases = { { 4.75 }, { 5, "watch" }, { 9.75, "watch" }, { 10, "slow" }, { 49.75, "slow" }, { 50, "hitch" },
-				{ 99.75, "hitch" }, { 100, "freeze" } }
-			local lines = {}
-			local frame = toolkit:EventFrame(fresh, { WORK = function() clock = clock + lines.ms end })
-			for index, case in ipairs(cases) do
-				lines.ms = case[1]
-				frameAt = 200 + index
-				for _, fn in ipairs(later) do fn() end
-				later = {}
-				local before = #freshSaved.devLog
-				frame.script(frame, "WORK")
-				for _, fn in ipairs(later) do fn() end
-				later = {}
-				local line = freshSaved.devLog[#freshSaved.devLog]
-				if case[2] then
-					assert(#freshSaved.devLog > before and line:find("slow frame", 1, true) and line:find(" tier=" .. case[2] .. " ", 1, true),
-						("%s ms is tier %s: %s"):format(case[1], case[2], tostring(line)))
-				else
-					assert(not tostring(line):find("slow frame", 1, true) or #freshSaved.devLog == before, case[1] .. " ms writes no line")
-				end
-			end
-		end, debug.traceback)
-		for _, name in ipairs({ "CreateFrame", "C_Timer", "debugprofilestop", "GetTime", "RunNextFrame" }) do _G[name] = kept[name] end
-		assert(ok, tostring(problem))
+		end)
 	end)
 
 	-- Fails if the peak watch writes a line each second the peak stays, never writes one for a rise, or reports a timed_ms
@@ -2445,7 +2241,7 @@ describe("load order", function()
 			local frame = toolkit:EventFrame(fresh, { SMALL = function() clock = clock + 2 end, BIG = function() clock = clock + 3 end })
 			local function PeakLines()
 				local found = {}
-				for _, line in ipairs(freshSaved.devLog) do
+				for _, line in ipairs(freshLog.lines) do
 					if line:find("peak rose", 1, true) then found[#found + 1] = line end
 				end
 				return found

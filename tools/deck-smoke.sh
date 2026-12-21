@@ -24,7 +24,6 @@ log=$pulls/logs/$module.log
 	exit 2
 }
 
-# "perf session" lines are the profiler's, not a load.
 start=$(grep -n '^[0-9-]* [0-9:]* session ' "$log" | tail -1 || true)
 [[ -n $start ]] || {
 	echo "inconclusive: $module's log has no session line" >&2

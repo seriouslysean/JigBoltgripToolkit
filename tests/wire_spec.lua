@@ -62,6 +62,7 @@ describe("wire exchange", function()
 			return { SetScript = function() end, RegisterEvent = function() end, UnregisterEvent = function() end, UnregisterAllEvents = function() end,
 			Show = function() end, Hide = function() end }
 		end
+		C_AddOns = { GetAddOnMetadata = function() end }
 		EventRegistry = { RegisterCallback = function() end }
 		EventUtil = { ContinueOnPlayerLogin = function() end, ContinueOnAddOnLoaded = function() end }
 		-- Timers are kept, never run on their own: a spec runs them (RunTimers).
@@ -130,7 +131,7 @@ describe("wire exchange", function()
 			end
 		end
 		local peer = { merged = {} }
-		peer.share = tk:NewShare({ addon = "Alpha" }, { protocol = 1, kinds = { thing = true },
+		peer.share = tk:NewShare(which == "current" and tk:NewModule("Alpha") or { addon = "Alpha" }, { protocol = 1, kinds = { thing = true },
 			wire = function(entry) return { k = "thing", n = entry.n, v = entry.v } end,
 			validate = function() return true end,
 			merge = function(rows) for _, row in ipairs(rows) do peer.merged[#peer.merged + 1] = row end return #rows > 0 end,

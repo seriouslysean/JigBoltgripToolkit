@@ -39,19 +39,19 @@ describe("the Mac copy", function()
 		assert.is_nil(tests)
 	end)
 
-	-- Fails if a release copy, which page shots are taken on, still carries a debug block or names itself a working build.
-	it("drops the debug blocks from a release copy", function()
+	-- Fails if a release copy, which page shots are taken on, loads a working build's file or reads as one by its version.
+	it("drops the TOC's debug block from a release copy and gives it a release's version", function()
 		local root, module, addons = Setup()
-		Sh(("cd %q && printf 'local a = 1\\n--@debug@\\nprobe()\\n--@end-debug@\\n' > Core.lua && git add -A && "
+		Sh(("cd %q && printf 'Core.lua\\n#@debug@\\nTroubleshooting.lua\\n#@end-debug@\\nSettings.lua\\n' >> Mod.toc && git add -A && "
 			.. "git -c user.name=t -c user.email=t@t commit -q -m y"):format(module))
 		local out, code = Deploy(module, addons, "--release")
-		local core = assert(io.open(addons .. "/Mod/Core.lua")):read("*a")
-		local toc = assert(io.open(addons .. "/Mod/Mod.toc")):read("*a")
+		local released = assert(io.open(addons .. "/Mod/Mod.toc")):read("*a")
+		Deploy(module, addons)
+		local working = assert(io.open(addons .. "/Mod/Mod.toc")):read("*a")
 		os.execute(("rm -rf %q"):format(root))
 		assert.are.equal(0, code, out)
-		assert.is_nil(core:find("probe", 1, true), core)
-		assert.truthy(core:find("local a = 1", 1, true), core)
-		assert.truthy(toc:find("\n## Version: release%-%x%x%x%x%x%x%x@", 1), toc)
+		assert.truthy(released:find("\n## Version: 0%.0%.0%-%x%x%x%x%x%x%x@.-\nCore%.lua\nSettings%.lua\n$"), released)
+		assert.truthy(working:find("\nTroubleshooting.lua\n", 1, true), working)
 	end)
 
 	-- Fails if a copy goes through a link into the checkout it points at.
