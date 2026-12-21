@@ -16,7 +16,7 @@ import os
 import sys
 from PIL import Image
 
-COLUMN, GAP = 800, 20
+COLUMN, GAP = 800, 0  # edge to edge: a gap shows as a bar on a light page
 GALLERY_LIMIT = 2 * 1000 * 1000  # CurseForge: "upload files smaller than 2 MB"
 
 def main(out, files):
