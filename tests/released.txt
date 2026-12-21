@@ -15,3 +15,5 @@ fdc0935d34e0b2df7554cea5808766cd19ac566e 127 Sparklescope6000 v0.1.0-beta.1, v0.
 57b7475e657c100284686bea9ca2dd1ccdcfdae7 140 RecipeVacuum v0.1.0-beta.7, Sparklescope6000 v0.1.0-beta.6
 dfd458fb901f4b729707818870aa0b33ce1937c0 144 RecipeVacuum v0.1.0-beta.8
 2e3f452ad36bffa1668bd12bed85b93bb89a085c 146 RecipeVacuum v0.1.0-beta.9
+ac10cc2fd08dc9fd33a225db287af2c14a0f624f 145 Tackletron v0.1.0-beta.4
+5a54298d8f83967150cbe9b5ba489a611a9728e5 154 RecipeVacuum v0.1.0-beta.10, Sparklescope6000 v0.1.0-beta.7, DruidicManalyzer v0.1.0-beta.1, Transmogocle v0.1.0-beta.1, v0.1.0-beta.2, Buzzbuckle v0.1.0-beta.1

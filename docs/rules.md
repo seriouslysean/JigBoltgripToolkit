@@ -974,7 +974,6 @@ The kit is three files (the load-order, split and wire specs).
   - The wire spec checks a released share on other prefixes and the current one take nothing from each other.
   - It holds a released share on the same prefixes to the same wire-format source.
 - Send no second module's first release out on the 1.0 kit.
-- Send Recipe Vacuum's next beta before any other module's first release.
 
 Known gap, mixed generations.
 
