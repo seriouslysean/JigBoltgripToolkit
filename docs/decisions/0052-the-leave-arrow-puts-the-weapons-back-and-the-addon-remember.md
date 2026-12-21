@@ -29,7 +29,7 @@ Blizzard's red leave arrow (the vehicle and taxi button, same size, textures and
 
 ## Tests
 
-- Specs "close after a hand equip: sword and shield come back", "close is ready before any click, for combat", "close with the line out: the cast stops first", "remembered weapons gone from the bags: no swap, so the leave arrow dismisses the row".
+- `tests/behavior_spec.lua`: "the dismiss square after a hand equip is ready before any click, for combat: sword and shield come back".
 
 ## Reopen if
 

@@ -11,7 +11,7 @@ Debug and prove a module in game the same way every time. A script collects the 
 
 Read the current versions in the toolkit checkout beside the module, `<kit>` below.
 
-- `docs/rules.md`, "Performance", "Working build helpers", "Working build" and "Tester build".
+- `docs/rules.md`, "Performance", "Working build helpers", "Working build" and "Builds for players".
 - `docs/game.md`, "Clean paths: make Blizzard's UI act without taint" and "Profiler".
 - `docs/setup.md`, for test copies, Deck logs and captures.
 - The module's own `docs/design.md` and the kit's `docs/game.md`, so a run does not repeat what has been seen.

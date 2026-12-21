@@ -262,7 +262,11 @@ It also checks these.
 - No chat, options rows or working-build setup outside the kit.
 - The banned controls and options text rules ([options.md](options.md), "Banned controls" and "Checks").
 - No XML.
-- Packager markers alone on their lines and in pairs.
+- No packager marker in a Lua file, and the TOC's `#@debug@` blocks closed in pairs.
+- `Troubleshooting.lua` in the TOC's debug block, and every other file the TOC loads in the zip.
+- The TOC's Interface is the client's, and its saved variables are the ones `LoadSaved` is given.
+- Every call on `ns.toolkit` is one the kit has.
+- The log starts in a working build, a beta and a release.
 - A log call with a call or `...` as its last value is parenthesized.
 - `Debug` takes a finished string.
 - The embedded kit is the same three files as the toolkit's at the commit the module's workflows pin, and a newer kit on `main` is a notice, not a failure.
@@ -453,6 +457,7 @@ Under the Gamepad UI (Steam Deck), anything addon code adds to Blizzard's Settin
   - On `PLAYER_REGEN_DISABLED`, hide and unanchor the frame and gray out the control with `ERR_NOT_IN_COMBAT` as its tooltip.
   - Place the frame again on `PLAYER_REGEN_ENABLED`.
   - Say why once a session if the control's window is open when combat starts.
+- Draw a mark as a texture the item button makes, and use the module's own frame on `UIParent` only where a texture can't do the job.
 - Keep a decoration on a Blizzard frame in the module's weak table keyed by that frame.
 - Make a module's panel a child of a Blizzard window, never a window of its own, because Forever shows one window at a time.
   - Share the gamepad record of a window the panel extends.
@@ -651,7 +656,7 @@ Commands.
 
 ## Working build
 
-A module ships one build, and its version says which log level runs. A tag holding `alpha` or `beta` is a beta, any other tag is a release, and a checkout or test copy is a working build.
+A module ships one build, and its version says which log level runs. A tag is `v` and a number such as `v0.1.0`. One holding `alpha` or `beta` is a beta, any other is a release, and a checkout or test copy is a working build.
 
 | Written | Release | Beta | Working |
 |---|---|---|---|
@@ -714,11 +719,9 @@ Test copies.
 - Smoke-test each Deck copy before relying on it ([setup.md](setup.md), "Smoke test").
 - Read the Deck's logs from the copy `tools/deck-pull.sh` makes, never by logging in to the Deck for a log ([setup.md](setup.md), "Deck logs").
 
-## Tester build
+## Builds for players
 
-Every beta and release is a tester build, a build handed to other players. It changes no setting, shows no corner label or working rows and has no switch.
-
-- A release keeps less than a beta, never something a beta lacks.
+A beta or a release changes no setting, shows no corner label or working rows and has no switch for its log. A release keeps less than a beta, never something a beta lacks.
 
 Privacy.
 
@@ -756,10 +759,10 @@ What a report needs.
 - `lib:Coalesce(module, fn[, delay[, name[, maxWait]]])` runs `fn` once for any number of calls, and every refresh a burst of events can ask for goes through it, never a hand-written flag and timer.
   - It runs on the next frame, or after `delay` seconds, possibly one frame later, and a call in that frame joins the run.
   - With `maxWait`, each call restarts the wait, so `fn` runs once calls stop for `delay` seconds, never more than `maxWait` seconds after the burst's first call.
-  - It returns a function that ends the waiting burst with no run.
+  - It returns the function to call, then one that ends the waiting burst with no run.
   - `fn` runs from the addon's own frame, so the game charges it to the addon.
 - `lib:Timed(module, name, fn)`, `lib:Time(module, name, started)` and `lib:TimeMs(module, name, ms)` record a timing, and `lib:TimingLines(module)` returns them. `started` is a `debugprofilestop()` reading.
-- `lib:FrameWork(module, name, started)` sums a module's work a frame, and counts work inside other work once.
+- `lib:FrameWork(module, name, started)`, where `started` is a `debugprofilestop()` reading, sums a module's work a frame, and counts work inside other work once.
   - The dispatcher, `lib:Coalesce` and the `StartLog` handlers (as `log <EVENT>`, MINOR 150) report theirs, and a module reports only work it puts off itself.
   - A slow frame writes `slow frame at=<time> work_ms=<total> tier=<watch|slow|hitch|freeze> ran=<name:ms,...>` with the six largest parts.
   - A working build writes one for a frame of 5 ms or more, at most 40 a session, and a beta for 10 ms or more, at most 10. The last is marked `capped`, and the first 10 seconds are marked `login` and not counted.

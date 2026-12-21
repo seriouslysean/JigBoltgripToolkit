@@ -7,12 +7,13 @@
 
 ## Context
 
-Buffulator keeps every option on the character (0090), and other modules keep theirs on the account. A new module had no rule to follow.
+Five modules kept options on the character and the others on the account, and a new module had no rule to follow. Buffulator kept every option on the character on purpose (0090), and Omniadjustor its two disenchant options (0098).
 
 ## Decision
 
 - An option saves on the account, so a player sets it once.
 - An option saves on the character only where characters need different answers.
+- Omniadjustor's two disenchant options move to the account, which amends 0098.
 - Buffulator stays on the character. So do Tackletron's weapons and cast bar place, and Bindarang's bars.
 
 ## Reasons

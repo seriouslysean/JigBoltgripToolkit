@@ -26,7 +26,7 @@ Amended 2026-12-18 (MINOR 152, `cairn:tppeg`): event counts flush every 10 secon
 ## Reasons
 
 - logfmt is the common practice for logs both people and tools read: [Brandur, logfmt](https://brandur.org/logfmt) (Heroku's internal standard, recommended by Splunk), Better Stack's logfmt guide, and Grafana's Loki logging best practices (a readable event plus key-value context).
-- `tools/perf-deck` reads keys instead of prose regexes, and still reads the older prose lines kept in saved logs.
+- `tools/perf-deck` reads keys instead of prose regexes, and read the older prose lines kept in saved logs until 0135.
 
 ## Rejected
 
@@ -42,7 +42,7 @@ Amended 2026-12-18 (MINOR 152, `cairn:tppeg`): event counts flush every 10 secon
 ## Tests
 
 - Kit specs in `tests/loadorder_spec.lua` assert the logfmt forms of tainted fields, timings, blamed addons and event counts.
-- `tools/perf-deck` parses both formats (checked on sample lines; the Deck was offline at the time).
+- `tools/perf-deck` parsed both formats until 0135 (checked on sample lines).
 
 ## Reopen if
 

@@ -190,7 +190,7 @@ Build `validate` from `lib.wire`: `ID`, `Number`, `Coordinate`, `Flag`, `Time` (
 A `validate` reason:
 
 - Make it a fixed literal in snake_case (`bad_area`). Never build it from the row.
-  - A tester build writes the first row of each reason, so row data in it would put a peer's text, a name included, in the player's file.
+  - A beta and a release write the first row of each reason, so row data in it would put a peer's text, a name included, in the player's file.
 - The kit writes anything but a string or number as `not_text`.
 - The kit cuts a reason to 32 bytes, the longest ID the wire takes. The log does not bound a value.
 - The kit writes a control character, `|`, `,` or `:` as `;`.
@@ -216,9 +216,8 @@ Batch rules:
 
 ## Logging
 
-Every step goes to a working build's log through `lib:Trace`, as events starting `share `. Both directions are logged. Two players' files line up on the responder's `collection` and the revision range. Nothing is built unless the log is on.
+Every step is a log line whose event starts with `share `, each at its level (`LINE_LEVEL` in `Share.lua`, and `working` when it is not listed). Both directions are logged. Two players' files line up on the responder's `collection` and the revision range.
 
-- A tester build keeps only the share lines the kit lists (`SHARE_RELEASE` and `SHARE_BETA` in `Work.lua`). A share line not listed is left out (decision 0101).
 - A release keeps `session`, the failures, `validation`, `validated` and the lines that say why sharing did nothing (`connected`, `chat`, `restrictions`, `prefixes`).
   - `validation` and `validated` are the only lines that say a cursor went back to 0.
 - A beta keeps all of these:
@@ -233,7 +232,7 @@ Every step goes to a working build's log through `lib:Trace`, as events starting
     - A working build writes each line as well.
   - Lines a trusted peer can bring again at will.
     - `validation` and `validated`. Each answer frees the next validation request, and a peer that changes generation while asked starts a new one.
-    - A tester build writes only a reset (the cursor going back, the cause of a re-ask from 0), the first from each sender in a session on each side.
+    - A beta and a release write only a reset (the cursor going back, the cause of a re-ask from 0), the first from each sender in a session on each side.
     - It counts confirmations and later resets on the `session` line as `validations_counted` and `validated_counted` (`kept:2,reset:1`). In a working build, which writes each line, both are `-`.
     - The senders it remembers are those that reset, among the trusted players heard that session.
     - `request dropped reason=new_generation` is counted as `request_dropped`, its first written.
@@ -257,7 +256,7 @@ A working build's lines:
   - `all_sent` is the send result the library sees: ChatThrottleLib's `didSend` for each chunk, through AceComm.
 - Group delivery's own lines: "Comparing the ways in play".
 - `reply split`: a reply of one row too large for one message, with its bytes and chunks.
-- While a request is out in a working build, the data prefix's chunks are read as they arrive, beside AceComm. A single-chunk message gets no line of its own. A tester build reads none. Any trusted player's split messages, a guild sync's included, would give a line each.
+- While a request is out in a working build, the data prefix's chunks are read as they arrive, beside AceComm. A single-chunk message gets no line of its own. A beta and a release read none. Any trusted player's split messages, a guild sync's included, would give a line each.
   - `chunks heard`: a split message put together, with `chunks_seen` and `bytes`. Fewer chunks than the sender's `data sent` line is a lost middle chunk.
   - `chunks dropped`: a message AceComm drops. `reason=no_first` is a next or last chunk with no first. `reason=first_again` is a first chunk over an unfinished message.
 - Each peer queued or dropped.
@@ -352,12 +351,12 @@ Each gap, who can reach it today, and what would make it worth fixing.
   - Reach: any two players forming a party. Fix on: the next two-client test's session lines.
 - AceComm buffers a multipart message before the kit checks its sender or size. The 64 KiB expanded limit is checked after decompression.
   - Reach: any player who can send addon messages to a module's prefix. Fix on: a measured memory or frame cost, or a report.
-- A tester build's "first" (the first of each refusal reason, each sender's first reset) is taken when the line is written, whether or not the line is still in the log later.
-  - A log the player clears, or one trimmed at its 4,000 lines, loses it, and the rest of that session only counts.
+- A player's build's "first" (the first of each refusal reason, each sender's first reset) is taken when the line is written, whether or not the line is still in the log later.
+  - A log the player clears, or one trimmed at its 2,000 lines, loses it, and the rest of that session only counts.
   - Reach: a tester whose log is cleared or fills in one session. Fix on: a report where the session line counts a cause no line shows.
 - Rows are limited to what CBOR carries (numbers, strings, booleans, lists, tables).
   - Reach: module authors. Fix on: a module that needs more.
-- A working build writes an ignored-message line for every message that reaches the prefix, trusted or not. A tester build counts them in the `session` line and writes only the first of each reason it keeps.
+- A working build writes an ignored-message line for every message that reaches the prefix, trusted or not. A beta or a release counts them in the `session` line and writes only the first of each reason it keeps.
   - Reach: working builds only. Fix on: a log filling with strangers' traffic.
 - Any group member is trusted, random dungeon groups included, and no row's source can be checked against game data. A modified client can add made-up sources.
   - One request takes at most 64 replies of 64 rows, and a module caps what one entry keeps. A peer that keeps answering can still fill many entries.

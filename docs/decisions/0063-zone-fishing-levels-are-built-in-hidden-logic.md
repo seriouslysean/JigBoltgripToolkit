@@ -46,7 +46,7 @@ Open: the line's wording, modeled on the game's own gnome machines (Homing Robot
 
 ## Tests
 
-- none yet; specs come with the build.
+- `tests/behavior_spec.lua`: "a cast refused for low skill is kept: the zone's minimum is above 53", "possible: sensors report an aquatic anomaly in the zone" and "no readings for a zone with no data".
 
 ## Reopen if
 

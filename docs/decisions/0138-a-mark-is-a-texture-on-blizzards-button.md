@@ -13,7 +13,7 @@ Since 0037 a mark is the module's own frame over the button. Such a frame needs 
 
 - Draw a mark as a texture the item button makes, `button:CreateTexture`, in its `OVERLAY` layer.
 - Use the module's own frame, on `UIParent`, only where a texture can't do the job, such as a mark that takes a click or shows a cooldown. Record it in the module's `docs/design.md`, "Departs from Blizzard".
-- Never make a frame with a Blizzard parent.
+- Never make a mark's frame with a Blizzard parent.
 - Write no field on the button. Keep the mark in a weak table keyed by the button.
 
 ## Reasons
