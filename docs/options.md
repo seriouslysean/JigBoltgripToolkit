@@ -2,8 +2,8 @@
 
 Blizzard's own Settings pages, cut down to what the Gamepad UI can reach.
 
-- The ethos outranks this page ([rules.md](rules.md), Part 1).
-- How the kit builds a page: rules.md, "Options". Why a control is banned: "Gamepad UI".
+- The ethos in [rules.md](rules.md), Part 1, outranks this page.
+- [rules.md](rules.md), "Options", says how the kit builds a page, and "Gamepad UI" says why a control is banned.
 
 ## Options sources
 
@@ -25,45 +25,45 @@ Build every row with `lib:BuildOptions` from one of these, and nothing else.
 - `checkbox`: on or off. Deck: passed (3 plain, 18 under headers).
 - `checkbox` with `under`: matters only while its parent checkbox is on. Deck: passed as a parent initializer (a parent, 4 children). Unproven as built since MINOR 93.
 - `choice`: one of 2 to 5 named values. Deck: passed with 2 and 3 stops, unproven with 4 and 5.
-- `choice` with `under`: unproven. Blizzard's slider child greys under a dropdown (`Frame/Colorblind.lua:22-34`), never under a checkbox.
+- `choice` with `under`: unproven. Blizzard's slider child grays under a dropdown (`Frame/Colorblind.lua:22-34`), never under a checkbox.
 - `keybinding`: a key for an action in `Bindings.xml`. Unproven.
 - Kit buttons (Commands): an action with no saved value. Unproven: a page with button rows blocked once, passed once.
 
 1. On or off is a `checkbox`. Two named modes, neither "off", is a `choice` (Chat Style, `Frame/Social.lua:165-170`).
 2. A `choice` is Blizzard's slider with a name at each stop. It is the kit's one departure. Blizzard's sliders show numbers (`Frame/Controls.lua:135`).
-3. Order stops from least to most, left to right (Self Found, Friends, Public).
-4. Never add a button row. `lib:FinishModule` builds buttons from the command table.
-5. No number slider kind exists until a module has a number to set.
+3. Order stops from least to most, left to right (Self Found, Friends).
+4. Never add a button row, because `lib:FinishModule` builds buttons from the command table.
+5. Add a number slider kind only once a module has a number to set.
 
 ## Banned controls
 
-Each Deck result is one run on 2026-11-26 or 27, kept as a summary with no log. Another addon's taint was found in one of that day's sessions.
+Each Deck result is one run on 2026-11-26 or 27, other addons off, kept as a summary with no log. Another addon's taint was found in one of those days' sessions.
 
-- Dropdown (`Settings.CreateDropdown`, `Settings.SetupCVarDropdown`). Deck: it cycles, but opening it traps the cursor and breaks navigation for the session.
+- Dropdown (`Settings.CreateDropdown`, `Settings.SetupCVarDropdown`). Deck: it cycles, but opening it traps the cursor and breaks navigation for the session. The kit's source choice as a dropdown did that, and a slider fixed it (2026-11-26).
 - Checkbox with a dropdown (`CreateSettingsCheckboxDropdownInitializer`): the same dropdown. Never tested alone on the Deck.
 - A row hidden by state (`AddShownPredicate`). Deck: it blocks the page switch.
 - A custom row: added through `Settings.RegisterInitializer`, or built with `Settings.CreateElementInitializer` from the kit's own template. Deck: the d-pad cannot reach it and it renders differently.
-  - Only the kit calls `Settings.CreateElementInitializer`, and only for the key binding row (decision 0100).
+  - Only the kit calls `Settings.CreateElementInitializer`, and only for the key binding row.
 - Checkbox with a slider (`CreateSettingsCheckboxSliderInitializer`). Deck: blocked once, passed once.
 - A canvas page (`Settings.RegisterCanvasLayoutCategory`, `...Subcategory`): the d-pad cannot enter it ("Toolkit page").
 - An expandable section (Blizzard's `SettingsExpandableSectionTemplate`) holding the module's checkboxes. Deck, 2026-12-12: the d-pad stuck on the checkbox above the first group.
   - 12 more presses of Down never left it (Buffulator 0501feb).
   - Setting up its four groups cost one frame of 117.7 ms.
-  - Cause not known. The taint log was empty and the other addons were on.
+  - The cause is not known. The taint log was empty and the other addons were on.
 - Color swatch, checkbox with a button: not measured. No module needs one.
 - Opening a page from module code (`Settings.OpenToCategory`). Use `lib:OpenOptions`.
 
-A banned control returns only after a clean Deck pass. Update this list in the same change.
+Return a banned control only after a clean Deck pass, and update this list in the same change.
 
 ## Labels
 
 1. Title Case, small words in lower case: "Open Loot Window at Mouse". Blizzard: 317 of 330.
    - Lower-case a, an, and, as, at, by, for, from, in, of, on, or, the, to.
 2. Five words at most. Blizzard: 306 of 330 have four or fewer, median three.
-3. Name the thing ("Chat Bubbles"). Add a verb only when that is unclear ("Show Move Pad"). Never a sentence or question. Rename nothing to add a verb.
-4. No colon, no end punctuation. Blizzard: 0 of 330 have a colon.
-5. Say what is on, not what is off: "Sticky Targeting" is `deselectOnClick` flipped (`Frame/Controls.lua:45-46`).
-6. Use the game's words and Blizzard's global strings (rules.md, "Plain text"). A box is "checked", never "ticked".
+3. Name the thing ("Chat Bubbles"), and add a verb only when that is unclear ("Show Move Pad"). Never write a sentence or question, and rename nothing to add a verb.
+4. Use no colon and no end punctuation. Blizzard: 0 of 330 have a colon.
+5. Say what is on, not what is off, as "Sticky Targeting" does for `deselectOnClick` flipped (`Frame/Controls.lua:45-46`).
+6. Use the game's words and Blizzard's global strings ([rules.md](rules.md), "Plain text"), and say a box is "checked", never "ticked".
 7. A label reads alone, as search shows it. A child repeats its parent's noun: "Chat Bubbles", "Party Chat Bubbles" (`Frame/Interface.lua:100-108`).
 8. Use a label once on a page, never the same as its heading. Blizzard: 0 of 36 headers.
 9. A `choice` label reads with each stop as its answer: "Self Cast" with "Auto" (`Frame/Combat.lua:109-116`).
@@ -134,7 +134,7 @@ The kit adds a row's `note` as the tooltip's last line, as Blizzard adds its own
 ## Dependent settings
 
 1. A setting that matters only while a checkbox is on is its child, with `under`. It stays on the page.
-   - While the parent is off Blizzard greys the child and takes it out of gamepad navigation (`Settings/Blizzard_SettingControls.lua:309-319`, `:356`).
+   - While the parent is off Blizzard grays the child and takes it out of gamepad navigation (`Settings/Blizzard_SettingControls.lua:309-319`, `:356`).
 2. Put children straight after their parent, one level deep. Blizzard nests no deeper.
    - A key binding may sit between a switch and its children.
    - A child sits in its parent's section, or in a pick-several section of its own (Headings).
@@ -145,18 +145,12 @@ The kit adds a row's `note` as the tooltip's last line, as Blizzard adds its own
 4. Never hide a row by state (Banned controls). Blizzard does (`Shared/Gamepad.lua:70-73`).
 5. Leave out a row this client or character can never use (`Frame/Controls.lua:104`).
 6. A need outside the page (a game setting, a profession) goes in the note, by Blizzard's label.
-7. A `checkbox` or a `choice` can be a child. The kit indents it and greys it by a modify predicate.
+7. A `checkbox` or a `choice` can be a child. The kit indents it and grays it by a modify predicate.
    - It sets no parent initializer. A child keeps the full-size font, and Options search lists it without its parent (decision 0100).
 
 ## Order and grouping
 
-1. Sections go in one order, which the kit sorts:
-   - the lead block (`place = "lead"`);
-   - sources;
-   - the module's features;
-   - sections Blizzard names (Combat, Audio), in Blizzard's page order;
-   - the kit's Commands;
-   - a working build's own section (`place = "working"`), always at the bottom.
+1. Give each section its `place`, and the kit sorts them ([rules.md](rules.md), "Options").
 2. In a section the feature's switch is first, then its key binding, then its children, then its choices (`Frame/Controls.lua:72-98`).
 3. Most used first. Rows on one subject sit together.
 4. Put a key binding straight after its feature's switch (`Frame/Controls.lua:83-95`).
@@ -167,8 +161,8 @@ The kit adds a row's `note` as the tooltip's last line, as Blizzard adds its own
 5. Offer a press-to-act action two ways, its key binding row and a Commands row "<Action> Macro" (Make).
    - It makes a one-line `/click` macro for bars and radials. Unproven on the Deck until one runs from a gamepad bar slot without taint.
 6. Buttons come last (`Frame/Social.lua:274-283`).
-7. No row for a taste few will change ([rules.md](rules.md), Part 4, "Does one job").
-8. One checkbox, "Show Chat Alerts" (Blizzard's form: `DISPLAY_SPELL_ALERTS`), turns off the lines [rules.md](rules.md), "Delivery" names. On by default, in its feature's section.
+7. Add no row for a taste few will change ([rules.md](rules.md), Part 4, "Does one job").
+8. Turn off the lines [rules.md](rules.md), "Delivery", names with one checkbox, "Show Chat Alerts" (Blizzard's form is `DISPLAY_SPELL_ALERTS`), on by default in its feature's section.
 9. A Blizzard heading may hold the module's own feature where the player would look, as Tackletron's weapon swap under "Combat".
 
 ## Defaults
@@ -181,21 +175,20 @@ The kit adds a row's `note` as the tooltip's last line, as Blizzard adds its own
 
 - A canvas About page (MINOR 72) came up empty on the Deck and broke the controller ("Interface action failed because of an AddOn", 2026-11-27).
 - In working builds the core adds two rows: Working Log (Show) and Once-Only Lines (Reset).
-- No module rows, no Reload UI row, no switch for the working build's log.
-- A button row names the thing, with the verb on the button ("Export Recipe Sources", "Export"), never a slash command.
+- Add no module rows, no Reload UI row and no switch for the working build's log.
+- Name the thing on a button row and put the verb on the button ("Export Recipe Sources", "Export"), never a slash command.
 
 ## Gamepad
 
-- One page for every input. No gamepad-only branch.
-- Module code never calls the Settings API (rules.md, "Conformance").
+- Call no Settings API from module code ([rules.md](rules.md), "Conformance").
 - Never change a page's rows while it is open.
 - Name an unproven shape as untested in the release notes until its Deck pass is recorded.
 - Leave a key binding row as Blizzard builds it. On the Deck (2026-11-28) it takes any pad button as the key, B included. No pad press cancels or unbinds.
   - The d-pad reaches it and leaves it inside a page's sections (Tackletron 94c32b6, Deck, 2026-12-12). A fight after closing the page logged no blocked action.
   - Not tested there: a pad button bound on the row, and a key bound on the Mac.
   - Every pad button is a key to the listener (`Settings/Blizzard_Keybindings.lua:7-9`). Only Escape stops it (`:89-92`). A right click unbinds (`:434-443`).
-  - Use the module's macro row there. Undo a stray bind with the trackpad.
-- A key binding belongs to the device its key is on (decision 0106).
+  - Use the module's macro row there, and undo a stray bind with the trackpad.
+- A key binding belongs to the device its key is on.
   - A row has two slots. Either slot takes a keyboard key, a mouse button or a pad button (`Blizzard_Settings_Shared/Blizzard_Keybindings.lua:3-8`, `:76`).
   - Bindings save for the account unless Character Specific Keybindings is on (`Blizzard_SettingsDefinitions_Frame/Keybindings.lua:295-303`). A key set on one device is there on the other.
   - Read the key for the device in use. Ask `IsBindingForGamePad(key)` of each key (`Blizzard_ActionBar/Shared/ActionButton.lua:507`).
@@ -216,7 +209,7 @@ Mouse and keyboard:
 - [ ] The page opens from the AddOns list and the slash command.
 - [ ] Each tooltip shows on hover: label, sentence, stop lines, note.
 - [ ] Each checkbox and choice takes effect at once.
-- [ ] A parent off greys each child, and on brings them back.
+- [ ] A parent off grays each child, and on brings them back.
 - [ ] Defaults sets every row back, and the module follows.
 - [ ] Settings search finds each row by its label.
 - [ ] No stop name or label is cut off.
@@ -224,7 +217,7 @@ Mouse and keyboard:
 Gamepad (Steam Deck, Gamepad UI, other addons off, after a reload):
 
 - [ ] Open the page, switch to another page and back.
-- [ ] D-pad down stops on every row in order, to the last Commands button, skipping only greyed children.
+- [ ] D-pad down stops on every row in order, to the last Commands button, skipping only grayed children.
 - [ ] A toggles each checkbox, left and right step each choice, and each button runs.
 - [ ] Each tooltip shows while the d-pad is on its row.
 - [ ] A key binding row can be reached and set.
@@ -258,6 +251,5 @@ Left to review: the "-s" verb form, stops from least to most, shared stop shapes
 
 - A `choice` writes its default into saved data only once changed, so modules repeat it where they read it (Sparklescope 6000 `Finds.lua:11`, Buffulator `Settings.lua:9-13`).
 - Every module page ends in the kit's button rows and two hold key binding rows. The button rows are unproven (Allowed controls).
-- rules.md, "Options", gives a choice's tooltip one line "Label: description" per option, Blizzard's format (`Settings/Blizzard_Settings.lua:458`). The code puts the label on its own line. Settings text takes no colons.
 - The kit's Commands heading holds tooltip text. Not tested, whether the tooltip shows with the d-pad on one.
 - Conformance cannot tell working-build rows. A release section headed by text that is no locale key escapes the text rules.
