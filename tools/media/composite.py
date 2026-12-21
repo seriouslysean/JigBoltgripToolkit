@@ -10,11 +10,14 @@
 Lays the images, in the order given, in two columns on a clear sheet. Each image is scaled to the
 column's width and keeps its shape; a row is as tall as its taller image, and the shorter one sits in the middle.
 An image narrower than the column is refused, since scaling it up blurs it (docs/assets.md, "Page images").
+A sheet of 2 MB or more also gets a lossless WebP copy beside it, which the gallery takes.
 """
+import os
 import sys
 from PIL import Image
 
 COLUMN, GAP = 800, 20
+GALLERY_LIMIT = 2 * 1000 * 1000  # CurseForge: "upload files smaller than 2 MB"
 
 def main(out, files):
     shots = []
@@ -34,6 +37,10 @@ def main(out, files):
             x += COLUMN + GAP
         y += h + GAP
     sheet.save(out, optimize=True)
+    if os.path.getsize(out) >= GALLERY_LIMIT:
+        copy = os.path.splitext(out)[0] + ".webp"
+        sheet.save(copy, lossless=True)
+        print(f"composite: {out} is over CurseForge's 2 MB; upload {copy} to the gallery")
 
 if __name__ == "__main__":
     main(sys.argv[1], sys.argv[2:])
