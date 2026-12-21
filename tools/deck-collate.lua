@@ -4,9 +4,9 @@
 -- are those after the longest run that ends the last copy and starts this one. Every kept line carries its date: the saved
 -- log writes one only on a session's first line.
 -- Prints "added=<n> gap=<yes|no> undated=<n>". Exit 1, with nothing written, when the saved log does not read whole.
-local MIN_OVERLAP = 20 -- a shorter run could match by chance, unless it is all the last copy held
+local MIN_OVERLAP = 20 -- a shorter run could match by chance, unless it is all the last copy held or has a dated line in it
 local NO_DATE = "0000-00-00" -- a line from before the first dated one: its day is not known
-local HALF_DAY = 12 * 3600
+local TURNED_BACK = 2 * 3600 -- further back than the end of summer time sets the clock, so midnight has passed
 
 local savedPath, seenPath, keptPath = arg[1], arg[2], arg[3]
 assert(keptPath, "usage: lua tools/deck-collate.lua <saved file> <last copy> <kept log>")
@@ -87,7 +87,9 @@ if not new then
 end
 local old = Entries(seenPath) or {}
 local overlap = Overlap(old, new)
-local gap = #old > 0 and overlap < math.min(MIN_OVERLAP, #old)
+local dated = false
+for index = 1, overlap do dated = dated or new[index]:find("^%d+%-%d+%-%d+ ") ~= nil end
+local gap = #old > 0 and not dated and overlap < math.min(MIN_OVERLAP, #old)
 if gap then overlap = 0 end
 
 local day, clock
@@ -102,8 +104,7 @@ for index = overlap + 1, #new do
 	else
 		at, rest = text:match("^(%d%d:%d%d:%d%d) (.*)$")
 		if at then
-			-- The clock only turns back this far at midnight.
-			if day and day ~= NO_DATE and clock and Seconds(clock) - Seconds(at) > HALF_DAY then day = DayAfter(day) end
+			if day and day ~= NO_DATE and clock and Seconds(clock) - Seconds(at) > TURNED_BACK then day = DayAfter(day) end
 			clock = at
 		end
 	end

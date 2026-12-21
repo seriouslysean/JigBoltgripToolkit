@@ -249,10 +249,12 @@ local function UsableSave(globalName, spec)
 	if saved == nil then return {} end
 	if type(saved) ~= "table" then return {}, "unreadable" end
 	if next(saved) == nil then return saved end
-	local schema = type(saved.schema) == "number" and saved.schema or 0
+	-- A save with no number was made before the kit kept one. It counts as current unless the module says how far back it reads.
+	local schema = type(saved.schema) == "number" and saved.schema or spec.oldest and 0 or spec.schema
 	if schema > spec.schema then return {}, "newer" end
-	if schema < (spec.oldest or spec.schema) then return {}, "old" end
-	return saved
+	if schema < (spec.oldest or 0) then return {}, "old" end
+	-- The steps work on a copy, so one that fails leaves the save whole for the next login.
+	return schema < spec.schema and CopyDefault(saved) or saved
 end
 
 -- The player's line for a save that was not used: a module's voiced line ({ noise, report }) in its voice, else the kit's.
@@ -272,8 +274,8 @@ local function Upgrade(target, steps, schema, ...)
 end
 
 -- The account's saved table, and the character's when spec.character names one.
--- spec: schema, the number of the shape now; oldest, the lowest number the steps still reach (none by default); migrations and
--- characterMigrations, a step for each number above it; defaults and characterDefaults; newer and fresh, the module's own
+-- spec: schema, the number of the shape now; oldest, the lowest number still read, below which a save starts fresh (without it
+-- nothing does); migrations and characterMigrations, a step for each number above it; defaults and characterDefaults; newer and fresh, the module's own
 -- lines for a save that was not used.
 function work:LoadSaved(module, globalName, spec)
 	local db, why = UsableSave(globalName, spec)
@@ -283,24 +285,23 @@ function work:LoadSaved(module, globalName, spec)
 	-- not at all, since one left alone would pair data of two builds: the module runs on empty copies, which it does not share.
 	-- The log has not started yet; StartLog writes the line.
 	module.savedHeld = (why == "newer" or characterWhy == "newer") and "newer" or nil
-	if module.savedHeld then
-		db, characterDb = {}, characterDb and {}
-		TellSave(module, spec.newer, L["Saved data is from a newer version of %s; it was left unchanged."])
-	else
-		_G[globalName] = db
-		if characterDb then _G[spec.character] = characterDb end
-		-- Told before any step, so a step that fails cannot leave it untold: the next login finds a table it can use.
-		if why or characterWhy then
-			module.log.release("saved fresh", "account", why, "character", characterWhy)
-			TellSave(module, spec.fresh, L["Saved data for %s could not be read; it was started again."])
-		end
-	end
+	if module.savedHeld then db, characterDb = {}, characterDb and {} end
 	module.saved, module.characterSaved = db, characterDb
+	if module.savedHeld then
+		TellSave(module, spec.newer, L["Saved data is from a newer version of %s; it was left unchanged."])
+	elseif why or characterWhy then
+		module.log.release("saved fresh", "account", why, "character", characterWhy)
+		TellSave(module, spec.fresh, L["Saved data for %s could not be read; it was started again."])
+	end
 	-- The account's steps get the character's table too, as the first character's login runs them, once for the account.
 	Upgrade(db, spec.migrations, spec.schema, characterDb)
 	if characterDb then Upgrade(characterDb, spec.characterMigrations, spec.schema) end
 	FillDefaults(db, spec.defaults)
 	if characterDb then FillDefaults(characterDb, spec.characterDefaults) end
+	if not module.savedHeld then
+		_G[globalName] = db
+		if characterDb then _G[spec.character] = characterDb end
+	end
 	return db, characterDb
 end
 
@@ -379,7 +380,7 @@ local function Labelled(...)
 	local count, list = select("#", ...), { ... }
 	for index = 1, count, 2 do
 		local key, value = list[index], list[index + 1]
-		if (key == "name" or key == "target") and type(value) == "string" and value ~= "-" then list[index + 1] = PeerLabel(value) end
+		if (key == "name" or key == "target") and type(value) == "string" and core.Readable(value) and value ~= "-" then list[index + 1] = PeerLabel(value) end
 	end
 	return unpack(list, 1, count)
 end
@@ -494,7 +495,7 @@ end
 local function WriteClosing(module)
 	if module.log.WORKING then
 		work:FlushEvents(module)
-		for _, line in ipairs(work:TimingLines(module)) do core:Log(module, line) end
+		core:LogLines(module, work:TimingLines(module))
 		LogMemory(module)
 	end
 	LogProfiler(module)
@@ -766,7 +767,10 @@ function work:EventFrame(module, handlers, options)
 	if module.log.BETA then
 		frame:SetScript("OnEvent", function(_, event, ...) work:DispatchEvent(module, handlers, event, ...) end)
 	else
-		frame:SetScript("OnEvent", function(_, event, ...) handlers[event](...) end)
+		frame:SetScript("OnEvent", function(_, event, ...)
+			local handler = handlers[event]
+			if handler then handler(...) end
+		end)
 	end
 	return frame
 end
@@ -814,6 +818,16 @@ end
 function work:Time(module, name, started)
 	self:TimeMs(module, name, debugprofilestop() - started)
 	self:FrameWork(module, name, started)
+end
+
+-- call, timed under name as Time does. A release gets call itself back, so timing a hot function costs its players nothing.
+function work:Timed(module, name, call)
+	if not module.log.BETA then return call end
+	local function Done(started, ...)
+		self:Time(module, name, started)
+		return ...
+	end
+	return function(...) return Done(debugprofilestop(), call(...)) end
 end
 
 function work:TimingLines(module)

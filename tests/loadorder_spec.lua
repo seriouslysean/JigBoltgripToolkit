@@ -373,8 +373,9 @@ describe("load order", function()
 		assert(fallback == "1 1 0 1", "with System on no window: " .. fallback)
 	end)
 
-	-- A client whose frames keep their events and script, for an addon of the given version. Returns the frames.
-	local function Watched(version)
+	-- A client whose frames keep their events and script, for an addon of the given version, after what before() loads. Returns
+	-- the frames.
+	local function Watched(version, before)
 		NewClient()
 		local frames = {}
 		C_AddOns.GetAddOnMetadata = function(_, field) return field == "Title" and "Alpha title" or field == "Version" and version or nil end
@@ -405,6 +406,7 @@ describe("load order", function()
 		IsInInstance = function() return false end
 		GetSubZoneText, debugstack, hooksecurefunc = function() return "" end, function() return "" end, function() end
 		date = function(format) return format:find("%Y", 1, true) and "2026-12-21 12:00:00 " or "12:00:00 " end
+		if before then before() end
 		Load(CURRENT)
 		return frames, LoadWork("Alpha")
 	end
@@ -487,6 +489,65 @@ describe("load order", function()
 			assert((tk.LogLine("x", tk:Place(module)) == "x instance=false") == not beta, "a release's lines give no place")
 		end)
 	end
+
+	-- Fails if timing a function costs a player anything, or if a wrapped function's arguments or returns, nils among them, change.
+	it("a timed function is itself in a release, and passes everything through above one", function()
+		local function Call(...) return select("#", ...), nil, ... end
+		local _, tk = Watched("1.0.0")
+		assert(tk:Timed(tk:RegisterModule("Alpha"), "call", Call) == Call, "a release got a wrapper")
+		_, tk = Watched(nil)
+		local module = tk:RegisterModule("Alpha")
+		tk:StartLog(module, {}, {})
+		local timed = tk:Timed(module, "call", Call)
+		local results = { n = select("#", timed("a", nil)), timed("a", nil) }
+		assert(results.n == 4 and results[1] == 2 and results[2] == nil and results[3] == "a" and results[4] == nil, "the values changed")
+		assert(tk:TimingLines(module)[1]:find("timing name=call runs=2", 1, true), "the runs were not timed")
+	end)
+
+	-- Fails if an addon that started its log on an older kit, as one does that loads before the addon with the newer kit, cannot
+	-- write or save a line once the newer core is in, or stops the others' logs from being saved.
+	for line in io.lines("tests/released.txt") do
+		local commit, minor, releases = line:match("^(%x+) (%d+) (.+)$")
+		local work = commit and Released(commit, "Work.lua")
+		for _, first in ipairs(work and { "released", "current" } or {}) do
+			it(("the log of an addon with the kit of %s (MINOR %s) goes on beside the current kit's, %s first"):format(releases, minor, first), function()
+				local older, olderModule, olderSaved = nil, nil, { devLog = { "an earlier session" } }
+				local function StartOlder()
+					assert(loadstring(Released(commit, "JigBoltgripToolkit.lua"), "JigBoltgripToolkit@released"))()
+					older = LoadWork("Older", work, nil, Released(commit, "Share.lua"))
+					olderModule = older:RegisterModule("Older")
+					older:StartLog(olderModule, olderSaved, {})
+					older:Trace(olderModule, "early line", "stack", "one\ntwo")
+				end
+				local frames, tk = Watched(nil, first == "released" and StartOlder or nil)
+				local module, saved = tk:RegisterModule("Alpha"), {}
+				tk:StartLog(module, saved, {})
+				if first == "current" then StartOlder() end
+				older:Trace(olderModule, "late line")
+				module.log.working("own line")
+				frames.fire("PLAYER_LOGOUT")
+				local text = olderSaved.log[1]
+				-- The first dated line: up to MINOR 128 a run began after its session line.
+				assert(#olderSaved.log == 1 and text:find("^2026%-12%-21 12:00:00 %l") and text:find("early line", 1, true)
+					and text:find("late line", 1, true) and not text:find("earlier session", 1, true), text)
+				assert(olderSaved.devLog == nil and olderSaved.logLevel == "working", "the older kit's log stays in the save")
+				assert(saved.log[1]:find("own line", 1, true), "the current addon's log")
+			end)
+		end
+	end
+
+	-- Fails if the saved sessions grow past their size, which the game reads at every login, or the newest is not kept whole.
+	it("the oldest sessions go once the save is full", function()
+		local frames, tk = Watched(nil)
+		local module, saved = tk:RegisterModule("Alpha"), { log = { ("a"):rep(900000), ("b"):rep(900000), ("c"):rep(900000) }, logLevel = "working" }
+		tk:StartLog(module, saved, {})
+		frames.fire("PLAYER_LOGOUT")
+		assert(#saved.log == 3 and saved.log[1]:sub(1, 1) == "b" and saved.log[3]:find("session client", 1, true), #saved.log .. " sessions")
+		saved.log = { "small", ("d"):rep(3000000) }
+		LibStub("JigBoltgripToolkit-2.0").logs.Alpha.savedAt = nil
+		frames.fire("PLAYER_LOGOUT")
+		assert(#saved.log == 1 and saved.log[1]:find("session client", 1, true), "a session over the size stayed beside the newest")
+	end)
 
 	it("handlers are listed by level", function()
 		local _, tk = Watched("0.1.0")
@@ -1716,7 +1777,7 @@ describe("load order", function()
 		for _, account in ipairs({ {}, { schema = 2, kept = true }, { schema = 3, kept = true } }) do
 			_G.TellDB = account
 			local told, text = LoadAndLog(Shipped(), { schema = 3, oldest = 2 })
-			assert(_G.TellDB == account and account.schema == 3 and told == "" and not text:find("saved fresh", 1, true), told .. text)
+			assert(_G.TellDB.schema == 3 and _G.TellDB.kept == account.kept and told == "" and not text:find("saved fresh", 1, true), told .. text)
 		end
 		_G.TellDB = nil
 		assert(LoadAndLog(Shipped(), { schema = 3 }) == "" and _G.TellDB.schema == 3, "no save at all")
@@ -1748,6 +1809,32 @@ describe("load order", function()
 			assert(#chat == 1 and told:find("Boltgrip's", 1, true) and told:find(case[2], 1, true), "the player was told: " .. told)
 		end
 		_G.TellDB = nil
+	end)
+
+	-- Fails if a module that does not say how far back it reads loses a save: an older one runs the steps there are, and one with
+	-- no number, from before the kit kept it, is current.
+	it("without oldest no save is started again", function()
+		local steps = {}
+		local function Step(name) return function() steps[#steps + 1] = name end end
+		_G.KeepDB, _G.KeepChar = { schema = 1, kept = true }, { kept = true }
+		local db, characterDb = toolkit:LoadSaved(Shipped(), "KeepDB", { schema = 3, character = "KeepChar",
+			migrations = { [3] = Step("account 3") }, characterMigrations = { [3] = Step("character 3") } })
+		_G.KeepDB, _G.KeepChar = nil, nil
+		assert(db.kept and characterDb.kept and db.schema == 3 and characterDb.schema == 3 and table.concat(steps, ",") == "account 3",
+			"the steps run: " .. table.concat(steps, ","))
+	end)
+
+	-- Fails if a step that fails half way leaves a half-changed save: the next login would run it again on data it had moved.
+	it("a step that fails leaves both saves as they were", function()
+		local account, character = { schema = 1, options = { shown = false } }, { schema = 1, found = { 5 } }
+		_G.HalfDB, _G.HalfChar = account, character
+		local ok = pcall(toolkit.LoadSaved, toolkit, Shipped(), "HalfDB", { schema = 2, character = "HalfChar",
+			migrations = { [2] = function(db, characterDb) db.options.shown, db.found, characterDb.found[1] = nil, characterDb.found, nil end },
+			characterMigrations = { [2] = function() error("step failed") end } })
+		local kept = _G.HalfDB == account and _G.HalfChar == character
+		_G.HalfDB, _G.HalfChar = nil, nil
+		assert(not ok and kept and account.schema == 1 and account.options.shown == false and account.found == nil
+			and character.schema == 1 and character.found[1] == 5, "the saves were changed")
 	end)
 
 	-- Fails if a step that fails leaves the player untold: the next login finds a table and says nothing.

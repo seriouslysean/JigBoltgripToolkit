@@ -503,7 +503,7 @@ local BUILD = os.getenv("JBT_BUILD")
 assert(BUILD == nil or BUILD == "beta" or BUILD == "release", "JBT_BUILD is beta or release")
 
 -- The addon's own files, in load order, from its TOC (the library and other embedded libraries excluded). debugFiles are
--- those between "#@debug@" and "#@end-debug@", a working build's only.
+-- those between "#@debug@" and "#@end-debug@", a working build's only: every build's checks read them, and only it loads them.
 local tocPath = assert(io.popen('ls "' .. addonDir .. '"/*.toc')):read("*l")
 local addonName = tocPath:match("([^/]+)%.toc$")
 local files, libraries, debugFiles, tocMarkers, inDebug = {}, {}, {}, {}, false
@@ -516,13 +516,13 @@ for line in assert(Read(tocPath), "no TOC"):gmatch("[^\r\n]+") do
 	local file = line:gsub("\\", "/"):match("^%s*([^#%s][^%s]*)%s*$")
 	if file then
 		debugFiles[file] = inDebug or nil
-		if not (BUILD and inDebug) then table.insert(file:find("^Libs/") and libraries or files, file) end
+		table.insert(file:find("^Libs/") and libraries or files, file)
 	end
 end
 if inDebug then tocMarkers[#tocMarkers + 1] = "an open debug block" end
 check("the TOC's debug blocks are closed, in pairs", #tocMarkers == 0, table.concat(tocMarkers, ", "))
 check("Troubleshooting.lua is in the TOC's debug block, so no player's build loads it",
-	BUILD ~= nil or Read(addonDir .. "/Troubleshooting.lua") == nil or debugFiles["Troubleshooting.lua"] == true,
+	Read(addonDir .. "/Troubleshooting.lua") == nil or debugFiles["Troubleshooting.lua"] == true,
 	"list it between #@debug@ and #@end-debug@")
 
 -- 1. What the addon's own files may not do: the kit owns chat, options rows and the working-build setup, and no Lua file
@@ -715,6 +715,9 @@ end
 
 local function LogCallProblems(text)
 	local problems, masked = {}, Masked(text)
+	for call, level in masked:gmatch("%f[%w_]log:((%l+))%s*%(") do
+		if LOG_LEVELS[level] then problems[#problems + 1] = ("log:%s is written log.%s, with a dot"):format(call, level) end
+	end
 	for position, method in masked:gmatch("()[:.](%a+)%s*%(") do
 		local skip = (method == "LogLine" or LOG_LEVELS[method] and masked:sub(1, position - 1):find("%f[%w_]log$")) and 1
 		local line = select(2, masked:sub(1, position):gsub("\n", "")) + 1
@@ -1431,7 +1434,7 @@ function kit:RegisterCommands(module, name, entries)
 end
 local loaded, problem = pcall(function()
 	for _, file in ipairs(files) do
-		if file:find("%.lua$") then
+		if file:find("%.lua$") and not (BUILD and debugFiles[file]) then
 			assert(loadfile(addonDir .. "/" .. file))(addonName, ns)
 		end
 	end
@@ -1440,6 +1443,9 @@ end)
 check("the addon loads on the kit's stand-ins", loaded, tostring(problem))
 check("the addon's start-up events run without errors on the stand-ins", #client.errors == 0,
 	table.concat(client.errors, "; "))
+-- Without it a player's build keeps no error and no blocked action.
+check("the addon's log starts in this build", LibStub("JigBoltgripToolkit-2.0").logs[addonName] ~= nil,
+	"call ns.toolkit:StartLog from a file every build loads, such as Core.lua")
 for _, limit in ipairs(client.standInLimits) do
 	print("SKIP a start-up handler needs a number the stand-ins cannot give: " .. limit)
 end
@@ -1460,7 +1466,7 @@ end
 
 -- Temporary lines (docs/rules.md, "Working build"): Troubleshooting.lua names each once, `-- question <event>:
 -- <question>`. An entry no line answers any more is done and goes.
-if not BUILD then
+do
 	local written = {}
 	for _, file in ipairs(files) do
 		for event in (Read(addonDir .. "/" .. file) or ""):gsub("%-%-[^\n]*", ""):gmatch("%f[%w_]log%.%a+%(%s*[\"']([^\"']+)[\"']") do

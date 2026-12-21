@@ -107,6 +107,21 @@ describe("tools/deck-pull.sh", function()
 		assert.matches("2026%-12%-11 23:59:59 late\n2026%-12%-12 00:00:01 next\n$", kept)
 	end)
 
+	-- Fails if short sessions are taken for a gap and added again as the oldest one goes, or if a session that ran past
+	-- midnight after its first lines were dropped is dated a day early.
+	it("adds one new session as the oldest goes, however short, and turns the day at midnight", function()
+		local lines = {}
+		for hour = 1, 20 do lines[hour] = ("2026-12-12 %02d:00:00 session client=1"):format(hour) end
+		Save(lines)
+		Run("deck-pull.sh")
+		table.remove(lines, 1)
+		lines[#lines + 1] = "2026-12-12 21:00:00 session client=1"
+		lines[#lines + 1] = "10:00:00 step n=1"
+		Save(lines)
+		assert.matches("added=2 gap=no", (Run("deck-pull.sh")))
+		assert.matches("2026%-12%-13 10:00:00 step n=1\n$", Kept())
+	end)
+
 	it("keeps a backslash before an n as the game wrote it, and still reads a log from an older kit", function()
 		Save({ "2026-12-12 10:00:00 session client=1", "10:00:01 icon path=Interface\\\\new" })
 		Run("deck-pull.sh")

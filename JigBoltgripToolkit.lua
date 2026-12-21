@@ -289,6 +289,8 @@ local WORKING_CVARS = {
 -- writes it, as one text for each session: a table entry for each line took over ten times as long to load. A full log
 -- drops LOG_TRIM lines at once, so it is not shifted on every new line, and keeps its first, which says what ran.
 local LOG_SESSIONS, WORKING_LINES, PLAYER_LINES, LOG_TRIM = 20, 20000, 2000, 500
+-- The saved sessions' size, of which a full working one takes half: the game reads it all at every login and reload.
+local LOG_BYTES = 2000000
 local LOG_REFRESH_SECONDS = 0.25
 lib.logs = lib.logs or {}
 lib.logOrder = lib.logOrder or {} -- addon names in the order their logs started, for /boltgrip log
@@ -386,6 +388,7 @@ end
 -- The player's own name out of free text, such as an error's message, both parts of it (Camelot/NameUtil.lua joins the
 -- surname); other names in it cannot be known.
 local function Scrub(text)
+	if not lib.Readable(text) then return "<secret>" end
 	for _, name in ipairs({ UnitName("player") }) do
 		if lib.Readable(name) and type(name) == "string" and name ~= "" then text = text:gsub(name:gsub("%p", "%%%0"), "me") end
 	end
@@ -463,8 +466,8 @@ lib.blockBursts = lib.blockBursts or {} -- by the addon the game blamed and the 
 
 -- A new burst, for the caller to report and give its module; nil inside one, whose count goes on. Each call is filed by
 -- its own stack, so another module's fault under the same blame gets its own report.
-local function NewBurst(name, stack, addon, again, ...)
-	local _, tag = BlameFromStack(ReadableStack(stack), addon)
+local function NewBurst(name, stack, addon, isError, again, ...)
+	local _, tag = BlameFromStack(ReadableStack(stack), addon, isError)
 	local key = name .. tag
 	local burst, now = lib.blockBursts[key], GetTime()
 	if not burst or now - burst.at >= BURST_SECONDS then
@@ -482,7 +485,7 @@ end
 -- Methods, so a newer copy's handler replaces an older copy's on the one listener.
 function lib:OnBlocked(event, addon, action)
 	local stack = debugstack(3, STACK_TOP, STACK_BOTTOM)
-	local burst = NewBurst(tostring(addon), stack, addon, "blocked again", "addon", addon, "call", action)
+	local burst = NewBurst(tostring(addon), stack, addon, false, "blocked again", "addon", addon, "call", action)
 	if not burst then return end
 	local line = lib.LogLine("blocked", "event", event, "addon", addon, "call", action)
 	-- The whole walk freezes a frame (decision 0122), so in a fight it waits for the end. The bindings, the ones the known
@@ -564,7 +567,7 @@ function lib:OnInterfaceBlocked(text, stack, heard)
 	if lib.refusalsHooked and not heard then return end
 	-- A blocked call's own event ends in the same function (Blizzard_Game, EventRouting.lua), and OnBlocked has it.
 	if lib.Readable(stack) and stack:find("Blizzard_Game/", 1, true) then return end
-	local burst = NewBurst("interface", stack, nil, "interface blocked again")
+	local burst = NewBurst("interface", stack, nil, false, "interface blocked again")
 	if not burst then return end
 	burst.module = LogBlamed(lib.LogLine("interface blocked", "text", text), stack)
 	C_Timer.After(0, function() lib:WatchTaint("interface_blocked") end)
@@ -573,7 +576,7 @@ end
 function lib:OnLuaError(message, stack)
 	-- An error in an update repeats each frame; a run of one is a full report, then a count each time it doubles.
 	stack = stack or tostring(message)
-	local burst = NewBurst("lua error" .. tostring(message), stack, nil, "lua error again", "message", message)
+	local burst = NewBurst("lua error" .. tostring(message), stack, nil, true, "lua error again", "message", message)
 	if burst then burst.module = LogBlamed(lib.LogLine("lua error", "message", message), stack, nil, nil, true) end
 end
 
@@ -715,19 +718,20 @@ local function RefreshLogWindow()
 	end
 end
 
-local function Append(self, log, text)
-	-- A stack's own lines start with a tab, so each line that does not is one entry.
-	text = text:gsub("\n", "\n\t")
+local function Append(self, log, entries)
 	local lines = log.lines
-	lines[#lines + 1] = text
+	-- A stack's own lines start with a tab, so each line that does not is one entry.
+	for _, text in ipairs(entries) do lines[#lines + 1] = (text:gsub("\n", "\n\t")) end
+	-- After logout's save (SaveLogs), by a module whose own logout comes later. Each join copies the whole session.
+	if log.savedAt then
+		log.saved.log[log.savedAt] = log.saved.log[log.savedAt] .. "\n" .. table.concat(lines, "\n", #lines - #entries + 1)
+	end
 	if #lines > (log.tester and PLAYER_LINES or WORKING_LINES) then
 		-- Dropped in one pass, not by removing the second line again and again.
 		local total = #lines
 		for index = 2, total do lines[index] = lines[index + LOG_TRIM] end
 		if log.viewStart then log.viewStart = math.max(log.viewStart - LOG_TRIM, 1) end
 	end
-	-- After logout's save (SaveLogs), by a module whose own logout comes later.
-	if log.savedAt then log.saved.log[log.savedAt] = log.saved.log[log.savedAt] .. "\n" .. text end
 	-- An open log window follows on a short delay, however many lines arrive: a rebuild joins every line kept.
 	local frame = self.textFrame
 	if frame and frame:IsShown() and (frame.log == log or frame.log == "all") and not self.refreshQueued then
@@ -743,7 +747,15 @@ end
 function lib:Log(module, line, dated)
 	local log = self.logs[module.addon]
 	if not log or line == "" then return end
-	Append(self, log, dated and line or date("%H:%M:%S ") .. line)
+	Append(self, log, { dated and line or date("%H:%M:%S ") .. line })
+end
+
+-- Several lines at once, which the save takes in one join.
+function lib:LogLines(module, list)
+	local log, stamp, entries = self.logs[module.addon], date("%H:%M:%S "), {}
+	if not log or #list == 0 then return end
+	for index, line in ipairs(list) do entries[index] = stamp .. line end
+	Append(self, log, entries)
 end
 
 -- Older work files call these three; a line is written as it comes, and a run is a session.
@@ -759,7 +771,11 @@ function lib:SaveLogs()
 		local sessions = log.saved.log
 		if #log.lines > 0 and not log.savedAt then
 			sessions[#sessions + 1] = table.concat(log.lines, "\n")
-			while #sessions > LOG_SESSIONS do table.remove(sessions, 1) end
+			local kept, bytes = 1, #sessions[#sessions]
+			while kept < math.min(#sessions, LOG_SESSIONS) and bytes + #sessions[#sessions - kept] <= LOG_BYTES do
+				bytes, kept = bytes + #sessions[#sessions - kept], kept + 1
+			end
+			for _ = 1, #sessions - kept do table.remove(sessions, 1) end
 			log.savedAt = #sessions
 		end
 	end
@@ -871,6 +887,30 @@ end
 -- Registers the module's log in its saved table. The first call turns on the fault listeners and the toolkit page's
 -- working rows. Returns whether this call started the log; a module with no saved table keeps none.
 local LOG_LEVELS = { release = 1, beta = 2, working = 3 }
+-- Each level keeps less than the one before it: a working build's lines name the character, a beta's hold places. So a build
+-- empties a log that a fuller one wrote.
+local function ReadySave(log)
+	local module, saved = log.module, log.saved
+	local level = not module.tester and "working" or module.release and "release" or "beta"
+	if type(saved.log) ~= "table" or (LOG_LEVELS[saved.logLevel] or 0) > LOG_LEVELS[level] then saved.log = {} end
+	saved.logLevel = level
+	-- The log as a table of lines, up to MINOR 155.
+	saved.devLog, saved.devLogRun, saved.devLogKind, saved.watch = nil, nil, nil, nil
+end
+
+-- An addon that loaded before this copy did started its log on an older one, which wrote each line into the saved table: this
+-- session's, from devLogRun on, become the lines it goes on from.
+for _, log in pairs(lib.logs) do
+	if not log.lines then
+		local old = log.saved.devLog or {}
+		log.lines, log.viewStart = {}, nil
+		for index = log.saved.devLogRun or 1, #old do
+			if type(old[index]) == "string" and old[index] ~= "" then log.lines[#log.lines + 1] = (old[index]:gsub("\n", "\n\t")) end
+		end
+		ReadySave(log)
+	end
+end
+
 function lib:StartLog(module, saved)
 	local tester = module.tester == true
 	EnableWorkingBuild(tester)
@@ -890,13 +930,7 @@ function lib:StartLog(module, saved)
 		self.kitRows = true
 		EventUtil.ContinueOnPlayerLogin(AddKitWorkingRows)
 	end
-	-- Each level keeps less than the one before it: a working build's lines name the character, a beta's hold places. So a
-	-- build empties a log that a fuller one wrote.
-	local level = not tester and "working" or module.release and "release" or "beta"
-	if type(saved.log) ~= "table" or (LOG_LEVELS[saved.logLevel] or 0) > LOG_LEVELS[level] then saved.log = {} end
-	saved.logLevel = level
-	-- The log as a table of lines, up to MINOR 155.
-	saved.devLog, saved.devLogRun, saved.devLogKind, saved.watch = nil, nil, nil, nil
+	ReadySave(log)
 	return fresh
 end
 
