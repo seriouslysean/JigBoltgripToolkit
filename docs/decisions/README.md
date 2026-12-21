@@ -1,6 +1,9 @@
 # Decisions
 
-One file per decision across the toolkit and its modules, in the MADR shape (adr.github.io): date, status, scope, kind, context, decision, cited reasons, rejected options, versions, tests and what would reopen it. Numbered by date; module sessions add their own here (docs only, no `MINOR` change). A new record rests on one of three kinds of evidence, said in its context: seen in game (client build, device, how it was reproduced), from Blizzard's source or documentation (the file or URL, and the decision), or a product choice (dated).
+One file per decision across the toolkit and its modules, numbered by date, in the [MADR](https://adr.github.io) shape. A module's decisions go here too, with no `MINOR` change.
+
+- Give each record its date, status, scope, kind, context, decision, cited reasons, rejected options, versions, tests and what would reopen it.
+- Say in the context which evidence it rests on, which is seen in game (client build, device and how it was reproduced), Blizzard's source or documentation (the file or URL) or a dated product choice.
 
 ## Options pages
 
@@ -206,12 +209,6 @@ One file per decision across the toolkit and its modules, in the MADR shape (adr
 |---|---|---|---|
 | 0073 | [Recipe Vacuum keeps its details split over the overview's line](0073-recipe-vacuum-keeps-its-details-split-over-the-overviews-line.md) | Recipe Vacuum | not built |
 
-## Open, not decided
-
-- Sparklescope 6000: the zoom formula and scene camera come only from in-game measurements (decision 0086); the replacement values stay open until a Mac session with the mouse wheel confirms them.
-- Buffulator: skip a player after a failed cast, rebuff early, a voiced macro line, the macro on mouse and keyboard, full character macros, a fail-closed stranger macro.
-- Omniadjustor: the Deck taint (`SetPreferredGamepadInteractTarget` blocked, `MainActionBarFrame.lua:373`). With the module off, the menu and radial check passed on 2026-11-27, without an Options step, so it does not place the cause. On 2026-11-28 another module was blocked the same way with this one off. The cause is open.
-
 ## Process
 
 | No. | Decision | Scope | Status |
@@ -234,3 +231,9 @@ One file per decision across the toolkit and its modules, in the MADR shape (adr
 | 0106 | [A key binding belongs to its device](0106-a-key-binding-belongs-to-its-device.md) | all modules | accepted, one module seen on the Steam Deck |
 | 0112 | [A module's page tells Jig's story after its short line](0112-the-description-is-jigs-own-account.md) | all modules | accepted, the story in two modules |
 | 0113 | [The license is the LICENSE file alone](0113-the-license-is-the-license-file-alone.md) | the kit and all modules | accepted, in the kit |
+
+## Open, not decided
+
+- Sparklescope 6000: the zoom formula and scene camera come only from in-game measurements (decision 0086); the replacement values stay open until a Mac session with the mouse wheel confirms them.
+- Buffulator: skip a player after a failed cast, rebuff early, a voiced macro line, the macro on mouse and keyboard, full character macros, a fail-closed stranger macro.
+- Omniadjustor: the Deck taint (`SetPreferredGamepadInteractTarget` blocked, `MainActionBarFrame.lua:373`). With the module off, the menu and radial check passed on 2026-11-27, without an Options step, so it does not place the cause. On 2026-11-28 another module was blocked the same way with this one off. The cause is open.
