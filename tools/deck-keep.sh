@@ -63,7 +63,7 @@ config=${JBT_DECK_CONFIG:-$HOME/.config/jig-boltgrip-toolkit/deck.env}
 host=${JBT_DECK_HOST:-}
 saved=${JBT_DECK_SAVED:-}
 [[ -n $host && -n $saved ]] || {
-	echo "Set JBT_DECK_HOST and JBT_DECK_SAVED (docs/rules.md, \"Working build\")." >&2
+	echo "Set JBT_DECK_HOST and JBT_DECK_SAVED (docs/setup.md, \"Test copies\")." >&2
 	exit 2
 }
 [[ $saved != *[%\"\\\$]* ]] || {

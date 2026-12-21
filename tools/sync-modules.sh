@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Brings each module's embedded kit up to this checkout in one command, so a kit merge does not leave every module's
-# scripts/check failing until its files are copied by hand (docs/setup.md, step 1): the kit's Lua files and the shared
+# scripts/check failing until its files are copied by hand (docs/setup.md, "Newer kit"): the kit's Lua files and the shared
 # files of tests/ byte for byte, and the first ## section of AGENTS.md, which is tests/agents-opening.md. Then it runs
 # each module's scripts/check and prints one line per module. It also points the module's workflows at this checkout's
 # commit, the one pin every module shares, which the release job compares the embedded files against. Nothing else in a
@@ -123,7 +123,7 @@ for root in "${modules[@]}"; do
 	name=$(basename "$root")
 	lib=$root/Libs/JigBoltgripToolkit
 	if [[ ! -f $lib/Work.lua ]] || grep -q 'JigBoltgripToolkit-1\.0' "$lib/JigBoltgripToolkit.lua" 2>/dev/null; then
-		echo "$name: skipped, it embeds the one-file kit (move it with docs/setup.md)"
+		echo "$name: skipped, it embeds the one-file kit"
 		continue
 	fi
 	theirs=$(minor "$lib/JigBoltgripToolkit.lua")

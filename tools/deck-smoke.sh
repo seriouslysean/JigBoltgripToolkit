@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Judges a module's Deck smoke run from what tools/deck-pull.sh copied, so a copy is accepted only when the Gamepad UI
-# path stays clean (docs/rules.md, "Working build"). It reads the pull folder only; run tools/deck-pull.sh first.
+# path stays clean (docs/setup.md, "Smoke test"). It reads the pull folder only; run tools/deck-pull.sh first.
 #   tools/deck-smoke.sh <Module> [<commit>]
 # The run is the module's last session: its last "session" line in logs/<Module>.log, up to the log's end. With a commit,
 # that session's build stamp has to start with it (seven characters or more).
