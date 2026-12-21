@@ -19,8 +19,9 @@ describe("sharing", function()
 	local function it(name, fn) busted_it(name, real(fn)) end
 
 	-- What a test reads back: messages sent, values the encoder holds, rows the module merged, the setting, the
-	-- tester build's saved log, the timers started; and what a test sets: the party's members, a tagged build.
-	local sent, store, merged, sending, receiving, saved, timers, members, tagged
+	-- module's log, the timers started; and what a test sets: the party's members.
+	local sent, store, merged, sending, receiving, log, timers, members
+	local VERSIONS = { beta = "0.1.0-beta.1", release = "0.1.0" } -- any other build is a working one
 	-- The clock, the next frame's calls and timers (each with the time it is due), the prefixes the client took, the one prefix
 	-- ending it refuses, and the friends online.
 	local heard = {} -- the handler of each prefix, by prefix
@@ -29,10 +30,10 @@ describe("sharing", function()
 	local probe, data, share, db, toolkit
 
 	-- A fresh client with one share connected, Mallory in the party, and the player's own entries to send: `found` of them, or
-	-- the list given, each `{ s = bytes }` standing for a row of that encoded size. With `beta`, the module is a beta from
-	-- the start, so its log keeps only a beta's lines.
-	local function Connect(found, beta)
-		sent, store, merged, sending, receiving, timers, members, tagged = {}, {}, {}, true, true, {}, { Mallory = true, Tester = true }, false
+	-- the list given, each `{ s = bytes }` standing for a row of that encoded size. `build` is "beta" or
+	-- "release", else a working build.
+	local function Connect(found, build)
+		sent, store, merged, sending, receiving, timers, members = {}, {}, {}, true, true, {}, { Mallory = true, Tester = true }
 		clock, afters, prefixes, friendsOnline, surname, made = 1000, {}, {}, {}, nil, {}
 		holding = false
 		LibStub = nil
@@ -59,7 +60,7 @@ describe("sharing", function()
 			timers[#timers + 1] = timer
 			return timer
 		end }
-		C_AddOns = { GetAddOnMetadata = function() return tagged and "tester" or nil end }
+		C_AddOns = { GetAddOnMetadata = function(addon, field) return field == "Title" and addon or field == "Version" and VERSIONS[build] or nil end }
 		function wipe(t) for key in pairs(t) do t[key] = nil end return t end
 		issecretvalue = function() return false end
 		debugprofilestop, GetTime, GetServerTime = function() return 0 end, function() return clock end, function() return 1700000000 end
@@ -130,9 +131,9 @@ describe("sharing", function()
 		toolkit = ns.toolkit
 		-- A working build's log, which keeps every step; C_CVar takes the settings a working build turns on.
 		C_CVar = { GetCVar = function() end, SetTempCVar = function() end }
-		local module = { addon = "Alpha", tester = beta or nil }
-		saved = {}
-		LibStub("JigBoltgripToolkit-2.0"):StartLog(module, saved)
+		local module, core = toolkit:NewModule("Alpha"), LibStub("JigBoltgripToolkit-2.0")
+		core:StartLog(module, {})
+		log = core.logs.Alpha
 		share = toolkit:NewShare(module, { protocol = 1, kinds = { thing = true },
 			wire = function(entry) return { k = "thing", n = entry.n, s = entry.s } end,
 			validate = function(row) return row.n ~= 0 end,
@@ -200,7 +201,7 @@ describe("sharing", function()
 	-- The saved log's lines for one share event, each as its key=value text.
 	local function Logged(event)
 		local found = {}
-		for _, line in ipairs(saved.devLog) do
+		for _, line in ipairs(log.lines) do
 			local facts = line:match("^%S+ share " .. event .. " (.*)$")
 			if facts then found[#found + 1] = " " .. facts end
 		end
@@ -255,8 +256,7 @@ describe("sharing", function()
 	-- counts a second one as it counts unasked group data: each reply to this player's own request is written.
 	for _, release in ipairs({ false, true }) do
 		it(("a %s logs each unreadable reply as a rejected batch with its step"):format(release and "release" or "beta"), function()
-			Connect()
-			share.module.tester, share.module.release = true, release or nil
+			Connect(nil, release and "release" or "beta")
 			probe(nil, "O 1700000000-1 PeerGeneration01 10", "PARTY", "Mallory")
 			for _ = 1, 2 do data(nil, "D 1700000000-1 PeerGeneration01 0 10 X", "WHISPER", "Mallory") end
 			local lines = Logged("batch rejected")
@@ -393,8 +393,7 @@ describe("sharing", function()
 	for _, build in ipairs({ "beta", "release", "working build" }) do
 		it(("a %s writes each peer's first reset validation, on both sides, and counts the rest"):format(build), function()
 			local tester = build ~= "working build"
-			Connect(3, tester)
-			share.module.release = build == "release" or nil
+			Connect(3, build)
 			members.Bob = true
 			share:Load({ exchange = { id = "1700000000-1", revision = 300, received = {}, reread = 1, generation = "OlderGeneration1",
 				exposed = true } }, function() end)
@@ -434,8 +433,7 @@ describe("sharing", function()
 	-- generation, a refused passive batch) carries a peer's name instead of its label (decision 0101).
 	for _, release in ipairs({ false, true }) do
 		it(("a %s's new share lines name no peer"):format(release and "release" or "beta"), function()
-			Connect(3, true)
-			share.module.release = release or nil
+			Connect(3, release and "release" or "beta")
 			members.Bob = true
 			data(nil, ("G 1700000000-7 %s 0"):format(db.exchange.generation), "WHISPER", "Mallory")
 			Validate("CrashedSession01", 50)
@@ -453,7 +451,7 @@ describe("sharing", function()
 			end
 			data(nil, "D 1700000000-5 PeerGeneration02 0 300 X", "WHISPER", "Mallory")
 			share.frame:OnEvent("PLAYER_LOGOUT")
-			local text = table.concat(saved.devLog, "\n")
+			local text = table.concat(log.lines, "\n")
 			for _, event in ipairs({ "request ignored", "validation", "validated", "request dropped", "batch rejected" }) do
 				assert(#Logged(event) > 0, "no " .. event .. " line to check")
 			end
@@ -775,22 +773,12 @@ describe("sharing", function()
 	-- each.
 	it("a tester build writes no chunks line", function()
 		local first, middle, last = "\001" .. ("x"):rep(254), "\002" .. ("x"):rep(254), "\003" .. ("x"):rep(54)
-		Connect(nil, true)
+		Connect(nil, "beta")
 		probe(nil, "O 1700000000-1 PeerGeneration01 10", "PARTY", "Mallory")
 		for _, message in ipairs({ middle, last, first, first }) do
 			share.frame:OnEvent("CHAT_MSG_ADDON", share.dataPrefix, message, "WHISPER", "Mallory")
 		end
 		assert(#Logged("chunks heard") + #Logged("chunks dropped") == 0 and next(share.chunks) == nil, "a tester build read chunks")
-	end)
-
-	-- Fails if a zone held at logout is written by the share's session line when the share's frame hears logout before the
-	-- log's own frame: the zone would land after the session it belongs to.
-	it("a zone held at logout is dropped before the share's session line", function()
-		Connect(nil, true)
-		LibStub("JigBoltgripToolkit-2.0"):LogContext(share.module, "zone map=1431", true)
-		share.frame:OnEvent("PLAYER_LOGOUT")
-		local text = table.concat(saved.devLog, " | ")
-		assert(#Logged("session") == 1 and not text:find("zone map=1431", 1, true), "the log: " .. text)
 	end)
 
 	-- Fails if the logout line's counts drift from what the exchange did, which the two players' files are read by.
@@ -837,7 +825,7 @@ describe("sharing", function()
 	-- Fails if a tester build keeps the share's routine lines (one sync filled its 4,000 lines), drops a request or a failed
 	-- send, writes a line for each ignored message any sender can cause, or keeps a share line no list names.
 	it("a tester build keeps requests and failures, drops routine lines and counts ignored messages", function()
-		Connect(3, true)
+		Connect(3, "beta")
 		probe(nil, "H 1700000000-9 PeerGeneration01 3", "WHISPER", "Stranger")
 		probe(nil, "not a header", "PARTY", "Mallory")
 		data(nil, "D 1700000000-9 PeerGeneration01 0 3 T1", "PARTY", "Mallory")
@@ -853,7 +841,7 @@ describe("sharing", function()
 		assert(#Logged("request") == 2 and #Logged("data queued") == 0 and #Logged("heard") == 0, "a routine line was kept")
 		local finished = Logged("data sent")
 		assert(#finished == 1 and Field(finished[1], "all_sent") == "false", #finished .. " data sent lines, not the failed one alone")
-		for _, line in ipairs(saved.devLog) do
+		for _, line in ipairs(log.lines) do
 			local event = line:match("^%S+ (share [a-z ]-) %l[%l_]*=")
 			assert(not event or event == "share session" or event == "share request" or event == "share data sent"
 				or event == "share send failed" or event == "share loaded" or event == "share connected"
@@ -864,8 +852,7 @@ describe("sharing", function()
 
 	-- Fails if a tester build drops a send that took more than one message, which a lost middle chunk is read against.
 	it("a tester build keeps a send of more than one message", function()
-		Connect({ { s = 10 }, { s = 600 } })
-		share.module.tester = true
+		Connect({ { s = 10 }, { s = 600 } }, "beta")
 		data(nil, ("G %s %s 1"):format(db.exchange.id, db.exchange.generation), "WHISPER", "Mallory")
 		sent[#sent].delivered()
 		local finished = Logged("data sent")
@@ -877,8 +864,7 @@ describe("sharing", function()
 	-- before logout has no line for a refusal: each reason is written the first time, then counted on the session line.
 	for _, release in ipairs({ false, true }) do
 		it(("a %s writes each refusal reason once and counts the rest on the session line"):format(release and "release" or "beta"), function()
-			Connect(3, true)
-			share.module.release = release or nil
+			Connect(3, release and "release" or "beta")
 			for _ = 1, 3 do data(nil, ("G 1700000000-7 %s 0"):format(db.exchange.generation), "WHISPER", "Mallory") end
 			data(nil, ("V 1700000000-7 %s PeerGeneration01 2"):format(db.exchange.generation), "WHISPER", "Mallory")
 			probe(nil, "O 1700000000-1 PeerGeneration01 2", "PARTY", "Mallory")
@@ -901,7 +887,7 @@ describe("sharing", function()
 	-- the session line was lost, a "," or ":" read back as two names, a "|" began a chat escape, a newline split a line, a
 	-- table was written as its address, a long one was written whole. Each reason is written once, two for one event both.
 	it("a module's reasons are written once each as safe text, and counted on the session line", function()
-		Connect(4, true)
+		Connect(4, "beta")
 		local reasons = { "bad area, instance or count", 7, {}, "line\nbreak:a|b", ("y"):rep(40) }
 		share.spec.validate = function(row) return false, reasons[row.n] end
 		probe(nil, "O 1700000000-1 PeerGeneration01 6", "PARTY", "Mallory")
@@ -909,7 +895,7 @@ describe("sharing", function()
 			{ k = "thing", n = 5 }, { k = "thing", n = 1 } })
 		share.frame:OnEvent("PLAYER_LOGOUT")
 		local written = {}
-		for _, line in ipairs(saved.devLog) do
+		for _, line in ipairs(log.lines) do
 			assert(not line:find("\n"), "a line holds a newline: " .. line)
 			local reason = line:match(" share row rejected reason=(.-) index=")
 			if reason then written[#written + 1] = reason end
@@ -945,7 +931,7 @@ describe("sharing", function()
 		it(("a module running on %s save shares only when it can use it"):format(case.what), function()
 			Connect(3)
 			_G.HeldDB, DEFAULT_CHAT_FRAME = case.value, { AddMessage = function() end }
-			local module = { addon = "Held", title = "Held" }
+			local module = toolkit:NewModule("Held")
 			local copy = toolkit:LoadSaved(module, "HeldDB", { schema = 2 })
 			local held = toolkit:NewShare(module, { protocol = 1, kinds = { thing = true }, wire = function() end,
 				validate = function() return true end, merge = function() end,
@@ -961,7 +947,7 @@ describe("sharing", function()
 	it("a held module shares again once a later load can use its save", function()
 		Connect(3)
 		DEFAULT_CHAT_FRAME = { AddMessage = function() end }
-		local module, spec = { addon = "Held", title = "Held" }, { schema = 2 }
+		local module, spec = toolkit:NewModule("Held"), { schema = 2 }
 		local function Shares(copy)
 			local held = toolkit:NewShare(module, { protocol = 1, kinds = { thing = true }, wire = function() end,
 				validate = function() return true end, merge = function() end,
@@ -1158,7 +1144,7 @@ describe("sharing", function()
 		share:Connect(false)
 		assert(not share.frame.events.CHAT_MSG_ADDON, "a disconnected share still listens")
 		local logs = LibStub("JigBoltgripToolkit-2.0").logs
-		local log = logs.Alpha
+		local kept = logs.Alpha
 		logs.Alpha = nil
 		share:Connect(true)
 		assert(not share.frame.events.CHAT_MSG_ADDON, "a share with the log off listens")
@@ -1166,7 +1152,7 @@ describe("sharing", function()
 		assert(share.counts.probe_party == 0, "a message was counted with the log off")
 		-- A release keeps a log for a player to send, and counts nothing.
 		share:Connect(false)
-		logs.Alpha, share.module.release = log, true
+		logs.Alpha, share.module.release = kept, true
 		share:Connect(true)
 		assert(not share.frame.events.CHAT_MSG_ADDON, "a release listens to every addon's messages")
 	end)
@@ -1548,8 +1534,7 @@ describe("sharing", function()
 	-- can send it again at will. The first is written, the rest counted; the reply to this player's own request stays written.
 	for _, release in ipairs({ false, true }) do
 		it(("a %s writes the first refused passive batch of each reason and counts the rest"):format(release and "release" or "beta"), function()
-			Connect()
-			share.module.tester, share.module.release = true, release or nil
+			Connect(nil, release and "release" or "beta")
 			InParty()
 			members.Bob = true
 			probe(nil, ("W %s 1 group"):format(MALLORY_ID), "PARTY", "Mallory")
@@ -1853,8 +1838,7 @@ describe("sharing", function()
 	-- Fails if a tagged build sends to the group, which only a working build may try, even on a save a working build
 	-- switched to group.
 	it("a tagged build keeps sending by whisper and still follows a group sender", function()
-		Connect(30)
-		tagged = true
+		Connect(30, "beta")
 		InParty()
 		assert(share:SetWay("group") == "whisper" and #Sends("^W ") == 0, "a tagged build announced group")
 		db.exchange.delivery = "group"
@@ -2218,8 +2202,7 @@ describe("sharing", function()
 	end)
 
 	it("a release gives no count for arrivals it does not listen for", function()
-		Connect(1)
-		share.module.release = true
+		Connect(1, "release")
 		share:LogSession()
 		local lines = Logged("session")
 		assert(Field(lines[#lines], "hellos_sent") and Field(lines[#lines], "probe_party") == "-", lines[#lines])
@@ -2330,8 +2313,7 @@ describe("sharing", function()
 		share:SelfTest(function(line) said[#said + 1] = line end, function() return false, 1, true end)
 		assert(said[#said]:find("revision 0: true$"), said[#said])
 
-		Connect(1)
-		tagged = true
+		Connect(1, "beta")
 		count = Register({})
 		assert(not count.sharetest and not count.shareway, "a tagged build has a development command")
 	end)

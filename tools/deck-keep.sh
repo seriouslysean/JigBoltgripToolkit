@@ -10,12 +10,12 @@ set -euo pipefail
 NEWEST=200          # copies kept, about 1 MB each
 MIN_FREE_KB=5000000 # no copy is made with less of the disk free
 
-# The saved files of working builds: only those hold a log.
+# The saved files that hold a toolkit log: "logLevel" is the kit's, "devLog" the same from a kit before MINOR 156.
 Logged() {
 	files=()
 	local file
 	for file in "$1"/*.lua; do
-		if [[ -f $file ]] && grep -qF '["devLog"] = {' "$file"; then files+=("${file##*/}"); fi
+		if [[ -f $file ]] && grep -qE '^\["(logLevel"\] = "(release|beta|working)",|devLog"\] = \{)' "$file"; then files+=("${file##*/}"); fi
 	done
 }
 

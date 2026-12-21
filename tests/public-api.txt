@@ -28,6 +28,7 @@ RegisterCommand
 RegisterModule
 ReleaseCVar
 ResetOnce
+SaveLogs
 ScanTaint
 Scrub
 ShowAllLogs

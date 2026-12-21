@@ -12,6 +12,7 @@ ns.module = ns.toolkit:NewModule(addonName, "WARRIOR", "__COMMAND__")
 EventUtil.ContinueOnAddOnLoaded(addonName, function()
 	ns.db = ns.toolkit:LoadSaved(ns.module, addonName .. "DB", { schema = 1, migrations = {}, defaults = {} })
 	ns.InitSettings()
-	-- Working builds only: the module's Troubleshooting.lua defines it inside its debug markers (toolkit docs/rules.md, "Working build").
-	if ns.StartWorkingLog then ns.StartWorkingLog() end
+	-- What the log hears of the game besides the kit's own lines, by level: { release = { EVENT = function }, beta = ..., working = ... }
+	-- (toolkit docs/rules.md, "Working build").
+	ns.toolkit:StartLog(ns.module, ns.db, {})
 end)

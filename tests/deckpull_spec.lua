@@ -26,9 +26,14 @@ end
 describe("tools/deck-pull.sh", function()
 	local root, game, saved, pulls, copies, env
 
+	-- As the game writes the kit's saved log: one string a session, from its dated line on, a line break as backslash n.
 	local function Save(lines, open)
-		local out = { "\nModDB = {", '["enabled"] = true,', '["devLog"] = {' }
-		for _, line in ipairs(lines) do out[#out + 1] = '"' .. line:gsub('"', '\\"') .. '",' end
+		local out, sessions = { "\nModDB = {", '["enabled"] = true,', '["logLevel"] = "working",', '["log"] = {' }, {}
+		for _, line in ipairs(lines) do
+			if #sessions == 0 or line:find("^%d+%-%d+%-%d+ ") then sessions[#sessions + 1] = {} end
+			table.insert(sessions[#sessions], (line:gsub('"', '\\"')))
+		end
+		for _, session in ipairs(sessions) do out[#out + 1] = '"' .. table.concat(session, "\\n") .. '",' end
 		if not open then out[#out + 1] = "},\n}" end
 		Write(saved .. "/Mod.lua", table.concat(out, "\n") .. "\n")
 	end
@@ -100,6 +105,16 @@ describe("tools/deck-pull.sh", function()
 		assert.equal(33, select(2, kept:gsub("\n", "")))
 		assert.matches("2026%-12%-11 10:00:01 step n=1\n", kept)
 		assert.matches("2026%-12%-11 23:59:59 late\n2026%-12%-12 00:00:01 next\n$", kept)
+	end)
+
+	it("keeps a backslash before an n as the game wrote it, and still reads a log from an older kit", function()
+		Save({ "2026-12-12 10:00:00 session client=1", "10:00:01 icon path=Interface\\\\new" })
+		Run("deck-pull.sh")
+		assert.equal("2026-12-12 10:00:00 session client=1\n2026-12-12 10:00:01 icon path=Interface\\\\new\n", Kept())
+		os.execute(("rm -rf %q"):format(pulls))
+		Write(saved .. "/Mod.lua", 'ModDB = {\n["devLog"] = {\n"2026-12-12 10:00:00 session client=1",\n"10:00:01 step n=1",\n},\n}\n')
+		assert.matches("added=2 gap=no", (Run("deck-pull.sh")))
+		assert.equal("2026-12-12 10:00:00 session client=1\n2026-12-12 10:00:01 step n=1\n", Kept())
 	end)
 
 	-- The Deck's half, run here as its systemd would.
@@ -181,8 +196,8 @@ describe("tools/deck-pull.sh", function()
 	it("the readers work from the folder with no login, names masked", function()
 		Save({ '2026-12-12 10:00:00 session client=1 addon="abc1234@01 x" character="Some One"',
 			"10:05:00 cpu avg_ms=0.1 peak_ms=60.5 over_5ms=3 over_10ms=2 over_50ms=1",
-			"10:05:00 memory own_kb=10 login_kb=8 growth_kb=2 all_lua_mb=1",
-			'11:00:00 lua error message="x"', "11:00:00 [Mod.lua]:1\\n[Mod.lua]:2" })
+			"10:05:00 memory own_kb=10 all_lua_mb=1",
+			'11:00:00 lua error message="x"', "11:00:00 [Mod.lua]:1\\n\t[Mod.lua]:2" })
 		Run("deck-pull.sh")
 		os.execute(("rm %q"):format(root .. "/logins"))
 		local out, code = Run("deck-session.sh Mod abc")
@@ -193,7 +208,7 @@ describe("tools/deck-pull.sh", function()
 		out, code = Run("perf-deck")
 		assert.equal(1, code) -- the 50 ms frame
 		assert.matches("Mod +2026%-12%-12 10:05:00 +0.1 +60.5 +3 +2 +1\n", out)
-		assert.matches("Mod +10 +8 +2 +1\n", out)
+		assert.matches("Mod +10 +1\n", out)
 		Save({ "2026-12-12 12:00:00 session client=1", "12:05:00 cpu avg_ms=0.1 peak_ms=9.5 over_5ms=3.0 over_10ms=0.0 over_50ms=0.0" })
 		Run("deck-pull.sh")
 		assert.equal(0, select(2, Run("perf-deck 1"))) -- the newest session has none
@@ -288,12 +303,12 @@ describe("tools/captures.sh", function()
 		assert.matches("1 files in the capture folders have a name not read as a capture", out)
 	end)
 
-	-- The Mac keeps its log inside the saved file, each line a Lua string with escaped quotes.
+	-- The Mac keeps its log inside the saved file, each session a Lua string with escaped quotes.
 	it("reads every Mac account's sessions from its saved file, and the game's own captures", function()
 		Write(root .. "/mac/_forever_/WTF/Account/A/SavedVariables/Mod.lua",
-			'Mod = { devLog = { "2026-12-18 17:16:08 session client=1 addon=\\"ccc3333@3 x\\" level=1" } }\n')
+			'Mod = { log = { "2026-12-18 17:16:08 session client=1 addon=\\"ccc3333@3 x\\" level=1" } }\n')
 		Write(root .. "/mac/_forever_/WTF/Account/B/SavedVariables/Mod.lua",
-			'Mod = { devLog = { "2026-12-18 17:20:00 session client=1 addon=\\"ddd4444@4 x\\" level=1" } }\n')
+			'Mod = { log = { "2026-12-18 17:20:00 session client=1 addon=\\"ddd4444@4 x\\" level=1" } }\n')
 		Write(root .. "/mac/_forever_/Screenshots/WoWScrnShot_121826_171946.jpg", "")
 		Write(root .. "/mac/_forever_/Screenshots/WoWScrnShot_121826_172046.jpg", "")
 		local out = Run("mac Mod")

@@ -1,7 +1,8 @@
 # The release every toolkit module makes from a tag: the module's checks, then the BigWigs packager, which fills the version from the
 # tag and publishes a GitHub release. It also uploads to CurseForge when the TOC has X-Curse-Project-ID and
-# the caller passes CF_API_TOKEN. A tag with "alpha" or "beta" in it is an alpha or beta on both. Every tag is built as a tester build
-# (docs/rules.md): it keeps its debug blocks and its TOC is stamped, so a player's file can come back with its log. A module's .github/workflows/release.yml calls it:
+# the caller passes CF_API_TOKEN. A tag with "alpha" or "beta" in it is an alpha or beta on both, and
+# logs as one (docs/rules.md, "Working build"). The packager drops the TOC's debug block, and no Lua file has one, so the code
+# is the code the checks ran. A module's .github/workflows/release.yml calls it:
 #   on: { push: { tags: ["v*"] } }
 #   permissions: { contents: write }
 #   jobs:
@@ -56,11 +57,6 @@ jobs:
             cmp -s "$RUNNER_TEMP/kit/$file" "Libs/JigBoltgripToolkit/$file" || { echo "::error::Libs/JigBoltgripToolkit/$file is not the kit's at $pin; run tools/sync-modules.sh"; differs=1; }
           done
           exit "$differs"
-      # The packager strips every debug block and copies the working tree, so the blocks are renamed out of its reach here.
-      - name: Build as a tester build
-        run: |
-          find . -name '*.lua' -not -path './.git/*' -exec sed -i 's/--@debug@/--@tester@/; s/--@end-debug@/--@end-tester@/' {} +
-          for toc in *.toc; do sed -i '1a ## X-Toolkit-Build: tester' "$toc"; done
       - uses: BigWigsMods/packager@01e8631a69c69d7654c788d152630d5fed9e3812 # v2.7.0
         with:
           pandoc: "false" # only WoWInterface uploads need it

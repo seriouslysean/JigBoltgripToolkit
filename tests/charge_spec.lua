@@ -81,7 +81,7 @@ describe("the game charges a module's work to its own addon", function()
 			Run(LIBRARY)
 			Run(WORK, "Mod", ns)
 		end))
-		toolkit, module = ns.toolkit, { addon = "Mod", title = "Mod" }
+		toolkit, module = ns.toolkit, ns.toolkit:NewModule("Mod")
 	end)
 
 	-- Fails if a burst runs the work once each (Deck: 134 row refreshes in one login frame, 42 ms), or never again after it.
@@ -106,6 +106,28 @@ describe("the game charges a module's work to its own addon", function()
 			assert.same({ "soon:Mod", "quiet:Mod" }, ran)
 		end)
 	end
+
+	-- Fails if a burst starts a timer for each call, or the run comes before the quiet it waits for or after its limit.
+	it("a burst with a limit waits for quiet on one timer at a time, and runs at the limit when none comes", function()
+		local quiet = toolkit:Coalesce(module, Work("quiet"), 1, "quiet", 5)
+		local most = 0
+		for _ = 1, 3 do
+			quiet()
+			Frame(0.5)
+			most = math.max(most, #timers)
+		end
+		assert.equal(0, #ran)
+		Frame(0.6)
+		Frame()
+		assert.equal(1, #ran)
+		for _ = 1, 30 do
+			quiet()
+			Frame(0.25)
+			most = math.max(most, #timers)
+		end
+		assert.equal(1, most)
+		assert.equal(2, #ran)
+	end)
 
 	it("a run called off between its timer and its frame does not happen, and a call in between adds no second run", function()
 		local call, cancel = toolkit:Coalesce(module, Work(), 1, "quiet", 5)
