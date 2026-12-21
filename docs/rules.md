@@ -358,7 +358,7 @@ Give each kind of data one home and never copy one into another.
 The kit leaves a save from a newer build untouched and runs the module on an empty copy.
 
 - It writes neither save in that load, even when only one of the account and character saves is newer, because a repaired table beside a newer one would pair data of two builds.
-- It tells the player at every login with the module's voiced `newer` line, else "Saved data is from a newer version of %s; it was left unchanged."
+- It tells the player at every login with the module's voiced `newer` line, else "%s is out of date. Update it to use your saved data."
 - It keeps the share off (`module.savedHeld`), because an empty copy would ask every peer for everything again.
 - It writes `saved held reason=newer sharing=false`.
 
@@ -366,7 +366,7 @@ The kit starts a save fresh when it is not a table, or when `oldest` is set and 
 
 - The account and the character are judged apart, so one kept beside one started fresh is normal.
 - It loads the fresh table as a first run does, and the module shares.
-- It tells the player with the module's voiced `fresh` line, else "Saved data for %s could not be read; it was started again." It says so before any step runs, so a failing step cannot leave it untold.
+- It tells the player with the module's voiced `fresh` line, else "Your %s data has been reset." It says so before any step runs, so a failing step cannot leave it untold.
 - It writes `saved fresh account=<old|unreadable|-> character=<old|unreadable|->`.
 
 A `newer` or `fresh` line is a `Voice.lua` entry `{ noise = ..., report = ... }`, and nil gets the kit's line.
@@ -524,7 +524,7 @@ These apply to everything a player reads outside the voiced line, such as labels
 6. Give source choices one sentence shape through `lib:SourceChoices` (conformance, "Options").
 7. Write short sentences (conformance).
    - No colons or semicolons.
-   - At most 16 words a sentence.
+   - At most 16 words a sentence, and 20 in a tooltip or a stop.
    - At most 120 characters a note.
 
 ### Translations
@@ -581,6 +581,7 @@ These apply to a panel drawn to sit beside or match a Blizzard frame.
 ## Options
 
 - Build every options page from data with `lib:BuildOptions(module, db, sections)`, then `lib:RegisterCommands` and `lib:FinishModule`.
+  - `db` is the account's options. Give a row `store` where it saves on the character (decision 0139).
 - Never build rows in a module, because every row is one of Blizzard's own controls.
 - Ship no XML in the library, because every addon defines a named template in an embedded library again.
 - Controls, wording, order, defaults and validation are in [options.md](options.md).
@@ -615,9 +616,8 @@ Rows.
 Sources and sharing.
 
 - Take a `choice` row's source values from `lib:SourceChoices(spec)`, which gives Self Found and Friends (`lib.SOURCE_LEVEL` 1 and 2), and `BuildOptions` refuses choices made elsewhere.
-  - Give `spec.self` the module's whole sentence ("Tracks only recipes you see for yourself."), because word order changes around a slot in other languages.
-  - Set `spec.friends = true` when the module shares, and the kit words it ("Also tracks what your party, guild and friends find.").
-  - Set `spec.openings = false` to leave out the "Short range." and "Medium range." openings (Tackletron).
+  - Give `spec.self` and, when the module shares, `spec.friends` a whole sentence each, because word order changes around a slot in other languages.
+  - Write them "Only track recipes you find yourself." and "Track recipes you, your party, your guild and your friends find." (conformance).
 - Make the first row of a sources section with `lib:SourceRows(module, options, spec)`.
   - It holds the level (`sourceLevel`, default Friends where offered), and `spec` adds `label` ("Track <things> From"), `shareTooltip`, `shareNote` and `onChange`.
   - Its tooltip ends with `shareTooltip` and `shareNote`, the one place the page says finds are sent.

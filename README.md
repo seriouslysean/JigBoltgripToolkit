@@ -63,10 +63,11 @@ local module = toolkit:RegisterModule(addonName) -- the record NewModule made at
 toolkit:BuildOptions(module, savedTable, {
 	{ heading = L["Thing Sources"], place = "sources", rows = {
 		{ kind = "choice", key = "level", label = L["Thing Sources"], default = toolkit.SOURCE_LEVEL.FRIENDS,
-			values = toolkit:SourceChoices({ self = L["Tracks only things you see for yourself."], friends = true }) },
+			values = toolkit:SourceChoices({ self = L["Only track things you find yourself."],
+				friends = L["Track things you, your party, your guild and your friends find."] }) },
 	} },
 	{ heading = L["Things"], place = "features", rows = {
-		{ kind = "checkbox", key = "record", label = L["Record Things"], default = true, tooltip = L["Remembers the things you see."] },
+		{ kind = "checkbox", key = "record", label = L["Record Things"], default = true, tooltip = L["Remember the things you see."] },
 	} },
 })
 toolkit:RegisterCommands(module, { -- the kit adds the "open the options" entry and help

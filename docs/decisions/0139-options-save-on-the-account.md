@@ -12,7 +12,7 @@ Five modules kept options on the character and the others on the account, and a 
 ## Decision
 
 - An option saves on the account, so a player sets it once.
-- An option saves on the character only where characters need different answers.
+- An option saves on the character only where characters need different answers. Its row names that table as `store`, so one page can hold both.
 - Omniadjustor's two disenchant options move to the account, which amends 0098.
 - Buffulator stays on the character. So do Tackletron's weapons and cast bar place, and Bindarang's bars.
 

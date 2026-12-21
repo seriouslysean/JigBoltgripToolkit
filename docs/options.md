@@ -99,8 +99,13 @@ Counts are of Blizzard's 568 `OPTION_TOOLTIP_*` strings in `tests/globalstrings.
    - Copy its opening, its verb form and its order, not its words.
    - Name the string you copied in the pull request.
 3. With none near, say what the setting does, verb first.
-   - Keep one verb form on a page. Blizzard uses both ("Display" 41, "Show" 39, "Controls" 33, "Enables" 24).
+   - Write a checkbox as an order: "Display", "Use" or "Only show", and "Automatically" for what happens with no key press. On Blizzard's pages "Show" and "Display" open 30 tooltips, "Shows" and "Displays" 15.
    - Open a `choice` with "Choose", "Controls" or "Adjusts". On Blizzard's pages they open 20, 19 and 20 tooltips.
+   - Write each stop as the whole of what it does, not what it adds to the one before: "Display names for all NPCs".
+   - Open the stop that turns it off with "Do not", as Blizzard does.
+   - Write "Allows you to" where the setting only permits something.
+   - Say what an Enable row's addon does, never "Turns it on or off".
+   - Keep a sentence to 20 words. 94 in 100 of Blizzard's tooltips fit.
 4. Open with a condition only where the nearest Blizzard tooltip does.
    - "Check this" and "Check to" 15, "When" 14, "If" 8.
 5. Write two sentences at most. Nearly nine in ten of Blizzard's are one.
@@ -245,7 +250,7 @@ Working log (after the Deck pass):
 - Banned controls, as calls in a module's files: `AddShownPredicate`, `Settings.RegisterInitializer`, `Settings.RegisterCanvasLayoutCategory`, `Settings.RegisterCanvasLayoutSubcategory`, `CreateSettingsCheckboxSliderInitializer`, `CreateSettingsCheckboxDropdownInitializer`, `CreateSettingsExpandableSectionInitializer`, `CreateSettingsButtonInitializer`, `CreateKeybindingEntryInitializer`, `SetParentInitializer`.
 - The text rules skip a section whose heading is not in the locale file, such as a working build's test page in `Troubleshooting.lua`.
 
-Left to review: the "-s" verb form, stops from least to most, shared stop shapes, a note that repeats its tooltip, a label that reads by itself.
+Left to review: the verb form, stops from least to most, shared stop shapes, a note that repeats its tooltip, a label that reads by itself.
 
 ## Kit gaps
 
