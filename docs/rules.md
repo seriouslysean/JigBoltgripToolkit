@@ -343,13 +343,13 @@ Give each kind of data one home and never copy one into another.
 - Keep a said-once flag in `onceKeys` only.
 - Keep a schema number and ordered migrations, one function per step.
 - Write a step only when it saves the last beta's players something they would miss.
-- Set `oldest` to the last beta's schema and delete the steps below it. A player who skipped that beta starts fresh.
+- Set `oldest` to the last beta's schema and delete the steps up to it. A player who skipped that beta starts fresh, and without `oldest` nobody does.
 - Repair saved data only in a step, never on the live path, as `Blizzard_CooldownViewer/CooldownViewerSettingsDataStoreSerialization.lua` does with `ReadDataVersion1` to `ReadDataVersion5`.
 - Fill nil keys with defaults, key by key inside a keyed table, and treat a list as one value.
 - Give a character table its own `schema` and `characterMigrations[step](characterDb)`.
 - Set up a character table in `characterMigrations`, which each character runs from its own number.
 - Pass an account step only the character table of the character that logs in when the account runs it.
-- Write a step safe to run twice, because a step that errors has already changed the table and runs again.
+- Steps work on a copy of both saves, which replaces them once every step has run, so one that errors leaves the saves whole for the next login.
 
 The kit leaves a save from a newer build untouched and runs the module on an empty copy.
 
@@ -358,7 +358,7 @@ The kit leaves a save from a newer build untouched and runs the module on an emp
 - It keeps the share off (`module.savedHeld`), because an empty copy would ask every peer for everything again.
 - It writes `saved held reason=newer sharing=false`.
 
-The kit starts a save fresh when it is not a table, has no `schema` number or is below `oldest`.
+The kit starts a save fresh when it is not a table, or when `oldest` is set and the save's `schema` is below it or missing.
 
 - The account and the character are judged apart, so one kept beside one started fresh is normal.
 - It loads the fresh table as a first run does, and the module shares.
@@ -666,8 +666,9 @@ Logging.
 
 - Write a line with `ns.module.log.release`, `.beta` or `.working`, each `("event", key, value, ...)`, named for the least build that keeps it (conformance).
 - Work nothing out for a line the build drops, behind `if ns.module.log.WORKING then` or `log.BETA`.
+- Start the log in every build (conformance), or players keep no errors.
 - Add a release or beta line only for a question someone will answer with it.
-- The log stays in memory during play, is saved at logout or reload as one text a session, and keeps the last 20 sessions.
+- The log stays in memory during play, is saved at logout or reload as one text a session, and keeps the last 20 sessions, up to 2 MB.
 - Write no line for a d-pad move that did nothing wrong.
 - Write lines as [logfmt](https://brandur.org/logfmt), which the kit builds (`lib.LogLine`, conformance).
   - Make the event a literal of one to three lowercase words.
