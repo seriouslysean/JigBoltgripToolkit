@@ -17,7 +17,7 @@ One file per decision across the toolkit and its modules, numbered by date, in t
 | 0041 | [Each action gets a key binding and a /click macro](0041-each-action-gets-a-key-binding-and-a-click-macro.md) | all modules | accepted |
 | 0042 | [Labels name the thing](0042-labels-name-the-thing.md) | all modules | accepted |
 | 0043 | [A repeating chat line gets an Announce checkbox](0043-a-repeating-chat-line-gets-an-announce-checkbox.md) | all modules | accepted, superseded by 0109 |
-| 0062 | [Fishing levels come from Fishing Sources cards, one setting like Recipe Vacuum](0062-fishing-levels-come-from-fishing-sources-cards-one-setting-l.md) | Tackletron | accepted |
+| 0062 | [Fishing levels come from Fishing Sources cards, one setting like Recipe Vacuum](0062-fishing-levels-come-from-fishing-sources-cards-one-setting-l.md) | Tackletron | superseded by 0063 |
 | 0107 | [Sharing waits while chat is unavailable](0107-sharing-waits-while-chat-is-unavailable.md) | all sharing modules | accepted, its Share My Finds row superseded by 0126 |
 | 0126 | [Finds are always shared, and the level sets what shows](0126-finds-are-always-shared-and-the-level-sets-what-shows.md) | all sharing modules | accepted, not checked in game |
 | 0115 | [A module's page holds no Links, development commands or help row](0115-a-modules-page-holds-no-links-development-commands-or-help-row.md) | all modules | accepted, not checked in game |
@@ -49,9 +49,10 @@ One file per decision across the toolkit and its modules, numbered by date, in t
 | 0024 | [No sharing safeguard for chests](0024-no-sharing-safeguard-for-chests.md) | Sparklescope 6000 | accepted |
 | 0056 | [Lures and Fishing food come from the client's data, by ID](0056-lures-and-fishing-food-come-from-the-client-s-data-by-id.md) | Tackletron | accepted |
 | 0061 | [Zone fishing facts are kept, never guessed into a level](0061-zone-fishing-facts-are-kept-never-guessed-into-a-level.md) | Tackletron | accepted |
-| 0063 | [Zone fishing levels are built in, as hidden logic](0063-zone-fishing-levels-are-built-in-hidden-logic.md) | Tackletron | accepted in part |
+| 0063 | [Zone fishing levels are built in, as hidden logic](0063-zone-fishing-levels-are-built-in-hidden-logic.md) | Tackletron | accepted |
 | 0078 | [Positions on a continent move to the zone under them](0078-positions-on-a-continent-move-to-the-zone-under-them.md) | Recipe Vacuum | accepted, test pending |
 | 0090 | [Buffulator saves its options per character](0090-buffulator-saves-its-options-per-character.md) | Buffulator | accepted |
+| 0139 | [Options save on the account](0139-options-save-on-the-account.md) | every module | accepted |
 
 ## Performance
 
@@ -159,16 +160,19 @@ One file per decision across the toolkit and its modules, numbered by date, in t
 
 | No. | Decision | Scope | Status |
 |---|---|---|---|
-| 0016 | [Two keys: marks, then use](0016-two-keys-marks-then-use.md) | Omniadjustor | accepted |
-| 0017 | [Marks: autocast corners, a color per action](0017-marks-autocast-corners-a-color-per-action.md) | Omniadjustor | accepted |
-| 0037 | [Overlays are our own frames over Blizzard's buttons](0037-overlays-are-our-own-frames-over-blizzard-s-buttons.md) | Omniadjustor | accepted |
-| 0049 | [One key setting: the binding; F fishes when none is bound; Interact is the last choice](0049-one-key-setting-the-binding-f-fishes-when-none-is-bound-inte.md) | Tackletron | accepted |
+| 0016 | [Two keys: marks, then use](0016-two-keys-marks-then-use.md) | Omniadjustor | accepted, the stick presses superseded by 0136 |
+| 0017 | [Marks: autocast corners, a color per action](0017-marks-autocast-corners-a-color-per-action.md) | Omniadjustor | accepted, the corners and lights superseded by 0137; the colors stand |
+| 0136 | [Holding Alt hands the bags to Omniadjustor](0136-holding-alt-hands-the-bags-to-omniadjustor.md) | Omniadjustor | accepted, not checked in game |
+| 0137 | [Omniadjustor's marks glow with Blizzard's spell proc glow](0137-omniadjustors-marks-glow-with-the-spell-proc-glow.md) | Omniadjustor | accepted, not checked in game |
+| 0037 | [Overlays are our own frames over Blizzard's buttons](0037-overlays-are-our-own-frames-over-blizzard-s-buttons.md) | Omniadjustor | superseded by 0138 |
+| 0138 | [A mark is a texture on Blizzard's button](0138-a-mark-is-a-texture-on-blizzards-button.md) | every module that marks an item button | accepted, bags and loot seen on the Steam Deck |
+| 0049 | [One key setting: the binding; with none bound, Interact fishes, or F when Interact has no key](0049-one-key-setting-the-binding-f-fishes-when-none-is-bound-inte.md) | Tackletron | accepted |
 
 ## Chat
 
 | No. | Decision | Scope | Status |
 |---|---|---|---|
-| 0038 | [A borrowed stick press is told once, with no Announce checkbox](0038-a-borrowed-stick-press-is-told-once-with-no-announce-checkbo.md) | Omniadjustor | accepted |
+| 0038 | [A borrowed stick press is told once, with no Announce checkbox](0038-a-borrowed-stick-press-is-told-once-with-no-announce-checkbo.md) | Omniadjustor | accepted, its two lines superseded by 0136 |
 | 0057 | [Chat lines are a noise and a report, once where they repeat](0057-chat-lines-are-a-noise-and-a-report-once-where-they-repeat.md) | Tackletron | accepted |
 | 0079 | [Sparklescope says a line when it learns an unknown chest](0079-sparklescope-says-a-line-when-it-learns-an-unknown-chest.md) | Sparklescope 6000 | accepted |
 | 0080 | [Buffulator offers a buff again in its last two minutes](0080-buffulator-offers-a-buff-again-in-its-last-two-minutes.md) | Buffulator | accepted |
@@ -237,4 +241,3 @@ One file per decision across the toolkit and its modules, numbered by date, in t
 
 - Sparklescope 6000: the zoom formula and scene camera come only from in-game measurements (decision 0086); the replacement values stay open until a Mac session with the mouse wheel confirms them.
 - Buffulator: skip a player after a failed cast, rebuff early, a voiced macro line, the macro on mouse and keyboard, full character macros, a fail-closed stranger macro.
-- Omniadjustor: the Deck taint (`SetPreferredGamepadInteractTarget` blocked, `MainActionBarFrame.lua:373`). With the module off, the menu and radial check passed on 2026-11-27, without an Options step, so it does not place the cause. On 2026-11-28 another module was blocked the same way with this one off. The cause is open.

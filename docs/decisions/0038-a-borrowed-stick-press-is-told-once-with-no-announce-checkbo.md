@@ -1,7 +1,7 @@
 # 0038. A borrowed stick press is told once, with no Announce checkbox
 
 - Date: 2026-11-27
-- Status: accepted
+- Status: accepted, its two lines superseded by 0136
 - Scope: Omniadjustor
 - Kind: chat
 

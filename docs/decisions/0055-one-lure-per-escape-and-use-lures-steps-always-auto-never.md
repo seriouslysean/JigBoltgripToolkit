@@ -11,7 +11,7 @@ A fish that gets away says a lure may help, but a lure should not be pushed all 
 
 ## Decision
 
-The zones where a fish got away since the last lure went on are kept for the session. One lure answers it. The mark clears when a lure lands on the pole, so after it wears off nothing is suggested until a fish gets away again, and an escape with a lure on marks the zone for the next one. The key applies a lure by the Use Lures setting, always, when a fish gets away, or never. Right-click on the lure square steps through them, shown the way the pet bar shows autocast, with corner marks while the key may use it and circling lights for always. The middle stop is named Auto and explained in its tooltip. The change is said in chat.
+The zones where a fish got away since the last lure went on are kept for the session. One lure answers it. The mark clears when a lure lands on the pole, so after it wears off nothing is suggested until a fish gets away again, and an escape with a lure on marks the zone for the next one. The key applies a lure by the Use Lures setting, always, when a fish gets away, or never. Right-click on the lure square steps through them, shown the way the pet bar shows autocast, with corner marks while the key may use it and circling lights for always. The middle stop is named Auto and explained in its tooltip. The change is said in chat. Auto also applies a lure where the cast is refused and the best lure makes it land (2026-12-21): a refused cast lets no fish get away, so an escape never comes there. A dungeon has no map, so one mark serves them all.
 
 ## Reasons
 

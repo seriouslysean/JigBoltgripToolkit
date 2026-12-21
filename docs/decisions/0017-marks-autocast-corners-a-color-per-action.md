@@ -1,7 +1,7 @@
 # 0017. Marks: autocast corners, a color per action
 
 - Date: 2026-11-26
-- Status: accepted
+- Status: accepted, the corners and lights superseded by 0137; the colors stand
 - Scope: Omniadjustor
 - Kind: keys and marks
 

@@ -11,7 +11,7 @@ A fishing pole replaces the weapons, and the player needs a way back however the
 
 ## Decision
 
-Blizzard's red leave arrow (the vehicle and taxi button, same size, textures and highlight) sits beside the fishing button. It is secure, so its click can equip. The addon remembers the weapons in hand whenever no pole is, so the arrow works when the pole went on by the key or by hand. The arrow is centered on the button and anchored to the button's frame. It also works with the line out, where it stops the cast first, and a mount-up puts the weapons back since a pad cannot press the arrow. With no remembered weapons left in the bags there is no swap, and the arrow only dismisses the row.
+Blizzard's red leave arrow (the vehicle and taxi button, same size, textures and highlight) sits beside the fishing button. It is secure, so its click can equip. The addon remembers the weapons in hand whenever no pole is, so the arrow works when the pole went on by the key or by hand. The arrow is centered on the button and anchored to the button's frame. It also works with the line out, where it stops the cast first. On a controller, holding Back does the arrow's work. Mounting leaves the pole on (2026-12-21), since a rider goes from pool to pool and a fight swaps anyway. With no remembered weapons left in the bags there is no swap, and the arrow only dismisses the row.
 
 ## Reasons
 
@@ -33,4 +33,4 @@ Blizzard's red leave arrow (the vehicle and taxi button, same size, textures and
 
 ## Reopen if
 
-Blizzard changes the leave button or its anchoring rules.
+Blizzard changes the leave button or its anchoring rules, or a player asks for the swap on a mount (`cairn:dk37g`).
