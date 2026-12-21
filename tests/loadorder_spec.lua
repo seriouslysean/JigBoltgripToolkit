@@ -1106,17 +1106,6 @@ describe("load order", function()
 	it("a row with no under is not indented and never greys", function()
 		assert(not made.record.indented and #made.record.predicates == 0 and #made.mode.predicates == 0)
 	end)
-	-- Fails if a page cannot hold one option on the character beside the account's, or greys it apart from its parent.
-	it("a row with a store of its own saves there, under a parent that saves in the page's", function()
-		local account, character = {}, {}
-		local settings = tk:BuildOptions(m, account, { { heading = "Own Store", place = "features", rows = {
-			{ kind = "checkbox", key = "repair", label = "Repair", tooltip = "t", default = true },
-			{ kind = "checkbox", key = "guildRepair", label = "Guild Repair", tooltip = "t", default = false, under = "repair", store = character },
-		} } })
-		settings.repair:SetValue(false)
-		settings.guildRepair:SetValue(true)
-		assert(account.repair == false and account.guildRepair == nil and character.guildRepair == true and character.repair == nil, "the stores")
-	end)
 	-- Fails if a row may name a parent below it, or one that is not a checkbox.
 	it("under names a checkbox listed above the row", function()
 		for _, parent in ipairs({ "later", "level" }) do

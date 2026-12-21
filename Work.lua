@@ -1079,8 +1079,7 @@ local function BuildRows(module, db, sections, settings, checkboxes)
 		if section.heading then layout:AddInitializer(CreateSettingsListSectionHeaderInitializer(section.heading, section.tooltip)) end
 		for _, row in ipairs(section.rows) do
 			local setting, initializer
-			-- A row's own store holds an option characters need different answers for (decision 0139).
-			local store, default = row.store or db, row.default
+			local store, default = db, row.default
 			if row.kind == "choice" then store, default = ChoiceStore(store, row.values, row.default) end
 			if row.key then
 				setting = Settings.RegisterAddOnSetting(category, module.addon .. "_" .. row.key, row.key, store,

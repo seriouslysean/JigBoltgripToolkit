@@ -306,7 +306,7 @@ local SMALL_WORDS = { a = true, an = true, ["and"] = true, as = true, at = true,
 	["in"] = true, of = true, on = true, ["or"] = true, the = true, to = true }
 local NOT_GAME_WORDS = { "addon", "addons", "data", "database", "community", "server", "upload", "sync",
 	"author", "export", "record", "recorded", "records" }
-local DESCRIPTION_LIMIT = 60 -- a help row fits one chat line beside its command
+local DESCRIPTION_LIMIT = 78 -- 9 in 10 of Blizzard's own chat help lines fit (HELP_TEXT_LINE and its kin, 1.60.1.71542)
 local NOTE_LIMIT = 120 -- a note is a line or two under its row
 local SENTENCE_WORDS = 16 -- a simple sentence
 local TOOLTIP_WORDS = 20 -- 94 in 100 of the tooltips on Blizzard's options pages fit (1.60.1.71542)
@@ -356,6 +356,7 @@ end
 function RULES.description(text)
 	if #text > DESCRIPTION_LIMIT then return ("is %d characters, over %d"):format(#text, DESCRIPTION_LIMIT) end
 	if text:find("[<%[]") then return "puts arguments in the description, not in usage" end
+	if text:find("%.$") then return "ends in a period, which the kit adds to the button's tooltip" end
 end
 
 -- The problems the named rules find in one text, joined, or nil.

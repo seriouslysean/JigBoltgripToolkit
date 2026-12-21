@@ -581,7 +581,7 @@ These apply to a panel drawn to sit beside or match a Blizzard frame.
 ## Options
 
 - Build every options page from data with `lib:BuildOptions(module, db, sections)`, then `lib:RegisterCommands` and `lib:FinishModule`.
-  - `db` is the account's options. Give a row `store` where it saves on the character (decision 0139).
+  - `db` is the account's options, or the character's where decision 0139 names the module.
 - Never build rows in a module, because every row is one of Blizzard's own controls.
 - Ship no XML in the library, because every addon defines a named template in an embedded library again.
 - Controls, wording, order, defaults and validation are in [options.md](options.md).
@@ -611,7 +611,7 @@ Rows.
 - `{ kind = "keybinding", binding = the Bindings.xml name }`
 - A `choice` is Blizzard's slider with a name at each stop, its saved value is the option's `value`, and a saved value no option has reads as the default (conformance checks row kinds).
 - A note is the tooltip's last line, a command's note goes in its Run button's tooltip and a key binding row takes none (conformance).
-- Keep a command's description to 60 characters, with its arguments in `usage` (conformance).
+- Keep a command's description to 78 characters, with no end period and its arguments in `usage` (conformance). The kit adds the period to its button's tooltip.
 
 Sources and sharing.
 
