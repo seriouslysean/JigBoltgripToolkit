@@ -48,7 +48,7 @@ The README's story is Jig talking, and the chat line is his device talking. Keep
    - The device does what the module does.
    - It closes on the smashing that the module really buys. Switch the word sometimes.
    - The sentences are short and plain. Use no colon and no string of "and".
-4. Add nothing the rough line did not bring, such as new belongings or thefts, a name from the game or what the device is like.
+4. Add nothing the rough line did not bring. Give Jig no new belongings or thefts. Use no name from the game. Never say what the device is like.
 5. Show one draft beside two siblings, and on pushback rewrite from the rough line. Never swap one word and ask again.
 
 ## Report

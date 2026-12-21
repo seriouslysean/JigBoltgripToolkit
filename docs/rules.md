@@ -258,7 +258,7 @@ It also checks these.
   - A call passes when `tests/clientapi.lua` lists it, the addon or its libraries set it, Lua has it, or the same file tests that name's value anywhere.
   - `tools/client-api.lua` builds the list from Blizzard's UI source, and runs on each client update.
   - It does not see a method call, a function passed as an argument, a name in a string, or a native that neither Blizzard's docs nor its Lua names.
-  - Declare a native the list lacks in `.luacheckrc`, one a line (`-- undocumented: <name>, <reason>`), and drop a declaration no call needs.
+  - Declare a native the list lacks in `.luacheckrc`, one a line with what shows the client has it (`-- undocumented: <name>, <reason>`), and drop a declaration no call needs.
 - No chat, options rows or working-build setup outside the kit.
 - The banned controls and options text rules ([options.md](options.md), "Banned controls" and "Checks").
 - No XML.
@@ -337,18 +337,18 @@ Give each kind of data one home and never copy one into another.
 
 ### Saved data
 
-- Load saved data through `lib:LoadSaved(module, globalName, spec)`, whose `spec` holds `schema`, `migrations`, `defaults`, `legacy`, `character`, `characterDefaults`, `newer` and `unreadable`.
+- Load saved data through `lib:LoadSaved(module, globalName, spec)`, whose `spec` holds `schema`, `oldest`, `migrations`, `characterMigrations`, `defaults`, `character`, `characterDefaults`, `newer` and `fresh`.
 - Save options on the account and facts about a character on the character.
-- Keep options that depend on the character's class on the character, as Buffulator's do.
+- Keep an option on the character only where characters need different answers, as Buffulator's buffs follow the class.
 - Keep a said-once flag in `onceKeys` only.
 - Keep a schema number and ordered migrations, one function per step.
-- Write a step only when it saves the last beta's players something they would miss, and delete every step the last beta has already run. A player who skipped that beta starts fresh.
+- Write a step only when it saves the last beta's players something they would miss.
+- Set `oldest` to the last beta's schema and delete the steps below it. A player who skipped that beta starts fresh.
 - Repair saved data only in a step, never on the live path, as `Blizzard_CooldownViewer/CooldownViewerSettingsDataStoreSerialization.lua` does with `ReadDataVersion1` to `ReadDataVersion5`.
 - Fill nil keys with defaults, key by key inside a keyed table, and treat a list as one value.
-- Give a character table its own `schema` and `characterMigrations[step](characterDb)`, and take an unnumbered one as current.
+- Give a character table its own `schema` and `characterMigrations[step](characterDb)`.
 - Set up a character table in `characterMigrations`, which each character runs from its own number.
 - Pass an account step only the character table of the character that logs in when the account runs it.
-- Run no account step for a missing account or a repaired one.
 - Write a step safe to run twice, because a step that errors has already changed the table and runs again.
 
 The kit leaves a save from a newer build untouched and runs the module on an empty copy.
@@ -358,21 +358,20 @@ The kit leaves a save from a newer build untouched and runs the module on an emp
 - It keeps the share off (`module.savedHeld`), because an empty copy would ask every peer for everything again.
 - It writes `saved held reason=newer sharing=false`.
 
-The kit puts a fresh table in place of a saved variable that is not a table.
+The kit starts a save fresh when it is not a table, has no `schema` number or is below `oldest`.
 
-- It holds the old value under `setAside` when it is a number, a boolean or a string of at most 65,536 bytes (`EXPANDED_LIMIT`), and drops anything else.
-- It loads the table as a first run does, stamped current, and the module shares.
-- It tells the player once with the module's voiced `unreadable` line, else "Saved data for %s could not be read; it was set aside and started again." It says so before any step runs, so a failing step cannot leave the repair untold.
-- It writes `saved repaired which=<account|character|account,character>`.
+- The account and the character are judged apart, so one kept beside one started fresh is normal.
+- It loads the fresh table as a first run does, and the module shares.
+- It tells the player with the module's voiced `fresh` line, else "Saved data for %s could not be read; it was started again." It says so before any step runs, so a failing step cannot leave it untold.
+- It writes `saved fresh account=<old|unreadable|-> character=<old|unreadable|->`.
 
-A voiced `newer` or `unreadable` line is a `Voice.lua` entry `{ noise = ..., report = ... }`. A string prints plain, and any other value gets the kit's line.
+A `newer` or `fresh` line is a `Voice.lua` entry `{ noise = ..., report = ... }`, and nil gets the kit's line.
 
 Known gaps.
 
-- A repaired account table loses the count of character numbers given (`characters`), so a character made before the higher-numbered ones log in can take a number in use. Two characters then share a number in the log and in whatever a module keys by it. It reaches a player whose account saved variable was not a table.
-- A repaired character table gets a new number, so account data a module keeps under the old number is left with no character. It reaches a player whose character saved variable was not a table.
+- A fresh account table loses the count of character numbers given (`characters`), so a character made before the higher-numbered ones log in can take a number in use. Two characters then share a number in the log and in whatever a module keys by it.
+- A fresh character table gets a new number, so account data a module keeps under the old number is left with no character.
 - A held save leaves nothing in the file, because `saved held` and the rest of that session's log go to the empty copy, and a newer save is left untouched. It reaches a player whose save came from a newer build.
-- `setAside` is never cleared, so up to 65,536 bytes stay in the file a player sends for as long as the save lasts. It reaches a player whose saved variable was a string, a number or a boolean.
 
 ## Resilience
 
@@ -385,11 +384,11 @@ Known gaps.
 - Split a loop that cannot fit a frame, with a time budget, advancing at least one item a step.
 - Run a ticker's step in `pcall`, so an error ends the work.
 - Decide before acting, such as checking that a whisper can arrive (online, this realm, this faction).
-- Never hide anything from the player's chat.
+- Never hide anything from the player's chat, or anything else the game shows them.
 - Guard values the client may hide with `lib.Readable(value)`, `lib.Describe(value)` and `lib.GUID(guid)`, never a bare `issecretvalue`.
 - Check for the gamepad with `lib.IsGamepadUI()`.
 - Add a new path beside the old one until it is proven in game.
-- Keep a fallback for what the seed or cache lacks, so a game update makes the module slower, not broken.
+- Keep a fallback for what the seed or cache lacks, so missing, late or bad data, or a game update, makes the module slower, not broken.
 
 ## Performance
 
@@ -405,6 +404,7 @@ What the game's profiler counts and misses is in [game.md](game.md), "Profiler".
 - Compare before writing a texture, text, point, attribute, key or macro.
 - Skip work whose inputs have not changed, keyed on the selection, a change counter and the zone.
 - Cache what is expensive, and name beside each cache the event that clears it.
+- Cache per-row and per-redraw work, or do it only for what is on screen.
 - Read what is fixed for a game build once per build.
 - Keep ordinary play near free, such as one item-class check for loot that does not matter.
 - Do first-open work lazily, only for rows on screen, with one coalesced redraw when answers arrive.
@@ -421,14 +421,14 @@ What the game's profiler counts and misses is in [game.md](game.md), "Profiler".
 
 | Frame | Tier |
 |---|---|
-| Under 5 ms | not logged |
+| Under 5 ms (10 ms in a beta) | not logged |
 | 5 to 10 ms | `watch` |
 | 10 to 50 ms | `slow` |
 | 50 to 100 ms | `hitch` |
 | 100 ms and over | `freeze` |
 
 - Always look into a hitch or a freeze, because Blizzard's warning never fires for a module and its threshold is not published.
-- Run `tools/perf-deck` on the Deck logs, which fails on a hitch or a freeze and judges both bars on the `slow frame` lines.
+- Run `tools/perf-deck` on the Deck logs, which fails on a frame of 50 ms or more, and judge the 5 and 16 ms bars on the `slow frame` lines.
 - Read addon memory only in a working build, at logout, because the game reads every addon in one frame.
 - Measure a change that moves memory or frame time on the Deck before and after.
 - Set memory budgets from the first week of logged play.
@@ -441,7 +441,7 @@ Under the Gamepad UI (Steam Deck), anything addon code adds to Blizzard's Settin
 - Never write into Blizzard's lists, menus or panels, except a frame's name in `UISpecialFrames` and the window's scroll frame for the right stick (conformance).
 - Never call `HelpTip:Show` (conformance).
 - Make no addon-owned dropdown or menu (`Settings.CreateDropdown`, `Menu.ModifyMenu`, `MenuUtil.CreateContextMenu`, `SetupMenu`), and use Blizzard's slider for a choice (conformance).
-- Never call `StaticPopup_Show`, and say it in chat (conformance).
+- Never call `StaticPopup_Show`, whose gamepad bindings activate tainted, and say it in chat (conformance).
 - Never call `ShowUIPanel`, `HideUIPanel`, `OpenWorldMap` or `ToggleWorldMap` from addon code (conformance).
 - Hand Blizzard data through a secure button whose macro names a game slash command (`/mappin <map> <x> <y>`) or whose `click` action presses a Blizzard button.
 - Never put `/run`, `/script` or `/dump` in a macro, because script text runs tainted even from a secure button (conformance).
@@ -664,11 +664,10 @@ A module ships one build, and its version says which log level runs. A tag holdi
 
 Logging.
 
-- Log only through the kit, never with `Log` or `LogAll`, which are the core's (conformance).
-- Give every line its level where the line is written.
-- Work nothing out for a line the build drops.
+- Write a line with `ns.module.log.release`, `.beta` or `.working`, each `("event", key, value, ...)`, named for the least build that keeps it (conformance).
+- Work nothing out for a line the build drops, behind `if ns.module.log.WORKING then` or `log.BETA`.
 - Add a release or beta line only for a question someone will answer with it.
-- Keep the last 20 sessions.
+- The log stays in memory during play, is saved at logout or reload as one text a session, and keeps the last 20 sessions.
 - Write no line for a d-pad move that did nothing wrong.
 - Write lines as [logfmt](https://brandur.org/logfmt), which the kit builds (`lib.LogLine`, conformance).
   - Make the event a literal of one to three lowercase words.
@@ -686,6 +685,9 @@ Logging.
 Development code.
 
 - Keep development commands, captures and data gathering in `Troubleshooting.lua`.
+- List `Troubleshooting.lua` between `#@debug@` and `#@end-debug@` in the TOC and under `ignore` in `.pkgmeta`, so only a checkout or a test copy loads it (conformance).
+- Put no packager marker in a Lua file, so players run the code the checks ran (conformance).
+- Gate a working line in a shipped file on its level, and call nothing that only `Troubleshooting.lua` defines without testing for it (`if ns.Probe then`).
 - Read no development-only global from feature code.
 - Release a module from a tag through `.github/workflows/module-release.yml`, where a tag with "beta" in it is a beta on GitHub and CurseForge.
 - List commands for a player reporting a problem in chat help only.
@@ -694,7 +696,7 @@ Development code.
 
 Timings.
 
-- Report a timing one way, with `lib:TimeMs` or `lib:Time`, which sum per name into the `timing` lines at logout.
+- Time a function with `lib:Timed(module, name, fn)`, which gives a release the function itself, and part of one with `lib:Time` or `lib:TimeMs`. All sum per name into the `timing` lines at logout.
 - Do not report a budget that decides when work yields, or a number on a status line, as a timing.
 - Write no function only to time another.
 - Never wrap another file's function to time or log it, because replacing a callback Blizzard's secure code calls taints.
@@ -710,13 +712,11 @@ Test copies.
 - Copy a test build with `scripts/deploy-deck` or `scripts/deploy-mac`, never a link ([setup.md](setup.md), "Test copies").
 - Smoke-test each Deck copy before relying on it ([setup.md](setup.md), "Smoke test").
 - Read the Deck's logs from the copy `tools/deck-pull.sh` makes, never by logging in to the Deck for a log ([setup.md](setup.md), "Deck logs").
-- Start a working build's log with `ns.StartWorkingLog`, defined in `Troubleshooting.lua` and called from `Core.lua` after `ns.InitSettings`.
 
 ## Tester build
 
 Every beta and release is a tester build, a build handed to other players. It changes no setting, shows no corner label or working rows and has no switch.
 
-- Give players the files the checks ran on.
 - A release keeps less than a beta, never something a beta lacks.
 
 Privacy.
@@ -733,25 +733,23 @@ What a report needs.
 
 - Name it with `module.state` (a function returning key and value pairs) and `module.stateCVars`, from which the kit writes one `state` line when the world loads and after a fault, when it differs.
 - The session line says class, race and level (`CharacterFacts`), and a `character` line gives level and profession ranks once the world has loaded and when they change.
-- Say where the player stands only through `lib:Place(module)`, whose `zone` line is written only just before the module's next line, so lines stay in time order.
+- Say where the player stands only through `lib:Place(module)`, which in a release gives only `instance=`.
 - Ship no development commands. `RegisterCommands` leaves out every `troubleshooting` entry, and `/boltgrip log` stays.
 
 ## Working build helpers
 
 - Call these on the module's toolkit (`ns.toolkit`), and `core:` names the core's own.
-- `lib:Trace`, `lib:Coalesce`, `lib:EventFrame` and `lib:SayOnce` are safe in a release.
-- Call the rest only from working-build code.
+- Every call is safe in every build, and does nothing below its level.
 - `EnableWorkingBuild` runs from `StartLog` and a module never calls it.
   - It turns on Lua errors and the taint log as temporary values and prints blocked actions (`ADDON_ACTION_BLOCKED`, `ADDON_ACTION_FORBIDDEN`).
   - It writes each blocked action, "interface action failed" message and Lua error once, with its stack, to the log of the module the stack names.
   - It tags a stack through kit code only as `owner=kit copy=<Folder>`, and one with no toolkit addon as `owner=unknown blamed=<addon>`.
   - On a blocked action it lists the fields an addon wrote in the gamepad and action bar tables (`tainted field path=... addon=...`, depth 4, first 40, gamepad tables first), and a burst gets one list, then a `blocked again count=...` line each time the count doubles.
   - It also walks `GamepadSharedUtility.InputBindingManager` as the options close, after the input device changes and after a refused interface action, and writes `taint scan why=... paths=... ms=... by=<addon>:<count>`, at most five paths an addon, waiting for a fight to end.
-- `lib:StartLog(module, saved, handlers)` starts the log once saved data is loaded, and `handlers` run while it logs.
-- `lib:Trace(module, "event", key, value, ...)` writes a line, and `lib:IsLogging(module)` lets a caller skip building one.
+- `lib:StartLog(module, saved, { release = {}, beta = {}, working = {} })` starts the log, from `Core.lua` after `ns.InitSettings`. Each level lists `EVENT = handler`, and a build listens only for its own level's and the lesser ones'.
 - `lib:LoggedCommand(module, action, run, details)` wraps a command with a header and shows its lines.
 - `lib:EventFrame(module, handlers, options)` registers every event `handlers` names, sets the one `OnEvent` and runs `handlers[event](...)` (conformance fails `SetScript("OnEvent"` and `WatchEvents(`).
-  - It counts each event and writes the totals in a working build.
+  - A working build counts each event and writes the totals, a beta times each handler, and a release calls the handler directly.
   - `options.unit = { EVENT = "player" }` makes a unit event.
   - `options.later = { EVENT = true }` leaves an event unregistered until the module calls `frame:RegisterEvent`.
 - `lib:Coalesce(module, fn[, delay[, name[, maxWait]]])` runs `fn` once for any number of calls, and every refresh a burst of events can ask for goes through it, never a hand-written flag and timer.
@@ -759,22 +757,17 @@ What a report needs.
   - With `maxWait`, each call restarts the wait, so `fn` runs once calls stop for `delay` seconds, never more than `maxWait` seconds after the burst's first call.
   - It returns a function that ends the waiting burst with no run.
   - `fn` runs from the addon's own frame, so the game charges it to the addon.
-- `lib:Time(module, name, started)` and `lib:TimeMs(module, name, ms)` record a timing, and `lib:TimingLines(module)` returns them.
-- `lib:FrameWork(module, name, ms)` (MINOR 109) sums a module's work a frame.
+- `lib:Timed(module, name, fn)`, `lib:Time(module, name, started)` and `lib:TimeMs(module, name, ms)` record a timing, and `lib:TimingLines(module)` returns them. `started` is a `debugprofilestop()` reading.
+- `lib:FrameWork(module, name, started)` sums a module's work a frame, and counts work inside other work once.
   - The dispatcher, `lib:Coalesce` and the `StartLog` handlers (as `log <EVENT>`, MINOR 150) report theirs, and a module reports only work it puts off itself.
   - A slow frame writes `slow frame at=<time> work_ms=<total> tier=<watch|slow|hitch|freeze> ran=<name:ms,...>` with the six largest parts.
-  - A working build writes one for a frame of 5 ms or more, at most 40 a session, the last marked `capped`, and marks the first 10 seconds `login` without counting them.
+  - A working build writes one for a frame of 5 ms or more, at most 40 a session, and a beta for 10 ms or more, at most 10. The last is marked `capped`, and the first 10 seconds are marked `login` and not counted.
 - A working build's peak watch reads the addon's `PeakTime` once a second and writes a rise to 10 ms or more, at most 40 a session.
   - `peak rose to_ms=76.1 tier=hitch timed_ms=5.0 timed_part=BIG login=false capped=-`
   - A large `to_ms` beside a small `timed_ms` is code the kit does not time.
-- A working build watches the first 3 seconds of each NPC window, trainers and merchants included (MINOR 143).
-  - A frame of 50 ms or more writes `long frame window=Trainer after_s=0.1 frame_ms=120.0 game_ms=120.0 addons_ms=94.0 top=<addon:ms,...>`, at most five a window, with that frame's own `addons_ms` and `top`.
-  - One line ends the watch, `window frames window=Trainer seconds=3.0 frames=150 long=1 worst_ms=120.0 addons_ms=382.0`.
-  - Work in the frame before can still cause a long frame, so read the lines around it before calling it the game's.
-  - A slow window with no long frame waited on the server.
 - The `zone` line gives IDs first (uiMapID, explored area IDs), then names, and adds `instance_type` and `instance_id` inside an instance (MINOR 109).
-- A tainted d-pad release writes one `pad move` line, built by `lib:PadMove`, with `dir` and `to`, and `recipe`, `cursor` and `tainted_by` when set.
-- `/boltgrip log [all|clear]` acts on every module that started a log, one section per module, and help lists it once a log has started.
+- A d-pad move whose cursor is tainted writes one `pad move` line with `dir`, `to`, `cursor=tainted` and `tainted_by`, and any other move writes none.
+- `/boltgrip log [all|clear]` acts on every module that started a log, one section per module. It shows this session, `all` adds the saved ones, and help lists it once a log has started.
 
 ## Versions
 
@@ -790,9 +783,9 @@ Rules.
 - Never remove a core call or change what it takes or returns, and make new behavior a new call.
 - Make a new major only as the last resort.
 - List every core call in `tests/public-api.txt`. The load-order spec fails on a listed call gone, a declared call unlisted, and `Work.lua` or `Share.lua` calling an unlisted one.
-- Keep the fields the core reads on a module's record (`addon`, `title`, `short`, `workingSection`, `tester`, `once`, `state`, `stateCVars`) and writes (`category`, `layout`).
+- Keep the fields the core reads on a module's record (`addon`, `title`, `short`, `workingSection`, `tester`, `release`, `once`, `state`, `stateCVars`) and writes (`category`, `layout`).
 - Make a new need a new field.
-- Never rename or reshape the saved-table fields both generations share (`devLog`, `devLogRun`, `onceKeys`, `exchange`, `characters`, `setAside`).
+- Never rename or reshape the saved-table fields both generations share (`log`, `logLevel`, `onceKeys`, `exchange`, `characters`).
 - List each kit commit a release has put in players' hands in `tests/released.txt`.
   - The load-order spec loads each beside the current kit, in both orders.
   - The wire spec checks that a released share on other prefixes and the current one take nothing from each other, and holds a released share on the same prefixes to the same wire-format source.

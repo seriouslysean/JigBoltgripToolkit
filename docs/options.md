@@ -37,7 +37,7 @@ Build every row with `lib:BuildOptions` from one of these, and nothing else.
 
 ## Banned controls
 
-Each Deck result is one run on 2026-11-26 or 27, other addons off, kept as a summary with no log. Another addon's taint was found in one of those days' sessions.
+Each Deck result is one run on 2026-11-26 or 27, kept as a summary with no log. Another addon's taint was found in one of those days' sessions.
 
 - Dropdown (`Settings.CreateDropdown`, `Settings.SetupCVarDropdown`). Deck: it cycles, but opening it traps the cursor and breaks navigation for the session. The kit's source choice as a dropdown did that, and a slider fixed it (2026-11-26).
 - Checkbox with a dropdown (`CreateSettingsCheckboxDropdownInitializer`): the same dropdown. Never tested alone on the Deck.
@@ -243,7 +243,7 @@ Working log (after the Deck pass):
 - Defaults 1: every `checkbox` and `choice` has one.
 - Allowed controls: a `choice` has 2 to 5 stops. The row kind `button` fails.
 - Banned controls, as calls in a module's files: `AddShownPredicate`, `Settings.RegisterInitializer`, `Settings.RegisterCanvasLayoutCategory`, `Settings.RegisterCanvasLayoutSubcategory`, `CreateSettingsCheckboxSliderInitializer`, `CreateSettingsCheckboxDropdownInitializer`, `CreateSettingsExpandableSectionInitializer`, `CreateSettingsButtonInitializer`, `CreateKeybindingEntryInitializer`, `SetParentInitializer`.
-- The text rules skip a section whose heading is not in the locale file, such as a working-build test page inside `--@debug@`.
+- The text rules skip a section whose heading is not in the locale file, such as a working build's test page in `Troubleshooting.lua`.
 
 Left to review: the "-s" verb form, stops from least to most, shared stop shapes, a note that repeats its tooltip, a label that reads by itself.
 

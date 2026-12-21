@@ -31,7 +31,7 @@ Read the current versions in the toolkit checkout beside the module, `<kit>` bel
    - **Secure.** Does any Blizzard call, open, click or write start in the module's code? Match it to a clean-paths row. A DECK row is settled, an SRC or UNVERIFIED row needs its section E Deck test before release, and a trap (section D) is a finding.
    - **Fast.** Is per-row or per-redraw work cached, and are events used over timers?
    - **Preferred.** Is this Blizzard's form for the job (rules.md, "Blizzard's form", and the file it names)? A departure is a finding unless the module's `docs/design.md`, "Departs from Blizzard", records it with a measurement and approval. Report a recorded departure not yet approved as pending.
-   - **Tested for a reason.** Does each new or changed spec meet rules.md, "Tests"? Remove a spec that cannot fail, restates the code or only checks that a stand-in was called. List work only the client can prove (taint, gamepad, timing, cost) as untested in game.
+   - **Tested for a reason.** Does each new or changed spec name the bug or contract it guards and meet rules.md, "Tests"? Remove a spec that cannot fail, restates the code or only checks that a stand-in was called. List work only the client can prove (taint, gamepad, timing, cost) as untested in game.
    - **Why.** Does each comment say what the code cannot, and do docs and records read in one imperative voice?
    - **Needed.** Could a comment, trace, guard, helper or parameter be removed without loss (rules.md, Part 1, rules 7 and 16)?
 3. Run the antagonists below on a change of behavior, and in a release as part of its code audit.

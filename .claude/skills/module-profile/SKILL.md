@@ -14,7 +14,7 @@ Read the current versions in the toolkit checkout beside the module, `<kit>` bel
 - `docs/rules.md`, "Performance", "Working build helpers", "Working build" and "Tester build".
 - `docs/game.md`, "Clean paths: make Blizzard's UI act without taint" and "Profiler".
 - `docs/setup.md`, for test copies, Deck logs and captures.
-- The module's own `docs/design.md`, so a run does not repeat what has been seen.
+- The module's own `docs/design.md` and the kit's `docs/game.md`, so a run does not repeat what has been seen.
 
 ## Steps
 

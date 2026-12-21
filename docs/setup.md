@@ -8,7 +8,6 @@ The steps for taking a newer kit, copying test builds and reading what they logg
   - It copies the three kit files, the shared `tests/` files and the opening of `AGENTS.md` into each module, points its workflows at the kit's commit and runs its `scripts/check`.
   - It skips a module on the one-file kit (`JigBoltgripToolkit-1.0`) and one whose core is newer.
   - It commits nothing.
-  - A module on a released kit gives `LoadSaved` its `newer` and `unreadable` lines as plain strings, which print as they are.
 - Run `tools/sync-modules.sh --dry-run` to list what differs, with each module's kit `MINOR`, workflow pin and newest released kit.
 
 ## Test copies
@@ -17,6 +16,7 @@ The steps for taking a newer kit, copying test builds and reading what they logg
 - Copy a build to the Deck when asked, with the game running or not. A reload loads it, and a new addon's folder needs the game restarted.
 - The copy's TOC version becomes `<short>[+]@SS <full hash> <UTC time>`.
   - `+` marks uncommitted work, which the copy keeps as a snapshot commit under `refs/deck/`.
+  - With `--release` it is `0.0.0-<short>...` and the TOC's debug block is left out, so the copy logs and looks as a release does. Take page shots on one ([assets.md](assets.md)).
 - A working build names itself in the top-left corner, `jbg<MINOR> / <short>.<token> / ...` (`jbg57 / rv.a81c4ef@08`), and releases never show it.
 - Releases take the tag through `@project-version@`.
 
