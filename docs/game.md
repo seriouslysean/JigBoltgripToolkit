@@ -1,13 +1,12 @@
 # Game
 
-What WoW Forever's client does, measured or read in Blizzard's code. Game facts go here, and each module's decisions in its `docs/design.md`.
+What WoW Forever's client does, measured or read in Blizzard's code. Put game facts here and each module's decisions in its `docs/design.md`.
 
 - Blizzard's UI source: [Gethe/wow-ui-source, `forever` branch](https://github.com/Gethe/wow-ui-source/tree/forever).
 - The rules that follow from these: [rules.md](rules.md), "Gamepad UI".
 - Seen: in game on 71037 or a later 1.60.1 build, not again on 71139, device named only when recorded.
 - Source: Blizzard's UI source at d3c9f5a, build 71542.
 - Not seen: open.
-- A section marked Tackletron comes from Tackletron's notes at c897b75.
 
 ## Gamepad
 
@@ -15,7 +14,7 @@ What WoW Forever's client does, measured or read in Blizzard's code. Game facts 
 - Navigation refuses to move when it reads a value addon code wrote. `SmartNavigation:Navigate` calls `SelectButton`, whose `EnsureIsSecure` fails and prints "Interface action failed because of an AddOn" (`SmartNavigation.lua`).
 - Scrolling a Blizzard `ScrollBox` reads each row's element data (`HandleScroll`). Rows an addon inserts break the whole list (Recipe Vacuum, Steam Deck, 2026-11-26).
 - That message fires no event and leaves the taint log empty. Blizzard prints it once a session (`ChatFrameUtilOverrides.lua`, `DisplayInterfaceActionBlockedMessage`).
-  - A full working build logs every burst of refusals, with the stack (decision 0125). A tester build logs the one Blizzard prints.
+  - A working build logs every burst of refusals with the stack, and a player's build logs the one Blizzard prints.
 - Opening a Blizzard menu or panel from addon code taints the gamepad frame manager's state (Recipe Vacuum, Deck, 2026-11-26, and Stanzilla/WoWUIBugs#896).
   - A later secure reader is blocked with `ADDON_ACTION_FORBIDDEN: SetPreferredGamepadInteractTarget()` (`MainActionBarFrame.lua`, `UpdateInteractIcons`).
 - Taint spreads. After Recipe Vacuum's list insertion, opening the character window from the gamepad radial raised "attempt to compare a secret number value (execution tainted by 'RecipeVacuum')" in `TextStatusBar.lua`.
@@ -26,25 +25,21 @@ What WoW Forever's client does, measured or read in Blizzard's code. Game facts 
   - Loading Blizzard's addon from a module risks taint. Build the frame from the template's own textures.
 - `ProfessionsOutputButtonTemplate`'s ring is 68 px on a 47 px button. It needs about 10 px clear on each side. Blizzard's schematic gives it 28.
 - The professions window's gamepad Create press clicks `CraftingPage.CreateButton` whenever it is enabled, even hidden (`Blizzard_ProfessionsFrame.lua`, `CanCreate`).
-- Under the Gamepad UI Forever shows one UI window at a time.
+- Under the Gamepad UI Forever shows one UI window at a time. Opening the character window from the gamepad radial closed Professions (Steam Deck, 2026-11-26).
 - `InputUtil.lua` switches interface style (Mkb or Gamepad) on `INPUT_DEVICE_INTERFACE_TRANSITION` with no reload. The kit asks `IsGamepadUI()` at each use.
   - Not yet seen on the Deck, whether `InputUtil.IsGamepadUIEnabled()` itself changes on a live switch.
   - The event carries `newMode, oldMode` (source, `Blizzard_APIDocumentationGenerated/InputDocumentation.lua:343-349`).
 - Taint blame follows the file a function came from. LibStub keeps the first-loaded copy of the highest `MINOR`. The game names the alphabetically first addon carrying the core for any taint the core causes.
   - Seen on the Deck, 2026-11-27. `taint.log` showed Tackletron's options built from `AutoOmniadjustor/Libs/JigBoltgripToolkit`.
-  - The work file runs from each module's folder and is named for its module. The split's taint attribution is not yet seen on the Deck.
-  - The working build files each error and block under the module its stack names, not the game's blame (decision 0065).
-  - A refusal made in Blizzard's own code names no addon, and its stack may hold no toolkit addon. The line then adds `stack_addon=`, the first other addon on the stack. On the Deck, 2026-12-15, two refusals in `SecureHelper.lua` (`RefreshButtonGroups`) were set off by another addon's `CreateFrame` on the loot window, and were logged as `owner=unknown blamed=-`.
-  - The stack keeps its top 12 lines and bottom 8. With only the top, a refusal under `Menu.lua` lost the code that opened the menu (Deck, 2026-12-15).
-- A block with no "Execution tainted ... while reading global" line before it means the tainted value is a field on a Blizzard table, which `taintLog` never names.
-  - The working build lists, on each blocked action, every field an addon wrote in the gamepad and action bar tables, as `tainted field path=… addon=…`, depth 4, first 40. The gamepad tables are walked first, so the action bar never crowds them out of the 40.
-  - A burst of blocks gets one such list, then a `blocked again count=…` line each time the count doubles (decision 0122).
-  - The working build also walks `GamepadSharedUtility.InputBindingManager` as the options close, after the input device changes and after a refused interface action, and writes `taint scan why=… paths=… ms=… by=<addon>:<count>` with up to five paths for each addon. One asked for in a fight runs as the fight ends.
+  - `Work.lua` runs from each module's folder and is named for its module. Its taint attribution is not yet seen on the Deck.
+  - A refusal made in Blizzard's own code names no addon, and its stack may hold no toolkit addon. The kit's line then adds `stack_addon=`, the first other addon on the stack. On the Deck, 2026-12-15, two refusals in `SecureHelper.lua` (`RefreshButtonGroups`) were set off by another addon's `CreateFrame` on the loot window, and were logged as `owner=unknown blamed=-`.
+  - The kit keeps a stack's top 12 lines and bottom 8, because the top alone lost the code that opened a menu in a refusal under `Menu.lua` (Deck, 2026-12-15).
+- A block with no "Execution tainted ... while reading global" line before it means the tainted value is a field on a Blizzard table, which `taintLog` never names. The working build's field list names it ([rules.md](rules.md), "Working build helpers").
   - A row of any addon's options page has fields that addon wrote (`tooltipFunc`, the cursor anchor), as Blizzard draws it with the row's own `InitFrame`. Alone they are no fault (Deck, 2026-12-13, every toolkit page).
   - Touching the Deck's trackpad fires `GAME_PAD_ACTIVE_CHANGED` and not `INPUT_DEVICE_INTERFACE_TRANSITION`: six flips wrote no line for the second (Deck, 2026-12-13, Tackletron `2203edb`).
-  - Gamepad tables: `GamepadSharedUtility`, `GamepadMainActionBarFrame`, `GamepadMode`, `CVarCallbackRegistry` and, walked last, `SmartNavigation`, chosen from the `SetPreferredGamepadInteractTarget` blocks of 2026-11-27 (Tackletron 11:50, AutoOmniadjustor 07:02).
-  - Action bar tables: `OverrideActionBar`, `MainActionBar`, `ActionBarButtonEventsFrame`, `ActionBarActionEventsFrame` and `HelpTip`, chosen for the `OverrideActionBarButton3:SetAttribute()` block of 2026-11-25.
-  - A frame in the list is named by its global name. A frame with none is named by its path, with `[table]` where a set keys it.
+  - The gamepad tables walked are `GamepadSharedUtility`, `GamepadMainActionBarFrame`, `GamepadMode`, `CVarCallbackRegistry` and, last, `SmartNavigation`, the ones behind the `SetPreferredGamepadInteractTarget` blocks of 2026-11-27.
+  - The action bar tables walked are `OverrideActionBar`, `MainActionBar`, `ActionBarButtonEventsFrame`, `ActionBarActionEventsFrame` and `HelpTip`, the ones behind the `OverrideActionBarButton3:SetAttribute()` block of 2026-11-25.
+  - A frame in the list is named by its global name, else by its path, with `[table]` where a set keys it.
 - Every button made from `ActionBarButtonTemplate` registers in `ActionBarButtonEventsFrame.frames`, a list, when it loads. The gamepad bars' standard buttons load through the same code (read in source, `Blizzard_ActionBar/Shared/ActionButton.lua:469` and `1714-1716`, `Blizzard_GamepadActionBars/ActionBarButton.lua:1055-1058`).
 - `ActionBarActionEventsFrame.frames` is a set keyed by the button frames themselves, each set to itself (read in source, `ActionButton.lua:348-350`).
 - A frame pool keeps its active frames as keys set to `true`, so `HelpTip.framePool.activeObjects` reaches each shown tip only through a key (read in source, `Blizzard_SharedXMLBase/Pools.lua:150`, `Blizzard_SharedXML/HelpTip.lua:150`).
@@ -59,9 +54,10 @@ What WoW Forever's client does, measured or read in Blizzard's code. Game facts 
 - The Steam Deck's key picker has no Print Screen. Bind a numpad key (Num Pad \* ignores Num Lock) to a back button with Double Press, and WoW's Screen Shot to that key.
   - Each screenshot is logged (`SCREENSHOT_SUCCEEDED`) with the file's time stamp.
 - An addon-made `ScrollBox` is refused at selection. `EnsureIsSecure` under `SelectButton` prints "Interface action failed because of an AddOn". Its rows are found (Deck, 71139, 2026-11-30).
-- A plain `ScrollFrame` scrolled by engine calls navigates clean, over a hundred moves (Deck, 71139, 2026-11-30).
-- The nearest-button search measures a button from its rect's centre unless it has a custom cursor anchor (`SmartNavigation_SetCustomCursorAnchorPointForFrame`). Small controls beat a 270 px row (Deck, 71139, 2026-11-30).
-- `HandleScroll` centres the button the search lands on, so each re-entry can move a list half a view (Deck, 71139, 2026-11-30).
+- A plain `ScrollFrame` scrolled by engine calls navigates clean, over a hundred moves (Deck, 71139, 2026-11-30). Recipe Vacuum's list, with real buttons near the view only, took 88 and 104 cursor moves with no refusal.
+- A pool of one screenful of relabelled rows left the d-pad stuck at the last row shown (Steam Deck, 2026-11-26).
+- The nearest-button search measures a button from its rect's center unless it has a custom cursor anchor (`SmartNavigation_SetCustomCursorAnchorPointForFrame`). Small controls beat a 270 px row (Deck, 71139, 2026-11-30).
+- `HandleScroll` centers the button the search lands on, so each re-entry can move a list half a view (Deck, 71139, 2026-11-30).
 - The wrapped `SelectTopLeftButton()` and `SetTargetButtonForFrame(activeInfo.frame, button)` move the cursor from addon code out of combat, clean (Deck, 2026-11-29, build not recorded).
 - `SetScrollFrameForFrame` on a Blizzard window's record points the right stick at an addon's scroll frame, clean (Deck, 71139, 2026-11-30).
 - The cursor stays drawn where a button was when that button hides (Deck, 2026-11-29).
@@ -72,9 +68,11 @@ What WoW Forever's client does, measured or read in Blizzard's code. Game facts 
   - The frame controls manager binds both triggers to move between windows (source, `Blizzard_GamepadSharedUtility/FrameControlsManager.lua:181-185`).
   - None of the three binds a stick press.
 
+- A layout that moves on focus moves rows under the cursor (Recipe Vacuum's panel, 2026-11-26).
+
 ## Gamepad buttons and bars
 
-Tackletron. All read from source.
+All read from source.
 
 - Interact (slot 5) acts on release for a tap and at 0.5 s for a hold (`MainActionBarFrame.lua`, `SetupNonBindableInteractFunction`; `InputButtonUtility.lua`).
 - Inspect (slot 6) acts on release and opens the target's menu. With no target it does nothing (`SetupNonBindableInspect`).
@@ -91,8 +89,6 @@ Tackletron. All read from source.
 
 ## Interact and soft targets
 
-Tackletron.
-
 - The Interact Key is unbound by default, and Enable Interact Key is off by default (seen).
 - Keyboard and mouse soft interact is `SoftTargetInteract` with `Enum.SoftTargetEnableFlags.Kbm` (source).
 - Nearby players count as soft interact targets (seen).
@@ -102,15 +98,13 @@ Tackletron.
 - Keyboard and mouse reach: `SoftTargetInteractRange` 10, `SoftTargetInteractArc` 0, directly ahead (Ketho/BlizzardInterfaceResources, `forever`).
 - On a controller Blizzard sets temporary 20 and 1 (source, `Blizzard_Gamepad/Core.lua`, `SetupCVarsForInputMode`).
 - `SoftTargetInteractRange` sets how far a target is picked, not how far it is reached (seen, Deck, gamepad, 2026-12-11).
-- Past reach the pick still shows and the Interact button is greyed. A press does nothing (same test).
+- Past reach the pick still shows and the Interact button is grayed out. A press does nothing (same test).
 - The nearest object takes the pick (same test).
 - With the range at 20, a herb stays the pick out to 16.1 yd and is not picked from 17.4 yd (seen, Mac, 2026-12-11).
 - `UnitPosition("player")` returns a position on this client (same test).
 - Not measured, whether the client accepts a range above 20, and how far other kinds of object are picked.
 
 ## Secure buttons and combat
-
-Tackletron.
 
 - Order the templates `ActionButtonTemplate, SecureActionButtonTemplate`, as `ActionButton.lua` does (seen).
 - The other order lets `Flyout_OnClick` (`Blizzard_Flyout/Flyout.xml`) replace the secure click, and the button does nothing (seen).
@@ -144,9 +138,8 @@ Tackletron.
 
 ## Taint
 
-Tackletron.
-
 - `HelpTip:Show` writes the tip's `info` on a pooled Blizzard frame (source, `Blizzard_SharedXML/HelpTip.lua`, `Show`, `HelpTipTemplateMixin:Init`).
+- Blizzard's action bar update then reads it tainted and is blocked in combat (Tackletron, 2026-11-27).
 - The override bar's buttons walk every active tip on each slot change, and the next sets a protected attribute (source, `OverrideActionBar.lua`, `ActionButton.lua`).
 - That is the likely cause of "ADDON_ACTION_BLOCKED Tackletron, OverrideActionBarButton3:SetAttribute()" (2026-11-25). Read in source, a Mac `taint.log` would confirm it.
 - `hooksecurefunc` on `GamepadSharedUtility.InputBindingManager`'s `AddBindingSet`, `RemoveSet` and `ClearBindings` was followed by blocks on `SetPreferredGamepadInteractTarget` (Deck `taint.log`, 2026-11-27).
@@ -155,8 +148,6 @@ Tackletron.
 - `UpdateInteractIcons` fires `Gamepad.PreferredGamepadInteractTargetChanged` after that protected call (source, `MainActionBarFrame.lua`).
 
 ## Temporary CVars
-
-Tackletron.
 
 - `C_CVar.SetTempCVar` values are never saved. `C_CVar.RemoveTempCVar` brings back the saved value (source, `Blizzard_Gamepad/Core.lua`).
 - A reload keeps temporary values. `PLAYER_LOGOUT` fires on a reload too.
@@ -178,6 +169,7 @@ Tackletron.
 
 ## Settings pages
 
+- An XML template in an embedded library is defined again by each addon that embeds it, and the client warns on the second (in game, 2026-11-25).
 - Blizzard orders its Settings pages with `CUSTOM_GAMEPLAY_SETTINGS_ORDER` (`GameplaySettingsGroup.lua`) and titles them `COMBAT_LABEL`, `SETTINGS_KEYBINDINGS_LABEL`, `AUDIO_LABEL`.
 - `CreateSettingsButtonInitializer`'s click handler receives the clicked button (`Blizzard_SettingControls.lua`), not text.
 - An addon's Settings dropdown runs the addon's option function when opened, so it taints under the Gamepad UI. Blizzard's slider opens no menu.
@@ -194,6 +186,7 @@ Tackletron.
 ## Text and language
 
 - `string.lower` folds only A to Z. `CaseAccentInsensitiveParse(text)` is the client's fold for every language, and `strcmputf8i` compares the same way.
+- A chat line with no System type id keeps its own color when the player changes the System color, because only the id applies it (source, `ChatFrameUtil.lua:312-315`).
 
 ## Saved data
 
@@ -201,15 +194,14 @@ Tackletron.
 
 ## Repository and CI
 
-- The Battle.net Agent sets every file under `/Applications/World of Warcraft` to mode 777 and follows the `AddOns` symlinks into the module clones (2026-11-28).
+- The Battle.net Agent sets every file under `/Applications/World of Warcraft` to mode 777 and follows `AddOns` symlinks into what they point at (2026-11-28).
   - Its log reads "Build marked non-playable for wowf: Permissions check failure (2113)", then "Start Update of wowf", in the second the modes change.
-  - Set `git config core.fileMode false` in every checkout symlinked into `AddOns`, or git shows each file changed to 100755.
+  - A linked checkout then shows each file changed to 100755 unless it sets `git config core.fileMode false`.
 - CurseForge's Update writes through an `AddOns` symlink (Mac, 2026-12-16).
   - It deletes from the link's target every folder its package ships, sets most remaining files to mode 777, then puts a real folder in place of the link.
   - Folders and top-level files the package does not ship stay.
   - It updates only the addons listed in its `AddonGameInstance.json`.
-- With `core.fileMode false` a new script is committed without its execute bit, and CI cannot run it (exit 126). Run `git update-index --chmod=+x <file>`.
-- Run a module's CI with act before its first push, not only the kit's.
+- With `core.fileMode false` a new script is committed without its execute bit, and CI cannot run it (exit 126).
 
 ## Addon list and menu
 
@@ -239,7 +231,7 @@ Read from source, `forever` branch, 2026-11-30.
 ## Instances
 
 - Inside a party instance the target, the last cast's target and a corpse's tooltip name are hidden (Stockade, Deck, 2026-11-29; corpse 6 of 6, Deadmines, 71139, 2026-12-01).
-- Inside, `C_Map.GetBestMapForUnit("player")` is nil (Stockade, Deck, 2026-11-29; Shadowfang Keep, Mac, 2026-11-28).
+- Inside, `C_Map.GetBestMapForUnit("player")` is nil (Stockade, Deck, 2026-11-29; Shadowfang Keep, Mac, 2026-11-28, 153 loot windows with no map).
 - Inside, `GetSubZoneText()` is the dungeon's name. `GetInstanceInfo()` gives type, ID and name.
 - Inside, every quest field of a unit's tooltip (`C_TooltipInfo.GetUnit`) is hidden, in and out of combat: the title's `id`, the player line's `guid`, `completed`, `numFulfilled` and `numRequired` (Buzzbuckle, Deck, instance 2998, 71346, 2026-12-13).
   - None of 77 titles, 296 player lines and 296 objectives was readable. Outside, all 1222 objectives were.
@@ -289,13 +281,11 @@ Read from source, `forever` branch, 2026-11-30.
 - `IsTradeskillTrainer()` is false for some NPCs that teach recipes (Odd Child, Westfall).
 - A service's spell ID is the `id` of `C_TooltipInfo.GetTrainerService(index)`.
 - `GetProfessions()` gives nothing while an addon's files load. A session line written at `ADDON_LOADED` read no ranks for a level 30 character with professions (Deck, 2026-11-29, 8 of 8 session lines).
-  - The kit writes them on `PLAYER_ENTERING_WORLD` instead (`LogCharacter`). Not seen whether the ranks can be read there. The next Deck log's session lines settle it.
+  - The kit writes them on `PLAYER_ENTERING_WORLD` instead (`LogCharacter`). Not seen whether the ranks can be read there.
 - `GetProfessions` returns a different order on Forever (Tackletron; source, `Camelot/Blizzard_ProfessionsFrame.lua`). Read a skill with `C_SkillInfo.GetSkillLineInfoByID(skillLine)`.
 - Its `modifier` is the live bonus the Skills frame prints as "(+N)". Fishing rose from 55 to 63 on eating Bristle Whisker Catfish (Tackletron, seen).
 
 ## Items, effects and messages
-
-Tackletron.
 
 - `UI_INFO_MESSAGE` and `UI_ERROR_MESSAGE` types are indexes. `GetGameMessageInfo(type)` gives the string ID (source, `UIErrorsFrame.lua`, `VoiceUtils.lua`).
 - Not seen, whether `GetGameMessageInfo(418)` gives `ERR_FISH_ESCAPED` (type 418, working log, 2026-11-25).
@@ -312,14 +302,23 @@ Tackletron.
 
 ## Profiler
 
-- `C_AddOnProfiler`'s `LastTime`, read in `OnUpdate`, is the frame `elapsed` measures, for the whole game and for addons (Deck, 71346, 2026-12-14).
+- `C_AddOnProfiler` is the measure the game warns by. "Current CPU" is `RecentAverageTime` and "Peak CPU" is `PeakTime` (`Blizzard_AddOnList/AddonList.lua`).
+- The game's warning is `C_AddOnProfiler.CheckForPerformanceMessage`, polled every 10 s out of combat (`Blizzard_AddOnPerformance/AddOnPerformance.lua`).
+- It counts all of an addon's code in a frame, in buckets over 1, 5, 10, 50, 100, 500 and 1000 ms (`Enum.AddOnProfilerMetric`).
+- It charges a path to the addon that started it (tested on the Deck).
+  - An event, timer or hook that another addon's code sets off is charged to that other addon.
+  - An `OnUpdate` is charged to the addon that made its frame while it loaded.
+- It counts nothing on a path that Blizzard's code starts ([warcraft.wiki.gg](https://warcraft.wiki.gg/wiki/API_C_AddOnProfiler.GetAddOnMetric)). `EventUtil.ContinueOnPlayerLogin` is taken to be one, not yet tested.
+- An addon's number can miss its own work. Bindarang's read 0.0 while its own timing had 13 frames over 10 ms (Deck, 2026-12-12).
+- An addon's number can hold another's work, so match the frame's time and size against every module's log first.
+- `LastTime`, read in `OnUpdate`, is the frame `elapsed` measures, for the whole game and for addons (Deck, 71346, 2026-12-14).
   - `GetApplicationMetric` matched `elapsed` on every long frame.
-  - Addons, two trainer visits (Recipe Vacuum 5591200, core `MINOR` 144): an addon's 2.1 ms and 0.6 ms steps ran in the frame after a 315 ms and a 163 ms frame. The next frame's `GetTopKAddOnsForMetric` gave that addon 2.6 and 1.1 ms. The long frame's own reading did not name it.
-  - An earlier note here said addon readings belong to another frame. It set a 19.3 to 26.6 ms step beside the long frame logged after it. In two of those three visits the times put the long frame after the step's frame, not on it. The third fits either.
+  - Over two trainer visits (Recipe Vacuum 5591200, core `MINOR` 144), an addon's 2.1 ms and 0.6 ms steps ran in the frame after a 315 ms and a 163 ms frame. The next frame's `GetTopKAddOnsForMetric` gave that addon 2.6 and 1.1 ms, and the long frame's own reading did not name it.
+- A frame made inside a shown hierarchy costs 6 to 19 ms, and under a hidden holder about 0.16 ms (35 frames in 7.6 ms, Recipe Vacuum, Deck, 71139, 2026-11-30).
 
 ## Audited source
 
-- The commit of Gethe/wow-ui-source `forever` the kit's lists, citations and notes were last checked against. `tools/client-audit.sh` starts from it. Each audit moves it (`.claude/skills/client-audit/SKILL.md`).
+- This is the Gethe/wow-ui-source `forever` commit the kit's lists, citations and notes were last checked against. `tools/client-audit.sh` starts from it, and each audit moves it ([client-audit](../.claude/skills/client-audit/SKILL.md)).
 - Last audited: 1.60.1.71542, `d3c9f5a2632e742b0314bd01ac547abf30d4b8f5`.
 
 # Clean paths: make Blizzard's UI act without taint
@@ -327,7 +326,7 @@ Tackletron.
 WoW Forever 1.60.1 (Interface 16001), Camelot overrides, Gamepad UI. Read this before any code that opens, clicks or changes something of Blizzard's.
 
 - Every `file:line` is under `Interface/AddOns/` of [Gethe/wow-ui-source, `forever`](https://github.com/Gethe/wow-ui-source/tree/forever).
-- DECK: measured on the Steam Deck (decision 0068 and the client notes).
+- DECK: measured on the Steam Deck.
 - SRC: read in Blizzard's source for this client.
 - WEB: warcraft.wiki.gg, fetched 2026-11-27.
 - UNVERIFIED: inferred. Run its test in E before relying on it, then mark it DECK.
@@ -335,7 +334,7 @@ WoW Forever 1.60.1 (Interface 16001), Camelot overrides, Gamepad UI. Read this b
 
 ## Gamepad UI at a glance
 
-What addon code can do under the Gamepad UI, each row with its source. Safe is measured clean on the Deck. Taints is measured on the Deck (DECK) or read in Blizzard's source (SRC). Unknown is untested, contradicted or a cause not yet separated. Only a proven cause becomes a ban in rules.md.
+What addon code can do under the Gamepad UI, each row with its source. Safe is measured clean on the Deck. Taints is measured on the Deck (DECK) or read in Blizzard's source (SRC). Unknown is untested, contradicted or a cause not yet separated. Only a proven cause becomes a ban in [rules.md](rules.md).
 
 | Call or path | Status | Source |
 |---|---|---|
@@ -362,7 +361,7 @@ What addon code can do under the Gamepad UI, each row with its source. Safe is m
    - Addon code runs before (`PreClick`) or after (`PostClick`, `hooksecurefunc`), never inside.
 4. Script text is code: `/run`, `/script`, `/dump` and any `macrotext` that runs them taint (DECK: `ForceTaint_Strong`). A Blizzard-handled slash command (`/mappin`) does not (DECK).
 5. Reading is free (post-hooks, events, `C_*` getters). Taint starts at a write into Blizzard tables, frames, menus, panels, `UIPanelWindows` or SmartNavigation state, or a `ShowUIPanel`/`HideUIPanel` call.
-6. In combat no protected frame can be shown, hidden, moved, enabled or given attributes. Hide and unanchor the addon's on `PLAYER_REGEN_DISABLED`. Place them again on `PLAYER_REGEN_ENABLED` (rules.md, "Gamepad UI").
+6. In combat no protected frame can be shown, hidden, moved, enabled or given attributes. Hide and unanchor the addon's on `PLAYER_REGEN_DISABLED`. Place them again on `PLAYER_REGEN_ENABLED` ([rules.md](rules.md), "Gamepad UI").
 
 ## B. Clean patterns
 
@@ -384,7 +383,7 @@ What addon code can do under the Gamepad UI, each row with its source. Safe is m
 - B6. `SetOverrideBinding(owner, true, key, "<BINDING NAME>")`, `SetOverrideBindingClick(owner, true, key, "<global button name>", button)`, `SetOverrideBindingMacro`: the client runs the binding body from the press.
   - Names: `TOGGLEPROFESSIONBOOK` (`ToggleProfessionsBook()`), `TOGGLEWORLDMAP`, `TOGGLEQUESTLOG`, `TOGGLESPELLBOOK`, `TOGGLETALENTS`, `TOGGLEACHIEVEMENT`, `TOGGLECOLLECTIONS*`, `TOGGLEFRIENDSTAB`, `TOGGLEGAMEMENU`, `TOGGLEENCOUNTERJOURNAL`, `CLICK <button>:<mouse button>` (SRC `Blizzard_FrameXML/Bindings_Camelot.xml:1169-1271`).
   - Out of combat only, for the addon that made the frame. Restricted-snippet form: `Blizzard_RestrictedAddOnEnvironment/RestrictedFrames.lua:545-596`.
-  - UNVERIFIED on the Deck (E3). Override bindings outrank the gamepad bar context (client notes; Tackletron 2026-11-26).
+  - UNVERIFIED on the Deck (E3). Override bindings outrank the gamepad bar context (Tackletron, 2026-11-26).
 - B7. A hyperlink the player clicks in a Blizzard chat frame runs Blizzard's handler ("Hyperlink handlers").
   - Call path: `ChatFrameMixin:OnHyperlinkClick`, `SetItemRef`, `LinkUtil.ProcessLink` (SRC `Blizzard_ChatFrameBase/Shared/ChatFrame.lua:19-25`, `Blizzard_UIPanels_Game/Mainline/ItemRef.lua:6-26`, `Blizzard_SharedXML/LinkUtil.lua:1-65,170-205`).
   - SRC only: UNVERIFIED on the Deck (E5), as is whether a gamepad can click a chat link.
@@ -400,7 +399,7 @@ What addon code can do under the Gamepad UI, each row with its source. Safe is m
   - Wrapped methods: `SetTargetButtonForFrame`, `SelectFirstButton`, `SelectTopLeftButton`, `ShowCursor`, `HideCursor`, `RefreshButtonGroups`, `HandlePanelOpen`, `SetScrollFrameForFrame`, `SetWrapping`, `SetUseGridNavigation`, `SetRightStickScrollingEnabled`.
   - SRC `Blizzard_GamepadSmartNavigation/SecureHelper.lua:1-224`, `Utility.lua:18-180,414-600`, `SmartNavigation.lua:274-1797`. `SelectButton` is not wrapped (`EnsureIsSecure`, line 652): use `SetTargetButtonForFrame`.
   - DECK, 2026-11-29, Recipe Vacuum `85ec518`, tester build, out of combat: `SelectTopLeftButton()` moved the cursor to the active window's first button.
-  - Same pass: `SetTargetButtonForFrame(activeInfo.frame, button)` moved it to an addon button and to a Blizzard tab, then took `nil` to clear. No "Interface action failed", no error in the log (the client notes, "Gamepad").
+  - Same pass: `SetTargetButtonForFrame(activeInfo.frame, button)` moved it to an addon button and to a Blizzard tab, then took `nil` to clear. No "Interface action failed", no error in the log ("Gamepad" above).
   - UNVERIFIED (E7): the refusal in combat, windows opened later in the session, the rest of the list.
   - A wrapped call validates the call, not the values: reading a tainted argument inside can still taint.
 - B12. Tooltips: `GameTooltip:SetItemByID`, `SetSpellByID` and the like run through secure delegates, so tainted code may show standard tooltips (SRC `Blizzard_SharedXMLGame/Tooltip/TooltipDataHandler.lua:489-503`).
@@ -498,18 +497,18 @@ Macro-run caveats:
 - D7. Panels that select a SmartNavigation button on show taint when addon code began the open (D1) or addon-owned rows sit in their button groups.
   - `WorldMapMixin:FocusDetails/FocusMap` (`Blizzard_WorldMap.lua:611-640`), and `SettingsPanelMixin` (`Blizzard_SettingsPanel.lua:197,1041,1052,1171`, `Blizzard_CategoryList.lua:251`).
   - Professions book page (`Blizzard_ProfessionsFrame.lua:644`), recipe page (`:716`), search box (`:989`), `CharacterFrame.lua:401-496` (Camelot), and merchant, loot, quest, gossip frames.
-- D8. Loading a load-on-demand Blizzard addon from addon code (`ProfessionsFrame_LoadUI()`, `C_AddOns.LoadAddOn("Blizzard_*")`, `Calendar_LoadUI()`) risks taint (client notes). UNVERIFIED whether the load alone taints.
+- D8. Loading a load-on-demand Blizzard addon from addon code (`ProfessionsFrame_LoadUI()`, `C_AddOns.LoadAddOn("Blizzard_*")`, `Calendar_LoadUI()`) risks taint. UNVERIFIED whether the load alone taints.
   - Blizzard's own handlers load untainted (`HandleTradeSkillShow` calls `ShowProfessionsFrame`, SRC `Blizzard_Game/Mainline/EventImplementation.lua:475`).
 - D9. Calling `SetItemRef(link, ...)` or `ChatFrame:OnHyperlinkClick` from an addon frame's OnHyperlinkClick: the handler runs under addon taint, like D1 (SRC `ChatFrame.lua:19-25`, `ItemRef.lua:6`).
 - D10. `type="click"` on a delegate with `ScriptedInput` forbidden or access constraints: silently refused (SRC `SecureTemplates.lua:561`).
 - D11. A secure button registered `AnyUp` only while `ActionButtonUseKeyDown` is 1, or the reverse, does nothing: the click fires on the event `useOnKeyDown` selects (SRC `SecureTemplates.lua:792-826`).
 - D12. A custom `_type` function, `menu-function`, `OnSmartNavClick` and `PreClick` are addon code and run insecure (`forceinsecure()`, `SecureTemplates.lua:744`). Fine for the addon's frame, never for Blizzard state.
 - D13. Changing attributes of, showing, hiding, moving or enabling a protected button in combat is refused. SmartNavigation overrides likewise (`IsSecureOrOutOfCombatRestriction`). WEB. SRC `SecureHelper.lua:25-27`.
-- D14. `C_SettingsUtil.OpenSettingsPanel` or `Settings.OpenToCategory` from addon code: `FocusContainer`/`SelectButton` were blocked after it (client notes). Whether the event path alone is clean is unmeasured.
+- D14. `C_SettingsUtil.OpenSettingsPanel` or `Settings.OpenToCategory` from addon code: `FocusContainer`/`SelectButton` were blocked after it. Whether the event path alone is clean is unmeasured.
   - SRC `Blizzard_Settings.lua:144`, `SettingsPanel.lua:145`.
 - D15. `CreateSecureDelegate`, `secretunwrap`, `loadstring_untainted`, `CreateSecureMixinCopy` are `nil` after Blizzard loads (SRC `Blizzard_EnvironmentCleanup/Mainline/EnvironmentCleanup.lua:272-277`).
-- D16. Never cache the interface style at load (`InputUtil.IsGamepadUIEnabled`): it switches on `INPUT_DEVICE_INTERFACE_TRANSITION` without a reload (client notes).
-- D17. Addon-inserted rows in a Blizzard `ScrollBox` or Settings list: `HandleScroll` reads each row's element data, and tainted rows break the whole list. DECK (client notes).
+- D16. Never cache the interface style at load (`InputUtil.IsGamepadUIEnabled`): it switches on `INPUT_DEVICE_INTERFACE_TRANSITION` without a reload.
+- D17. Addon-inserted rows in a Blizzard `ScrollBox` or Settings list: `HandleScroll` reads each row's element data, and tainted rows break the whole list. DECK.
 - D18. Camelot has no `ProfessionsBookFrame`: the Professions micro button toggles `ProfessionsFrame` (SRC `Camelot/MainMenuBarMicroButtonsOverrides.lua:33`).
 - D19. A function as a proxy setting's default or name, from addon code: `ProxySettingMixin:Init` calls it unprotected, so `SettingsPanel:RegisterSetting` writes a tainted entry in `SettingsPanel.settings`. Every action button's click walks that table (`Settings.GetValue("lockActionBars")`) and is blocked when the walk passes the entry first. DECK, 71309, 2026-12-07 (`UseAction()` blocked from a gamepad press, 1 of 3 sessions).
   - SRC `Blizzard_Settings_Shared/Blizzard_Setting.lua:3,32,46,340`, `Blizzard_SettingsInbound.lua:213-216`, `Blizzard_SettingsPanel.lua:760,778-786`, `Blizzard_ActionBar/Shared/ActionButton.lua:1409`. Getter and setter are called under `securecallfunction` and are safe ([decision 0107](decisions/0107-sharing-waits-while-chat-is-unavailable.md)).
