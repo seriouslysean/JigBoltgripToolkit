@@ -744,7 +744,7 @@ What a report needs.
 - `EnableWorkingBuild` runs from `StartLog` and a module never calls it.
   - It turns on Lua errors and the taint log as temporary values and prints blocked actions (`ADDON_ACTION_BLOCKED`, `ADDON_ACTION_FORBIDDEN`).
   - It writes each blocked action, "interface action failed" message and Lua error once, with its stack, to the log of the module the stack names.
-  - It tags a stack through kit code only as `[kit, via <Folder>'s copy]`, and one with no addon file as `[game blames <addon>]`.
+  - It tags a stack through kit code only as `owner=kit copy=<Folder>`, and one with no toolkit addon as `owner=unknown blamed=<addon>`.
   - On a blocked action it lists the fields an addon wrote in the gamepad and action bar tables (`tainted field path=... addon=...`, depth 4, first 40, gamepad tables first), and a burst gets one list, then a `blocked again count=...` line each time the count doubles.
   - It also walks `GamepadSharedUtility.InputBindingManager` as the options close, after the input device changes and after a refused interface action, and writes `taint scan why=... paths=... ms=... by=<addon>:<count>`, at most five paths an addon, waiting for a fight to end.
 - `lib:StartLog(module, saved, handlers)` starts the log once saved data is loaded, and `handlers` run while it logs.
