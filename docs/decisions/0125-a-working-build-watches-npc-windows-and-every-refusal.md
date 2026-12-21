@@ -1,7 +1,7 @@
 # 0125. A working build watches NPC windows, and every refused interface action
 
 - Date: 2026-12-13
-- Status: accepted
+- Status: accepted, the window watch superseded by 0135
 - Scope: the toolkit and every module
 - Kind: logging
 

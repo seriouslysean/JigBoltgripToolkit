@@ -1,7 +1,7 @@
 # 0118. A player's build reads memory only at logout
 
 - Date: 2026-12-12
-- Status: accepted, measured on the Steam Deck
+- Status: superseded by 0135
 - Scope: kit, every module
 - Kind: performance
 

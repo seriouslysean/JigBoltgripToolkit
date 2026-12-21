@@ -30,7 +30,7 @@ One file per decision across the toolkit and its modules, numbered by date, in t
 | 0031 | [StaticPopup_Show is banned](0031-staticpopup-show-is-banned.md) | all modules | accepted |
 | 0039 | [No chat link that opens Settings](0039-no-chat-link-that-opens-settings.md) | all modules | accepted |
 | 0044 | [The copy window opens unfocused on the gamepad](0044-the-copy-window-opens-unfocused-on-the-gamepad.md) | all modules | accepted |
-| 0065 | [Errors and blocks are logged once, blamed from the stack](0065-errors-and-blocks-are-logged-once-blamed-from-the-stack.md) | all modules | accepted |
+| 0065 | [Errors and blocks are logged once, blamed from the stack](0065-errors-and-blocks-are-logged-once-blamed-from-the-stack.md) | all modules | accepted, which module an error belongs to amended by 0135 |
 | 0068 | [Opening the world map is tested, not assumed to taint](0068-opening-the-world-map-is-tested-not-assumed-tainting.md) | all modules | accepted |
 | 0075 | [Key binding rows carry no search tag of ours](0075-keybinding-rows-carry-no-search-tag-of-ours.md) | all modules | accepted; not the cause |
 | 0100 | [Our rows leave nothing that Options search reads unprotected](0100-our-rows-leave-nothing-search-reads-unprotected.md) | all modules | accepted, checks in game pending |
@@ -60,13 +60,13 @@ One file per decision across the toolkit and its modules, numbered by date, in t
 | 0003 | [A split always advances; no frame of ours over 5 ms](0003-a-split-always-advances-no-frame-of-ours-over-5-ms.md) | all modules | accepted, the 5 ms bar for first opens superseded by the tiers |
 | 0089 | [A burst of calls shares one run through the kit](0089-a-burst-of-calls-shares-one-run-through-the-kit.md) | all modules | accepted |
 | 0116 | [Each module keeps its own sharing connection, in a file only sharers load](0116-each-module-keeps-its-own-sharing-connection.md) | all sharing modules | accepted, not checked in game |
-| 0118 | [A player's build reads memory only at logout](0118-a-players-build-reads-memory-only-at-logout.md) | kit, all modules | accepted, measured on the Steam Deck |
-| 0130 | [A working build reads memory every ten minutes outside a fight](0130-a-working-build-reads-memory-every-ten-minutes.md) | kit, all modules | accepted |
+| 0118 | [A player's build reads memory only at logout](0118-a-players-build-reads-memory-only-at-logout.md) | kit, all modules | superseded by 0135 |
+| 0130 | [A working build reads memory every ten minutes outside a fight](0130-a-working-build-reads-memory-every-ten-minutes.md) | kit, all modules | superseded by 0135 |
 | 0119 | [An addon's delayed work runs from its own frame](0119-an-addons-delayed-work-runs-from-its-own-frame.md) | kit, all modules | accepted, the kit's change not yet checked in game |
 | 0120 | [The Deck keeps each save until it is pulled](0120-the-deck-keeps-each-save-until-it-is-pulled.md) | the kit's tools | accepted |
 | 0122 | [A burst of blocks is reported once, and taint is looked for between fights](0122-a-burst-of-blocks-is-reported-once.md) | kit, all modules | accepted, not checked in game |
 | 0123 | [The share tells a module who reported each find, by account code](0123-the-share-tells-a-module-who-reported-each-find.md) | kit, all sharing modules | accepted, not checked in game |
-| 0125 | [A working build watches NPC windows, and every refused interface action](0125-a-working-build-watches-npc-windows-and-every-refusal.md) | kit, all modules | accepted, not checked in game |
+| 0125 | [A working build watches NPC windows, and every refused interface action](0125-a-working-build-watches-npc-windows-and-every-refusal.md) | kit, all modules | accepted, the window watch superseded by 0135 |
 
 ## Scope
 
@@ -201,7 +201,7 @@ One file per decision across the toolkit and its modules, numbered by date, in t
 
 | No. | Decision | Scope | Status |
 |---|---|---|---|
-| 0067 | [Working-build log lines are logfmt](0067-working-build-log-lines-are-logfmt.md) | all modules | accepted |
+| 0067 | [Working-build log lines are logfmt](0067-working-build-log-lines-are-logfmt.md) | all modules | accepted, how a line is written and the event counts' timing superseded by 0135 |
 
 ## Layout
 
@@ -214,13 +214,14 @@ One file per decision across the toolkit and its modules, numbered by date, in t
 | No. | Decision | Scope | Status |
 |---|---|---|---|
 | 0071 | [Rules from repeated corrections](0071-rules-from-the-owners-corrections.md) | all modules | accepted |
-| 0074 | [No tutorial tips; modules log only through Trace](0074-no-tutorial-tips-and-modules-log-only-through-trace.md) | all modules | accepted |
+| 0074 | [No tutorial tips; modules log only through Trace](0074-no-tutorial-tips-and-modules-log-only-through-trace.md) | all modules | accepted, `Trace` superseded by 0135 |
 | 0081 | [Write in one imperative voice](0081-write-in-one-imperative-voice.md) | all modules | accepted |
 | 0082 | [Checks run on PUC Lua 5.1](0082-checks-run-on-puc-lua-5-1.md) | all modules | accepted |
 | 0085 | [Each client update is audited by one script](0085-each-client-update-is-audited-by-one-script.md) | all modules | accepted |
 | 0086 | [Nothing names another addon as a source](0086-nothing-names-another-addon-as-a-source.md) | all modules | accepted |
 | 0099 | [A module releases from a tag](0099-a-module-releases-from-a-tag.md) | all modules | accepted |
-| 0101 | [A tester build logs only what is listed, and no names](0101-a-tester-build-logs-only-what-is-listed-and-no-names.md) | all modules | accepted |
+| 0101 | [A tester build logs only what is listed, and no names](0101-a-tester-build-logs-only-what-is-listed-and-no-names.md) | all modules | accepted, the lists, the stamp, held zones and repaired saves superseded by 0135; no names stands |
+| 0135 | [One build, three log levels, from the version](0135-three-log-levels-from-the-version.md) | all modules | accepted, not checked in game |
 | 0128 | [Help the player use what they earn by playing](0128-help-the-player-use-what-they-earn-by-playing.md) | all modules | accepted, each module's review open |
 | 0129 | [Assume the game knows](0129-assume-the-game-knows.md) | all modules | accepted |
 | 0131 | [Link a worktree into AddOns, never the main clone](0131-link-a-worktree-into-addons.md) | kit, all modules | superseded by 0133 |

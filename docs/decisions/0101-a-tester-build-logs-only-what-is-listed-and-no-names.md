@@ -1,7 +1,7 @@
 # 0101. A tester build logs only what is listed, and no names
 
 - Date: 2026-11-28
-- Status: accepted; to measure in game
+- Status: accepted, the lists, the stamp, held zones and repaired saves superseded by 0135; no names stands
 - Scope: all modules
 - Kind: performance and privacy
 

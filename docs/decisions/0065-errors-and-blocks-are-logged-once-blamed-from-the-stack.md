@@ -1,7 +1,7 @@
 # 0065. Errors and blocks are logged once, blamed from the stack
 
 - Date: 2026-11-27
-- Status: accepted
+- Status: accepted, which module an error belongs to amended by 0135
 - Scope: all modules
 - Kind: gamepad and taint
 

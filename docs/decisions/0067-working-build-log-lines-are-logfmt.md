@@ -1,7 +1,7 @@
 # 0067. Working-build log lines are logfmt
 
 - Date: 2026-11-27
-- Status: accepted
+- Status: accepted, how a line is written and the event counts' timing superseded by 0135
 - Scope: all modules
 - Kind: working build
 
