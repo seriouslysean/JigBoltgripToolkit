@@ -1,7 +1,7 @@
 # 0130. A working build reads memory every ten minutes outside a fight
 
 - Date: 2026-12-16
-- Status: accepted
+- Status: superseded by 0135
 - Scope: kit, every module
 - Kind: performance
 

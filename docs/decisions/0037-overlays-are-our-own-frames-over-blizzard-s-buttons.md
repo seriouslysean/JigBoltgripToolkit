@@ -1,7 +1,7 @@
 # 0037. Overlays are the module's own frames over Blizzard's buttons
 
 - Date: 2026-11-27
-- Status: accepted
+- Status: superseded by 0138
 - Scope: Omniadjustor
 - Kind: keys and marks
 

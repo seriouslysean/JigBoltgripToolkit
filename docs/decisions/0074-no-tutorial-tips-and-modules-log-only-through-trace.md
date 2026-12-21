@@ -1,7 +1,7 @@
 # 0074 No tutorial tips; modules log only through Trace
 
 - Date: 2026-11-27
-- Status: accepted
+- Status: accepted, `Trace` superseded by 0135
 - Scope: all modules
 - Kind: voice and logging
 

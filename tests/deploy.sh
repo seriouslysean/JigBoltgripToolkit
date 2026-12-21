@@ -6,7 +6,7 @@
 # --release after the target copies the build a release ships instead: the TOC without its debug block, as the packager
 # drops it, at a release's version. No development line shows, so take page shots on it (docs/assets.md).
 # It runs the module's checks first, copies only what the game loads, and stamps the copied TOC's version (below): the
-# corner line shows its first word, the session log all of it (docs/rules.md, "Working build"). The release
+# corner line shows its first word, the session log all of it (docs/setup.md, "Test copies"). The release
 # packager fills the version from the tag instead; the repository's TOC keeps its token.
 # The devices are named outside the repository, from the environment or from the file JBT_DECK_CONFIG names (default
 # ~/.config/jig-boltgrip-toolkit/deck.env): JBT_DECK_HOST (the Deck's ssh host) and JBT_DECK_ADDONS (its AddOns folder);
@@ -46,13 +46,13 @@ if [[ $target == deck ]]; then
 	host=${1:-${JBT_DECK_HOST:-}}
 	addons=${JBT_DECK_ADDONS:-}
 	[[ -n $host && -n $addons ]] || {
-		echo "Set JBT_DECK_HOST and JBT_DECK_ADDONS (docs/rules.md, \"Working build\")." >&2
+		echo "Set JBT_DECK_HOST and JBT_DECK_ADDONS (docs/setup.md, \"Test copies\")." >&2
 		exit 2
 	}
 else
 	addons=${JBT_MAC_ADDONS:-"/Applications/World of Warcraft/_forever_/Interface/AddOns"}
 	[[ -d $addons ]] || {
-		echo "No AddOns folder at $addons: set JBT_MAC_ADDONS (docs/rules.md, \"Working build\")." >&2
+		echo "No AddOns folder at $addons: set JBT_MAC_ADDONS (docs/setup.md, \"Test copies\")." >&2
 		exit 2
 	}
 	# A copy through a link writes into whatever it points at, a checkout's own files (decision 0133).

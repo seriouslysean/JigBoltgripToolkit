@@ -1,7 +1,7 @@
 # 0101. A tester build logs only what is listed, and no names
 
 - Date: 2026-11-28
-- Status: accepted; to measure in game
+- Status: accepted, the lists, the stamp, held zones and repaired saves superseded by 0135; no names stands
 - Scope: all modules
 - Kind: performance and privacy
 
@@ -44,7 +44,7 @@ A working build's log is made for the developer's own clients. On the Deck it he
 
 ## Tests
 
-- `tests/loadorder_spec.lua`, "a tester build changes no setting, keeps no name, logs only what is listed and runs only listed handlers": it fails when a setting is changed, a name is kept, an unlisted line is written or an unlisted handler is registered.
+- `tests/loadorder_spec.lua`, "a beta changes no setting, names nobody and keeps only our own faults" (since 0135).
 - In game: save size, load time and login work of a tester build against the working build. Pending.
 
 ## Reopen if

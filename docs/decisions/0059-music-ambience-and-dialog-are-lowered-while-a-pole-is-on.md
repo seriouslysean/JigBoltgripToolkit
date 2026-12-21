@@ -11,7 +11,7 @@ The splash is a sound effect, which no setting can single out.
 
 ## Decision
 
-While a pole is equipped, music, ambience and dialog play lower, so the splash stands out. The share kept is a fifth. It is set with temporary CVars, so a crash or disconnect cannot leave saved volumes lowered, and only Tackletron's own leftover values are dropped after a reload. It is not changed during combat lockdown, where CVar changes from addon code are a likely source of taint for the action bars, and waits for the fight to end.
+While a pole is equipped, music, ambience and dialog play lower, so the splash stands out. The share kept is a fifth. It is set with temporary CVars, so a crash or disconnect cannot leave saved volumes lowered, and only Tackletron's own leftover values are dropped after a reload. It changes during combat lockdown too, so weapons back mid-fight bring the sound back at once. Seen with no blocked action in `taint.log` (Mac, 2026-11-27).
 
 ## Reasons
 

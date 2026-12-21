@@ -1,6 +1,9 @@
 # Decisions
 
-One file per decision across the toolkit and its modules, in the MADR shape (adr.github.io): date, status, scope, kind, context, decision, cited reasons, rejected options, versions, tests and what would reopen it. Numbered by date; module sessions add their own here (docs only, no `MINOR` change). A new record rests on one of three kinds of evidence, said in its context: seen in game (client build, device, how it was reproduced), from Blizzard's source or documentation (the file or URL, and the decision), or a product choice (dated).
+One file per decision across the toolkit and its modules, numbered by date, in the [MADR](https://adr.github.io) shape. A module's decisions go here too, with no `MINOR` change.
+
+- Give each record its date, status, scope, kind, context, decision, cited reasons, rejected options, versions, tests and what would reopen it.
+- Say in the context which evidence it rests on, which is seen in game (client build, device and how it was reproduced), Blizzard's source or documentation (the file or URL) or a dated product choice.
 
 ## Options pages
 
@@ -14,7 +17,7 @@ One file per decision across the toolkit and its modules, in the MADR shape (adr
 | 0041 | [Each action gets a key binding and a /click macro](0041-each-action-gets-a-key-binding-and-a-click-macro.md) | all modules | accepted |
 | 0042 | [Labels name the thing](0042-labels-name-the-thing.md) | all modules | accepted |
 | 0043 | [A repeating chat line gets an Announce checkbox](0043-a-repeating-chat-line-gets-an-announce-checkbox.md) | all modules | accepted, superseded by 0109 |
-| 0062 | [Fishing levels come from Fishing Sources cards, one setting like Recipe Vacuum](0062-fishing-levels-come-from-fishing-sources-cards-one-setting-l.md) | Tackletron | accepted |
+| 0062 | [Fishing levels come from Fishing Sources cards, one setting like Recipe Vacuum](0062-fishing-levels-come-from-fishing-sources-cards-one-setting-l.md) | Tackletron | superseded by 0063 |
 | 0107 | [Sharing waits while chat is unavailable](0107-sharing-waits-while-chat-is-unavailable.md) | all sharing modules | accepted, its Share My Finds row superseded by 0126 |
 | 0126 | [Finds are always shared, and the level sets what shows](0126-finds-are-always-shared-and-the-level-sets-what-shows.md) | all sharing modules | accepted, not checked in game |
 | 0115 | [A module's page holds no Links, development commands or help row](0115-a-modules-page-holds-no-links-development-commands-or-help-row.md) | all modules | accepted, not checked in game |
@@ -27,7 +30,7 @@ One file per decision across the toolkit and its modules, in the MADR shape (adr
 | 0031 | [StaticPopup_Show is banned](0031-staticpopup-show-is-banned.md) | all modules | accepted |
 | 0039 | [No chat link that opens Settings](0039-no-chat-link-that-opens-settings.md) | all modules | accepted |
 | 0044 | [The copy window opens unfocused on the gamepad](0044-the-copy-window-opens-unfocused-on-the-gamepad.md) | all modules | accepted |
-| 0065 | [Errors and blocks are logged once, blamed from the stack](0065-errors-and-blocks-are-logged-once-blamed-from-the-stack.md) | all modules | accepted |
+| 0065 | [Errors and blocks are logged once, blamed from the stack](0065-errors-and-blocks-are-logged-once-blamed-from-the-stack.md) | all modules | accepted, which module an error belongs to amended by 0135 |
 | 0068 | [Opening the world map is tested, not assumed to taint](0068-opening-the-world-map-is-tested-not-assumed-tainting.md) | all modules | accepted |
 | 0075 | [Key binding rows carry no search tag of ours](0075-keybinding-rows-carry-no-search-tag-of-ours.md) | all modules | accepted; not the cause |
 | 0100 | [Our rows leave nothing that Options search reads unprotected](0100-our-rows-leave-nothing-search-reads-unprotected.md) | all modules | accepted, checks in game pending |
@@ -46,9 +49,10 @@ One file per decision across the toolkit and its modules, in the MADR shape (adr
 | 0024 | [No sharing safeguard for chests](0024-no-sharing-safeguard-for-chests.md) | Sparklescope 6000 | accepted |
 | 0056 | [Lures and Fishing food come from the client's data, by ID](0056-lures-and-fishing-food-come-from-the-client-s-data-by-id.md) | Tackletron | accepted |
 | 0061 | [Zone fishing facts are kept, never guessed into a level](0061-zone-fishing-facts-are-kept-never-guessed-into-a-level.md) | Tackletron | accepted |
-| 0063 | [Zone fishing levels are built in, as hidden logic](0063-zone-fishing-levels-are-built-in-hidden-logic.md) | Tackletron | accepted in part |
+| 0063 | [Zone fishing levels are built in, as hidden logic](0063-zone-fishing-levels-are-built-in-hidden-logic.md) | Tackletron | accepted |
 | 0078 | [Positions on a continent move to the zone under them](0078-positions-on-a-continent-move-to-the-zone-under-them.md) | Recipe Vacuum | accepted, test pending |
 | 0090 | [Buffulator saves its options per character](0090-buffulator-saves-its-options-per-character.md) | Buffulator | accepted |
+| 0139 | [Options save on the account](0139-options-save-on-the-account.md) | every module | accepted |
 
 ## Performance
 
@@ -57,13 +61,13 @@ One file per decision across the toolkit and its modules, in the MADR shape (adr
 | 0003 | [A split always advances; no frame of ours over 5 ms](0003-a-split-always-advances-no-frame-of-ours-over-5-ms.md) | all modules | accepted, the 5 ms bar for first opens superseded by the tiers |
 | 0089 | [A burst of calls shares one run through the kit](0089-a-burst-of-calls-shares-one-run-through-the-kit.md) | all modules | accepted |
 | 0116 | [Each module keeps its own sharing connection, in a file only sharers load](0116-each-module-keeps-its-own-sharing-connection.md) | all sharing modules | accepted, not checked in game |
-| 0118 | [A player's build reads memory only at logout](0118-a-players-build-reads-memory-only-at-logout.md) | kit, all modules | accepted, measured on the Steam Deck |
-| 0130 | [A working build reads memory every ten minutes outside a fight](0130-a-working-build-reads-memory-every-ten-minutes.md) | kit, all modules | accepted |
+| 0118 | [A player's build reads memory only at logout](0118-a-players-build-reads-memory-only-at-logout.md) | kit, all modules | superseded by 0135 |
+| 0130 | [A working build reads memory every ten minutes outside a fight](0130-a-working-build-reads-memory-every-ten-minutes.md) | kit, all modules | superseded by 0135 |
 | 0119 | [An addon's delayed work runs from its own frame](0119-an-addons-delayed-work-runs-from-its-own-frame.md) | kit, all modules | accepted, the kit's change not yet checked in game |
 | 0120 | [The Deck keeps each save until it is pulled](0120-the-deck-keeps-each-save-until-it-is-pulled.md) | the kit's tools | accepted |
 | 0122 | [A burst of blocks is reported once, and taint is looked for between fights](0122-a-burst-of-blocks-is-reported-once.md) | kit, all modules | accepted, not checked in game |
 | 0123 | [The share tells a module who reported each find, by account code](0123-the-share-tells-a-module-who-reported-each-find.md) | kit, all sharing modules | accepted, not checked in game |
-| 0125 | [A working build watches NPC windows, and every refused interface action](0125-a-working-build-watches-npc-windows-and-every-refusal.md) | kit, all modules | accepted, not checked in game |
+| 0125 | [A working build watches NPC windows, and every refused interface action](0125-a-working-build-watches-npc-windows-and-every-refusal.md) | kit, all modules | accepted, the window watch superseded by 0135 |
 
 ## Scope
 
@@ -82,7 +86,7 @@ One file per decision across the toolkit and its modules, in the MADR shape (adr
 |---|---|---|---|
 | 0002 | [Omniadjustor never acts on equipment set items; no other gate yet](0002-autoomniadjustor-never-acts-on-equipment-set-items-no-other.md) | Omniadjustor | accepted, "no other gate yet" superseded by 0098 |
 | 0036 | [The use key acts only while the marks are on](0036-the-use-key-acts-only-while-the-marks-are-on.md) | Omniadjustor | accepted |
-| 0098 | [Disenchant takes epics and item sets only when allowed](0098-disenchant-takes-epics-and-item-sets-only-when-allowed.md) | Omniadjustor | accepted |
+| 0098 | [Disenchant takes epics and item sets only when allowed](0098-disenchant-takes-epics-and-item-sets-only-when-allowed.md) | Omniadjustor | accepted, options per character superseded by 0139 |
 | 0051 | [Combat with the pole in hand: the weapons go back by themselves, the key is the fallback](0051-combat-with-the-pole-in-hand-the-weapons-go-back-by-themselv.md) | Tackletron | accepted |
 | 0087 | [A peer cannot stall, flood or stretch a share](0087-a-peer-cannot-stall-flood-or-stretch-a-share.md) | Recipe Vacuum, Sparklescope 6000 | accepted |
 
@@ -156,16 +160,19 @@ One file per decision across the toolkit and its modules, in the MADR shape (adr
 
 | No. | Decision | Scope | Status |
 |---|---|---|---|
-| 0016 | [Two keys: marks, then use](0016-two-keys-marks-then-use.md) | Omniadjustor | accepted |
-| 0017 | [Marks: autocast corners, a color per action](0017-marks-autocast-corners-a-color-per-action.md) | Omniadjustor | accepted |
-| 0037 | [Overlays are our own frames over Blizzard's buttons](0037-overlays-are-our-own-frames-over-blizzard-s-buttons.md) | Omniadjustor | accepted |
-| 0049 | [One key setting: the binding; F fishes when none is bound; Interact is the last choice](0049-one-key-setting-the-binding-f-fishes-when-none-is-bound-inte.md) | Tackletron | accepted |
+| 0016 | [Two keys: marks, then use](0016-two-keys-marks-then-use.md) | Omniadjustor | accepted, the stick presses superseded by 0136 |
+| 0017 | [Marks: autocast corners, a color per action](0017-marks-autocast-corners-a-color-per-action.md) | Omniadjustor | accepted, the corners and lights superseded by 0137; the colors stand |
+| 0136 | [Holding Alt hands the bags to Omniadjustor](0136-holding-alt-hands-the-bags-to-omniadjustor.md) | Omniadjustor | accepted, not checked in game |
+| 0137 | [Omniadjustor's marks glow with Blizzard's spell proc glow](0137-omniadjustors-marks-glow-with-the-spell-proc-glow.md) | Omniadjustor | accepted, not checked in game |
+| 0037 | [Overlays are our own frames over Blizzard's buttons](0037-overlays-are-our-own-frames-over-blizzard-s-buttons.md) | Omniadjustor | superseded by 0138 |
+| 0138 | [A mark is a texture on Blizzard's button](0138-a-mark-is-a-texture-on-blizzards-button.md) | every module that marks an item button | accepted, bags and loot seen on the Steam Deck |
+| 0049 | [One key setting: the binding; with none bound, Interact fishes, or F when Interact has no key](0049-one-key-setting-the-binding-f-fishes-when-none-is-bound-inte.md) | Tackletron | accepted |
 
 ## Chat
 
 | No. | Decision | Scope | Status |
 |---|---|---|---|
-| 0038 | [A borrowed stick press is told once, with no Announce checkbox](0038-a-borrowed-stick-press-is-told-once-with-no-announce-checkbo.md) | Omniadjustor | accepted |
+| 0038 | [A borrowed stick press is told once, with no Announce checkbox](0038-a-borrowed-stick-press-is-told-once-with-no-announce-checkbo.md) | Omniadjustor | accepted, its two lines superseded by 0136 |
 | 0057 | [Chat lines are a noise and a report, once where they repeat](0057-chat-lines-are-a-noise-and-a-report-once-where-they-repeat.md) | Tackletron | accepted |
 | 0079 | [Sparklescope says a line when it learns an unknown chest](0079-sparklescope-says-a-line-when-it-learns-an-unknown-chest.md) | Sparklescope 6000 | accepted |
 | 0080 | [Buffulator offers a buff again in its last two minutes](0080-buffulator-offers-a-buff-again-in-its-last-two-minutes.md) | Buffulator | accepted |
@@ -198,7 +205,7 @@ One file per decision across the toolkit and its modules, in the MADR shape (adr
 
 | No. | Decision | Scope | Status |
 |---|---|---|---|
-| 0067 | [Working-build log lines are logfmt](0067-working-build-log-lines-are-logfmt.md) | all modules | accepted |
+| 0067 | [Working-build log lines are logfmt](0067-working-build-log-lines-are-logfmt.md) | all modules | accepted, how a line is written and the event counts' timing superseded by 0135 |
 
 ## Layout
 
@@ -206,24 +213,19 @@ One file per decision across the toolkit and its modules, in the MADR shape (adr
 |---|---|---|---|
 | 0073 | [Recipe Vacuum keeps its details split over the overview's line](0073-recipe-vacuum-keeps-its-details-split-over-the-overviews-line.md) | Recipe Vacuum | not built |
 
-## Open, not decided
-
-- Sparklescope 6000: the zoom formula and scene camera come only from in-game measurements (decision 0086); the replacement values stay open until a Mac session with the mouse wheel confirms them.
-- Buffulator: skip a player after a failed cast, rebuff early, a voiced macro line, the macro on mouse and keyboard, full character macros, a fail-closed stranger macro.
-- Omniadjustor: the Deck taint (`SetPreferredGamepadInteractTarget` blocked, `MainActionBarFrame.lua:373`). With the module off, the menu and radial check passed on 2026-11-27, without an Options step, so it does not place the cause. On 2026-11-28 another module was blocked the same way with this one off. The cause is open.
-
 ## Process
 
 | No. | Decision | Scope | Status |
 |---|---|---|---|
 | 0071 | [Rules from repeated corrections](0071-rules-from-the-owners-corrections.md) | all modules | accepted |
-| 0074 | [No tutorial tips; modules log only through Trace](0074-no-tutorial-tips-and-modules-log-only-through-trace.md) | all modules | accepted |
+| 0074 | [No tutorial tips; modules log only through Trace](0074-no-tutorial-tips-and-modules-log-only-through-trace.md) | all modules | accepted, `Trace` superseded by 0135 |
 | 0081 | [Write in one imperative voice](0081-write-in-one-imperative-voice.md) | all modules | accepted |
 | 0082 | [Checks run on PUC Lua 5.1](0082-checks-run-on-puc-lua-5-1.md) | all modules | accepted |
 | 0085 | [Each client update is audited by one script](0085-each-client-update-is-audited-by-one-script.md) | all modules | accepted |
 | 0086 | [Nothing names another addon as a source](0086-nothing-names-another-addon-as-a-source.md) | all modules | accepted |
 | 0099 | [A module releases from a tag](0099-a-module-releases-from-a-tag.md) | all modules | accepted |
-| 0101 | [A tester build logs only what is listed, and no names](0101-a-tester-build-logs-only-what-is-listed-and-no-names.md) | all modules | accepted |
+| 0101 | [A tester build logs only what is listed, and no names](0101-a-tester-build-logs-only-what-is-listed-and-no-names.md) | all modules | accepted, the lists, the stamp, held zones and repaired saves superseded by 0135; no names stands |
+| 0135 | [One build, three log levels, from the version](0135-three-log-levels-from-the-version.md) | all modules | accepted, not checked in game |
 | 0128 | [Help the player use what they earn by playing](0128-help-the-player-use-what-they-earn-by-playing.md) | all modules | accepted, each module's review open |
 | 0129 | [Assume the game knows](0129-assume-the-game-knows.md) | all modules | accepted |
 | 0131 | [Link a worktree into AddOns, never the main clone](0131-link-a-worktree-into-addons.md) | kit, all modules | superseded by 0133 |
@@ -234,3 +236,8 @@ One file per decision across the toolkit and its modules, in the MADR shape (adr
 | 0106 | [A key binding belongs to its device](0106-a-key-binding-belongs-to-its-device.md) | all modules | accepted, one module seen on the Steam Deck |
 | 0112 | [A module's page tells Jig's story after its short line](0112-the-description-is-jigs-own-account.md) | all modules | accepted, the story in two modules |
 | 0113 | [The license is the LICENSE file alone](0113-the-license-is-the-license-file-alone.md) | the kit and all modules | accepted, in the kit |
+
+## Open, not decided
+
+- Sparklescope 6000: the zoom formula and scene camera come only from in-game measurements (decision 0086); the replacement values stay open until a Mac session with the mouse wheel confirms them.
+- Buffulator: skip a player after a failed cast, rebuff early, a voiced macro line, the macro on mouse and keyboard, full character macros, a fail-closed stranger macro.

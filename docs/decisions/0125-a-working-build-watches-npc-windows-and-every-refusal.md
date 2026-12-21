@@ -1,7 +1,7 @@
 # 0125. A working build watches NPC windows, and every refused interface action
 
 - Date: 2026-12-13
-- Status: accepted
+- Status: accepted, the window watch superseded by 0135
 - Scope: the toolkit and every module
 - Kind: logging
 
@@ -49,7 +49,7 @@ In every working build that times frames, a slow frame keeps its own sums until 
 
 ## Tests
 
-- Specs in `tests/loadorder_spec.lua`: "an NPC window's first seconds are watched: long frames with their addons, then one line of the whole", "each burst of refused interface actions is logged, and the bindings are looked at once the fight ends", "a frame whose work ran over the bar is one line naming it, in a working build only".
+- Specs in `tests/loadorder_spec.lua`: "each burst of refused interface actions is logged, and the bindings are looked at once the fight ends", "a frame whose work ran over the bar is one line naming it".
 - Deck, 2026-12-14, `MINOR` 143: 7 trainer and 14 vendor windows logged. `game_ms` matched `frame_ms`. `addons_ms` did not hold the same frame's work (docs/game.md).
 
 ## Reopen if

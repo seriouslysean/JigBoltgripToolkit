@@ -1,4 +1,4 @@
-# 0049. One key setting: the binding; F fishes when none is bound; Interact is the last choice
+# 0049. One key setting: the binding; with none bound, Interact fishes, or F when Interact has no key
 
 - Date: 2026-11-23
 - Status: accepted
@@ -11,7 +11,7 @@ Fishing needs a key, and players should not have to learn a setting for it.
 
 ## Decision
 
-Tackletron has one key setting, its own binding in Keybindings, shown as Blizzard's row. A bound key is always active and equips the pole. With none bound, F fishes while a pole is equipped, and with a pole in hand F only fishes. Since 2026-11-26 a bound Interact key is the last choice, and it fishes only when Interact has nothing to loot, use or attack. The keys are read with Tackletron's overrides cleared, because an override hides a key from `GetBindingKey`.
+Tackletron has one key setting, its own binding in Keybindings, shown as Blizzard's row. A bound key is always active and equips the pole. With none bound for the device, the Interact key fishes while a pole is equipped, and F does when Interact has no key. On a controller it is the pad's Interact button. It fishes only when Interact has nothing to loot, use or attack. The keys are read with Tackletron's overrides cleared, because an override hides a key from `GetBindingKey`.
 
 ## Reasons
 

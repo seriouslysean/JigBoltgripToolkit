@@ -1,7 +1,7 @@
 # 0063. Zone fishing levels are built in, as hidden logic
 
 - Date: 2026-11-27
-- Status: accepted in part
+- Status: accepted
 - Scope: Tackletron
 - Kind: data
 
@@ -19,7 +19,7 @@ The kit's share (`NewShare`) sends only zones with no built-in level. It is on b
 
 A chat line prints when the pole is on in a new zone, either entering a zone with it on or equipping it there, once per zone per login. It names one of three states for the player's skill, never a number. Possible means casts land and some fish get away. Impossible means the cast is refused. No data means the zone is uncharted. Easy, where no fish get away, prints nothing. A lure hint names the player's best lure when it would move them up a state. One Chat Alerts checkbox, on by default, covers Tackletron's repeating lines (need a lure, fight with pole on, new zone).
 
-Open: the line's wording, modeled on the game's own gnome machines (Homing Robot OOX-17/TN, "Sensors detect spatial anomaly -- danger imminent!"). Not built yet.
+Open: the line's wording, modeled on the game's own gnome machines (Homing Robot OOX-17/TN, "Sensors detect spatial anomaly -- danger imminent!").
 
 ## Reasons
 
@@ -41,12 +41,12 @@ Open: the line's wording, modeled on the game's own gnome machines (Homing Robot
 
 ## Versions
 
-- none yet; not built.
-- Supersedes 0062 once built. Data tools live in Tackletron `tools/fishing_levels.py` (`086219b`).
+- Built: the levels, the player's own corrections and the zone line. Not built: sharing zones with no built-in level (`cairn:d6767`).
+- Supersedes 0062. Data tools live in Tackletron `tools/fishing_levels.py` (`086219b`).
 
 ## Tests
 
-- none yet; specs come with the build.
+- `tests/behavior_spec.lua`: "a cast refused for low skill is kept: the zone's minimum is above 53", "possible: sensors report an aquatic anomaly in the zone" and "no readings for a zone with no data".
 
 ## Reopen if
 

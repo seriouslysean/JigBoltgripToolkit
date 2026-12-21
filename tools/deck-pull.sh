@@ -27,7 +27,7 @@ addons=${JBT_DECK_ADDONS:-}
 saved=${JBT_DECK_SAVED:-}
 pulls=${JBT_DECK_PULLS:-$HOME/.local/share/jig-boltgrip-toolkit/deck}
 [[ -n $host && -n $addons && -n $saved ]] || {
-	echo "Set JBT_DECK_HOST, JBT_DECK_ADDONS and JBT_DECK_SAVED (docs/rules.md, \"Working build\")." >&2
+	echo "Set JBT_DECK_HOST, JBT_DECK_ADDONS and JBT_DECK_SAVED (docs/setup.md, \"Test copies\")." >&2
 	exit 2
 }
 root=${addons%/Interface/AddOns}

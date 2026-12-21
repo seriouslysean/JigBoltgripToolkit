@@ -1,91 +1,62 @@
-# Moving off the one-file kit (core MINOR 113)
+# Setup
 
-For a module that embeds the one-file kit (`JigBoltgripToolkit-1.0`). The kit is a core, `JigBoltgripToolkit-2.0`, `Work.lua`, which sets `ns.toolkit`, and `Share.lua` for a module that shares ([rules.md](rules.md), "Versions"). Calls on `ns.toolkit` stay as written.
+The steps for taking a newer kit, copying test builds and reading what they logged. The rules are in [rules.md](rules.md).
 
-1. Copy `JigBoltgripToolkit.lua`, `Work.lua`, `Share.lua` and the shared files of `tests/` byte for byte into `Libs/JigBoltgripToolkit`.
-   - For a module already on `JigBoltgripToolkit-2.0`, `tools/sync-modules.sh` does this step and the opening of `AGENTS.md`. It skips a module on the one-file kit.
-   - Shared: `stubs.lua`, `conformance.lua`, `module-check.sh`, `check-steps.sh`, `deploy.sh`, `deploy-deck.sh`, `agents-opening.md`, `deprecated.lua`, `globalstrings.lua`, `clientapi.lua`, `listing.lua`.
-2. In the TOC, add `Libs\JigBoltgripToolkit\Work.lua` on the line after `JigBoltgripToolkit.lua`, before the module's own files.
-   - A module that shares adds `Libs\JigBoltgripToolkit\Share.lua` on the line after that.
-3. In `Core.lua`, delete `ns.toolkit = LibStub("JigBoltgripToolkit-1.0")`. Keep `local toolkit = ns.toolkit`.
-4. Fix the specs:
-   - Each load of the addon makes its own `ns.toolkit`. Place a stand-in on the load under test's, or on `LibStub("JigBoltgripToolkit-2.0")` for a core function (`tests/public-api.txt`).
-   - Break the code each such spec guards. See it fail.
-   - A spec that loads the kit file directly loads the work file after it, with `assert(loadfile(repo .. "/Libs/JigBoltgripToolkit/Work.lua"))(addonName, ns)`. Make `ns` first. Replace `ns.toolkit` after.
-   - In a module that shares, such a spec loads `Share.lua` the same way, right after `Work.lua`.
-5. Update the `Libs/JigBoltgripToolkit` row in the module's `AGENTS.md`, and its `docs/dev.md` where it calls the kit one file.
-6. Run `scripts/check`.
+## Newer kit
 
-- A module still on the one-file kit works beside a moved one, with two toolkit pages.
-- Release the first module on the new form before a second module's first release.
+- Run `tools/sync-modules.sh` after a kit merge.
+  - It copies the three kit files, the shared `tests/` files and the opening of `AGENTS.md` into each module, points its workflows at the kit's commit and runs its `scripts/check`.
+  - It skips a module on the one-file kit (`JigBoltgripToolkit-1.0`) and one whose core is newer.
+  - It commits nothing.
+- Run `tools/sync-modules.sh --dry-run` to list what differs, with each module's kit `MINOR`, workflow pin and newest released kit.
 
-# Adopting MINOR 129
+## Test copies
 
-For a module whose heading is a global string (`FISHING`, `COMBAT_LABEL`, `GENERAL`).
+- Copy a test build with `scripts/deploy-deck` for the Deck or `scripts/deploy-mac` for the Mac. Both run the kit's `tests/deploy.sh`, and `deploy-mac` refuses a link.
+- Copy a build to the Deck when asked, with the game running or not. A reload loads it, and a new addon's folder needs the game restarted.
+- The copy's TOC version becomes `<short>[+]@SS <full hash> <UTC time>`.
+  - `+` marks uncommitted work, which the copy keeps as a snapshot commit under `refs/deck/`.
+  - With `--release` it is `0.0.0-<short>...` and the TOC's debug block is left out, so the copy logs and looks as a release does. Take page shots on one ([assets.md](assets.md)).
+- A working build names itself in the top-left corner, `jbg<MINOR> / <short>.<token> / ...` (`jbg57 / rv.a81c4ef@08`), and releases never show it.
+- Releases take the tag through `@project-version@`.
 
-- `BuildOptions` refuses a section with no heading, other than the lead block.
-- A spec that builds the page without `tests/stubs.lua` has no global strings. Its heading is nil.
-- Set those globals from `Libs/JigBoltgripToolkit/tests/globalstrings.lua` in that spec before the page is built (Tackletron 117630c).
+Name the test device outside every repository. `tests/deploy.sh` and `tools/deck-pull.sh` read these from the environment, or from the file `JBT_DECK_CONFIG` names (default `~/.config/jig-boltgrip-toolkit/deck.env`).
 
-# Adopting MINOR 57
+| Variable | Holds |
+|---|---|
+| `JBT_DECK_HOST` | The ssh host |
+| `JBT_DECK_ADDONS` | The game's `Interface/AddOns` folder |
+| `JBT_DECK_SAVED` | The account's `SavedVariables` folder |
+| `JBT_DECK_STEAM_SHOTS` | The game's folder under `.local/share/Steam/userdata/<steam id>/760/remote/` |
+| `JBT_MAC_ADDONS` | The Mac's `AddOns` folder, by default the Forever client's |
 
-For a module that embeds an older kit. Do the steps in order, running `scripts/check` after each. An old `-1.0` call keeps working until moved.
+## Smoke test
 
-1. Module record, `Say`, `Trace`. At the top of `Core.lua`, once:
+Run it for each Deck copy before relying on it ([game.md](game.md), "Gamepad UI at a glance").
 
-   ```lua
-   ns.module = toolkit:NewModule(addonName, "DRUID")
-   toolkit:Say(ns.module, ns.voice.intake, count, name)   -- a first argument of 1 picks the entry's reportOne
-   toolkit:Trace(ns.module, "SEEN %s closed", window)     -- formats only while logging
-   ```
+1. Enable only that module.
+2. Open the game menu and AddOns by pad and close them, open and close the bags and open the radial.
+3. Reload, run `tools/deck-pull.sh`, then `tools/deck-smoke.sh <Module> <commit>`.
+4. Exit 0 passes, 1 is a refusal to fix before anything else and 2 gives no verdict, so run the path again.
 
-   - `RegisterModule(addonName)` in `Settings.lua` adopts the same table, with no class argument.
-   - A `Voice.lua` entry written `{ noise, report }` becomes `{ noise = ..., report = ... }`.
-   - Delete: `ns.device`, `ns.logModule`, the local `device` stand-ins in `Troubleshooting.lua`, `ns.title`, `ns.Say`, `ns.Trace`, `ns.Log` (use `toolkit:Print`), every `if ns.module` guard, `ns.module = ...` in `Settings.lua`.
-2. Secret values and GUIDs: `toolkit.Readable(v)`, `toolkit.Describe(v)`, `toolkit.GUID(guid)`.
+Type a module's development commands in chat, which on the Deck is the on-screen keyboard. `/<module> help` lists them.
 
-   ```lua
-   local unitType, npcID = toolkit.GUID(guid)   -- nothing when the GUID is nil or hidden; npcID is a number or nil
-   ```
+## Deck logs
 
-   - `Readable(v)` is false for nil and for a hidden value. A nil that was passed on before is now skipped.
-   - Delete: bare `issecretvalue` tests, `ns.Readable`, `ns.Hidden`, `Describe`/`Text`/`Is` helpers, hand-made `strsplit("-", guid)` with `tonumber`.
-3. Gamepad check: `toolkit.IsGamepadUI()`. Delete `GamepadStyle` and unguarded `InputUtil.IsGamepadUIEnabled()`.
-4. Commands: `toolkit:RegisterCommands(module, entries)`. The kit inserts the options entry first.
-   - Delete the `{ action = "" }` entry and `L["Open the options"]` in `Locales/enUS.lua`. A table that keeps its own `""` entry keeps it.
-   - Pass a slash word that is not the addon's name in lower case once, as `NewModule`'s third argument.
-5. Say once: `toolkit:SayOnce(ns.module, db, "soundTold", ns.voice.sound)`. Delete the `if not db.xTold then db.xTold = true; Say(...)` blocks.
-6. Working build: `toolkit:StartLog(...)` calls `EnableWorkingBuild`. Delete every `EnableWorkingBuild()` call.
-7. Saved data. Delete the schema loop, the defaults loop and the newer-save guard:
+- Run `tools/deck-pull.sh` when asked, or once after play on the Deck is over.
+  - It copies every module's saved file, `taint.log`, the game's `Screenshots` and the Deck's Steam captures in one login.
+  - The game may be running. It saves its logs only at logout and reload, so never poll.
+  - The Deck keeps a copy of each save until it is pulled, the newest 200 (`tools/deck-keep.sh`), so several reloads between two pulls lose nothing.
+- Read `~/.local/share/jig-boltgrip-toolkit/deck/logs/<Module>.log`.
+  - Every line carries its date, and lines the game has dropped since stay.
+  - A line dated `0000-00-00` came before the first dated line, so its day is not known.
+  - A `-- gap` line marks lines the game dropped before they were copied.
+- Keep that folder out of every repository, because it holds character names.
 
-   ```lua
-   EventUtil.ContinueOnAddOnLoaded(addonName, function()
-   	local db = toolkit:LoadSaved(ns.module, addonName .. "DB", {
-   		schema = SCHEMA, migrations = migrations, defaults = defaults,
-   		legacy = function(saved) return saved.sources and 1 end,   -- only for a save with no schema number
-   	})
-   ```
+## Captures
 
-   - `migrations[step](db, characterDb)` runs for each step above the saved number, in order. The number is saved after each.
-   - `character = "GlobalName"` and `characterDefaults` load a per-character table, passed as the second argument.
-   - Steps that touch only that table go in `characterMigrations[step](characterDb)`. Each character runs them from its own number. An account step reaches only the character logging in when it runs, so a character's setup goes here.
-   - A save from a newer build is left alone. The module runs on an empty copy, does not share, and the player is told each login.
-   - A save that is not a table is set aside under `setAside` in a fresh table, and the module starts as on a first run. The player is told once.
-   - Each line is the module's voiced `newer` or `unreadable` (`{ noise = ..., report = ... }`) when given. A string is printed plain. Else it is the kit's plain one.
-   - Name the saved variable `addonName .. "DB"`. Conformance bans the addon's name in strings.
-8. Event frames: a table keyed by event, each value `function(...)` taking the event's own arguments.
+Screenshots on the Deck are Steam captures (Steam + R1), not the game's binding, so "Capped" means a Steam capture. They land in `game/<app id>/screenshots/` under the pull folder.
 
-   ```lua
-   toolkit:EventFrame(ns.module, { LOOT_CLOSED = function() ... end })
-   ```
-
-   - Delete every `CreateFrame("Frame")` made to listen, its `RegisterEvent` lines and its `SetScript("OnEvent")`, debug blocks included.
-   - Conformance fails a module file that contains `SetScript("OnEvent"` or `WatchEvents(`.
-   - For several events with one body, build the handlers in a loop, `handlers[event] = function(...) Body(event, ...) end`.
-   - `options.later = { EVENT = true }`: an event registered and unregistered while something waits. Keep the returned frame.
-   - `options.unit = { UNIT_AURA = "player" }`: a unit event.
-   - For a frame that is also a window, move its events to an `EventFrame`, registered from its `OnShow`/`OnHide` (Recipe Vacuum's place menu, `GLOBAL_MOUSE_DOWN`).
-
-## Check
-
-- A spec that replaced `ns.Say`, `ns.Trace` or a frame's `script` replaces `ns.toolkit` with a proxy, `setmetatable({ Say = ... }, { __index = ns.toolkit })` (Recipe Vacuum's `tests/simulate_spec.lua`).
+- List a test's captures with `tools/captures.sh deck|mac <Module>`, which names each capture since the last mark, the game session it fell in and its full path.
+- Open captures only for a reported test, read every one from that test's sessions before answering, then run the `--mark` line the listing ends with.
+- Open none taken for another module's test or with no test reported, and run the `--mark` line.

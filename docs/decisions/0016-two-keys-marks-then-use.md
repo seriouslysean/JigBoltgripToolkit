@@ -1,7 +1,7 @@
 # 0016. Two keys: marks, then use
 
 - Date: 2026-11-26
-- Status: accepted
+- Status: accepted, the stick presses superseded by 0136
 - Scope: Omniadjustor
 - Kind: keys and marks
 
