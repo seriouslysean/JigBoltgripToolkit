@@ -93,7 +93,7 @@ A module may use its own icon in the AddOns list and the addon menu (rules.md, "
 # Page images
 
 1. Take each screenshot in game. Take the main view with a mouse, the same view on a gamepad, then one per thing the module does.
-2. Take them on a release build, with no debug probe or overlay showing.
+2. Take them on a release build, with no debug probe or overlay showing: copy one with `scripts/deploy-deck --release` or `bash Libs/JigBoltgripToolkit/tests/deploy.sh mac --release`.
 3. Crop each at the screenshot's own size, at least 800 pixels wide, so the module's part shows with what is around it. Never scale an image up, because a page shows a small crop blurred.
 4. Cover other players' names in the crops, on frames, nameplates and in chat, with `uv run tools/media/names.py --cover IMAGE...`, then look at each image. It runs on the Mac alone: the Mac's text recognition reads the lines and a local vision model picks the names, so no image leaves the machine. Your own characters stay, listed one a line in `~/.config/jig-boltgrip-toolkit/names.txt` outside every repository. NPC names may stay, and the model covers a few by mistake, which is harmless. `uv run tools/media/cover.py IMAGE X0 Y0 X1 Y1` covers one it missed.
 5. Save them in `docs/media/`, numbered by what each shows a player, the main use first (`1-...png`).
