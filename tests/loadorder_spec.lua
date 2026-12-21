@@ -1771,6 +1771,18 @@ describe("load order", function()
 		end)
 	end
 
+	-- Fails if an alt last played on an old beta is told the account's data was reset, or a reset account is not told of it.
+	for _, case in ipairs({ { account = 1, said = true }, { account = 3, said = false } }) do
+		it(("a module's own reset line is about the account's table (%s)"):format(case.said and "reset" or "kept"), function()
+			_G.TellDB, _G.TellChar = { schema = case.account }, { schema = 1 }
+			local told, text = LoadAndLog(Shipped(), { schema = 3, oldest = 2, character = "TellChar",
+				fresh = { noise = "Whirr!", report = "The finds were reset." } })
+			_G.TellDB, _G.TellChar = nil, nil
+			assert((told:find("The finds were reset.", 1, true) ~= nil) == case.said, "the player was told: " .. told)
+			assert(text:find("character=old", 1, true), "the release's log: " .. text)
+		end)
+	end
+
 	it("a first login, and a save within the steps' reach, tell the player nothing", function()
 		for _, account in ipairs({ {}, { schema = 2, kept = true }, { schema = 3, kept = true } }) do
 			_G.TellDB = account

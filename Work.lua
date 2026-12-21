@@ -295,7 +295,8 @@ function work:LoadSaved(module, globalName, spec)
 		TellSave(module, spec.newer, L["%s is out of date. Update it to use your saved data."])
 	elseif why or characterWhy then
 		module.log.release("saved fresh", "account", why, "character", characterWhy)
-		TellSave(module, spec.fresh, L["Your %s data has been reset."])
+		-- A module's own line names what the account held, so it is not said when only this character's table was reset.
+		if why or not spec.fresh then TellSave(module, spec.fresh, L["Your %s data has been reset."]) end
 	end
 	-- The account's steps get the character's table too, as the first character's login runs them, once for the account.
 	Upgrade(db, spec.migrations, spec.schema, characterDb)
