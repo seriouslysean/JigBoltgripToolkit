@@ -1097,7 +1097,7 @@ Review checks these.
   - Reload the editor and check that the path reads `Account\<account>\`, not `Account&lt;account&gt;\`. The public page can lag by several minutes.
 - Upload `main.png` and the numbered images to the gallery by hand.
   - Order them `main.png` first, then 1, 2, 3 as in the README.
-  - Star `main.png` and the images that show the module's main use. A star puts an image in the slideshow above the description.
+  - Star `main.png` and one image of each place the module shows its main use, such as a target frame and a nameplate. A star puts an image in the slideshow above the description.
   - Leave the extras, such as a chat line, unstarred.
 - Create the module's GitHub repository before its CurseForge project, so the README's issue link works.
 - Give every project the same settings.

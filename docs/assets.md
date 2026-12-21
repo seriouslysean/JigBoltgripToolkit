@@ -93,9 +93,9 @@ A module may use its own icon in the AddOns list and the addon menu (rules.md, "
 # Page images
 
 1. Take each screenshot in game. Take the main view with a mouse, the same view on a gamepad, then one per thing the module does.
-2. Crop each to the module's own windows.
-3. Save them in `docs/media/`, named in page order (`1-...png`).
-4. Build the main image from up to four of them, in the order a player meets them:
+2. Crop each at the screenshot's own size, at least 800 pixels wide, so the module's part shows with what is around it. Never scale an image up, because a page shows a small crop blurred.
+3. Save them in `docs/media/`, numbered by what each shows a player, the main use first (`1-...png`).
+4. Build the main image from up to four of them, in that order:
 
    ```sh
    uv run tools/media/composite.py docs/media/main.png docs/media/1-NAME.png docs/media/4-NAME.png ...
