@@ -1,7 +1,7 @@
 # 0024. No sharing safeguard for chests
 
 - Date: 2026-11-27
-- Status: accepted
+- Status: superseded by 0140, chests are not shared
 - Scope: Sparklescope 6000
 - Kind: data
 

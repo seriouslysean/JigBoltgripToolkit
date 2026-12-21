@@ -1,8 +1,8 @@
 # 0126. Finds are always shared, and the level sets what shows
 
 - Date: 2026-12-14
-- Status: accepted, not checked in game
-- Scope: all modules that share finds
+- Status: accepted, not checked in game; its scope narrowed by 0140, only Recipe Vacuum shares
+- Scope: Recipe Vacuum, the only module that shares (0140)
 - Kind: sharing
 
 ## Context
@@ -33,7 +33,6 @@ A module that shares had two settings: the level (Self Found, Friends) and Share
 ## Known gaps
 
 - A player who had sharing off is not told that it is on.
-- A module whose finds have no levels has no row that says finds are sent. Its README says so.
 - Not seen in game: a find taken in at Self Found, then shown on moving to Friends.
 
 ## Versions
@@ -43,7 +42,7 @@ A module that shares had two settings: the level (Self Found, Friends) and Share
 
 ## Tests
 
-- Specs in `tests/loadorder_spec.lua`: "the source rows and the share's rules are the kit's".
+- Specs in `tests/loadorder_spec.lua`: "the source rows are the kit's".
 
 ## Reopen if
 

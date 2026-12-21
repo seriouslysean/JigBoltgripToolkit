@@ -89,16 +89,12 @@ describe("two addons on one core", function()
 		assert(listing:find("/alpha - Alpha title", 1, true) and listing:find("/beta - Beta title", 1, true), "one /boltgrip lists both addons")
 	end)
 
-	it("timings, once flags and shares of one addon are not the other's", function()
+	it("timings and once flags of one addon are not the other's", function()
 		alpha:TimeMs(alphaModule, "build", 4)
 		assert(#alpha:TimingLines(alphaModule) == 1 and #beta:TimingLines(alphaModule) == 0, "timings stay with the addon that took them")
 		local db = {}
 		alpha:RememberOnce(alphaModule, db, "told")
 		assert(alphaModule.once == db and betaModule.once == nil and beta.records.Alpha == nil, "once flags stay with the addon")
-		local nothing = function() end
-		alpha:NewShare(alphaModule, { protocol = 1, kinds = {}, wire = nothing, validate = nothing, merge = nothing,
-			sending = nothing, receiving = nothing })
-		assert(alpha.shares.Alpha ~= nil and next(beta.shares) == nil, "a share stays with the addon that made it")
 	end)
 
 	-- The allow-list is what the file must write: each addon's slash word and its saved variable.

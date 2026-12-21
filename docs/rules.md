@@ -270,7 +270,7 @@ It also checks these.
 - A log call with a call or `...` as its last value is parenthesized.
 - `Debug` takes a finished string.
 - The embedded kit is the same three files as the toolkit's at the commit the module's workflows pin, and a newer kit on `main` is a notice, not a failure.
-- The TOC loads the core, then `Work.lua`, then `Share.lua` only when the module calls `NewShare`.
+- The TOC loads the core, then `Work.lua`, then `Share.lua` only when the module calls `NewShare`. A module that shares also embeds ChatThrottleLib.
 - No module file looks the kit up.
 - `AGENTS.md` opens with `tests/agents-opening.md` as its first `##` section, word for word.
 - Every field set on the module's namespace is read elsewhere in the module.
@@ -306,7 +306,7 @@ Read Blizzard's way of doing a job before writing a pattern.
 | A module's own tooltip | `GameTooltip_SetTitle`, `GameTooltip_AddNormalLine` | `Blizzard_SharedXML/SharedTooltipTemplates.lua` |
 | Gamepad navigation of a module's frames | Buttons, `SmartNavigation_Mark*`, `SmartNavigation_SetCustomCursorAnchorPointForFrame`, out of combat ("Gamepad UI") | `Blizzard_GamepadSmartNavigation/Utility.lua`, `SecureHelper.lua` |
 | Secret values and restrictions | `issecretvalue`, `C_RestrictedActions` | `AG/FrameScriptDocumentation.lua`, `AG/RestrictedActionsDocumentation.lua` |
-| Export and addon messages | `C_EncodingUtil`, `C_ChatInfo.SendAddonMessage` ("Sharing") | `AG/EncodingUtilDocumentation.lua`, `AG/ChatConstantsDocumentation.lua` |
+| Export and addon messages | `C_EncodingUtil` for an export, `C_ChatInfo.SendAddonMessage` through the kit's share ("Sharing") | `AG/EncodingUtilDocumentation.lua`, `AG/ChatConstantsDocumentation.lua` |
 | Measuring cost | `C_AddOnProfiler`, `MeasureCall` ("Performance") | `AG/AddOnProfilerDocumentation.lua`, `Blizzard_AddOnList/AddonList.lua` |
 | An entry in the game's addon menu | `AddonCompartmentFunc` in the TOC, naming the core's `JigBoltgripToolkit_OnAddonCompartment*` functions | `Blizzard_Minimap/Mainline/AddonCompartment.lua` |
 
@@ -359,7 +359,7 @@ The kit leaves a save from a newer build untouched and runs the module on an emp
 
 - It writes neither save in that load, even when only one of the account and character saves is newer, because a repaired table beside a newer one would pair data of two builds.
 - It tells the player at every login with the module's voiced `newer` line, else "%s is out of date. Update it to use your saved data."
-- It keeps the share off (`module.savedHeld`), because an empty copy would ask every peer for everything again.
+- It keeps the share off (`module.savedHeld`), because an empty copy has a new ID each session and would ask every player for everything again.
 - It writes `saved held reason=newer sharing=false`.
 
 The kit starts a save fresh when it is not a table, or when `oldest` is set and the save's `schema` is below it or missing.
@@ -653,9 +653,10 @@ Commands.
 ## Sharing
 
 - Use the kit's share for a module that shares, never a transport of its own ([sharing.md](sharing.md)).
-- The module owns the row shape, validation against game data, the merge and the two layers.
+- The module owns how a find is written, read, checked and counted, and the two layers.
 - Keep the found and shared layers apart.
-- Log both directions of every step under events starting `share `, each line at its level.
+- Send nothing about the player who found it, and nothing the module does not show.
+- Give the share's own lines events starting `share ` ([sharing.md](sharing.md), "Log").
 
 ## Working build
 
@@ -778,11 +779,11 @@ What a report needs.
 
 ## Versions
 
-The kit is three files (the load-order, split and wire specs).
+The kit is three files (the load-order and split specs).
 
 - `JigBoltgripToolkit.lua` is the core. It holds what can exist once per session, such as the registry, the toolkit page, `/boltgrip`, the copy window, the log's storage and views, the fault listeners and the corner label. It follows LibStub with the major in its name (`JigBoltgripToolkit-2.0`), and the highest copy runs.
 - `Work.lua` holds everything a module calls. Each addon loads it into its own namespace, where it sets `ns.toolkit`, so another addon's copy never replaces it.
-- `Share.lua` holds sharing ([sharing.md](sharing.md)). Only a module that shares loads it, after `Work.lua`, into the same namespace. Every module embeds it, so the embedded kit is the same everywhere. Left out of the TOC it saves about 146 KB of memory (PUC Lua 5.1, outside the game).
+- `Share.lua` holds sharing ([sharing.md](sharing.md)). Only a module that shares loads it, after `Work.lua`, into the same namespace. Every module embeds it, so the embedded kit is the same everywhere. Left out of the TOC it saves about 57 KB of memory, and ChatThrottleLib about 30 KB more (PUC Lua 5.1, outside the game).
 
 Rules.
 
@@ -792,10 +793,9 @@ Rules.
 - List every core call in `tests/public-api.txt`. The load-order spec fails on a listed call gone, a declared call unlisted, and `Work.lua` or `Share.lua` calling an unlisted one.
 - Keep the fields the core reads on a module's record (`addon`, `title`, `short`, `workingSection`, `tester`, `release`, `once`, `state`, `stateCVars`) and writes (`category`, `layout`).
 - Make a new need a new field.
-- Never rename or reshape the saved-table fields both generations share (`log`, `logLevel`, `onceKeys`, `exchange`, `characters`).
+- Never rename or reshape the saved-table fields both generations share (`log`, `logLevel`, `onceKeys`, `characters`). `exchange` names its own format, and one of another format is replaced ([sharing.md](sharing.md), "Saved data").
 - List each kit commit a release has put in players' hands in `tests/released.txt`.
   - The load-order spec loads each beside the current kit, in both orders.
-  - The wire spec checks that a released share on other prefixes and the current one take nothing from each other, and holds a released share on the same prefixes to the same wire-format source.
 - Send no second module's first release out on the 1.0 kit.
 
 Known gap, mixed generations. An addon on `JigBoltgripToolkit-1.0` (MINOR 110) beside one on the 2.0 core shows two "Jig Boltgrip's Toolkit" options entries, `/boltgrip` reaches only the generation loaded last and a working build writes a fault twice. It reaches a tester with Recipe Vacuum v0.1.0-beta.2 and a newer module, and ends when the older addon updates. No shim stands in for 1.0.

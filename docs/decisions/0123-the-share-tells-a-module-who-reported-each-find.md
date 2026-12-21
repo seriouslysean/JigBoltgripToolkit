@@ -1,7 +1,7 @@
 # 0123. The share tells a module who reported each find, by account code
 
 - Date: 2026-12-13
-- Status: accepted, not checked in game
+- Status: superseded by 0140
 - Scope: kit, every sharing module
 - Kind: sharing
 

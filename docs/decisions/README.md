@@ -19,7 +19,7 @@ One file per decision across the toolkit and its modules, numbered by date, in t
 | 0043 | [A repeating chat line gets an Announce checkbox](0043-a-repeating-chat-line-gets-an-announce-checkbox.md) | all modules | accepted, superseded by 0109 |
 | 0062 | [Fishing levels come from Fishing Sources cards, one setting like Recipe Vacuum](0062-fishing-levels-come-from-fishing-sources-cards-one-setting-l.md) | Tackletron | superseded by 0063 |
 | 0107 | [Sharing waits while chat is unavailable](0107-sharing-waits-while-chat-is-unavailable.md) | all sharing modules | accepted, its Share My Finds row superseded by 0126 |
-| 0126 | [Finds are always shared, and the level sets what shows](0126-finds-are-always-shared-and-the-level-sets-what-shows.md) | all sharing modules | accepted, not checked in game |
+| 0126 | [Finds are always shared, and the level sets what shows](0126-finds-are-always-shared-and-the-level-sets-what-shows.md) | Recipe Vacuum | accepted, not checked in game; its scope narrowed by 0140 |
 | 0115 | [A module's page holds no Links, development commands or help row](0115-a-modules-page-holds-no-links-development-commands-or-help-row.md) | all modules | accepted, not checked in game |
 
 ## Gamepad and taint
@@ -46,10 +46,10 @@ One file per decision across the toolkit and its modules, numbered by date, in t
 | 0021 | [Built-in data: self found first, with named exceptions](0021-built-in-data-self-found-first-with-named-exceptions.md) | all modules | accepted, amended 2026-12-13 |
 | 0022 | [Sparklescope ships a chest list on for everyone](0022-sparklescope-ships-a-chest-list-on-for-everyone.md) | Sparklescope 6000 | accepted |
 | 0023 | [Quest loot teaches no chest](0023-quest-loot-teaches-no-chest.md) | Sparklescope 6000 | accepted |
-| 0024 | [No sharing safeguard for chests](0024-no-sharing-safeguard-for-chests.md) | Sparklescope 6000 | accepted |
+| 0024 | [No sharing safeguard for chests](0024-no-sharing-safeguard-for-chests.md) | Sparklescope 6000 | superseded by 0140 |
 | 0056 | [Lures and Fishing food come from the client's data, by ID](0056-lures-and-fishing-food-come-from-the-client-s-data-by-id.md) | Tackletron | accepted |
 | 0061 | [Zone fishing facts are kept, never guessed into a level](0061-zone-fishing-facts-are-kept-never-guessed-into-a-level.md) | Tackletron | accepted |
-| 0063 | [Zone fishing levels are built in, as hidden logic](0063-zone-fishing-levels-are-built-in-hidden-logic.md) | Tackletron | accepted |
+| 0063 | [Zone fishing levels are built in, as hidden logic](0063-zone-fishing-levels-are-built-in-hidden-logic.md) | Tackletron | accepted, its sharing superseded by 0140 |
 | 0078 | [Positions on a continent move to the zone under them](0078-positions-on-a-continent-move-to-the-zone-under-them.md) | Recipe Vacuum | accepted, test pending |
 | 0090 | [Buffulator saves its options per character](0090-buffulator-saves-its-options-per-character.md) | Buffulator | accepted |
 | 0139 | [Options save on the account](0139-options-save-on-the-account.md) | every module | accepted |
@@ -66,7 +66,8 @@ One file per decision across the toolkit and its modules, numbered by date, in t
 | 0119 | [An addon's delayed work runs from its own frame](0119-an-addons-delayed-work-runs-from-its-own-frame.md) | kit, all modules | accepted, the kit's change not yet checked in game |
 | 0120 | [The Deck keeps each save until it is pulled](0120-the-deck-keeps-each-save-until-it-is-pulled.md) | the kit's tools | accepted |
 | 0122 | [A burst of blocks is reported once, and taint is looked for between fights](0122-a-burst-of-blocks-is-reported-once.md) | kit, all modules | accepted, not checked in game |
-| 0123 | [The share tells a module who reported each find, by account code](0123-the-share-tells-a-module-who-reported-each-find.md) | kit, all sharing modules | accepted, not checked in game |
+| 0123 | [The share tells a module who reported each find, by account code](0123-the-share-tells-a-module-who-reported-each-find.md) | kit, all sharing modules | superseded by 0140 |
+| 0140 | [Only Recipe Vacuum shares, as plain text, and a group hears each answer once](0140-only-recipe-vacuum-shares-as-plain-text.md) | kit, Recipe Vacuum, Sparklescope 6000, Buzzbuckle | accepted, not checked in game |
 | 0125 | [A working build watches NPC windows, and every refused interface action](0125-a-working-build-watches-npc-windows-and-every-refusal.md) | kit, all modules | accepted, the window watch superseded by 0135 |
 
 ## Scope
@@ -88,7 +89,7 @@ One file per decision across the toolkit and its modules, numbered by date, in t
 | 0036 | [The use key acts only while the marks are on](0036-the-use-key-acts-only-while-the-marks-are-on.md) | Omniadjustor | accepted |
 | 0098 | [Disenchant takes epics and item sets only when allowed](0098-disenchant-takes-epics-and-item-sets-only-when-allowed.md) | Omniadjustor | accepted |
 | 0051 | [Combat with the pole in hand: the weapons go back by themselves, the key is the fallback](0051-combat-with-the-pole-in-hand-the-weapons-go-back-by-themselv.md) | Tackletron | accepted |
-| 0087 | [A peer cannot stall, flood or stretch a share](0087-a-peer-cannot-stall-flood-or-stretch-a-share.md) | Recipe Vacuum, Sparklescope 6000 | accepted |
+| 0087 | [A peer cannot stall, flood or stretch a share](0087-a-peer-cannot-stall-flood-or-stretch-a-share.md) | Recipe Vacuum, Sparklescope 6000 | superseded by 0140 |
 
 ## Trainers
 

@@ -51,7 +51,7 @@ Libs\JigBoltgripToolkit\JigBoltgripToolkit.lua
 Libs\JigBoltgripToolkit\Work.lua
 ```
 
-A module that shares finds also loads `Libs\JigBoltgripToolkit\Share.lua` after `Work.lua` ([docs/sharing.md](docs/sharing.md)). No other module lists it.
+A module that shares finds also embeds ChatThrottleLib and loads `Libs\JigBoltgripToolkit\Share.lua` after it and `Work.lua` ([docs/sharing.md](docs/sharing.md)). No other module lists either.
 
 Set `## Category: Jig Boltgrip's Toolkit` in the TOC. `Work.lua` sets `ns.toolkit`, so no file looks the kit up. Then, once saved variables have loaded:
 

@@ -1,7 +1,7 @@
 # 0063. Zone fishing levels are built in, as hidden logic
 
 - Date: 2026-11-27
-- Status: accepted
+- Status: accepted, its sharing superseded by 0140
 - Scope: Tackletron
 - Kind: data
 

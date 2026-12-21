@@ -1390,7 +1390,7 @@ for _, file in ipairs({ unpack(libraries) }) do
 		if name then client.unset[name] = true end
 	end
 end
--- The embedded libraries, in the TOC's order (LibStub, the kit's core, its work file, AceComm and so on). The work file
+-- The embedded libraries, in the TOC's order (LibStub, the kit's core, its work file, ChatThrottleLib and so on). The work file
 -- is loaded as the client loads every TOC file, into the addon's namespace.
 local ns = {}
 local workAt, coreAt, shareAt
@@ -1416,6 +1416,7 @@ for _, file in ipairs(files) do
 end
 check("the TOC loads the kit's sharing file when the addon shares, and only then", shares == (shareAt ~= nil),
 	shares and "list Libs\\JigBoltgripToolkit\\Share.lua after Work.lua" or "nothing calls NewShare: drop Libs\\JigBoltgripToolkit\\Share.lua")
+check("an addon that shares embeds ChatThrottleLib", not shares or ChatThrottleLib ~= nil, "list its file in the TOC")
 local kit = ns.toolkit or {}
 -- One page and one command table per module: a second call replaces the first, so nothing is checked twice.
 local pages, commandTables = {}, {}
