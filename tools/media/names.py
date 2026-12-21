@@ -125,8 +125,11 @@ def names_in(name, image, keep):
     run = subprocess.run(["swift", os.path.join(HERE, "ocr.swift"), image], capture_output=True, text=True, check=False)
     if run.returncode:
         raise Failed(run.stderr.strip() or f"ocr.swift exited {run.returncode}")
-    read = json.loads(run.stdout)
-    lines = read["lines"]
+    try:
+        read = json.loads(run.stdout)
+        lines = read["lines"]
+    except (ValueError, KeyError) as error:
+        raise Failed(f"ocr.swift's output: {error}") from error
     if not lines:
         return [], []
     boxes, unplaced = [], []
@@ -157,7 +160,8 @@ def main(args):
     try:
         name = model()
     except Failed as error:
-        sys.exit(f"names: {error}")
+        print(f"names: {error}", file=sys.stderr)
+        sys.exit(2)
     for image in images:
         try:
             boxes, unplaced = names_in(name, image, keep)
