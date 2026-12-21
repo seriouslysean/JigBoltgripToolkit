@@ -19,10 +19,18 @@ target=${1:-}
 	exit 2
 }
 shift
+# --release may come before or after deck's host; anything else left over is a mistake, not a host.
 release=
-if [[ ${1:-} == --release ]]; then
-	release=1
-	shift
+args=()
+for arg in "$@"; do
+	if [[ $arg == --release ]]; then release=1; else args+=("$arg"); fi
+done
+set -- "${args[@]+"${args[@]}"}"
+most=0
+[[ $target == deck ]] && most=1
+if (($# > most)); then
+	echo "Unknown arguments: $*. Usage: deploy.sh deck|mac [--release] [ssh-host for deck]." >&2
+	exit 2
 fi
 config=${JBT_DECK_CONFIG:-$HOME/.config/jig-boltgrip-toolkit/deck.env}
 # shellcheck source=/dev/null

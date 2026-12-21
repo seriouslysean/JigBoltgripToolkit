@@ -21,8 +21,9 @@ local function Setup()
 	return root, module, addons
 end
 
-local function Deploy(module, addons)
-	return Sh(("cd %q && JBT_DECK_CONFIG=/dev/null JBT_MAC_ADDONS=%q bash %q/tests/deploy.sh mac"):format(module, addons, kit))
+local function Deploy(module, addons, flags)
+	return Sh(("cd %q && JBT_DECK_CONFIG=/dev/null JBT_MAC_ADDONS=%q bash %q/tests/deploy.sh mac %s")
+		:format(module, addons, kit, flags or ""))
 end
 
 describe("the Mac copy", function()
@@ -36,6 +37,21 @@ describe("the Mac copy", function()
 		assert.are.equal(0, code, out)
 		assert.truthy(toc:find("\n## Version: %x%x%x%x%x%x%x@%d%d %x+ %d"), toc)
 		assert.is_nil(tests)
+	end)
+
+	-- Fails if a release copy, which page shots are taken on, still carries a debug block or names itself a working build.
+	it("drops the debug blocks from a release copy", function()
+		local root, module, addons = Setup()
+		Sh(("cd %q && printf 'local a = 1\\n--@debug@\\nprobe()\\n--@end-debug@\\n' > Core.lua && git add -A && "
+			.. "git -c user.name=t -c user.email=t@t commit -q -m y"):format(module))
+		local out, code = Deploy(module, addons, "--release")
+		local core = assert(io.open(addons .. "/Mod/Core.lua")):read("*a")
+		local toc = assert(io.open(addons .. "/Mod/Mod.toc")):read("*a")
+		os.execute(("rm -rf %q"):format(root))
+		assert.are.equal(0, code, out)
+		assert.is_nil(core:find("probe", 1, true), core)
+		assert.truthy(core:find("local a = 1", 1, true), core)
+		assert.truthy(toc:find("\n## Version: release%-%x%x%x%x%x%x%x@", 1), toc)
 	end)
 
 	-- Fails if a copy goes through a link into the checkout it points at.
