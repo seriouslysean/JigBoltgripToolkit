@@ -221,7 +221,7 @@ These follow community practice for WoW addons and Lua, because Blizzard publish
 - Provision what a spec needs in `scripts/check`, such as Blizzard's UI source at a pinned commit or a saved file, and pass it as environment variables.
 - Use a made-up fixture in `tests/fixtures` where a spec needs none of that.
 - Name a module's workflow `.github/workflows/ci.yml`, `CI`, with one job, `test` (conformance).
-- Call the kit's `.github/workflows/module-ci.yml` at the full commit hash that last changed it.
+- Call the kit's `.github/workflows/module-ci.yml` at the full commit hash of the kit the module embeds (conformance).
 - Run every check on PUC Lua 5.1, at home as in CI, built by `tools/setup-lua.sh`.
 - Run a workflow change, and a module's first CI, with act on the local Podman before pushing.
 - Lint the kit's workflows with actionlint in its `scripts/check`.
