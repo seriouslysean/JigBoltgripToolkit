@@ -523,6 +523,18 @@ describe("sharing", function()
 		Agree(ana, bo)
 	end)
 
+	-- Fails if only friends heard from are greeted after a reconnect: those whose hellos were lost would stay strangers all session.
+	it("friends whose first hellos were lost meet after a reconnect", function()
+		world.Lose = function() return true end
+		local ana, bo = world:Login({ name = "Ana", friends = { Bo = true } }), world:Login({ name = "Bo", friends = { Ana = true } })
+		Finds(ana, 3)
+		world:Run(20)
+		world.Lose = function() end
+		bo:Fire("CHAT_SERVER_RECONNECTED")
+		world:Run(20)
+		Agree(ana, bo)
+	end)
+
 	-- Fails if new finds wait for someone to be heard from first: one lost hello would then keep two players apart all session.
 	it("a new find reaches a guild member whose hello was lost", function()
 		local ana = world:Login({ name = "Ana", guild = "g" })

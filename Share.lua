@@ -579,12 +579,12 @@ function Share:Refresh()
 	self:Next()
 end
 
--- Hellos as at login, to the group and the friends who were heard from. A lockdown can end many times a session, so after one
--- the guild is only told what this player holds, which draws no answers, and whoever is behind asks.
+-- Hellos as at login. A lockdown can end many times a session, so after one only the group and the friends who were heard from
+-- get theirs. The guild is told what this player holds, which draws no answers, and whoever is behind asks.
 function Share:Again(met)
 	self.channels = { GUILD = met and self.channels.GUILD }
 	if self.channels.GUILD then self.due.GUILD = self.due.GUILD or "A" end
-	for name in pairs(self.met) do self.greeted[name] = nil end
+	for name in pairs(met and self.met or self.greeted) do self.greeted[name] = nil end
 	self.friendsDirty = true
 	self.RefreshSoon()
 	self.TellSoon()
