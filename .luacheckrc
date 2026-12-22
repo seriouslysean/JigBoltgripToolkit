@@ -36,12 +36,10 @@ files["Work.lua"] = {
 
 files["Share.lua"] = {
 	enable = { "113" },
-	read_globals = { "Ambiguate", "BNET_CLIENT_WOW", "BNGetNumFriends", "C_BattleNet", "C_ChatInfo", "C_EncodingUtil", "C_FriendList",
-		"C_GuildInfo", "C_SocialRestrictions", "C_Timer", "Constants", "debugprofilestop", "Enum",
-		"ERR_CHAT_PLAYER_NOT_FOUND_S", "geterrorhandler", "GetNormalizedRealmName", "GetNumGuildMembers", "GetRealmID", "GetServerTime",
-		"GetTime", "IsInGroup", "IsInGuild", "IsInRaid", "IsLoggedIn", "IsRestrictedAccount", "issecretvalue",
-		"IsTrialAccount", "IsVeteranTrialAccount", "LE_PARTY_CATEGORY_HOME", "LE_PARTY_CATEGORY_INSTANCE", "LibStub",
-		"UnitFactionGroup", "UnitFullName", "UnitInParty", "UnitInRaid", "UnitLevel", "UnitName", "UnitNameUnmodified",
+	read_globals = { "Ambiguate", "BNET_CLIENT_WOW", "BNGetNumFriends", "C_AddOns", "C_BattleNet", "C_ChatInfo", "C_FriendList",
+		"C_GuildInfo", "C_Timer", "ChatThrottleLib", "debugprofilestop", "Enum", "ERR_CHAT_PLAYER_NOT_FOUND_S",
+		"GetNumGuildMembers", "GetServerTime", "GetTime", "IsInGroup", "IsInGuild", "IsInRaid", "issecretvalue",
+		"LE_PARTY_CATEGORY_HOME", "UnitFactionGroup", "UnitInParty", "UnitInRaid",
 		"wipe", "WOW_PROJECT_ID" },
 }
 

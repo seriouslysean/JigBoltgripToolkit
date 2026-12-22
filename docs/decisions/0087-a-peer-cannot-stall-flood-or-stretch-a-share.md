@@ -1,7 +1,7 @@
 # 0087. A peer cannot stall, flood or stretch a share
 
 - Date: 2026-11-28
-- Status: accepted
+- Status: superseded by 0140
 - Scope: all modules that share (Recipe Vacuum, Sparklescope 6000)
 - Kind: safety
 

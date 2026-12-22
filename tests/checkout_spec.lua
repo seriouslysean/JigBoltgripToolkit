@@ -17,8 +17,9 @@ local function Line(command)
 end
 
 -- A toolkit checkout of the kit's files as they are now, with two commits: `old`, then `new` with a changed core.
--- A module in a worktree inside its clone embeds the files of `embeds` and pins `pins` in its workflows.
-local function Run(embeds, pins, stale)
+-- A module in a worktree inside its clone embeds the files of `embeds` and pins `pins` in its workflows. Its TOC lists
+-- `sharing`, if given, after Work.lua.
+local function Run(embeds, pins, stale, sharing)
 	local root = Line("mktemp -d")
 	local toolkit, clone, worktree = root .. "/JigBoltgripToolkit", root .. "/Mod", root .. "/Mod/.claude/worktrees/w"
 	Sh(("mkdir -p %q && cd %q && git ls-files -z | xargs -0 tar -cf - | tar -xf - -C %q"):format(toolkit, kit, toolkit))
@@ -39,6 +40,15 @@ local function Run(embeds, pins, stale)
 	-- The libraries the skeleton lists; an empty locale library is enough for the client check to read.
 	Sh(("mkdir -p %q/Libs/LibStub %q/Libs/AceLocale-3.0 && cp %q/tests/LibStub.lua %q/Libs/LibStub/ && touch %q/Libs/AceLocale-3.0/AceLocale-3.0.lua")
 		:format(worktree, worktree, kit, worktree, worktree))
+	if sharing then
+		Sh(("echo 'ChatThrottleLib = {}' > %q/Libs/ChatThrottleLib.lua"):format(worktree))
+		local file = assert(io.open(worktree .. "/w.toc"))
+		local toc = file:read("*a")
+		file:close()
+		file = assert(io.open(worktree .. "/w.toc", "w"))
+		file:write((toc:gsub("Work%.lua", "Work.lua\n" .. sharing)))
+		file:close()
+	end
 	if stale then Sh(("echo '# stale' >> %q/tests/module-check.sh"):format(lib)) end
 	local out = Sh(("cd %q && %q Libs/JigBoltgripToolkit/tests/conformance.lua ."):format(worktree, lua))
 	os.execute(("rm -rf %q"):format(root))
@@ -73,4 +83,18 @@ describe("the embedded kit check", function()
 		local out = Run("new", "unknown")
 		assert.truthy(out:find("FAIL the toolkit's checkout has the pinned commit", 1, true), out)
 	end)
+end)
+
+describe("the sharing file's place in the TOC", function()
+	-- Fails if a module passes whose sharing file finds no ChatThrottleLib as it loads: it could send nothing in the game.
+	for sharing, verdict in pairs({
+		["Libs/ChatThrottleLib.lua\nLibs/JigBoltgripToolkit/Share.lua"] = "PASS",
+		["Libs/JigBoltgripToolkit/Share.lua\nLibs/ChatThrottleLib.lua"] = "FAIL",
+		["Libs/JigBoltgripToolkit/Share.lua"] = "FAIL",
+	}) do
+		it("gets a " .. verdict .. " for " .. sharing:gsub("\n", ", then "), function()
+			local out = Run("new", "new", false, sharing)
+			assert.truthy(out:find(verdict .. " ChatThrottleLib loads before the kit's sharing file", 1, true), out)
+		end)
+	end
 end)

@@ -256,8 +256,9 @@ Read from source, `forever` branch, 2026-11-30.
 - That lookup is hidden inside a dungeon. Not seen, whether it names the creature outside one.
 - No client call names a game object by ID. Only the target of the player's opening cast does.
 - `UNIT_QUEST_LOG_CHANGED` without a unit filter also arrives for `targettarget`, 5 times in a day's play. Check its unit (Buzzbuckle, Deck, 71346, 2026-12-13).
-  - Not seen yet, whether it arrives for a party member.
+  - It arrives for party members too, `party1` to `party3` 97 times over two days in a group (Buzzbuckle, Deck, 71542, 2026-12-20).
 - `GetLootSourceInfo(slot)` gives the source GUID. Field 6 of a Creature or GameObject GUID is its ID. Fishing's source is the bobber.
+- `GetLootSlotInfo`'s seventh value, the quest item flag, matches the item's binding (the fourteenth of `C_Item.GetItemInfo`, 4 for a quest item). It was true for 51 of 293 pairs of item and creature, each with binding 4, and false for the rest, none with it (Buzzbuckle, Deck, 71427 and 71542, to 2026-12-21).
 - `LOOT_OPENED` alone misses auto loot. Read `LOOT_READY` too (Mac, 2026-11-27, 23 against 6).
 - `START_LOOT_ROLL` and another player's `CHAT_MSG_LOOT` never name the source.
 - `C_Map.GetBestMapForUnit("player")` can give a continent, 1 of 83 saved positions, map 1415.
@@ -266,8 +267,8 @@ Read from source, `forever` branch, 2026-11-30.
 - Whispers do not reach a Battle.net friend's character on another realm.
 - Blizzard's Live Update 2 (2026-11-19) says the calls that give a realm name or ID give an empty string or zero on Forever, `GetRealmName`, `GetRealmID` and the Battle.net game account fields among them ([Patch 1.60.1 API changes](https://warcraft.wiki.gg/wiki/Patch_1.60.1/API_changes)).
   - `GetRealmID()` is 0. Three Battle.net friends in this game each gave a `realmID` that is not 0 (seen, Mac, Recipe Vacuum's `realm` line, 2026-12-11).
-  - Blizzard's friends tooltip asks `C_BattleNet.IsGameAccountOnSameRealm(gameAccountID)` where it compared realm IDs (source, `Blizzard_FriendsFrame/Camelot/FriendsFrame.lua:2062-2063`). The share's friends test asks it too.
-  - Not seen in game, what that call gives for a friend, and whether an addon may call it. The share's `realm` line reads `account_same` and `same_failed`.
+  - Blizzard's friends tooltip asks `C_BattleNet.IsGameAccountOnSameRealm(gameAccountID)` where it compared realm IDs (source, `Blizzard_FriendsFrame/Camelot/FriendsFrame.lua:2062-2063`). The share asks it too, and whispers no friend it does not say yes for.
+  - Not seen in game, what that call gives for a friend, and whether an addon may call it.
 
 ## Professions and trainers
 

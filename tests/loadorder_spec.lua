@@ -43,7 +43,7 @@ local function NewClient()
 	EventUtil = { ContinueOnPlayerLogin = function(callback) callback() end, ContinueOnAddOnLoaded = function() end }
 	C_Timer = { After = function() end }
 	GetTime = GetTime or os.clock -- the kit's frame sum tells frames apart by it
-	GetServerTime = os.time -- the work file makes its share's generation at load
+	GetServerTime = os.time -- released work files read it at load
 	-- Blizzard's Settings page order (GameplaySettingsGroup.lua), enUS titles.
 	CUSTOM_GAMEPLAY_SETTINGS_ORDER = { ["Combat"] = 10, ["Keybindings"] = 14 }
 	SETTINGS_KEYBINDINGS_LABEL = "Keybindings"
@@ -315,7 +315,7 @@ describe("load order", function()
 		NewClient()
 		Load(CURRENT)
 		local tk = LoadWork("Alpha", nil, true)
-		assert(tk.NewShare == nil and tk.wire == nil)
+		assert(tk.NewShare == nil)
 		local module = tk:RegisterModule("Alpha")
 		tk:BuildOptions(module, {}, {})
 		local went
@@ -325,8 +325,8 @@ describe("load order", function()
 		assert(went and #tk.commands.alpha.entries == 3, "a command is missing, or one for sharing was added")
 	end)
 
-	-- Fails if two modules that keep finds could differ in keys, defaults or the rules of sending and taking in.
-	it("the source rows and the share's rules are the kit's", function()
+	-- Fails if two modules that keep finds could differ in keys, defaults or whose finds a level shows.
+	it("the source rows are the kit's", function()
 		NewClient()
 		Load(CURRENT)
 		local tk = LoadWork("Alpha")
@@ -339,12 +339,8 @@ describe("load order", function()
 		assert(options.sourceLevel == tk.SOURCE_LEVEL.SELF, "a saved level below every offered one becomes the lowest")
 		assert(level.key == "sourceLevel" and level.default == tk.SOURCE_LEVEL.FRIENDS and second == nil, "one row, under the kit's key and default")
 		assert(level.note == "Sends things. Others can tell.", "the one row does not say finds are sent: " .. tostring(level.note))
-		-- An answer saved by the switch that is gone stops nothing.
-		local spec = {}
-		pcall(tk.NewShare, tk, { addon = "Alpha", saved = { shareFinds = false }, characterSaved = { shareFinds = false } }, spec)
 		for _, value in ipairs({ tk.SOURCE_LEVEL.SELF, tk.SOURCE_LEVEL.FRIENDS }) do
 			options.sourceLevel = value
-			assert(spec.sending() == true and spec.receiving() == true, "level " .. value .. " stopped sending or taking in")
 			assert(tk.TakesFriends(options) == (value == tk.SOURCE_LEVEL.FRIENDS), "level " .. value .. " shows the wrong finds")
 		end
 	end)
