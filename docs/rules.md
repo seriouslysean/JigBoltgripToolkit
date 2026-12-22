@@ -49,7 +49,7 @@ These outrank everything below. The first five outrank the rest.
    - Write each job one way.
    - Give parts the same shape only where their jobs are alike, and add no field or twin method for symmetry.
    - Write docs, decision records and comments in the imperative, in one voice, with no person words.
-   - Name the player, the module or the game where a person word would go, except in the README's story, which Jig tells.
+   - Name the player, the module or the game where a person word would go, except in a README's quoted lines, such as the story Jig tells.
    - Never say or quote who decided.
 10. Follow the game's patterns (conformance).
     - Follow Blizzard's own code by default, which needs no citation.

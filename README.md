@@ -4,6 +4,8 @@ The shared library behind Jig Boltgrip's Toolkit, a set of small WoW Forever add
 
 ## Modules
 
+> I make single purpose addons that are small, well tested and solve a real problem I've run into.
+
 | Module | What it does |
 |---|---|
 | [Recipe Vacuum](https://github.com/seriouslysean/RecipeVacuum) | Remembers the recipes you come across and where you saw them |
