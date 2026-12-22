@@ -495,7 +495,7 @@ Chat lines show a gnomish machine at work, its noise then its report.
 4. Keep real counts, names and places exact.
 5. Keep an invented reading as flavor, never with a number.
 6. End a line that changes a setting with the plain effect ("A lure for every cast!"), and let no other line explain what the addon will do.
-   - Keep a voiced line in the world. It never says PvP, a nameplate, a setting, a key or anything else of the screen (decision 0141).
+   - Keep a voiced line in the world. It never says PvP, a nameplate, a setting, a named key or anything else of the screen, but it may ask for a press, because a device has its own button (decision 0141).
    - Follow it with a plain notice where the player needs the game's side ("Buffing flagged players will flag you for PvP.").
 7. Read real in-game gnome text first and model on it without copying.
    - The game's name and text shapes are in [lingo.md](lingo.md).
@@ -854,10 +854,13 @@ Conformance checks Install and the toolkit link.
 - Copy `tests/readme-template.md` and change only its placeholders.
 - Make it the module's one player page, with no `docs/using.md`.
 - Open the brief description with a question about the chore, then one sentence naming the module and what the character gains.
-- Tell the story as Jig, in the first person.
+- Keep the brief description and the story to an overview, and let Features cover everything the module does.
+- Name no key or button in the brief description.
+- Tell the story as Jig, in the first person, as one small everyday moment.
 - Give the story three beats, a chore that wasted his time, something he built and the freedom it gives.
 - Start the story from a rough line and trade drafts until one is approved (`module-voice`, "Jig's story"), then fix only grammar.
 - Change only what was shown and approved, and never add a section.
+- Change an approved line only when it is no longer true, and keep the rest of its words. Never copy a tooltip into the README.
 - Rewrite Features and Settings whole, never appending.
 - Write each Features and Settings bullet as a fragment with no period (conformance).
 - Name an option in bold by its label, then say what it does, with no colon between (conformance).

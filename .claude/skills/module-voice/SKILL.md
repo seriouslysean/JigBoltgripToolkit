@@ -42,6 +42,7 @@ The README's story is Jig talking, and the chat line is his device talking. Keep
 1. Ask for a rough line before writing, edit it keeping its words, and build only from it and from what the module does.
 2. Read every sibling's story, match the gnome rather than the sentences and reuse no opening.
 3. Check the draft. These are checks, not an order to write in.
+   - It is one small everyday moment, not a tale and not a tour of what the module does.
    - A chore wastes his time, or a friend's.
    - It sounds like Jig talking, quick, matter-of-fact and a little rough, never a caricature or a report of events.
    - He makes do with something at hand, described with a gnomish engineering word or two and then its effect, never a list of how it is built.
