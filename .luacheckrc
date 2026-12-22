@@ -38,7 +38,7 @@ files["Share.lua"] = {
 	enable = { "113" },
 	read_globals = { "Ambiguate", "BNET_CLIENT_WOW", "BNGetNumFriends", "C_AddOns", "C_BattleNet", "C_ChatInfo", "C_FriendList",
 		"C_GuildInfo", "C_Timer", "ChatThrottleLib", "debugprofilestop", "Enum", "ERR_CHAT_PLAYER_NOT_FOUND_S",
-		"GetNumGuildMembers", "GetServerTime", "GetTime", "IsInGroup", "IsInGuild", "IsInRaid", "IsLoggedIn", "issecretvalue",
+		"GetNumGuildMembers", "GetServerTime", "GetTime", "IsInGroup", "IsInGuild", "IsInRaid", "issecretvalue",
 		"LE_PARTY_CATEGORY_HOME", "UnitFactionGroup", "UnitInParty", "UnitInRaid",
 		"wipe", "WOW_PROJECT_ID" },
 }

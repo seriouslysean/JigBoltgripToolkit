@@ -270,7 +270,7 @@ It also checks these.
 - A log call with a call or `...` as its last value is parenthesized.
 - `Debug` takes a finished string.
 - The embedded kit is the same three files as the toolkit's at the commit the module's workflows pin, and a newer kit on `main` is a notice, not a failure.
-- The TOC loads the core, then `Work.lua`, then `Share.lua` only when the module calls `NewShare`. A module that shares also embeds ChatThrottleLib.
+- The TOC loads the core, then `Work.lua`, then `Share.lua` only when the module calls `NewShare`, with ChatThrottleLib before it.
 - No module file looks the kit up.
 - `AGENTS.md` opens with `tests/agents-opening.md` as its first `##` section, word for word.
 - Every field set on the module's namespace is read elsewhere in the module.
@@ -783,7 +783,7 @@ The kit is three files (the load-order and split specs).
 
 - `JigBoltgripToolkit.lua` is the core. It holds what can exist once per session, such as the registry, the toolkit page, `/boltgrip`, the copy window, the log's storage and views, the fault listeners and the corner label. It follows LibStub with the major in its name (`JigBoltgripToolkit-2.0`), and the highest copy runs.
 - `Work.lua` holds everything a module calls. Each addon loads it into its own namespace, where it sets `ns.toolkit`, so another addon's copy never replaces it.
-- `Share.lua` holds sharing ([sharing.md](sharing.md)). Only a module that shares loads it, after `Work.lua`, into the same namespace. Every module embeds it, so the embedded kit is the same everywhere. Left out of the TOC it saves about 57 KB of memory, and ChatThrottleLib about 30 KB more (PUC Lua 5.1, outside the game).
+- `Share.lua` holds sharing ([sharing.md](sharing.md)). Only a module that shares loads it, after `Work.lua`, into the same namespace. Every module embeds it, so the embedded kit is the same everywhere. Left out of the TOC it saves about 50 KB of memory, and ChatThrottleLib about 28 KB more (PUC Lua 5.1, outside the game).
 
 Rules.
 

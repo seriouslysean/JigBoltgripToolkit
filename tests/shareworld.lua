@@ -5,8 +5,9 @@
 --   local ana = world:Login({ name = "Ana", guild = "g" })
 --   ana:Find("v1", "2") world:Run(30)
 -- A player table is kept across logins: guild, party, raid, battleground, friends (a set of names, of Battle.net with
--- battleNet), away (why no whisper reaches them from Battle.net: "game", "project", "realm" or "faction"), noFriendList (the
--- client has not read it yet), saved (its saved variables), addons (names, one by default), version, chatOff, lockdown.
+-- battleNet), away (why no whisper reaches them from Battle.net: "game", "project", "realm" or "faction", or "unknown" when the
+-- client does not say), noFriendList (the client never has it), saved (its saved variables), addons (names, one by default),
+-- version, chatOff, lockdown, hidden (a text the client gives as a secret value).
 local LIBRARY = os.getenv("JBT_LIBRARY") or "JigBoltgripToolkit.lua"
 local WORK = os.getenv("JBT_WORK") or "Work.lua"
 local SHARE = os.getenv("JBT_SHARE") or "Share.lua"
@@ -15,7 +16,7 @@ local LIBSTUB = os.getenv("JBT_LIBSTUB") or "tests/LibStub.lua"
 local G = getfenv(0)
 local STANDARD = "assert collectgarbage debug dofile error getfenv getmetatable io ipairs loadstring math next os pairs pcall print rawequal "
 	.. "rawget rawset select setfenv setmetatable string table tonumber tostring type unpack xpcall"
-local LATENCY = 0.3
+local LATENCY, REALM = 0.3, "-Home"
 
 local files = {}
 local function Read(path)
@@ -84,7 +85,7 @@ function World:Send(from, prefix, text, channel, target)
 			reached = true
 			if not self.Lose(message, player) then
 				self:At(LATENCY, function()
-					if player.prefixes[prefix] and not player.lockdown then player:Fire("CHAT_MSG_ADDON", prefix, text, channel, from.name) end
+					if player.prefixes[prefix] and not player.lockdown then player:Fire("CHAT_MSG_ADDON", prefix, text, channel, from.name .. REALM) end
 				end, player)
 			end
 		end
@@ -102,12 +103,14 @@ function World:Count(kind, channel)
 	return count
 end
 
--- Everyone's client hears that who is online or in the group changed.
-function World:Changed()
+-- Everyone else's client hears that one player came or went.
+function World:Changed(who)
 	for _, player in ipairs(self.players) do
-		if player.online then
-			for _, event in ipairs({ "FRIENDLIST_UPDATE", "GUILD_ROSTER_UPDATE", "GROUP_ROSTER_UPDATE" }) do player:Fire(event) end
-			if player.battleNet then player:Fire("BN_FRIEND_INFO_CHANGED", 1) end -- the place is of the friend who changed, then
+		if player.online and player ~= who then
+			if player.guild then player:Fire("GUILD_ROSTER_UPDATE") end
+			if player.party then player:Fire("GROUP_ROSTER_UPDATE") end
+			-- The place is of the friend who changed, then.
+			if player.friends then player:Fire(player.battleNet and "BN_FRIEND_INFO_CHANGED" or "FRIENDLIST_UPDATE", 1) end
 		end
 	end
 end
@@ -119,7 +122,7 @@ function World:Login(player)
 		table.insert(self.players, player)
 	end
 	player:Start()
-	self:Changed()
+	self:Changed(player)
 	return player
 end
 
@@ -155,7 +158,9 @@ local function Client(player)
 		world:At(delay, function() if not timer.cancelled then fn() end end, player)
 		return timer
 	end }
-	env.IsLoggedIn, env.UnitName, env.Ambiguate = yes, function() return player.name end, function(name) return name end
+	env.IsLoggedIn, env.UnitName = yes, function() return player.name end
+	env.Ambiguate = function(name) return (name:gsub("%" .. REALM .. "$", "")) end
+	env.issecretvalue = function(value) return value ~= nil and value == player.hidden end
 	local function Named(name) return world:Named(name) end
 	local HOME, BATTLEGROUND = 1, 2
 	local function Grouped(name, category, raid)
@@ -193,15 +198,26 @@ local function Client(player)
 		end)
 		return list
 	end
-	env.C_FriendList = { ShowFriends = function() end, GetNumFriends = function()
-			if player.noFriendList then return end
+	-- The list comes once it is asked for.
+	local listed = false
+	env.C_FriendList = { ShowFriends = function()
+			world:At(0.5, function()
+				listed = not player.noFriendList
+				player:Fire("FRIENDLIST_UPDATE")
+			end, player)
+		end, GetNumFriends = function()
+			if not listed then return end
 			return player.battleNet and 0 or #Friends()
 		end,
 		GetFriendInfoByIndex = function(index) return { name = Friends()[index], connected = Named(Friends()[index]).online } end }
 	env.BNET_CLIENT_WOW, env.WOW_PROJECT_ID = "WoW", 1
 	env.BNGetNumFriends = function() return player.battleNet and #Friends() or 0 end
 	env.C_BattleNet = { GetFriendNumGameAccounts = function() return 1 end,
-		IsGameAccountOnSameRealm = function(account) return Named(Friends()[account]).away ~= "realm" end,
+		IsGameAccountOnSameRealm = function(account)
+			local away = Named(Friends()[account]).away
+			assert(away ~= "unknown", "refused")
+			return away ~= "realm"
+		end,
 		GetFriendGameAccountInfo = function(index)
 			local name = Friends()[index]
 			local away = Named(name).away
@@ -239,7 +255,8 @@ function World:Named(name)
 end
 
 -- The addons load, each with its saved variables, and the player enters the world. A module's finds are { source, find }
--- pairs in its saved variables, one with no source kept to itself. What it read of others' is in player.got[addon], as
+-- pairs in its saved variables, one with no source kept to itself. Alpha's come with their source as the context, another
+-- addon's with none. What it read of others' is in player.got[addon], as
 -- "source:find" = times read; a trainer's are counted apart. player.changed counts the calls of spec.changed, and
 -- player.readings, a table a spec sets, lists the sources in the order they were read.
 function Player:Start()
@@ -257,7 +274,7 @@ function Player:Start()
 		self.core = env.LibStub("JigBoltgripToolkit-2.0")
 		self.core:StartLog(module, db)
 		local share = ns.toolkit:NewShare(module, { format = self.format or 1,
-			write = function(entry) return entry.source, entry.find end,
+			write = function(entry, context) return entry.source and (addon == "Alpha" and context or entry.source), entry.find end,
 			read = function(source, finds)
 				local new, apart = 0, 0
 				if self.readings then self.readings[#self.readings + 1] = source end
@@ -266,20 +283,22 @@ function Player:Start()
 					if not got[key] then new, apart = new + 1, apart + (source:find("^t") and 1 or 0) end
 					got[key] = (got[key] or 0) + 1
 				end
-				return new > 0, new, apart
+				if new == 0 then return false end
+				return true, new, apart
 			end,
 			changed = function() self.changed = self.changed + 1 end })
 		self.shares[addon] = { share = share, db = db, toolkit = ns.toolkit }
-		share:Load(db, function(add) for _, entry in ipairs(db.found) do add(entry) end end)
+		share:Load(db, function(add) for _, entry in ipairs(db.found) do add(entry, addon == "Alpha" and entry.source or nil) end end)
 	end
 	self:Fire("PLAYER_ENTERING_WORLD", true, false)
 end
 
 function Player:Find(source, find, addon)
 	local own = self.shares[addon or "Alpha"]
+	local context = own == self.shares.Alpha and source or nil
 	local entry = { source = source, find = find }
 	table.insert(own.db.found, entry)
-	own.share:Mark(entry)
+	own.share:Mark(entry, context)
 end
 
 -- Whether this player holds every find of another's, and which one not.
@@ -312,7 +331,7 @@ function Player:Leave(crash)
 		for addon, own in pairs(self.shares) do self.saved[addon] = Copy(own.db) end
 	end
 	self.online = false
-	self.world:Changed()
+	self.world:Changed(self)
 end
 
 function Player:Unlock()

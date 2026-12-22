@@ -17,7 +17,7 @@ The numbers come from a simulated server that runs the real files, with each pre
 | A party of 5 with 500 finds each | 562 s, 2,486 messages, 362 KB | 40 s, 195 messages, 23 KB |
 | A guild of 20, all logging in at once | 458 s, 20,028 messages, 2,914 KB | 17 s, 638 messages, 45 KB |
 | Saved for one friend's 1,585 finds | 918 KB | 13.5 KB |
-| `Share.lua`, compiled | 167 KB | 57 KB |
+| `Share.lua`, compiled | 156 KB | 50 KB |
 
 ## Decision
 

@@ -29,7 +29,7 @@ Every message is one addon message of at most 255 bytes, sent as BULK through Ch
 
 - Finds read `<source>:<find>,<find>;<source>:<find>`. Recipe Vacuum's `v5i3j.13t.26kl.a:5g16,5g14` is a vendor, the map, the spot, the faction and two recipes.
 - `<release>` is the version as one number, sent by a tagged build only. It tells a player that a newer release is out.
-- The prefix takes 16 characters. A module whose name is too long passes a shorter `prefix`.
+- The prefix takes 16 characters, so the addon's name and its format take at most 15.
 - The module's `format` and the kit's letter are in the prefix, so copies that write differently never hear each other. Raise `format` when the meaning of a text changes. Raise the letter when the messages do.
 
 ## Numbers
@@ -49,13 +49,15 @@ Every message is one addon message of at most 255 bytes, sent as BULK through Ch
 | Replies before the next player's turn | 16 | A long list holds up nobody |
 | Answers to one player's hello | one in 3 s | Nobody can make a client send without end |
 | Saved text for one player | 64 KB. All of it is asked for again once a session, then the oldest go | Most of the growth is finds that changed, and a fresh list is short |
-| Players saved | 50, the one heard from longest ago goes | The save stays small |
+| Players saved | 50. The one heard from longest ago goes when a new one's finds arrive, unless that was this session | The save stays small |
 | Kept without hearing from a player | 180 days | The same |
 | New IDs from one character | 3 a session | One player cannot fill the 50 places |
 | Friends' texts read again at login | 20 a frame | No long frame |
 
 - Only a friend, a guild member or a member of the player's own party or raid is heard. A stranger's whisper is refused and logged once.
-- Nothing is sent or read in a chat lockdown. Its end is a fresh start with the group and the friends heard from. The guild is not greeted again: a raid of 40 would draw an answer from every other guild member to each of its 40 hellos.
+- Nothing is sent or read in a chat lockdown. A request it cut short is made again when it ends.
+  - Its end is a fresh start with the group and the friends heard from.
+  - The guild gets an `A`, so whoever is behind asks. A raid of 40 saying hello would draw an answer from every other guild member to each.
 - While chat is unavailable, or a newer version's save is held, the share is closed ([decision 0107](decisions/0107-sharing-waits-while-chat-is-unavailable.md)).
 
 ## Saved data
@@ -76,7 +78,6 @@ ns.share = toolkit:NewShare(ns.module, {
 	write = function(entry, context) end,        -- returns the source and the find as texts, or nil for one not shared
 	read = function(source, finds, saved) end,   -- returns whether anything changed, how many are new, how many count apart
 	changed = function() end,                    -- optional: friends' finds came in
-	prefix = "ShortName",                        -- optional: for a name too long for the prefix
 })
 ```
 
@@ -91,7 +92,7 @@ ns.share = toolkit:NewShare(ns.module, {
 | `share:Mark(entry, context)` | An own find is new, or what `write` makes of it is different now. A mark for anything else sends the same text again, and friends save it again |
 | `share:News()` | For chat lines. Returns the finds new since the last call, those counted apart, and once a session whether someone runs a newer release |
 
-List ChatThrottleLib, `Work.lua` and then `Share.lua` in the TOC. A module that does not share lists neither ChatThrottleLib nor `Share.lua` (conformance).
+List ChatThrottleLib and `Work.lua` before `Share.lua` in the TOC, since it takes both as it loads. A module that does not share lists neither ChatThrottleLib nor `Share.lua` (conformance).
 
 ## Log
 
@@ -107,7 +108,7 @@ Each kind of failure is a line the first time in a session. The session line cou
 
 ## Known gaps
 
-- A message the game loses with nothing after it leaves a player short until that player's next find or hello. A guild's finds told in a chat lockdown wait the same way.
+- A message the game loses with nothing after it leaves a player short until that player's next find or hello. What a guild member outside the group tells during this player's chat lockdown waits the same way.
   - A lost answer to a hello can cost the whole list for that session.
   - Reach: anyone. No loss has been seen in game. Fix on: a log where a player's finds stay short through a session.
 - An ID is the sender's word, so a friend, guild member or group member can speak in another player's name.
@@ -133,6 +134,7 @@ Each kind of failure is a line the first time in a session. The session line cou
 
 ## Sources
 
+- `Blizzard_APIDocumentationGenerated/ChatInfoDocumentation.lua`: a chat lockdown hides the text of `CHAT_MSG_SYSTEM`, and nothing of `CHAT_MSG_ADDON`.
 - [C_ChatInfo.SendAddonMessage](https://warcraft.wiki.gg/wiki/API_C_ChatInfo.SendAddonMessage): 255 characters a message, 16 a prefix, 10 messages and 1 more a second.
 - `Blizzard_APIDocumentationGenerated/ChatInfoDocumentation.lua` and `ChatConstantsDocumentation.lua`: `InChatMessagingLockdown`, `SendAddonMessageResult`, `RegisterAddonMessagePrefix`.
 - `Blizzard_FriendsFrame/Camelot/FriendsFrame.lua:2062-2063`: which Battle.net friends are on the realm.

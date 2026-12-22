@@ -256,8 +256,9 @@ Read from source, `forever` branch, 2026-11-30.
 - That lookup is hidden inside a dungeon. Not seen, whether it names the creature outside one.
 - No client call names a game object by ID. Only the target of the player's opening cast does.
 - `UNIT_QUEST_LOG_CHANGED` without a unit filter also arrives for `targettarget`, 5 times in a day's play. Check its unit (Buzzbuckle, Deck, 71346, 2026-12-13).
-  - Not seen yet, whether it arrives for a party member.
+  - It arrives for party members too, `party1` to `party3` 97 times over two days in a group (Buzzbuckle, Deck, 71542, 2026-12-20).
 - `GetLootSourceInfo(slot)` gives the source GUID. Field 6 of a Creature or GameObject GUID is its ID. Fishing's source is the bobber.
+- `GetLootSlotInfo`'s seventh value, the quest item flag, matches the item's binding (the fourteenth of `C_Item.GetItemInfo`, 4 for a quest item). It was true for 51 of 293 pairs of item and creature, each with binding 4, and false for the rest, none with it (Buzzbuckle, Deck, 71427 and 71542, to 2026-12-21).
 - `LOOT_OPENED` alone misses auto loot. Read `LOOT_READY` too (Mac, 2026-11-27, 23 against 6).
 - `START_LOOT_ROLL` and another player's `CHAT_MSG_LOOT` never name the source.
 - `C_Map.GetBestMapForUnit("player")` can give a continent, 1 of 83 saved positions, map 1415.

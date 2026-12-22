@@ -32,7 +32,7 @@ describe("sharing", function()
 		guild = { { guild = "g" }, { guild = "g" } },
 		party = { { party = 1 }, { party = 1 } },
 		raid = { { party = 1, raid = true }, { party = 1, raid = true } },
-		friend = { { friends = { Bo = true } }, { friends = { Ana = true } } },
+		friend = { { friends = { Bo = true }, party = 1, guild = "g" }, { friends = { Ana = true } } },
 		["Battle.net friend"] = { { friends = { Bo = true }, battleNet = true }, { friends = { Ana = true }, battleNet = true } },
 	}) do
 		it("two players who meet by " .. how .. " end up with each other's finds, those made later too", function()
@@ -40,6 +40,7 @@ describe("sharing", function()
 			ana.name, bo.name = "Ana", "Bo"
 			world:Login(ana)
 			Finds(ana, 150)
+			world:Run(5)
 			world:Login(bo)
 			Finds(bo, 40)
 			world:Run(60)
@@ -106,34 +107,166 @@ describe("sharing", function()
 
 	-- Fails if a friend no whisper reaches gets one: the game says so in the player's chat each time.
 	it("no Battle.net friend offline, in another game, or on another realm or side is whispered to", function()
-		for _, away in ipairs({ "game", "project", "realm", "faction" }) do world:Login({ name = "On" .. away, away = away }) end
+		for _, away in ipairs({ "game", "project", "realm", "faction", "unknown" }) do world:Login({ name = "On" .. away, away = away }) end
 		world:Login({ name = "Off" }):Leave()
 		local ana = world:Login({ name = "Ana", battleNet = true,
-			friends = { Ongame = true, Onproject = true, Onrealm = true, Onfaction = true, Off = true } })
+			friends = { Ongame = true, Onproject = true, Onrealm = true, Onfaction = true, Onunknown = true, Off = true } })
 		Finds(ana, 1)
 		world:Run(20)
 		assert.are.equal(0, #world.sent)
 	end)
 
-	-- Fails if each player who is behind is answered on their own, or a friend who is in the guild too is told twice.
+	-- Fails if each player who is behind is answered on their own, asks again for what came to all, or takes what another sent for
+	-- the answer to their own request.
 	it("a page goes to a guild once however many ask for it, and a new find is one message", function()
-		local ana = world:Login({ name = "Ana", guild = "g", friends = { Bo1 = true } })
+		local ana, cy = world:Login({ name = "Ana", guild = "g", friends = { Bo1 = true } }), world:Login({ name = "Cy", guild = "g" })
 		Finds(ana, 300)
+		Finds(cy, 300)
 		for index = 1, 8 do world:Login({ name = "Bo" .. index, guild = "g" }) end
 		world:Run(60)
 		Agree(unpack(world.players))
 		local pages = {}
 		for _, message in ipairs(world.sent) do
-			if message.text:sub(1, 1) == "D" then
-				assert(not pages[message.text], "the same page went out twice")
-				pages[message.text] = true
+			local kind, text = message.text:sub(1, 1), message.text
+			if kind == "G" then text = text .. message.from end
+			if kind == "D" or kind == "G" then
+				assert(not pages[text], "the same was sent twice: " .. text)
+				pages[text] = true
 			end
 		end
+		for _, player in ipairs(world.players) do assert.are.equal(0, #player:Log("gave up"), player.name .. " asked for what had come") end
 		local before = #world.sent
 		Finds(ana, 3)
 		world:Run(30)
 		Agree(unpack(world.players))
 		assert.are.equal(1, #world.sent - before)
+	end)
+
+	-- Fails if a request sent before the page arrived has it sent once more, or one from who lost it is never answered.
+	it("a page is not sent to a guild again until it had time to arrive", function()
+		local ana, bo = world:Login({ name = "Ana", guild = "g" }), world:Login({ name = "Bo", guild = "g" })
+		local cy = world:Login({ name = "Cy", guild = "g" })
+		Finds(ana, 3)
+		world:Run(20)
+		local before, request = world:Count("D"), "G" .. ana:ID() .. " 0"
+		bo:Say(request, "WHISPER", "Ana")
+		world:Run(0.3)
+		cy:Say(request, "WHISPER", "Ana")
+		world:Run(5)
+		assert.are.equal(1, world:Count("D") - before)
+		cy:Say(request, "WHISPER", "Ana")
+		world:Run(5)
+		assert.are.equal(2, world:Count("D") - before)
+	end)
+
+	-- Fails if a long list is sent to a guild where nobody asked for it.
+	it("a trainer's whole list is offered in one message, not told", function()
+		local ana = world:Login({ name = "Ana", guild = "g" })
+		world:Run(10)
+		local before = #world.sent
+		Finds(ana, 300)
+		world:Run(60)
+		assert.are.equal(1, #world.sent - before)
+	end)
+
+	-- Fails if a friend in the group or guild is greeted or told a find twice, there and by whisper.
+	for how, side in pairs({ party = { party = 1 }, guild = { guild = "g" } }) do
+		it("a friend in the " .. how .. " gets no message of their own", function()
+			local ana = world:Login({ name = "Ana", friends = { Bo = true }, party = side.party, guild = side.guild })
+			world:Run(10)
+			world:Login({ name = "Bo", party = side.party, guild = side.guild })
+			world:Run(10)
+			Finds(ana, 1)
+			world:Run(10)
+			assert.are.equal(0, world:Count("H", "WHISPER") + world:Count("D", "WHISPER"))
+		end)
+	end
+
+	-- Fails if an answer to one friend stands for another's, who does not hear it.
+	it("friends who ask for the same page each get it", function()
+		local ana = world:Login({ name = "Ana", friends = { Bo = true, Cy = true } })
+		local bo, cy = world:Login({ name = "Bo", friends = { Ana = true } }), world:Login({ name = "Cy", friends = { Ana = true } })
+		Finds(ana, 3)
+		world:Run(20)
+		local before = world:Count("D")
+		for _, player in ipairs({ bo, cy }) do player:Say("G" .. ana:ID() .. " 0", "WHISPER", "Ana") end
+		world:Run(5)
+		assert.are.equal(2, world:Count("D") - before)
+	end)
+
+	-- These two fail if a hello with the ID that is being asked, or from the name that is, alone counts as the one being asked.
+	it("a player who changes characters is asked on the new one", function()
+		local ana = world:Login({ name = "Ana", guild = "g" })
+		Finds(ana, 1500)
+		world:Run(20)
+		local bo = world:Login({ name = "Bo", guild = "g" })
+		world:Run(10)
+		world.Lose = function(message) return message.text:sub(1, 1) == "D" end -- Bo waits for an answer as Ana leaves
+		world:Run(1)
+		ana:Leave()
+		world.Lose = function() end
+		ana.name = "Anita"
+		world:Login(ana)
+		world:Run(90)
+		Agree(ana, bo)
+	end)
+
+	-- The first save is not written yet, so the next login has another ID.
+	it("a player who crashes in their first session is asked under the new ID", function()
+		local ana = world:Login({ name = "Ana", guild = "g" })
+		Finds(ana, 1500)
+		world:Run(20)
+		local bo = world:Login({ name = "Bo", guild = "g" })
+		world:Run(10)
+		ana:Leave("crash")
+		world:Login(ana)
+		Finds(ana, 200)
+		world:Run(60)
+		Agree(ana, bo)
+	end)
+
+	-- Fails if a find told while a list is on its way does not raise where the list ends.
+	it("a find made while the list is on its way comes with it", function()
+		local ana = world:Login({ name = "Ana", guild = "g" })
+		for index = 1, 10 do ana:Find("v" .. index, ("f"):rep(200)) end -- each a message of its own
+		world:Run(20)
+		local bo = world:Login({ name = "Bo", guild = "g" })
+		world:Run(7)
+		assert(next(bo.got.Alpha) and not bo:Holds(ana), "the list was not on its way")
+		ana:Find("v11", ("f"):rep(200))
+		world:Run(20)
+		Agree(ana, bo)
+	end)
+
+	-- Fails if the one waiting longest is not next: with pages enough for many turns, some would never have one.
+	it("players with long lists take turns", function()
+		for index = 1, 4 do Finds(world:Login({ name = "Ana" .. index, guild = "g" }), 1300) end
+		world:Run(200)
+		world:Login({ name = "Bo", guild = "g" })
+		world:Run(130)
+		local turns = {}
+		for _, message in ipairs(world.sent) do
+			if message.from == "Bo" and message.text:sub(1, 1) == "G" and turns[#turns] ~= message.target then turns[#turns + 1] = message.target end
+		end
+		assert(#turns >= 8, #turns .. " turns")
+		for index = 5, 8 do assert.are.equal(turns[index - 4], turns[index]) end
+	end)
+
+	-- Fails if friends who will never answer are whispered to at every find or lockdown.
+	it("a friend who does not run the addon gets one hello and nothing after it", function()
+		world:Login({ name = "Nia", addons = {} })
+		world:Login({ name = "Bo", friends = { Ana = true } })
+		local ana = world:Login({ name = "Ana", friends = { Bo = true, Nia = true } })
+		world:Run(10)
+		Finds(ana, 1)
+		world:Run(10)
+		ana.lockdown = true
+		world:Run(10)
+		ana:Unlock()
+		world:Run(10)
+		local count = 0
+		for _, message in ipairs(world.sent) do count = count + (message.target == "Nia" and 1 or 0) end
+		assert.are.equal(1, count)
 	end)
 
 	-- Fails if two sides in one group answer hellos that crossed: a raid of 40 would whisper 1,560 answers.
@@ -161,6 +294,21 @@ describe("sharing", function()
 		dan:Fire("GROUP_ROSTER_UPDATE")
 		world:Run(20)
 		for _, message in ipairs(world.sent) do assert(message.from ~= "Dan", "a party already left was greeted") end
+	end)
+
+	-- Fails if those who were waited for in a group already left are still asked, one after another, before anyone in this one.
+	it("a player who changes groups is not held up by the one before", function()
+		for index = 1, 5 do Finds(world:Login({ name = "Ana" .. index, party = 1 }), 100) end
+		local cy = world:Login({ name = "Cy", party = 2 })
+		Finds(cy, 100)
+		world:Run(30)
+		local bo = world:Login({ name = "Bo", party = 1 })
+		world:Run(7)
+		assert(next(bo.got.Alpha), "no list was on its way")
+		bo.party = 2
+		bo:Fire("GROUP_JOINED")
+		world:Run(60)
+		assert(bo:Holds(cy))
 	end)
 
 	-- Fails if one long list is taken to its end first.
@@ -260,6 +408,47 @@ describe("sharing", function()
 		for index = 1, 30 do assert.are.equal("v" .. 31 - index, bo.readings[index]) end
 	end)
 
+	-- Fails if what came in while the save was still being read is taken as older than the save, or the save is read in one frame.
+	it("a long save is read over many frames, and a find that comes meanwhile is still the newest", function()
+		local ana, bo = world:Login({ name = "Ana", party = 1 }), world:Login({ name = "Bo", party = 1 })
+		Finds(ana, 1)
+		world:Run(20)
+		local held = bo.shares.Alpha.db.exchange.players[ana:ID()]
+		for index = 1, 300 do held[index] = "v1:1" end
+		bo:Leave()
+		ana:Find("v2", "2")
+		world:Run(3)
+		bo.readings = {}
+		world:Login(bo)
+		world:Run(0.2)
+		assert(#bo.readings > 0 and #bo.readings <= 40, #bo.readings .. " texts in two frames")
+		world:Run(20)
+		assert.are.equal("v2", bo.readings[#bo.readings])
+	end)
+
+	-- Fails if a request that ran out of time in a lockdown is given up for good, if one that went to a player in a lockdown is
+	-- never made again, or if a lockdown soon after login loses the hello.
+	for who, row in pairs({ ["the one who asks"] = { after = 12, bo = true }, ["the one who answers"] = { after = 12, ana = true },
+		["both"] = { after = 12, ana = true, bo = true }, ["the one who has just logged in"] = { after = 2, bo = true } }) do
+		it("a long list goes on after a lockdown of " .. who, function()
+			local ana = world:Login({ name = "Ana", guild = "g" })
+			Finds(ana, 1500)
+			world:Run(20)
+			local bo = world:Login({ name = "Bo", guild = "g" })
+			world:Run(row.after)
+			assert(not bo:Holds(ana), "the list was all there before the lockdown")
+			ana.lockdown, bo.lockdown = row.ana, row.bo
+			world:Run(60)
+			if row.ana then ana:Unlock() end
+			if row.bo then bo:Unlock() end
+			world:Run(90)
+			Agree(ana, bo)
+			bo:Leave()
+			local failed = bo:Log("session")[1]:match("send_failed=(%d+)")
+			assert(tonumber(failed) <= 1, "asked " .. failed .. " times in the lockdown") -- one may be on its way when it starts
+		end)
+	end
+
 	-- Fails if the end of a lockdown is not a fresh start, for either side of the find.
 	it("finds told or made in a chat lockdown arrive when it ends", function()
 		local ana, bo = world:Login({ name = "Ana", friends = { Bo = true } }), world:Login({ name = "Bo", friends = { Ana = true } })
@@ -274,23 +463,51 @@ describe("sharing", function()
 		Finds(ana, 3)
 		world:Run(20)
 		assert(not bo:Holds(ana))
+		assert.are.equal(0, #ana:Log("send failed"), "told in the lockdown")
 		ana:Unlock()
 		world:Run(20)
 		Agree(ana, bo)
 	end)
 
-	-- Fails if each player who comes out of a lockdown greets the whole guild: a raid does so together, again and again.
+	-- Fails if a friend who came online in a lockdown, their hello unheard, is taken as greeted.
+	it("a friend who logs in during a lockdown is greeted after it", function()
+		local ana = world:Login({ name = "Ana", friends = { Bo = true } })
+		Finds(ana, 3)
+		world:Run(10)
+		ana.lockdown = true
+		local bo = world:Login({ name = "Bo", friends = { Ana = true } })
+		world:Run(20)
+		ana:Unlock()
+		world:Run(20)
+		Agree(ana, bo)
+	end)
+
+	-- Fails if the end of a fight, which raises the same event as a lockdown's, starts everything afresh.
+	it("the end of a fight sends nothing", function()
+		local ana = world:Login({ name = "Ana", party = 1 })
+		world:Login({ name = "Bo", party = 1 })
+		world:Run(20)
+		local before = #world.sent
+		ana:Fire("ADDON_RESTRICTION_STATE_CHANGED", 0, 0)
+		world:Run(20)
+		assert.are.equal(before, #world.sent)
+	end)
+
+	-- Fails if each player who comes out of a lockdown has the whole guild answer, or ask for what was found in it: a raid does so
+	-- together, again and again.
 	it("a raid that comes out of a lockdown leaves the rest of the guild alone", function()
 		local raid = {}
 		for index = 1, 5 do raid[index] = world:Login({ name = "Ana" .. index, guild = "g", party = 1, raid = true }) end
 		for index = 1, 5 do world:Login({ name = "Bo" .. index, guild = "g" }) end
 		world:Run(20)
 		for _, player in ipairs(raid) do player.lockdown = true end
+		for _, player in ipairs(raid) do Finds(player, 1) end
 		world:Run(10)
 		local before = #world.sent
 		for _, player in ipairs(raid) do player:Unlock() end
 		world:Run(20)
-		assert.are.equal(5, #world.sent - before)
+		assert.are.equal(20, #world.sent - before) -- each has their find and a word for the raid, and the same for the guild
+		Agree(unpack(world.players))
 	end)
 
 	-- Fails if a reconnect to the chat server is not a fresh start: what was told meanwhile never came.
@@ -330,23 +547,23 @@ describe("sharing", function()
 		Agree(ana, bo)
 	end)
 
-	-- Fails if a request that got no answer ends the sync, or holds up everyone else's.
+	-- Fails if a request that got no answer ends the sync, however far it was, or holds up everyone else's.
 	it("a request that is lost is asked again, and one nobody answers makes way for the next player", function()
 		local ana, cy = world:Login({ name = "Ana", guild = "g" }), world:Login({ name = "Cy", guild = "g" })
-		Finds(ana, 100)
+		Finds(ana, 200)
 		Finds(cy, 100)
 		world:Run(20)
 		local bo = world:Login({ name = "Bo", guild = "g" })
-		local lost = 0
+		local requests = 0
 		world.Lose = function(message, to)
 			if to == cy and message.text:sub(1, 1) == "G" then return true end
-			if to == ana and message.text:sub(1, 1) == "G" and lost < 2 then
-				lost = lost + 1
-				return true
+			if to == ana and message.text:sub(1, 1) == "G" then
+				requests = requests + 1
+				return requests <= 2 or requests == 6
 			end
 		end
-		world:Run(120)
-		assert(lost == 2 and bo:Holds(ana), "Ana's finds did not come after two lost requests")
+		world:Run(150)
+		assert(requests > 6 and bo:Holds(ana), "Ana's finds did not come after lost requests")
 		assert.are.equal(1, #bo:Log("gave up"))
 	end)
 
@@ -362,6 +579,24 @@ describe("sharing", function()
 		assert(bo:Log("gave up")[1]:find("reason=gone", 1, true))
 	end)
 
+	-- Fails if any other line in the chat, or one the client hides, as it does in a chat lockdown, is taken for the one that says
+	-- the player is gone. Reading a hidden one raises an error in the client.
+	it("no other line in the chat ends a request", function()
+		local ana = world:Login({ name = "Ana", guild = "g" })
+		Finds(ana, 100)
+		world:Run(20)
+		world.Lose = function(message) return message.text:sub(1, 1) == "G" end
+		local bo = world:Login({ name = "Bo", guild = "g" })
+		world:Run(10)
+		bo.hidden = dofile("tests/globalstrings.lua").ERR_CHAT_PLAYER_NOT_FOUND_S:format("Ana")
+		bo:Fire("CHAT_MSG_SYSTEM", bo.hidden)
+		bo:Fire("CHAT_MSG_SYSTEM", "Welcome to World of Warcraft!")
+		ana:Fire("CHAT_MSG_SYSTEM", "Welcome to World of Warcraft!")
+		world.Lose = function() end
+		world:Run(40)
+		Agree(ana, bo)
+	end)
+
 	-- Fails if a find that says something else now is left out, sent as it was, or keeps its old place in a list built before.
 	it("finds that changed are sent as they now are", function()
 		local ana = world:Login({ name = "Ana", guild = "g" })
@@ -374,7 +609,7 @@ describe("sharing", function()
 			local entry = found[index]
 			before[index] = entry.source .. ":" .. entry.find
 			entry.find = entry.find .. ".1e"
-			ana.shares.Alpha.share:Mark(entry)
+			ana.shares.Alpha.share:Mark(entry, entry.source)
 		end
 		local cy = world:Login({ name = "Cy", guild = "g" })
 		world:Run(20)
@@ -391,7 +626,7 @@ describe("sharing", function()
 		for round = 1, 30 do
 			for index = 101, 600 do
 				found[index].find = found[index].find:match("^%w+") .. "." .. round
-				ana.shares.Alpha.share:Mark(found[index])
+				ana.shares.Alpha.share:Mark(found[index], found[index].source)
 			end
 			world:Run(600)
 			if round % 10 == 0 then
@@ -406,6 +641,25 @@ describe("sharing", function()
 		world:Run(20)
 		Agree(ana, bo)
 	end)
+
+	-- Fails if a save that grew too large is dropped with nothing asked for in its place, whoever is being asked meanwhile.
+	for when, asking in pairs({ ["with nobody being asked"] = false, ["while another is being asked"] = true }) do
+		it("a full save is made anew " .. when, function()
+			local ana, bo = world:Login({ name = "Ana", guild = "g" }), world:Login({ name = "Bo", guild = "g" })
+			Finds(ana, 30)
+			world:Run(20)
+			bo.shares.Alpha.db.exchange.players[ana:ID()].size = 65530
+			if asking then ana:Say("Aeve " .. ana:Number(0) .. " ", "GUILD") end
+			world:Run(1)
+			Finds(ana, 3)
+			world:Run(70)
+			ana:Leave()
+			bo:Leave()
+			world:Login(bo)
+			world:Run(10)
+			assert(bo:Holds(ana))
+		end)
+	end
 
 	-- Fails if an entry the module keeps to itself is sent, or stops those after it.
 	it("an entry the module does not share stays at home", function()
@@ -422,11 +676,13 @@ describe("sharing", function()
 	it("two addons in one client each share their own finds", function()
 		local both = { "Alpha", "Beta" }
 		local ana, bo = world:Login({ name = "Ana", guild = "g", addons = both }), world:Login({ name = "Bo", guild = "g", addons = both })
-		local cy = world:Login({ name = "Cy", guild = "g", addons = { "Beta" } })
 		Finds(ana, 60)
 		Finds(ana, 60, "Beta")
+		world:Run(20)
+		local cy = world:Login({ name = "Cy", guild = "g", addons = { "Beta" } })
+		world:Run(40)
 		Finds(bo, 1, "Beta")
-		world:Run(60)
+		world:Run(10)
 		assert(bo:Holds(ana) and bo:Holds(ana, "Beta") and ana:Holds(bo, "Beta") and cy:Holds(ana, "Beta") and cy:Holds(bo, "Beta"))
 		for _, entry in ipairs(ana.shares.Alpha.db.found) do
 			assert(not bo.got.Beta[entry.source .. ":" .. entry.find], "a find of one addon reached the other")
@@ -468,6 +724,23 @@ describe("sharing", function()
 		Agree(ana, cy)
 	end)
 
+	-- Fails if a friend is still told or answered once chat is off, or is not greeted again when it is back.
+	it("chat turned off in the middle of a session stops the share, and turned on starts it again", function()
+		local ana, bo = world:Login({ name = "Ana", friends = { Bo = true } }), world:Login({ name = "Bo", friends = { Ana = true } })
+		world:Run(20)
+		ana.chatOff = true
+		ana:Fire("CHAT_DISABLED_CHANGED")
+		local before = #world.sent
+		Finds(ana, 1)
+		bo:Say("H" .. bo:ID() .. " 0 ", "WHISPER", "Ana")
+		world:Run(20)
+		assert.are.equal(1, #world.sent - before)
+		ana.chatOff = false
+		ana:Fire("CHAT_DISABLED_CHANGED")
+		world:Run(20)
+		Agree(ana, bo)
+	end)
+
 	describe("against messages meant to harm", function()
 		local ana, bo, eve
 		before_each(function()
@@ -485,6 +758,8 @@ describe("sharing", function()
 			["finds with other characters in them"] = { text = function() return "Deve 0 " .. eve:Number(0) .. " v1:|cffff0000" end },
 			["a long ID"] = { text = function() return "D" .. ("e"):rep(40) .. " 0 " .. eve:Number(0) .. " v1:1" end },
 			["no message at all"] = { text = function() return "hello" end },
+			["a hello with no number"] = { text = function() return "Heve " end },
+			["finds from no number"] = { text = function() return "Dzzzzzzz zzzzzzz " .. eve:Number(0) .. " v1:1" end },
 		}) do
 			it(name .. " is refused", function()
 				if not row.stranger then eve.guild = "g" end
@@ -568,6 +843,20 @@ describe("sharing", function()
 			assert(cy:Holds(ana))
 		end)
 
+		-- Fails if each request has a page of its own wait to be sent, whoever asks.
+		it("many requests at once get one page", function()
+			eve.guild = "g"
+			world:Run(10)
+			local before = world:Count("D")
+			eve:Say("G" .. ana:ID() .. " zzzzzzz", "WHISPER", "Ana")
+			eve:Say("G" .. ana:ID() .. " " .. eve:Number(0), "WHISPER", "Ana")
+			world:Run(5)
+			assert.are.equal(before, world:Count("D"), "sent for no number, or for finds that are not there")
+			for after = 1, 50 do eve:Say(("G%s %d"):format(ana:ID(), after), "WHISPER", "Ana") end
+			world:Run(20)
+			assert.are.equal(1, world:Count("D") - before)
+		end)
+
 		-- Fails if a client can be made to send without end.
 		it("hellos without end get an answer every 3 seconds", function()
 			eve.guild = "g"
@@ -603,6 +892,30 @@ describe("sharing", function()
 			if message.from == "Bo" and message.text:sub(1, 1) == "G" then asked = asked + 1 end
 		end
 		assert(asked <= 50, "asked " .. asked .. " times for the finds of 52 players")
+		local saved = World.Copy(bo.shares.Alpha.db.exchange.players)
+		Finds(world:Login({ name = "New", guild = "g" }), 1)
+		for index = 2, 53 do Finds(world.players[index], 1) end
+		world:Run(60)
+		for index = 2, 53 do
+			local player = world.players[index]
+			assert(not saved[player:ID()] or bo:Holds(player), player.name .. " is in the save, and the new find did not come")
+		end
+		for id in pairs(saved) do assert(bo.shares.Alpha.db.exchange.players[id], "one heard from this session was dropped") end
+	end)
+
+	-- Fails if a claim alone, with no finds behind it, drops anyone's from a full save.
+	it("the one who makes room is dropped only when the finds are here", function()
+		local bo = world:Login({ name = "Bo", guild = "g" })
+		local players = bo.shares.Alpha.db.exchange.players
+		for index = 1, 50 do players["old" .. index] = { last = 1, size = 0, heard = world.epoch - index } end
+		world:Run(10)
+		local eve = world:Login({ name = "Eve", guild = "g" })
+		eve:Say("Aeve " .. eve:Number(0) .. " ", "GUILD")
+		world:Run(60)
+		assert(players.old50 and #bo:Log("gave up") == 1, "the oldest was dropped, or Eve was never asked")
+		eve:Say("Deve 0 " .. eve:Number(0) .. " v1:1", "GUILD")
+		world:Run(1)
+		assert(players.eve and not players.old50 and players.old49, "Eve's finds did not take the place of the oldest")
 	end)
 
 	-- Fails if the finds of someone not heard from in half a year stay in the save for good, or being heard from with nothing new
@@ -652,7 +965,7 @@ describe("sharing", function()
 			assert.are.equal(0, (bo.shares.Alpha.share:News()))
 		end)
 
-		-- Fails if the module redraws for each message, or is never told.
+		-- Fails if the module redraws for each message or for none, or is not told of what is new.
 		it("the module hears once that a player's finds came in, and once at login", function()
 			local ana = world:Login({ name = "Ana", guild = "g" })
 			Finds(ana, 400)
@@ -660,6 +973,14 @@ describe("sharing", function()
 			world:Run(40)
 			assert(bo:Holds(ana))
 			assert.are.equal(1, bo.changed)
+			local old = ana.shares.Alpha.db.found[1]
+			Finds(ana, 1)
+			ana.shares.Alpha.share:Mark(old, old.source) -- the last of the message says nothing new
+			world:Run(10)
+			assert.are.equal(2, bo.changed)
+			ana:Say("Aeve " .. ana:Number(0) .. " ", "GUILD") -- asked for, and never sent
+			world:Run(60)
+			assert.are.equal(2, bo.changed)
 			bo:Leave()
 			world:Login(bo)
 			world:Run(20)
@@ -689,7 +1010,10 @@ describe("sharing", function()
 			Finds(bo, 5)
 			world:Run(20)
 			local ana = world:Login({ name = "Ana", guild = "g", version = version })
+			Finds(ana, 1)
 			world:Run(20)
+			bo:Say("G" .. ana:ID() .. " 0", "WHISPER", "Ana")
+			world:Run(1)
 			ana.refused = true
 			for _ = 1, 3 do
 				Finds(ana, 1)
@@ -703,9 +1027,7 @@ describe("sharing", function()
 			assert.are.equal(kind == "working" and 1 or 0, #ana:Log("synced"))
 			local session = ana:Log("session")
 			assert.are.equal(1, #session)
-			for _, count in ipairs({ "open=true", "met=1", "players=1", "finds=5", "refused=1", "gave_up=0", "send_failed=3" }) do
-				assert(session[1]:find(count, 1, true), "no " .. count .. " in " .. session[1])
-			end
+			assert(session[1]:find("open=true met=1 players=1 asked=1 replies=1 told=4 finds=5 refused=1 gave_up=0 send_failed=3", 1, true), session[1])
 			for _, line in ipairs(ana:Log("")) do assert(kind == "working" or not line:find("name=Bo", 1, true), line) end
 		end)
 	end

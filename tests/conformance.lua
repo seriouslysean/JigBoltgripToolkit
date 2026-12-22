@@ -1393,7 +1393,7 @@ end
 -- The embedded libraries, in the TOC's order (LibStub, the kit's core, its work file, ChatThrottleLib and so on). The work file
 -- is loaded as the client loads every TOC file, into the addon's namespace.
 local ns = {}
-local workAt, coreAt, shareAt
+local workAt, coreAt, shareAt, throttled
 for index, file in ipairs(libraries) do
 	if file == "Libs/JigBoltgripToolkit/JigBoltgripToolkit.lua" then coreAt = index end
 	if file == "Libs/JigBoltgripToolkit/Work.lua" then
@@ -1402,10 +1402,13 @@ for index, file in ipairs(libraries) do
 		check("the work file loads after the core", ok, tostring(problem))
 	elseif file == "Libs/JigBoltgripToolkit/Share.lua" then
 		shareAt = index
+		-- It takes the library as it loads. A global nothing has set yet is still a stand-in here, so the file is what counts.
+		check("ChatThrottleLib loads before the kit's sharing file", throttled, "list its file above Share.lua in the TOC")
 		local ok, problem = pcall(assert(loadfile(addonDir .. "/" .. file)), addonName, ns)
 		check("the sharing file loads after the work file", ok, tostring(problem))
 	elseif file:find("%.lua$") then
 		dofile(addonDir .. "/" .. file)
+		throttled = throttled or file:find("ChatThrottleLib%.lua$") ~= nil
 	end
 end
 check("the TOC loads the kit's core, then its work file", coreAt ~= nil and workAt ~= nil and coreAt < workAt,
@@ -1416,7 +1419,6 @@ for _, file in ipairs(files) do
 end
 check("the TOC loads the kit's sharing file when the addon shares, and only then", shares == (shareAt ~= nil),
 	shares and "list Libs\\JigBoltgripToolkit\\Share.lua after Work.lua" or "nothing calls NewShare: drop Libs\\JigBoltgripToolkit\\Share.lua")
-check("an addon that shares embeds ChatThrottleLib", not shares or ChatThrottleLib ~= nil, "list its file in the TOC")
 local kit = ns.toolkit or {}
 -- One page and one command table per module: a second call replaces the first, so nothing is checked twice.
 local pages, commandTables = {}, {}
