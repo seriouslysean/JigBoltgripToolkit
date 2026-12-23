@@ -1707,17 +1707,17 @@ local OPTION_RULES = {
 				-- The Enable checkbox is no level, so a sibling under it may have its own key and children (docs/options.md).
 				local level = section.rows[parent].under
 				if level and level ~= "enabled" then Flag(found, name, "is a child of a child") return end
-				local siblings, atSibling = {}, false
+				local siblings, afterSwitch = {}, false
 				for between = first, position - 1 do
 					local above = section.rows[between]
+					local key = above.kind == "keybinding" and afterSwitch
 					if above.under == row.under then
-						siblings[above.key or above], atSibling = true, true
-					elseif row.under ~= "enabled" or not (siblings[above.under] or above.kind == "keybinding" and atSibling) then
+						siblings[above.key or above] = true
+					elseif row.under ~= "enabled" or not (siblings[above.under] or key) then
 						Flag(found, name, "is separated from its parent")
 						return
-					else
-						atSibling = above.kind == "keybinding"
 					end
+					afterSwitch = key or above.kind == "checkbox"
 				end
 			end
 		end
