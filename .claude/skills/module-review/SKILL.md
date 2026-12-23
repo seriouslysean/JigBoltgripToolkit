@@ -52,7 +52,7 @@ Run it before a release, with one auditing agent rather than one per principle, 
 
 ## Antagonists
 
-Two runners attack a change once, read-only and in parallel. One is a Claude subagent on the Fable tier and the other is Grok. Take the current model IDs and flags from the machine's cross-check setup, and keep these two runners whatever that setup picks.
+Two runners attack a change once, read-only and in parallel. One is Grok and the other is Codex. Take the current model IDs and flags from the machine's cross-check setup. A Claude subagent may be added, but it never counts as the outside review.
 
 1. Export the tree into a new folder outside the module, because a sandboxed runner reads nothing else. `<base>` is the `base-ref` of step 1 above.
 

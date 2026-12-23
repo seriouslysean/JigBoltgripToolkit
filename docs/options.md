@@ -39,7 +39,7 @@ Build every row with `lib:BuildOptions` from one of these, and nothing else.
 
 Each Deck result is one run on 2026-11-26 or 27, kept as a summary with no log. Another addon's taint was found in one of those days' sessions.
 
-- Dropdown (`Settings.CreateDropdown`, `Settings.SetupCVarDropdown`). Deck: it cycles, but opening it traps the cursor and breaks navigation for the session. The kit's source choice as a dropdown did that, and a slider fixed it (2026-11-26).
+- Dropdown (`Settings.CreateDropdown`, `Settings.SetupCVarDropdown`). Deck: left and right change it, but once opened it traps the cursor, no option can be picked and the game blocks the addon. Other addons were on, and one was tainting the Options window that day, so it needs a clean retest. The kit's source choice as a dropdown did that, and a slider fixed it (2026-11-26).
 - Checkbox with a dropdown (`CreateSettingsCheckboxDropdownInitializer`): the same dropdown. Never tested alone on the Deck.
 - A row hidden by state (`AddShownPredicate`). Deck: it blocks the page switch.
 - A custom row: added through `Settings.RegisterInitializer`, or built with `Settings.CreateElementInitializer` from the kit's own template. Deck: the d-pad cannot reach it and it renders differently.
@@ -49,7 +49,7 @@ Each Deck result is one run on 2026-11-26 or 27, kept as a summary with no log. 
 - An expandable section (Blizzard's `SettingsExpandableSectionTemplate`) holding the module's checkboxes. Deck, 2026-12-12: the d-pad stuck on the checkbox above the first group.
   - 12 more presses of Down never left it (Buffulator 0501feb).
   - Setting up its four groups cost one frame of 117.7 ms.
-  - The cause is not known. The taint log was empty and the other addons were on.
+  - The cause is not known. The taint log was empty and the other addons were on, so it needs a clean retest.
 - Color swatch, checkbox with a button: not measured. No module needs one.
 - Opening a page from module code (`Settings.OpenToCategory`). Use `lib:OpenOptions`.
 
