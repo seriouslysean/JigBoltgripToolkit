@@ -36,6 +36,7 @@ Every message is one addon message of at most 255 bytes, sent as BULK through Ch
 
 - Each find gets the number after the last, or the server's time in seconds when that is higher. After a crash the numbers go on from the clock, so a number that was lost is never given again.
 - A find that changes gets a new number and is sent again.
+- A number is close to the server time its find was made, so whoever hears it can tell about when that player found something.
 - A number more than an hour ahead of the clock is refused. Taken, it would hide that player's real finds. A module never marks more than 3,600 finds at once, since their numbers would run past it.
 - A burst of finds runs a little ahead of the clock. When a crash takes such numbers back, the player's next hello says so, and the others count from there again.
 
@@ -65,6 +66,7 @@ Every message is one addon message of at most 255 bytes, sent as BULK through Ch
 `db.exchange` holds `format`, this player's `id` and `last` number, and `players`. Each of `players` holds that player's `last` number, when they were `heard`, the `size`, and their finds as they came.
 
 - The module reads those texts again at each login, the player heard from last at the end. It never saves what it makes of them.
+- A text the module refused is saved with the rest and read again at each login.
 - An `exchange` of another format is dropped once, with all it held of friends' finds. The player's own finds stay, and get new numbers in their old order.
 - The number of an own find is saved on it, as `rev`.
 - After joining two saves by hand, delete `exchange`. All finds get new numbers and go out again.
