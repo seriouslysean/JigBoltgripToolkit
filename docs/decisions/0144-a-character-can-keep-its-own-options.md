@@ -15,7 +15,7 @@ Options save on the account (0139), with no way for one character to differ. 013
 ## Decision
 
 - A module that saves its options on the account has one more checkbox, "Character Specific Settings", in Blizzard's words. It is off until the player turns it on.
-- The kit adds the row, last in the lead block. A module names a character's table in `LoadSaved`, and reads and writes its options through the table `CharacterSettings` returns.
+- The kit adds the row, first on the page and above Enable, as "Character Specific Keybindings" is on Blizzard's Keybindings page. The Enable checkbox is in the set too. A module names a character's table in `LoadSaved`, and reads and writes its options through the table `CharacterSettings` returns.
 - Turning it on the first time changes nothing, because the character starts from the account's options.
 - Turning it off goes back to the account's options. The character's are kept for the next time.
 - Buffulator, Grab-o-Matic and Omniadjustor stay on the character, with no such row.
@@ -34,6 +34,7 @@ Options save on the account (0139), with no way for one character to differ. 013
 - Named profiles: a list to manage for a handful of options.
 - The character's values put in the account's table for the session, and the account's put back at logout: no module would change a line, but an update's steps could run on one character's values, and a session with no logout would leave them as the account's.
 - A checkbox beside each option: a player could not tell which rows are shared.
+- The row last in the lead block, under Enable, as first built on 2026-12-23: it read as one more option of the addon's.
 
 ## Versions
 
