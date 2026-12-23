@@ -14,7 +14,7 @@ One file per decision across the toolkit and its modules, numbered by date, in t
 | 0028 | [Toolkit page: no module rows, no reload, no clear, no watch switch](0028-toolkit-page-no-module-rows-no-reload-no-clear-no-watch-swit.md) | all modules | accepted |
 | 0029 | [Button rows name the thing, verb on the button](0029-button-rows-name-the-thing-verb-on-the-button.md) | all modules | accepted |
 | 0040 | [Every page follows one order](0040-every-page-follows-one-order.md) | all modules | accepted, amended 2026-12-11, Working Build and Links superseded by 0115 |
-| 0041 | [Each action gets a key binding and a /click macro](0041-each-action-gets-a-key-binding-and-a-click-macro.md) | all modules | accepted |
+| 0041 | [Each action gets a key binding and a /click macro](0041-each-action-gets-a-key-binding-and-a-click-macro.md) | all modules | accepted, except a button that runs macro text |
 | 0042 | [Labels name the thing](0042-labels-name-the-thing.md) | all modules | accepted |
 | 0043 | [A repeating chat line gets an Announce checkbox](0043-a-repeating-chat-line-gets-an-announce-checkbox.md) | all modules | accepted, superseded by 0109 |
 | 0062 | [Fishing levels come from Fishing Sources cards, one setting like Recipe Vacuum](0062-fishing-levels-come-from-fishing-sources-cards-one-setting-l.md) | Tackletron | superseded by 0063 |
@@ -139,9 +139,9 @@ One file per decision across the toolkit and its modules, numbered by date, in t
 | 0032 | [Buff Next is a secure button, a key binding and a /click macro](0032-buff-next-is-a-secure-button-a-key-binding-and-a-click-macro.md) | Buffulator | accepted, macro superseded by 0094 |
 | 0094 | [Buff Next's macro gets its cast as it is pressed](0094-buff-nexts-macro-gets-its-cast-as-it-is-pressed.md) | Buffulator | accepted, checks in game pending, combat limit superseded by 0134 |
 | 0134 | [Buff Next casts a sequence in combat](0134-buff-next-casts-a-sequence-in-combat.md) | Buffulator | accepted, check in game pending |
-| 0033 | [PvP-flagged strangers are buffed by default, told once](0033-pvp-flagged-strangers-are-buffed-by-default-told-once.md) | Buffulator | accepted |
+| 0033 | [PvP-flagged strangers are buffed by default, told once](0033-pvp-flagged-strangers-are-buffed-by-default-told-once.md) | Buffulator | accepted, except in a fight (0134) |
 | 0070 | [Buffulator's need line casts Buff Next on a tap](0070-buffulators-need-line-casts-buff-next-on-a-tap.md) | Buffulator | accepted, check in game pending |
-| 0076 | [Buffulator's buffs go to everyone, each with a switch](0076-buffulator-buffs-go-to-everyone-each-with-a-switch.md) | Buffulator | accepted |
+| 0076 | [Buffulator's buffs go to everyone, each with a switch](0076-buffulator-buffs-go-to-everyone-each-with-a-switch.md) | Buffulator | accepted, except in a fight (0134) |
 
 ## Thanks
 
@@ -231,7 +231,7 @@ One file per decision across the toolkit and its modules, numbered by date, in t
 | 0128 | [Help the player use what they earn by playing](0128-help-the-player-use-what-they-earn-by-playing.md) | all modules | accepted, each module's review open |
 | 0129 | [Assume the game knows](0129-assume-the-game-knows.md) | all modules | accepted |
 | 0131 | [Link a worktree into AddOns, never the main clone](0131-link-a-worktree-into-addons.md) | kit, all modules | superseded by 0133 |
-| 0102 | [Recipe Vacuum speaks by level, and its pin line carries the link](0102-recipe-vacuum-speaks-by-level-and-its-pin-line-carries-the-link.md) | Recipe Vacuum | accepted, amended by 0109 |
+| 0102 | [Recipe Vacuum speaks by level, and its pin line carries the link](0102-recipe-vacuum-speaks-by-level-and-its-pin-line-carries-the-link.md) | Recipe Vacuum | accepted, amended by 0109, now one Chat Alerts slider |
 | 0103 | [Share My Finds is one switch for the account](0103-share-my-finds-is-one-switch-for-the-account.md) | all modules | superseded by 0126 |
 | 0104 | [A module may use its own icon in game](0104-a-module-may-use-its-own-icon-in-game.md) | all modules | accepted, checks in game pending |
 | 0105 | [The logo and the icon are one frameless sheet](0105-the-logo-and-the-icon-are-one-frameless-sheet.md) | all modules | accepted, Steam Deck pending |

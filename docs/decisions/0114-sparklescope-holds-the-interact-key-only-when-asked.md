@@ -11,7 +11,7 @@ On keyboard and mouse, sparkles need Enable Interact Key (`SoftTargetInteract` w
 
 ## Decision
 
-- Sparklescope gets a checkbox, "Turn On Interact Key", off by default.
+- Sparklescope gets a checkbox, "Auto Enable Interact Key", off by default.
 - Checked, it holds `SoftTargetInteract` at `Enum.SoftTargetEnableFlags.Any` as a temporary value, on keyboard, while any sparkle kind is on.
 - With the Gamepad UI it holds nothing.
 - Unticking Blizzard's Enable Interact Key while it is held turns the option off. That removes the temporary value and leaves the player's saved one.

@@ -1,7 +1,7 @@
 # 0041. Each action gets a key binding and a /click macro
 
 - Date: 2026-11-27
-- Status: accepted
+- Status: accepted, except a button that runs macro text: a macro cannot `/click` it (Tackletron, Mac, 2026-12-03)
 - Scope: all modules
 - Kind: options pages
 

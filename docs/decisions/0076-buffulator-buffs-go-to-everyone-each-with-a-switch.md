@@ -1,7 +1,7 @@
 # 0076. Buffulator's buffs go to everyone, each with a switch
 
 - Date: 2026-11-27. Thorns amended 2026-12-09
-- Status: accepted
+- Status: accepted, except in a fight (0134)
 - Scope: Buffulator
 - Kind: buffing
 
