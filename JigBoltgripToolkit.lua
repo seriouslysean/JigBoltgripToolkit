@@ -1007,7 +1007,7 @@ end
 function lib:Builds()
 	local parts = {}
 	for _, name in ipairs(self.logOrder) do
-		local module = self.logs[name].module
+		local module = self.logs[name] and self.logs[name].module
 		if module and module.workingSection then
 			local short = module.short or (module.title or name):gsub("[^%u]", ""):lower()
 			local stamp = (C_AddOns.GetAddOnMetadata(name, "Version") or "?"):match("^(%S+)") or "?"
@@ -1023,7 +1023,7 @@ end
 -- Every working log keeps the code beside the list, so a screenshot names its builds.
 function lib:LogBuilds()
 	local code, list = self:Builds()
-	if list == self.buildsLogged then return end
+	if list == "" or list == self.buildsLogged then return end
 	self.buildsLogged = list
 	self:LogAll("builds", "code", code, "list", list)
 end
