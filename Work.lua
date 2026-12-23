@@ -1067,10 +1067,17 @@ end
 -- Greys a row while the checkbox it belongs to is off, the way Blizzard's child rows grey, without
 -- SetParentInitializer: that writes a field Options search reads unprotected, and the taint reaches what search shows.
 -- The change is heard by the parent setting's variable, the same event Blizzard's children listen for.
-local function PutUnder(initializer, variable, parent)
-	initializer:Indent()
-	initializer:AddModifyPredicate(function() return parent:GetValue() end)
-	initializer:AddEvaluateStateCVar(variable)
+-- The addon's own Enable checkbox turns off every row, so its rows grey and stay in line, as Blizzard greys a row that is
+-- no child (Audio.lua, Use Discord Client Settings). A row under another option greys with that option's parent too.
+local ENABLE_KEY = "enabled"
+local function PutUnder(initializer, module, checkboxes, key)
+	if key ~= ENABLE_KEY then initializer:Indent() end
+	while key do
+		local parent = checkboxes[key]
+		initializer:AddModifyPredicate(function() return parent.setting:GetValue() end)
+		initializer:AddEvaluateStateCVar(module.addon .. "_" .. key)
+		key = parent.under
+	end
 end
 
 local function BuildRows(module, db, sections, settings, checkboxes)
@@ -1122,11 +1129,11 @@ local function BuildRows(module, db, sections, settings, checkboxes)
 			end
 			if row.under then
 				-- A child built before its parent would silently stay a top-level, always-clickable row.
-				local parent = assert(checkboxes[row.under], ("row %q: under %q must name a checkbox listed above it"):format(
+				assert(checkboxes[row.under], ("row %q: under %q must name a checkbox listed above it"):format(
 					tostring(row.key), tostring(row.under)))
-				PutUnder(initializer, module.addon .. "_" .. row.under, parent)
+				PutUnder(initializer, module, checkboxes, row.under)
 			end
-			if row.kind == "checkbox" then checkboxes[row.key] = setting end
+			if row.kind == "checkbox" then checkboxes[row.key] = { setting = setting, under = row.under } end
 		end
 	end
 end

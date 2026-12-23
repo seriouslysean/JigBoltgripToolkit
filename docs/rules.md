@@ -608,7 +608,7 @@ Sections.
 
 Rows.
 
-- `{ kind = "checkbox", key, label, tooltip, default, onChange, under = key of the checkbox it is indented under }`
+- `{ kind = "checkbox", key, label, tooltip, default, onChange, under = key of the checkbox that grays it }`
 - `{ kind = "choice", key, label, tooltip, default = a value, values = { { value, label, description }, ... }, onChange, under }`
 - `{ kind = "keybinding", binding = the Bindings.xml name }`
 - A `choice` is Blizzard's slider with a name at each stop, its saved value is the option's `value`, and a saved value no option has reads as the default (conformance checks row kinds).

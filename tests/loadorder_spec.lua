@@ -1123,6 +1123,27 @@ describe("load order", function()
 			assert(off == false and row.predicates[1]() == true)
 		end)
 	end
+	-- Fails if the rows an addon's Enable checkbox turns off are indented, or a row under one of them stays live once the
+	-- addon is off: guild repairs could be changed with Grab-o-Matic turned off.
+	it("rows under Enable grey in line with it, and what is under them greys with it too", function()
+		local golf = tk:RegisterModule("Golf")
+		tk:BuildOptions(golf, {}, { { place = "lead", rows = {
+			{ kind = "checkbox", key = "enabled", label = "Enable Golf", tooltip = "t", default = true },
+			{ kind = "checkbox", key = "fix", label = "Fix", tooltip = "t", default = true, under = "enabled" },
+			{ kind = "checkbox", key = "fixFirst", label = "Fix First", tooltip = "t", default = true, under = "fix" } } } })
+		local function Live(row)
+			for _, predicate in ipairs(row.predicates) do if not predicate() then return false end end
+			return true
+		end
+		assert(not made.enabled.indented and not made.fix.indented and made.fixFirst.indented, "only the option's own option is indented")
+		assert(Live(made.fix) and Live(made.fixFirst), "a row is grey while everything is on")
+		assert(table.concat(made.fixFirst.variables, ",") == "Golf_fix,Golf_enabled", table.concat(made.fixFirst.variables, ","))
+		registered.enabled:SetValue(false)
+		assert(not Live(made.fix) and not Live(made.fixFirst), "a row stays live with the addon off")
+		registered.enabled:SetValue(true)
+		registered.fix:SetValue(false)
+		assert(Live(made.fix) and not Live(made.fixFirst), "a row follows only its own parents")
+	end)
 	it("a row with no under is not indented and never greys", function()
 		assert(not made.record.indented and #made.record.predicates == 0 and #made.mode.predicates == 0)
 	end)
