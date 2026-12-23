@@ -16,6 +16,6 @@ This module has no rules of its own yet.
 | File | What it holds |
 |---|---|
 | [docs/design.md](docs/design.md) | Choices, each with its test or measurement |
-| [docs/data.md](docs/data.md) | Saved data and what is shared |
+| [docs/data.md](docs/data.md) | Saved data |
 | [docs/voice.md](docs/voice.md) | Chat lines |
 | [docs/dev.md](docs/dev.md) | Setup, checks, tools and release |
