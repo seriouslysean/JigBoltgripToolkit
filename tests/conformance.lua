@@ -1687,7 +1687,10 @@ local OPTION_RULES = {
 			for _, above in ipairs(sections) do
 				if above == section then break end
 				for _, other in ipairs(above.rows) do
-					if other.key == row.under and other.kind == "checkbox" then return end
+					if other.key == row.under and other.kind == "checkbox" then
+						if other.under and other.under ~= "enabled" then Flag(found, name, "is a child of a child") end
+						return
+					end
 				end
 			end
 			Flag(found, name, "has no parent switch in a section above")
@@ -1701,8 +1704,20 @@ local OPTION_RULES = {
 				-- A key binding sits straight after its switch, above that switch's children (docs/options.md, "Order and grouping" 4).
 				local first = parent + 1
 				while first < position and section.rows[first].kind == "keybinding" do first = first + 1 end
+				-- The Enable checkbox is no level, so a sibling under it may have its own key and children (docs/options.md).
+				local level = section.rows[parent].under
+				if level and level ~= "enabled" then Flag(found, name, "is a child of a child") return end
+				local siblings, afterSwitch = {}, false
 				for between = first, position - 1 do
-					if section.rows[between].under ~= row.under then Flag(found, name, "is separated from its parent") return end
+					local above = section.rows[between]
+					local key = above.kind == "keybinding" and afterSwitch
+					if above.under == row.under then
+						siblings[above.key or above] = true
+					elseif row.under ~= "enabled" or not (siblings[above.under] or key) then
+						Flag(found, name, "is separated from its parent")
+						return
+					end
+					afterSwitch = key or above.kind == "checkbox"
 				end
 			end
 		end
