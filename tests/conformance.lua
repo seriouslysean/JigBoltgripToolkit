@@ -1777,6 +1777,10 @@ check("the addon's voiced lines were found", not speaks or #voiced > 0,
 	"it calls Say, but keeps no { noise = , report = } table in its namespace")
 for _, line in ipairs(voiced) do
 	Text("voiced line", line.noise .. ". " .. line.report, { "gameTerms" })
+	if line.notice then
+		check(("notice %q: a sentence that ends in a period, with no parentheses of its own"):format(line.notice),
+			line.notice:find("%.$") ~= nil and not line.notice:find("[()]"))
+	end
 	check(("voiced %q: noise without an end mark, report in beats ending \"!\""):format(line.noise),
 		not line.noise:find("[%.!?]$") and line.report:find("!$") ~= nil)
 end
