@@ -12,7 +12,7 @@ Blizzard's Sell All Junk asks first and warns that sold junk can't be bought bac
 ## Decision
 
 - Sell the junk through `C_MerchantFrame.SellAllJunkItems` as the window opens, and ask nothing.
-- Sell only what Blizzard's own button sells. A bag whose Sell Junk is off in its menu is skipped by the game.
+- Sell only what Blizzard's own button sells. The game is expected to skip a bag whose Sell Junk is off in its menu.
 - Carry the warning in the option's tooltip.
 - Leave it on by default, saved for each character.
 

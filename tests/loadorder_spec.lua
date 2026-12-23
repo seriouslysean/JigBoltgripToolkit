@@ -599,11 +599,28 @@ describe("load order", function()
 		assert(select(2, text:gsub("flood", "")) == 9, "the early lines have no bound")
 	end)
 
+	-- Fails if a player who reports a refused action sends a log that shows none, or one that names the addon behind it.
+	it("a player's log counts the refusals no toolkit addon is behind, once, at logout", function()
+		for _, version in ipairs({ "0.1.0-beta.5", "1.0.0" }) do
+			local frames, tk = Watched(version)
+			local core, module, saved = LibStub("JigBoltgripToolkit-2.0"), tk:RegisterModule("Alpha"), {}
+			tk:StartLog(module, saved, {})
+			core:OnBlocked("ADDON_ACTION_BLOCKED", "Overlay", "Refused()")
+			core:OnLuaError("elsewhere", "Interface/AddOns/Overlay/Loot.lua:9: y")
+			assert(not LogText():find("refus", 1, true), "it is one count, not a line each")
+			frames.fire("PLAYER_LOGOUT")
+			local text = saved.log[1]
+			assert(text:find("unowned refusals count=1", 1, true) and not text:find("Overlay", 1, true) and not text:find("Refused()", 1, true), text)
+		end
+	end)
+
 	-- Fails if the log window shows a cleared line, or clearing loses the line that says which build and session it is.
 	it("clearing the log empties its window and keeps the session's first line", function()
 		local _, tk = Watched(nil)
 		local core, module, saved, shown = LibStub("JigBoltgripToolkit-2.0"), tk:RegisterModule("Alpha"), { log = { "an older session" } }, nil
+		module.state = function() return "key", "F" end
 		tk:StartLog(module, saved, {})
+		core:LogState(module)
 		module.log.working("drop kept")
 		core.textFrame = { IsShown = function() return true end, Show = function() end, Title = { SetText = function() end },
 			ScrollingEditBox = { SetText = function(_, value) shown = value end } }
@@ -614,6 +631,8 @@ describe("load order", function()
 		SlashCmdList.BOLTGRIP("log clear")
 		assert(not shown:find("drop kept", 1, true) and not shown:find("an older session", 1, true) and shown:find("session client=", 1, true)
 			and #saved.log == 0, "after a clear: " .. shown)
+		core:OnLuaError("broke", "Interface/AddOns/Alpha/Core.lua:1: x")
+		assert(LogText():find("state key=F", 1, true), "a fault after a clear lost the settings beside it")
 		core:ShowText("Other", "report", true)
 		SlashCmdList.BOLTGRIP("log clear")
 		assert(shown == "report", "another window's text is replaced")
@@ -1406,6 +1425,10 @@ describe("load order", function()
 		LibStub("JigBoltgripToolkit-2.0"):OnLuaError("boom two", "Interface/AddOns/Other/Libs/JigBoltgripToolkit/Work.lua:10: in x")
 		assert(Holds(otherLog, "message=\"boom two\" owner=kit copy=Other") and not Holds(freshLog, "boom two"),
 			"an error through kit code only goes to the module whose copy ran it, tagged as the kit's")
+		-- The kit's hook ran in another addon's call.
+		LibStub("JigBoltgripToolkit-2.0"):OnLuaError("boom three", "Interface/AddOns/Other/Libs/JigBoltgripToolkit/JigBoltgripToolkit.lua:10: in x\n"
+			.. "Interface/AddOns/Overlay/Chat.lua:5: in y")
+		assert(Holds(otherLog, "message=\"boom three\" owner=kit copy=Other"), "the kit's own error was taken for the addon's that called")
 	end)
 	-- Fails if an error in an update, one a frame, pushes everything else out of the log, or keeps a surname.
 	it("a repeated error is one report and a count that doubles, and a name loses both its parts", function()

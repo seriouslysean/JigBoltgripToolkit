@@ -7,7 +7,7 @@
 -- The module record's fields this file reads: addon, title, short, workingSection, tester (a player's build), release, once,
 -- saved, savedHeld, openOptions, state and stateCVars. It writes category and layout (RegisterModule). A field it reads is
 -- part of the contract between the files.
-local MAJOR, MINOR = "JigBoltgripToolkit-2.0", 157
+local MAJOR, MINOR = "JigBoltgripToolkit-2.0", 158
 local lib = LibStub:NewLibrary(MAJOR, MINOR)
 if not lib then
 	return
@@ -408,7 +408,8 @@ end
 -- The module an error or block belongs to, from its stack: the game blames whichever module's kit copy ran. Returns the
 -- module (first frame in a module's own file; else the module whose kit copy ran it; else the game's pick) and a tag
 -- (docs/game.md, taint blame). A frame in a Libs folder says nothing of whose fault it is: one addon's copy of a library
--- serves every addon. An error is the first addon's on its stack; what set off a block can lie further down.
+-- serves every addon. An error is the first addon's on its stack, the kit's when its own code is on top; what set off a
+-- block can lie further down.
 local function BlameFromStack(stack, gameAddon, isError)
 	local kitVia, other
 	for folder, rest in tostring(stack or ""):gmatch("AddOns[/\\]([^/\\]+)[/\\]([^\n:\"]*)") do
@@ -416,7 +417,7 @@ local function BlameFromStack(stack, gameAddon, isError)
 		if lib.logs[folder] then
 			if not library then return folder, Tag("owner", folder) end
 			if rest:find("^Libs[/\\]JigBoltgripToolkit") then kitVia = kitVia or folder end
-		elseif not folder:find("^Blizzard_") then
+		elseif not folder:find("^Blizzard_") and not (isError and kitVia) then
 			other = other or folder
 			if isError and not library then break end
 		end
@@ -440,7 +441,10 @@ local function LogBlamed(line, stack, gameAddon, extra, isError)
 	local log = owner and lib.logs[owner]
 	if log and log.tester then
 		-- A player's log holds the toolkit's own faults only: nothing from other addons, and only the toolkit's lines of the stack.
-		if tag:find("owner=unknown", 1, true) then return end
+		if tag:find("owner=unknown", 1, true) then
+			if not isError then lib.unownedRefusals = (lib.unownedRefusals or 0) + 1 end
+			return
+		end
 		lib:Log(log.module, Scrub(line) .. tag)
 		for part in tostring(stack or ""):gmatch("[^\n]+") do
 			local folder = part:match("AddOns[/\\]([^/\\]+)")
@@ -766,6 +770,12 @@ function lib:DropContext() end
 function lib:StartRun() end
 
 function lib:SaveLogs()
+	-- A player who reports "Interface action failed" sees here that it was refused, and that no toolkit addon was behind it.
+	local first = self.logs[self.logOrder[1]]
+	if first and self.unownedRefusals then
+		self:Log(first.module, lib.LogLine("unowned refusals", "count", self.unownedRefusals))
+		self.unownedRefusals = nil
+	end
 	for _, addon in ipairs(self.logOrder) do
 		local log = self.logs[addon]
 		local sessions = log.saved.log
@@ -858,6 +868,7 @@ local function KitCommand(name, word)
 			local log = lib.logs[addon]
 			-- The first line stays, since it says which build and session the next ones are from.
 			log.saved.log, log.lines, log.viewStart = {}, { log.lines[1] }, nil
+			log.state = nil -- the player's settings go in again beside the next fault
 		end
 		RefreshLogWindow()
 		lib:Print("Logs purged!")

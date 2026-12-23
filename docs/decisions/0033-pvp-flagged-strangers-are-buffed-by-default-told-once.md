@@ -11,7 +11,7 @@ Buffing a flagged player outside your group flags you.
 
 ## Decision
 
-Buff PvP-Flagged Players is on by default. The first time the next player would flag you, one chat line says so before the press. It named the setting until the options text was reworded on 2026-12-21. Turned off, flagged strangers are skipped while you are unflagged. Group members are always buffed.
+Buff PvP-Flagged Players is on by default. The first time the next player would flag you, a voiced line and a plain notice say so before the press (0141). The notice named the setting until the options text was reworded on 2026-12-21. Turned off, flagged strangers are skipped while you are unflagged. Group members are always buffed.
 
 ## Reasons
 

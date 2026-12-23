@@ -31,7 +31,7 @@ file=$pulls/logs/$module.log
 range=$(awk -v prefix="$prefix" '
 	/^[0-9-]+ [0-9:]+ session client=/ {
 		if (open) end = NR - 1
-		open = prefix == "" || index($0, "addon=\"" prefix) > 0
+		open = prefix == "" || index($0, "addon=\"" prefix) > 0 || index($0, "addon=\"0.0.0-" prefix) > 0
 		if (open) { start = NR; end = 0 }
 	}
 	END { if (start) print start, (open ? NR : end) }

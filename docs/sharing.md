@@ -10,7 +10,7 @@ A module that shares sends its player's finds to other players of the module, an
 
 ## How finds travel
 
-1. A player who logs in, joins a group or guild, or sees a friend come online says hello with their last number.
+1. A player who logs in, joins a group or guild, or first sees a friend online says hello with their last number. A friend who comes back says it themselves, and when that comes before the friend list shows them, they are greeted once it does.
 2. Whoever hears it answers with theirs. Each of the two now knows whether they are behind.
 3. A player who is behind asks, one player at a time, from the number they hold.
 4. The answer goes to the whole group or guild, so everyone else who is behind takes the same message. A friend outside both gets a whisper.
@@ -44,7 +44,7 @@ Every message is one addon message of at most 255 bytes, sent as BULK through Ch
 
 | Limit | Value | Why |
 |---|---|---|
-| Quiet before a hello or new finds go out | 3 s, at most 15 s | A group forms in a burst of events |
+| Quiet before a group's or guild's hello, or new finds, go out | 3 s, at most 15 s | A group forms in a burst of events. A friend's hello does not wait |
 | New finds told at once | 4 messages | More are asked for, by those who lack them |
 | Wait for an answer | 15 s, 3 tries | A message can be lost |
 | Replies before the next player's turn | 16 | A long list holds up nobody |
@@ -113,7 +113,7 @@ Each kind of failure is a line the first time in a session. The session line cou
 - A message the game loses with nothing after it leaves a player short until that player's next find or hello. What a guild member outside the group tells during this player's chat lockdown waits the same way.
   - A lost answer to a hello can cost the whole list for that session.
   - Reach: anyone. No loss has been seen in game. Fix on: a log where a player's finds stay short through a session.
-- A friend outside the guild and the group who takes more than 45 seconds to answer, as in a long loading screen, has been given up on. Their late answer is kept, and the rest is asked for at their next find or hello.
+- A friend outside the guild and the group who answers after three waits of 15 seconds, as from a long loading screen, has been given up on. Their late answer is kept while they are still a friend, and the rest is asked for at their next find or hello.
   - Reach: anyone, rarely. Fix on: `share gave up` in a log beside a friend whose finds stay short.
 - An ID is the sender's word, so a friend, guild member or group member can speak in another player's name.
   - One message can hide that player's finds of the next hour from those who hear it. A few hundred can push their finds out of the others' saves. Neither comes back by itself.

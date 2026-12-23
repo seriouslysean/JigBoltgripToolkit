@@ -16,12 +16,12 @@
 
 ## Reasons
 
-- On Forever any character learns any look, by selling or disenchanting what it can't wear.
+- `canCollect` was false for a look the game then taught, so it can't be what hides a mark. That any character learns any look this way is assumed from the looks above.
 - Hiding the mark would let the player give away a look they could have had.
 
 ## Rejected
 
-- No mark where `canCollect` is false: it was false for a look the game then taught.
+- No mark where `canCollect` is false: the sword above would have had none.
 
 ## Known gaps
 
@@ -29,7 +29,7 @@
 
 ## Versions
 
-- Transmogocle `2c9710e`
+- Transmogocle `2c9710e`, its log of source types `17fe3f7`
 
 ## Reopen if
 

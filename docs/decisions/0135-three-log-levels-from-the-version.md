@@ -33,13 +33,15 @@ A tester build and a working build were two builds of one tag. Each new line nee
 - One log for all modules: one file would hold the fault of an addon the player has removed.
 - Keeping a repaired save's old value under `setAside`: nobody has read one.
 
-## Known gap
+## Known gaps
 
 - A saved text of 1 MB is not yet seen to survive a reload in game.
+- A working line that names no question or tool in `Troubleshooting.lua` passes conformance. Only a test copy writes one, so no player meets it. Check it when a working log is too long to read.
 
 ## Versions
 
 - kit `MINOR` 156
+- kit `MINOR` 158: at logout a player's log counts the refusals no toolkit addon was behind (`unowned refusals count=`), and names nobody for them
 
 ## Tests
 
