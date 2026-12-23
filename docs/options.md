@@ -165,6 +165,7 @@ The kit adds a row's `note` as the tooltip's last line, as Blizzard adds its own
    - Unproven on the Deck. Every module with a key reaches it.
 5. Offer a press-to-act action two ways, its key binding row and a Commands row "<Action> Macro" (Make).
    - It makes a one-line `/click` macro for bars and radials. Unproven on the Deck until one runs from a gamepad bar slot without taint.
+   - Leave the macro row out for a button that runs macro text, as Tackletron's does. A macro cannot `/click` one (seen, Mac, 2026-12-03).
 6. Buttons come last (`Frame/Social.lua:274-283`).
 7. Add no row for a taste few will change ([rules.md](rules.md), Part 4, "Does one job").
 8. Turn off the lines [rules.md](rules.md), "Delivery", names with one checkbox, "Show Chat Alerts" (Blizzard's form is `DISPLAY_SPELL_ALERTS`), on by default in its feature's section.

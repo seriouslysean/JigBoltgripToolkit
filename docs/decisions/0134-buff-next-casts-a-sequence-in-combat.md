@@ -22,6 +22,7 @@ A product choice, 2026-12-18 (`cairn:5rkag`).
 - After the last step the sequence starts over, as the game's cast sequences do.
 - A blessing chosen by class is picked for the player, since the list is set before the target is known.
 - On `PLAYER_REGEN_ENABLED` the out-of-combat cast returns (0094).
+- In a fight the list goes to whoever the player targets. That includes a PvP-flagged stranger with Buff PvP-Flagged Players off (0033), Thorns on a player who is no tank and a druid's buffs on a druid (0076). No macro condition reads any of these.
 
 ## Reasons
 

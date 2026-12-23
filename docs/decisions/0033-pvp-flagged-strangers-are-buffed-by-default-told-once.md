@@ -1,7 +1,7 @@
 # 0033. PvP-flagged strangers are buffed by default, told once
 
 - Date: 2026-11-27
-- Status: accepted
+- Status: accepted, except in a fight (0134)
 - Scope: Buffulator
 - Kind: buffing
 
