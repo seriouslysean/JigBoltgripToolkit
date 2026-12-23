@@ -173,7 +173,8 @@ local function CVarBounds(demands)
 	return low, high, lowBy, highBy
 end
 
--- Returns the value before it was raised, when this call raised it.
+-- Returns the value before it was raised, when this call raised it. The player's own value coming back is not a raise, as a
+-- module says a raise in chat.
 function lib:UpdateCVar(name)
 	-- A claim stays, and is settled as the keyboard's interface comes back.
 	if GamepadUI() then return end

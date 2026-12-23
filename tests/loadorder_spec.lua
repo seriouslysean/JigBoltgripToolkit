@@ -2083,6 +2083,10 @@ describe("load order", function()
 			kit:ReleaseCVar(client.alpha, "Range")
 			assert(client.temp.Range == nil and client.own.Range == "3", "the player's own did not come back")
 
+			kit:HoldCVar(client.alpha, "Range", 1, "at most")
+			assert(kit:HoldCVar(client.alpha, "Range", 3, "at most") == nil, "the player's own coming back was said to be raised")
+			assert(client.temp.Range == nil, "the player's own, which fits again, stayed covered")
+
 			client.own.Range = "1"
 			kit:HoldCVar(client.alpha, "Range", 2, "at most")
 			assert(client.temp.Range == nil, "a value that fits was covered")
