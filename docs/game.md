@@ -5,7 +5,7 @@ What WoW Forever's client does, measured or read in Blizzard's code. Put game fa
 - Blizzard's UI source: [Gethe/wow-ui-source, `forever` branch](https://github.com/Gethe/wow-ui-source/tree/forever).
 - The rules that follow from these: [rules.md](rules.md), "Gamepad UI".
 - Seen: in game on 71037 or a later 1.60.1 build, not again on 71139, device named only when recorded.
-- Source: Blizzard's UI source at d3c9f5a, build 71542.
+- Source: Blizzard's UI source at 2b3f093, build 71619.
 - Not seen: open.
 
 ## Gamepad
@@ -236,6 +236,7 @@ Read from source, `forever` branch, 2026-11-30.
 - Inside, every quest field of a unit's tooltip (`C_TooltipInfo.GetUnit`) is hidden, in and out of combat: the title's `id`, the player line's `guid`, `completed`, `numFulfilled` and `numRequired` (Buzzbuckle, Deck, instance 2998, 71346, 2026-12-13).
   - None of 77 titles, 296 player lines and 296 objectives was readable. Outside, all 1222 objectives were.
   - The line's `type` stays readable. So does `C_QuestLog.UnitIsRelatedToActiveQuest`.
+- `FORBIDDEN_NAME_PLATE_UNIT_ADDED`, a nameplate addon code may not touch, came almost only inside a dungeon: 400 of 401 times, beside 2,150 ordinary plates in the same play (Buzzbuckle, Deck, 71346 to 71542, to 2026-12-20). Marks that follow `NAME_PLATE_UNIT_ADDED` miss those plates.
 - `GetRealZoneText(id)` can differ from the zone text, "Deadmines" against "The Deadmines" (71139).
 - A loot slot's source GUID stays readable inside, with the creature's ID. So does the looter GUID of the player's own loot line.
 - `ENCOUNTER_END`'s unit list came back empty both times. Its encounter name was readable (Deadmines, solo, 71139, 2026-12-01).
@@ -324,7 +325,7 @@ Read from source, `forever` branch, 2026-11-30.
 ## Audited source
 
 - This is the Gethe/wow-ui-source `forever` commit the kit's lists, citations and notes were last checked against. `tools/client-audit.sh` starts from it, and each audit moves it ([client-audit](../.claude/skills/client-audit/SKILL.md)).
-- Last audited: 1.60.1.71542, `d3c9f5a2632e742b0314bd01ac547abf30d4b8f5`.
+- Last audited: 1.60.1.71619, `2b3f09328bec9bc7ccc08aa3a15090d0307d86ac`.
 
 # Clean paths: make Blizzard's UI act without taint
 

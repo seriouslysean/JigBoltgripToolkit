@@ -288,7 +288,7 @@ Built from Blizzard's UI Add-On policy, Forever's own interface code and in-game
 
 Read Blizzard's way of doing a job before writing a pattern.
 
-- Paths are under `Interface/AddOns/` in [Gethe/wow-ui-source](https://github.com/Gethe/wow-ui-source/tree/forever), `forever`, read at d3c9f5a (1.60.1, build 71542).
+- Paths are under `Interface/AddOns/` in [Gethe/wow-ui-source](https://github.com/Gethe/wow-ui-source/tree/forever), `forever`, read at 2b3f093 (1.60.1, build 71619).
 - `AG/` is `Blizzard_APIDocumentationGenerated/`, which marks what may return nothing (`MayReturnNothing`, `Nilable`) and what is secret.
 - `tools/client-audit.sh` reports what a new build changes.
 
