@@ -906,20 +906,24 @@ function work.ChatBlock()
 	return nil
 end
 
+-- A tooltip's note, a blank line under the text and green, as Blizzard sets the extra line of its own rows
+-- (Blizzard_Settings.lua, CreateOptionsInitTooltip).
+local function WithNote(text, note)
+	if not note then return text end
+	return (text and text .. "\n\n" or "") .. GREEN_FONT_COLOR:WrapTextInColorCode(note)
+end
+
 -- Tooltip text of a row: its tooltip, one line per option for a choice, then its note. The tooltip is the
 -- only place addon text can sit beside a Blizzard control without a row of the module's own.
 local function RowTooltip(row)
 	local lines = { row.tooltip }
 	for _, choice in ipairs(row.kind == "choice" and row.values or {}) do
-		-- Each option as a gold heading over its sentence, the way Blizzard's tooltips set a name over its text;
-		-- settings text takes no colons.
+		-- Each option a blank line below the last, its name in white before its sentence, as the same function lists a dropdown's.
 		if choice.description then
-			lines[#lines + 1] = "\n" .. NORMAL_FONT_COLOR:WrapTextInColorCode(choice.label)
-			lines[#lines + 1] = choice.description
+			lines[#lines + 1] = ("\n%s: %s"):format(HIGHLIGHT_FONT_COLOR:WrapTextInColorCode(choice.label), choice.description)
 		end
 	end
-	lines[#lines + 1] = row.note
-	return #lines > 0 and table.concat(lines, "\n") or nil
+	return WithNote(#lines > 0 and table.concat(lines, "\n") or nil, row.note)
 end
 
 -- A row the share's chat decides (row.chat) takes its tooltip from a function, which Blizzard's settings accept: the row's
@@ -1171,7 +1175,7 @@ function work:FinishModule(module)
 				-- help's line with the period a tooltip ends in.
 				module.layout:AddInitializer(CreateSettingsButtonInitializer(
 					entry.label or ("/" .. command.name .. " " .. entry.action), entry.button or L["Run"], function() entry.run("") end,
-					entry.description .. "." .. (entry.note and "\n" .. entry.note or ""), false))
+					WithNote(entry.description .. ".", entry.note), false))
 			end
 		end
 	end

@@ -525,7 +525,7 @@ These apply to everything a player reads outside the voiced line, such as labels
 5. Say exactly what a setting changes when it is on.
 6. Give source choices one sentence shape through `lib:SourceChoices` (conformance, "Options").
 7. Write short sentences (conformance).
-   - No colons or semicolons.
+   - No colons or semicolons. The kit puts Blizzard's own colon between a stop's name and its description in a tooltip (`Blizzard_Settings.lua`, `CreateOptionsInitTooltip`).
    - At most 16 words a sentence, and 20 in a tooltip or a stop.
    - At most 120 characters a note.
 
@@ -612,7 +612,7 @@ Rows.
 - `{ kind = "choice", key, label, tooltip, default = a value, values = { { value, label, description }, ... }, onChange, under }`
 - `{ kind = "keybinding", binding = the Bindings.xml name }`
 - A `choice` is Blizzard's slider with a name at each stop, its saved value is the option's `value`, and a saved value no option has reads as the default (conformance checks row kinds).
-- A note is the tooltip's last line, a command's note goes in its Run button's tooltip and a key binding row takes none (conformance).
+- A note is the tooltip's last line, a blank line under the rest and in green, with only the reason chat is unavailable under it, a command's note goes in its Run button's tooltip and a key binding row takes none (conformance).
 - Keep a command's description to 78 characters, with no end period and its arguments in `usage` (conformance). The kit adds the period to its button's tooltip.
 
 Sources and sharing.
