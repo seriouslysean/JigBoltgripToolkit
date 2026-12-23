@@ -3,8 +3,8 @@
 # path stays clean (docs/setup.md, "Smoke test"). It reads the pull folder only; run tools/deck-pull.sh first.
 #   tools/deck-smoke.sh <Module> [<commit>]
 # The run is the module's last session: its last "session" line in logs/<Module>.log, up to the log's end. With a commit,
-# that session's build stamp has to start with it (seven characters or more).
-# Fails on any refusal after the run starts: a "blocked event=" or "interface blocked" line in the module's log, or a
+# that session's build stamp has to start with it (seven characters or more), after a release copy's "0.0.0-".
+# Fails on any refusal after the run starts: a "blocked event=", "interface blocked" or "unowned refusals" line in the module's log, or a
 # blocked line in the newest taint.log copy ("was blocked because of taint from", "has been blocked from an action").
 # The second kind never reaches taint.log (docs/game.md, "Gamepad"), so both files are read.
 # Exit 0 clean, 1 a refusal, 2 inconclusive: no session, the wrong build, or no taint.log copied since the run started.
@@ -34,7 +34,7 @@ header=${start#*:}
 when=${header:0:19}
 stamp=$(sed -n 's/.* addon="\([^ "]*\).*/\1/p' <<<"$header")
 echo "run: $when build=${stamp:-unknown}"
-if [[ -n $want && (${#want} -lt 7 || $stamp != "$want"*) ]]; then
+if [[ -n $want && (${#want} -lt 7 || ${stamp#0.0.0-} != "$want"*) ]]; then
 	echo "inconclusive: the last session ran ${stamp:-an unstamped build}, not $want" >&2
 	exit 2
 fi
@@ -43,7 +43,7 @@ failed=0
 while IFS= read -r hit; do
 	echo "blocked (log): $hit"
 	failed=1
-done < <(tail -n "+$line" "$log" | grep -E ' (blocked event=|interface blocked )' || true)
+done < <(tail -n "+$line" "$log" | grep -E ' (blocked event=|interface blocked |unowned refusals )' || true)
 
 # The game starts taint.log afresh each session, and each copy is named by the time the game last wrote it. Read every
 # copy written since the run started, only for lines up to the module's last line, so a later session without the

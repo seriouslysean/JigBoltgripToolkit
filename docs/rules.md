@@ -344,7 +344,7 @@ Give each kind of data one home and never copy one into another.
 - Load saved data through `lib:LoadSaved(module, globalName, spec)`, whose `spec` holds `schema`, `oldest`, `migrations`, `characterMigrations`, `defaults`, `character`, `characterDefaults`, `newer` and `fresh`.
 - Save options on the account and facts about a character on the character.
 - Keep a module's options on the character only where characters need different answers, as Buffulator's buffs follow the class. The whole page moves together.
-- Keep a said-once flag in `onceKeys` only.
+- Save a said-once flag under its own key and list that key in `onceKeys`, as `SayOnce` and `RememberOnce` do.
 - Keep a schema number and ordered migrations, one function per step.
 - Write a step only when it saves the last beta's players something they would miss.
 - Set `oldest` to the last beta's schema and delete the steps up to it. A player who skipped that beta starts fresh, and without `oldest` nobody does.
@@ -791,7 +791,7 @@ Rules.
 - Never remove a core call or change what it takes or returns, and make new behavior a new call.
 - Make a new major only as the last resort.
 - List every core call in `tests/public-api.txt`. The load-order spec fails on a listed call gone, a declared call unlisted, and `Work.lua` or `Share.lua` calling an unlisted one.
-- Keep the fields the core reads on a module's record (`addon`, `title`, `short`, `workingSection`, `tester`, `release`, `once`, `state`, `stateCVars`) and writes (`category`, `layout`).
+- Keep the fields the core reads on a module's record (`addon`, `title`, `short`, `workingSection`, `tester`, `release`, `once`, `state`, `stateCVars`, `saved`, `savedHeld`, `openOptions`) and writes (`category`, `layout`).
 - Make a new need a new field.
 - Never rename or reshape the saved-table fields both generations share (`log`, `logLevel`, `onceKeys`, `characters`). `exchange` names its own format, and one of another format is replaced ([sharing.md](sharing.md), "Saved data").
 - List each kit commit a release has put in players' hands in `tests/released.txt`.
@@ -914,6 +914,8 @@ Conformance checks the set.
 - Give every tracked file a reader, which is the game, the packager, a check, a named tool or a doc that links it.
 - Give every tool under `tools/` a line in `dev.md` (conformance).
 - Exclude `AGENTS.md`, `CLAUDE.md`, `docs`, `scripts`, `tests`, `tools` and `Libs/JigBoltgripToolkit/tests` from the package in `.pkgmeta`, whether or not the module has them yet.
+- Exclude `Libs/JigBoltgripToolkit/Share.lua` too unless the module shares, because every module embeds it and only one that shares loads it (conformance).
+- Name each path there in full, with no wildcard and no quotes (conformance).
 - Add any other path there only when it exists.
 - Never commit working notes, and keep them out through `.git/info/exclude`.
 - List the tracked files before a first push.

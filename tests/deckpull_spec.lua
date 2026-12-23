@@ -251,6 +251,8 @@ describe("tools/deck-smoke.sh", function()
 	local cases = {
 		{ "a clean run passes", { session, "2026-12-19 06:40:10 pad move dir=UP" }, { ["2026-12-19_064012"] = "12/19 06:40:01.000  Global variable read\n" }, nil, 0 },
 		{ "a refusal in the module's log fails, though taint.log never gets it", { session, "2026-12-19 06:40:05 interface blocked text=x owner=unknown" }, { ["2026-12-19_064012"] = "" }, nil, 1 },
+		{ "a refusal a player's build only counts fails", { session, "2026-12-19 06:40:10 unowned refusals count=1" }, { ["2026-12-19_064012"] = "" }, nil, 1 },
+		{ "a release copy's run is found by its commit", { (session:gsub('addon="', 'addon="0.0.0-')) }, { ["2026-12-19_064012"] = "" }, "304f166", 0 },
 		{ "a blocked line in taint.log fails", { session, "2026-12-19 06:40:10 pad move dir=UP" }, { ["2026-12-19_064012"] = taintBlock .. "\n" }, nil, 1 },
 		{ "taint.log lines after the module's last line belong to a later session", { session, "2026-12-19 06:40:04 pad move dir=UP" }, { ["2026-12-19_064012"] = taintBlock .. "\n" }, nil, 0 },
 		{ "no taint.log copied since the run is inconclusive", { session, "2026-12-19 06:40:10 pad move dir=UP" }, { ["2026-12-19_063000"] = "" }, nil, 2 },

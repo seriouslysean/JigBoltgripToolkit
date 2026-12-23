@@ -17,7 +17,7 @@ A tester build and a working build were two builds of one tag. Each new line nee
 - The log stays in memory and is saved at logout as one text a session, the last 20 sessions, up to 2 MB.
 - Every build loads the same Lua. Only `Troubleshooting.lua`, in the TOC's debug block, is a working build's alone.
 - A working build reads memory once, at logout. A d-pad move is written only when its cursor is tainted. NPC windows are not watched.
-- An error belongs to the first addon on its stack, and a frame in an addon's `Libs` names nobody.
+- An error belongs to the first addon on its stack with a file of its own there. When that is no toolkit addon and the kit's code is above it, the error is the kit's. Any other frame in an addon's `Libs` names nobody.
 - A save is started fresh only when it is not a table or is below the `oldest` a module names. Migration steps work on a copy.
 
 ## Reasons
@@ -33,13 +33,15 @@ A tester build and a working build were two builds of one tag. Each new line nee
 - One log for all modules: one file would hold the fault of an addon the player has removed.
 - Keeping a repaired save's old value under `setAside`: nobody has read one.
 
-## Known gap
+## Known gaps
 
 - A saved text of 1 MB is not yet seen to survive a reload in game.
+- A working line that names no question or tool in `Troubleshooting.lua` passes conformance. Only a test copy writes one, so no player meets it. Check it when a working log is too long to read.
 
 ## Versions
 
 - kit `MINOR` 156
+- kit `MINOR` 158: at logout a player's log counts the refusals it can pin on no toolkit addon (`unowned refusals count=`), one for each burst, and names nobody for them
 
 ## Tests
 

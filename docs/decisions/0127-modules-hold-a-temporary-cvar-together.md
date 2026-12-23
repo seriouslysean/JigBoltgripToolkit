@@ -1,7 +1,7 @@
 # 0127. Modules hold a temporary CVar together
 
 - Date: 2026-12-14
-- Status: accepted, not checked in game
+- Status: accepted, seen on the Mac with the keyboard
 - Scope: kit, every module that holds a game setting
 - Kind: game settings
 
@@ -32,7 +32,7 @@ The client keeps one temporary value for a CVar, whoever set it, and removing it
 
 - A CVar where a lower value is the stronger demand does not fit. Tackletron's sound levels stay its own.
 - Between another addon's removal and the next ask, the value is the player's.
-- Not seen in game: two modules holding one CVar, and the claim after a reload in a fight.
+- Not seen in game: the claim after a reload in a fight.
 
 ## Versions
 
@@ -42,6 +42,7 @@ The client keeps one temporary value for a CVar, whoever set it, and removing it
 ## Tests
 
 - Specs in `tests/loadorder_spec.lua`: "a temporary CVar two addons want goes with the last of them", "a hold never lowers the player's own value, and takes back one another addon changed or removed", "a secure value waits for the fight to end, and a reload in one is taken back from the save", "on the gamepad interface nothing is held or removed, and the keyboard's return puts it back".
+- Mac, keyboard, 2026-12-18: Tackletron's pole went on and off, `SoftTargetInteract` still read 3 for Sparklescope, and a herb sparkled before any reload.
 
 ## Reopen if
 
