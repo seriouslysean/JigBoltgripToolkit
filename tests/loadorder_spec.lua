@@ -2059,7 +2059,7 @@ describe("load order", function()
 			kit:HoldCVar(client.beta, "Range", 2)
 			kit:HoldCVar(client.alpha, "Range", 1)
 			Is("2", "the higher of two at least")
-			kit:HoldCVar(client.alpha, "Range", 1, "at most")
+			assert(kit:HoldCVar(client.alpha, "Range", 1, "at most") == nil, "a lowered value was said to be raised")
 			Is("1", "at most, beside another's at least")
 			kit:HoldCVar(client.beta, "Range", 2)
 			Is("1", "the other asking again")
@@ -2107,6 +2107,17 @@ describe("load order", function()
 			client.fighting = false
 			client.fire("PLAYER_REGEN_ENABLED")
 			assert(client.temp.Range == nil, "a lowered value nobody wants stayed after the reload")
+			-- Let go in the fight, with another addon's lower need left.
+			client.kit:HoldCVar(client.alpha, "Range", 1, "at most")
+			client.kit:HoldCVar(client.beta, "Range", 2)
+			client.fighting = true
+			client.kit:ReleaseCVar(client.alpha, "Range")
+			client.fire("PLAYER_LOGOUT")
+			client.start(true)
+			client.kit:HoldCVar(client.beta, "Range", 2)
+			client.fighting = false
+			client.fire("PLAYER_REGEN_ENABLED")
+			assert(C_CVar.GetCVar("Range") == "3", "the player's own did not come back: " .. C_CVar.GetCVar("Range"))
 		end)
 	end)
 

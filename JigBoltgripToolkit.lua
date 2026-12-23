@@ -179,6 +179,7 @@ function lib:UpdateCVar(name)
 	if GamepadUI() then return end
 	local low, high, lowBy, highBy = CVarBounds(self.cvarDemands[name])
 	local current, set, under = CVarNumber(name), self.cvarSet[name], self.cvarFor[name]
+	local before = current
 	local fits = not (low and current < low) and not (high and current > high)
 	local bounds = high and tostring(low) .. " to " .. high or nil
 	-- Another addon's value, put in place of the kit's, is theirs to keep and to remove.
@@ -203,7 +204,8 @@ function lib:UpdateCVar(name)
 	-- Noted first: setting it raises CVAR_UPDATE, which comes back here.
 	self.cvarRaised[name], self.cvarSet[name], self.cvarFor[name] = holder, value, bounds
 	C_CVar.SetTempCVar(name, tostring(value))
-	if value > current then return current end
+	if not (high or under) then before = current end
+	if value > before then return before end
 end
 
 function lib:UpdateCVars()
@@ -229,7 +231,7 @@ function lib:LeaveCVars()
 		if GamepadUI() or CVarLocked(name) then
 			if module then
 				module.saved.heldCVars = module.saved.heldCVars or {}
-				module.saved.heldCVars[name] = true
+				module.saved.heldCVars[name] = self.cvarFor[name] or true
 			end
 		else
 			C_CVar.RemoveTempCVar(name)
@@ -243,7 +245,11 @@ function lib:ReclaimCVars(reloading)
 		local held = type(module.saved) == "table" and module.saved.heldCVars
 		if type(held) == "table" then
 			module.saved.heldCVars = nil
-			for name in pairs(reloading and held or {}) do self.cvarRaised[name] = self.cvarRaised[name] or module.addon end
+			for name, bounds in pairs(reloading and held or {}) do
+				if not self.cvarRaised[name] then
+					self.cvarRaised[name], self.cvarFor[name] = module.addon, type(bounds) == "string" and bounds or nil
+				end
+			end
 		end
 	end
 	self:UpdateCVars()
