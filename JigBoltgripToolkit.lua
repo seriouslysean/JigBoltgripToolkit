@@ -149,7 +149,7 @@ end
 lib.cvarDemands = lib.cvarDemands or {} -- [cvar][addon] = { ["at least"] = value, ["at most"] = value }; a value alone up to MINOR 158
 lib.cvarRaised = lib.cvarRaised or {} -- [cvar] = the addon whose save keeps the claim through a reload
 lib.cvarSet = lib.cvarSet or {} -- [cvar] = the value the kit set; none for a claim taken back after a reload
-lib.cvarFor = lib.cvarFor or {} -- [cvar] = the demands that value was set for
+lib.cvarFor = lib.cvarFor or {} -- [cvar] = the bounds that value was set for, where one was an "at most"
 
 local function CVarNumber(name)
 	return tonumber((C_CVar.GetCVar(name))) or 0
@@ -178,29 +178,32 @@ function lib:UpdateCVar(name)
 	-- A claim stays, and is settled as the keyboard's interface comes back.
 	if GamepadUI() then return end
 	local low, high, lowBy, highBy = CVarBounds(self.cvarDemands[name])
-	local before = CVarNumber(name)
-	local fits = not (low and before < low) and not (high and before > high)
-	local wanted = tostring(low) .. " to " .. tostring(high)
-	local stale = self.cvarRaised[name] and self.cvarFor[name] ~= wanted
-	-- Another addon's value, put in place of the kit's, is theirs to keep and to remove while it fits.
-	if self.cvarSet[name] and before ~= self.cvarSet[name] and fits then
-		self.cvarRaised[name], self.cvarSet[name], stale = nil, nil, false
+	local current, set, under = CVarNumber(name), self.cvarSet[name], self.cvarFor[name]
+	local fits = not (low and current < low) and not (high and current > high)
+	local bounds = high and tostring(low) .. " to " .. high or nil
+	-- Another addon's value, put in place of the kit's, is theirs to keep and to remove.
+	if set and (current > set or (high or under) and current ~= set and fits) then
+		self.cvarRaised[name], self.cvarSet[name], self.cvarFor[name] = nil, nil, nil
 	end
-	if fits and not stale or CVarLocked(name) then return end
-	local current = before
-	if stale then
-		-- The demands have changed: back to the player's own value, which may fit what is left.
+	local reset = false
+	if self.cvarRaised[name] then
+		-- Without an "at most" a value still high enough stays. With one it may be the player's own, lowered, so any change of
+		-- the bounds starts from the player's own again.
+		if high or under then reset = under ~= bounds else reset = not low or current > low end
+	end
+	if fits and not reset or CVarLocked(name) then return end
+	if reset then
 		C_CVar.RemoveTempCVar(name)
-		self.cvarRaised[name], self.cvarSet[name] = nil, nil
+		self.cvarRaised[name], self.cvarSet[name], self.cvarFor[name] = nil, nil, nil
 		current = CVarNumber(name)
 	end
 	local value, holder
 	if low and current < low then value, holder = low, lowBy elseif high and current > high then value, holder = high, highBy end
 	if not value then return end
 	-- Noted first: setting it raises CVAR_UPDATE, which comes back here.
-	self.cvarRaised[name], self.cvarSet[name], self.cvarFor[name] = holder, value, wanted
+	self.cvarRaised[name], self.cvarSet[name], self.cvarFor[name] = holder, value, bounds
 	C_CVar.SetTempCVar(name, tostring(value))
-	if value > before then return before end
+	if value > current then return current end
 end
 
 function lib:UpdateCVars()

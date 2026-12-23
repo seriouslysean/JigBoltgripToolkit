@@ -644,6 +644,7 @@ Commands.
 - Hold it with `lib:HoldCVar(module, name, value, kind)` and let go with `lib:ReleaseCVar(module, name)`, because the client keeps one temporary value for all addons (MINOR 145).
   - `HoldCVar` returns the value before this call raised it, else nil.
   - The kind is `"at least"`, the default, or `"at most"` (MINOR 159). Ask for both where one exact value is needed.
+  - Hold whole numbers, since a fraction may read back rounded and be taken for another addon's value.
   - The highest "at least" and the lowest "at most" win, "at most" beats "at least", and the value goes with the last holder.
   - Ask again whenever the value is needed, which puts back a removed one.
   - The kit waits out a fight for a secure CVar and holds nothing on the gamepad interface.
