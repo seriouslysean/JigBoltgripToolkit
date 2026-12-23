@@ -344,6 +344,12 @@ Give each kind of data one home and never copy one into another.
 - Load saved data through `lib:LoadSaved(module, globalName, spec)`, whose `spec` holds `schema`, `oldest`, `migrations`, `characterMigrations`, `defaults`, `character`, `characterDefaults`, `newer` and `fresh`.
 - Save options on the account and facts about a character on the character.
 - Keep a module's options on the character only where characters need different answers, as Buffulator's buffs follow the class. The whole page moves together.
+- Let one character keep its own where options save on the account. Name a `character` table in `spec` and set `ns.options = lib:CharacterSettings(module, db)` straight after `LoadSaved` (decision 0144).
+  - Read and write every option as `ns.options.<key>`, never `ns.db.<key>`, which is the account's whatever the character chose (conformance). Look by hand for `ns.db[key]` and for `ns.db` passed on under another name. What has no row stays in `ns.db`.
+  - Never walk `ns.options` with `pairs`, which finds nothing.
+  - Repair a value of the wrong kind in both sets, `ns.db` and `characterDb.settings`, since either can come into use without a new login.
+  - Give `ns.options` to `BuildOptions`, `SourceRows` and `TakesFriends`.
+  - Where an account step changes an option, change the character's in `characterMigrations` too, at `characterDb.settings[key]`. `characterDb.settings` is nil for a character that never had its own.
 - Save a said-once flag under its own key and list that key in `onceKeys`, as `SayOnce` and `RememberOnce` do.
 - Keep a schema number and ordered migrations, one function per step.
 - Write a step only when it saves the last beta's players something they would miss.
@@ -583,7 +589,8 @@ These apply to a panel drawn to sit beside or match a Blizzard frame.
 ## Options
 
 - Build every options page from data with `lib:BuildOptions(module, db, sections)`, then `lib:RegisterCommands` and `lib:FinishModule`.
-  - `db` is the account's options, or the character's where the whole page saves there (decision 0139).
+  - `db` is the table `CharacterSettings` returned, or the character's own where the whole page saves there (decision 0139).
+  - The kit adds the "Character Specific Settings" row for a module that calls `CharacterSettings`, so never write one.
 - Never build rows in a module, because every row is one of Blizzard's own controls.
 - Ship no XML in the library, because every addon defines a named template in an embedded library again.
 - Controls, wording, order, defaults and validation are in [options.md](options.md).
@@ -605,6 +612,7 @@ Sections.
 - Write sections as `sections = { { heading = text, rows = { row, ... } }, ... }`.
 - Give a row a `note`, or a headed section a `tooltip`, as needed.
 - A row's value lives in `db[key]`, and the setting is named `<addon>_<key>`.
+- Make `onChange` safe to run twice for one change. A slider on the open page sets its value again when its setting tells it one, as with the Defaults button (`Blizzard_Settings_Shared/Blizzard_SettingControls.lua:765-780`).
 
 Rows.
 

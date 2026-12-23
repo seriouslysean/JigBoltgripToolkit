@@ -52,7 +52,8 @@ One file per decision across the toolkit and its modules, numbered by date, in t
 | 0063 | [Zone fishing levels are built in, as hidden logic](0063-zone-fishing-levels-are-built-in-hidden-logic.md) | Tackletron | accepted, its sharing superseded by 0140 |
 | 0078 | [Positions on a continent move to the zone under them](0078-positions-on-a-continent-move-to-the-zone-under-them.md) | Recipe Vacuum | accepted, test pending |
 | 0090 | [Buffulator saves its options per character](0090-buffulator-saves-its-options-per-character.md) | Buffulator | accepted |
-| 0139 | [Options save on the account](0139-options-save-on-the-account.md) | every module | accepted |
+| 0139 | [Options save on the account](0139-options-save-on-the-account.md) | every module | accepted, amended by 0144 |
+| 0144 | [A character can keep its own options](0144-a-character-can-keep-its-own-options.md) | every module that saves its options on the account | accepted, not checked in game |
 
 ## Performance
 

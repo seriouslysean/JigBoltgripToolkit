@@ -23,7 +23,8 @@ files["JigBoltgripToolkit.lua"] = {
 files["Work.lua"] = {
 	enable = { "113" },
 	read_globals = { "ADDONS", "C_AddOnProfiler", "C_AddOns", "C_EventUtils", "C_GamePad", "C_Item", "C_KeyBindings", "C_Map",
-		"C_MapExplorationInfo", "C_SocialRestrictions", "C_Timer", "CreateFrame", "CreateSettingsButtonInitializer",
+		"C_MapExplorationInfo", "C_SocialRestrictions", "C_Timer", "CHARACTER_SPECIFIC_SETTINGS", "CHARACTER_SPECIFIC_SETTINGS_TOOLTIP",
+		"CreateFrame", "CreateSettingsButtonInitializer",
 		"CreateSettingsListSectionHeaderInitializer", "CUSTOM_GAMEPLAY_SETTINGS_ORDER", "date", "debugprofilestop", "Enum",
 		"ERR_FEATURE_RESTRICTED_TRIAL", "ERR_PARENTAL_CONTROLS_CHAT_MUTED", "EventUtil", "FRIENDS", "GetAddOnMemoryUsage", "GetBuildInfo",
 		"GetInstanceInfo", "GetLocale", "GetPhysicalScreenSize", "GetProfessionInfo", "GetProfessions", "GetSubZoneText",
@@ -47,7 +48,7 @@ files["Share.lua"] = {
 files["tests"] = { std = "+busted", ignore = { "111", "112", "121", "122", "142", "143", "211" } }
 
 -- The new-module skeleton names its saved variables with a placeholder that tools/new-module.sh replaces.
-files["skeleton"] = { globals = { "__ADDON__DB" } }
+files["skeleton"] = { globals = { "__ADDON__DB", "__ADDON__CharDB" } }
 
 -- The throwaway control-test addon owns its saved variables.
 files["tools/ControlTest"] = { globals = { "JigBoltgripControlTestDB", "SLASH_JBCONTROLTEST1" } }
