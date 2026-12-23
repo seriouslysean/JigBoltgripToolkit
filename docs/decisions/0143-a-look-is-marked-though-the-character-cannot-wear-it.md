@@ -16,7 +16,7 @@
 
 ## Reasons
 
-- Forever lets any character unlock any look. The Deck showed it for a sword the druid can't use, sold to a vendor. No published guide found says otherwise or says it outright.
+- Forever is taken to let any character unlock any look. The Deck showed it once, for a sword the druid can't use, sold to a vendor. No published guide found says otherwise or says it outright.
 - `canCollect` was false for a look the game then taught, so it can't be what hides a mark.
 - Hiding the mark would let the player give away a look they could have had.
 

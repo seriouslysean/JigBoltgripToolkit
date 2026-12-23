@@ -123,7 +123,7 @@ describe("sharing", function()
 	end)
 
 	-- Fails if two friends greet each other again and again while one's friend list comes and goes.
-	it("an answer refused while the friend list is empty sends no new hello", function()
+	it("a find refused while the friend list is empty sends no new hello", function()
 		local ana = world:Login({ name = "Ana", friends = { Bo = true } })
 		local bo = world:Login({ name = "Bo", friends = { Ana = true } })
 		world:Run(30)

@@ -44,7 +44,7 @@ Every message is one addon message of at most 255 bytes, sent as BULK through Ch
 
 | Limit | Value | Why |
 |---|---|---|
-| Quiet before a group's or guild's hello, or new finds, go out | 3 s, at most 15 s | A group forms in a burst of events. A friend's hello goes at the next look at the friend list, within a second |
+| Quiet before a group's or guild's hello, or new finds, go out | 3 s, at most 15 s | A group forms in a burst of events. A friend's hello skips this wait |
 | New finds told at once | 4 messages | More are asked for, by those who lack them |
 | Wait for an answer | 15 s, 3 tries | A message can be lost |
 | Replies before the next player's turn | 16 | A long list holds up nobody |
@@ -111,7 +111,7 @@ Each kind of failure is a line the first time in a session. The session line cou
 ## Known gaps
 
 - A message the game loses with nothing after it leaves a player short until that player's next find or hello. What a guild member outside the group tells during this player's chat lockdown waits the same way.
-  - A lost answer to a hello can cost the whole list for that session.
+  - A lost answer to a hello can cost the whole list for that session. So can one refused because the friend list came back short just then.
   - Reach: anyone. No loss has been seen in game. Fix on: a log where a player's finds stay short through a session.
 - A friend outside the guild and the group who answers after three waits of 15 seconds, as from a long loading screen, has been given up on. Their late answer is kept while they are still a friend, and the rest is asked for at their next find or hello.
   - Reach: anyone, rarely. Fix on: `share gave up` in a log beside a friend whose finds stay short.
