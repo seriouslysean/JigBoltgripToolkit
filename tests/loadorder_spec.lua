@@ -1137,7 +1137,10 @@ describe("load order", function()
 		end
 		assert(not made.enabled.indented and not made.fix.indented and made.fixFirst.indented, "only the option's own option is indented")
 		assert(Live(made.fix) and Live(made.fixFirst), "a row is grey while everything is on")
-		assert(table.concat(made.fixFirst.variables, ",") == "Golf_fix,Golf_enabled", table.concat(made.fixFirst.variables, ","))
+		-- An open page greys only by what a row listens for.
+		assert(made.fix.variables[1] == "Golf_enabled" and #made.fix.variables == 1, "the row hears Enable")
+		table.sort(made.fixFirst.variables)
+		assert(table.concat(made.fixFirst.variables, ",") == "Golf_enabled,Golf_fix", table.concat(made.fixFirst.variables, ","))
 		registered.enabled:SetValue(false)
 		assert(not Live(made.fix) and not Live(made.fixFirst), "a row stays live with the addon off")
 		registered.enabled:SetValue(true)

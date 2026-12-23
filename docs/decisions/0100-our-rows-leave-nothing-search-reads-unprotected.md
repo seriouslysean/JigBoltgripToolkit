@@ -21,7 +21,7 @@ A slider could not be a child either: `BuildOptions` ignored `under` on a `choic
 
 ## Reasons
 
-- Blizzard's child listens for its parent through the same event, `SetOnValueChangedCallback` on the variable (`Blizzard_SettingControls.lua:338`, `:352`), and greys through the same predicates, so a slider greys as a checkbox does: dimmed, its stepper off, skipped by the d-pad (`:309-319`, `:774-779`).
+- Blizzard's child listens for its parent through the same event, `SetOnValueChangedCallback` on the variable (`Blizzard_SettingControls.lua:338`, `:352`), and greys through the same predicates, so a slider greys as a checkbox does: dimmed, its stepper off, skipped by the d-pad (`:309-319`, `:782-787`).
 
 ## Rejected
 

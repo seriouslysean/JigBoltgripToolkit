@@ -1067,8 +1067,8 @@ end
 -- Greys a row while the checkbox it belongs to is off, the way Blizzard's child rows grey, without
 -- SetParentInitializer: that writes a field Options search reads unprotected, and the taint reaches what search shows.
 -- The change is heard by the parent setting's variable, the same event Blizzard's children listen for.
--- The addon's own Enable checkbox turns off every row, so its rows grey and stay in line, as Blizzard greys a row that is
--- no child (Audio.lua, Use Discord Client Settings). A row under another option greys with that option's parent too.
+-- A row under the addon's own Enable checkbox greys and stays in line, as Blizzard greys a row that is no child
+-- (Audio.lua, Use Discord Client Settings). A row under another option greys with that option's parent too.
 local ENABLE_KEY = "enabled"
 local function PutUnder(initializer, module, checkboxes, key)
 	if key ~= ENABLE_KEY then initializer:Indent() end

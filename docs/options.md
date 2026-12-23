@@ -154,7 +154,7 @@ The kit adds a row's `note` as the tooltip's last line, a blank line under the r
 5. Leave out a row this client or character can never use (`Frame/Controls.lua:104`).
 6. A need outside the page (a game setting, a profession) goes in the note, by Blizzard's label.
 7. A `checkbox` or a `choice` can be a child. The kit indents it and grays it by a modify predicate.
-   - A child of the addon's own Enable checkbox (key `enabled`) grays and is not indented, because that checkbox turns off the whole page. Blizzard grays a row that is no child on its Audio page (`Shared/Audio.lua:277-287`) and indents under Enable Pings (`Frame/PingSystem.lua:17-60`). Kit pick, 2026-12-23.
+   - A child of the addon's own Enable checkbox (key `enabled`) grays and is not indented, because that checkbox is the addon's own switch and not one of its options. Blizzard grays a row that is no child on its Audio page (`Shared/Audio.lua:277-287`) and indents under Enable Pings (`Frame/PingSystem.lua:17-60`). Kit pick, 2026-12-23.
    - A child grays with its parent's parent too.
    - It sets no parent initializer. A child keeps the full-size font, and Options search lists it without its parent (decision 0100).
 
