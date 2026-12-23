@@ -79,7 +79,7 @@ Return a banned control only after a clean Deck pass, and update this list in th
 5. Give the lead block no heading (`{ place = "lead", rows = { ... } }`).
    - Put in it only what acts on the whole module.
    - Give a page one lead block at most.
-   - The kit puts "Character Specific Settings" last in it, or alone in it where the module has none.
+   - The kit puts "Character Specific Settings" first in it, or alone in it where the module has none. Blizzard's Keybindings page opens with its own (`Frame/Keybindings.lua:303`).
    - Blizzard's Controls page opens with nine rows under no header (`Frame/Controls.lua:45-98`). 8 of its 18 Forever pages have none.
 6. Give a pick-several list its own section, straight after its switch's section.
    - A pick-several list is checkboxes of one kind under one switch.

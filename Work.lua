@@ -1210,13 +1210,11 @@ local function CharacterRow(module, sections, settings)
 		end }
 end
 
--- Last among the rows that act on the whole page, or alone above the rest.
+-- First on the page, as Blizzard's is on Keybindings (Keybindings.lua:303), because the Enable checkbox is in the set too.
 local function AddCharacterRow(module, ordered, settings)
 	local row = CharacterRow(module, ordered, settings)
 	local lead = ordered[1] and ordered[1].place == "lead" and table.remove(ordered, 1)
-	local rows = lead and { unpack(lead.rows) } or {}
-	rows[#rows + 1] = row
-	table.insert(ordered, 1, { place = "lead", rows = rows })
+	table.insert(ordered, 1, { place = "lead", rows = { row, unpack(lead and lead.rows or {}) } })
 end
 
 -- The page in its one order. A working section is held until FinishModule has added Commands, so it sits at the very

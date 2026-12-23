@@ -1328,7 +1328,7 @@ describe("load order", function()
 		end
 	end)
 	-- Fails if the row leaves the top of the page, takes a default or loses its type, or hides what is wrong with a lead block.
-	it("the character's checkbox is last in the lead block, or alone above the rest", function()
+	it("the character's checkbox is first on the page, above the lead block's own rows", function()
 		local login = Login({ schema = 1 }, { schema = 1 })
 		assert(login.rows[1].checkbox == "characterSettings" and login.rows[2].header == "Things", "alone above the rest")
 		assert(registered.characterSettings.varType == "boolean" and registered.characterSettings:GetDefaultValue() == nil)
@@ -1341,7 +1341,7 @@ describe("load order", function()
 			buttons = {}
 			return pcall(tk.BuildOptions, tk, owner, options, { lead })
 		end
-		assert(Build({}) and buttons[1].checkbox == "enabled" and buttons[2].checkbox == "characterSettings", "last in the lead block")
+		assert(Build({}) and buttons[1].checkbox == "characterSettings" and buttons[2].checkbox == "enabled", "above the Enable checkbox")
 		assert(not Build({ heading = "Lead" }) and not Build({ tooltip = "Never shown." }), "a headed lead block is still refused")
 		assert(not pcall(tk.BuildOptions, tk, owner, {}, {}), "the page needs the table CharacterSettings returned")
 	end)
