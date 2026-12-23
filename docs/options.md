@@ -79,6 +79,7 @@ Return a banned control only after a clean Deck pass, and update this list in th
 5. Give the lead block no heading (`{ place = "lead", rows = { ... } }`).
    - Put in it only what acts on the whole module.
    - Give a page one lead block at most.
+   - The kit puts "Character Specific Settings" last in it, or alone in it where the module has none.
    - Blizzard's Controls page opens with nine rows under no header (`Frame/Controls.lua:45-98`). 8 of its 18 Forever pages have none.
 6. Give a pick-several list its own section, straight after its switch's section.
    - A pick-several list is checkboxes of one kind under one switch.
@@ -179,6 +180,7 @@ The kit adds a row's `note` as the tooltip's last line, a blank line under the r
 ## Defaults
 
 1. Every `checkbox` and `choice` has a default. The Defaults button sets every row back to it (`Settings/Blizzard_SettingsPanel.lua:500-521`).
+   - The kit's "Character Specific Settings" has none, so the button leaves it alone.
 2. Default to what a player expects from the module just installed. Its one job is on, extras as the game has them.
 3. A setting that makes the character speak or emote to other players starts off. Kit pick.
 
@@ -222,6 +224,7 @@ Mouse and keyboard:
 - [ ] Each checkbox and choice takes effect at once.
 - [ ] A parent off grays each child, and on brings them back.
 - [ ] Defaults sets every row back, and the module follows.
+- [ ] "Character Specific Settings" on for the first time changes no row. After a change, off shows the account's settings at once, and on again shows the character's.
 - [ ] Settings search finds each row by its label.
 - [ ] No stop name or label is cut off.
 

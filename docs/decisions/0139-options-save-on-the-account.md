@@ -1,7 +1,7 @@
 # 0139. Options save on the account
 
 - Date: 2026-12-21
-- Status: accepted
+- Status: accepted, its last rejected option amended by 0144
 - Scope: every module
 - Kind: data
 
@@ -27,7 +27,7 @@ Seven modules kept options on the character and three on the account, and a new 
 
 - A store for each row, so one page could save in both places: no module needs it, and a player could not tell which rows are which.
 - Every option on the character: each new character starts from nothing.
-- Profiles a player picks: a second control for a handful of options.
+- Profiles a player picks: a second control for a handful of options. One checkbox was added later (0144).
 
 ## Reopen if
 

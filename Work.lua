@@ -1086,11 +1086,14 @@ local function BuildRows(module, db, sections, settings, checkboxes)
 		if section.heading then layout:AddInitializer(CreateSettingsListSectionHeaderInitializer(section.heading, section.tooltip)) end
 		for _, row in ipairs(section.rows) do
 			local setting, initializer
-			local store, default = db, row.default
+			local store, default = row.store or db, row.default
 			if row.kind == "choice" then store, default = ChoiceStore(store, row.values, row.default) end
 			if row.key then
+				-- Only CharacterRow has no default; its value is always there to take the type from.
+				local sample = default
+				if sample == nil then sample = store[row.key] end
 				setting = Settings.RegisterAddOnSetting(category, module.addon .. "_" .. row.key, row.key, store,
-					Settings.VarType[VAR_TYPES[type(default)]], row.label, default)
+					Settings.VarType[VAR_TYPES[type(sample)]], row.label, default)
 				settings[row.key] = setting
 			end
 			if row.kind == "checkbox" then
@@ -1138,11 +1141,83 @@ local function BuildRows(module, db, sections, settings, checkboxes)
 	end
 end
 
+-- A character's own options on a page that saves on the account (decision 0144). The two sets stay apart, each in its own
+-- saved table. The module reads and writes its options through the table returned here, which goes to the set in use, as
+-- ChoiceStore does for one row. A key the character's set does not hold goes to the account.
+function work:CharacterSettings(module, account)
+	local own = assert(module.characterSaved, "CharacterSettings needs LoadSaved's spec.character")
+	own.characterSettings = own.characterSettings == true
+	module.log.release("character settings", "on", own.characterSettings)
+	local function InUse(key)
+		local kept = own.characterSettings and own.settings
+		return kept and kept[key] ~= nil and kept or account
+	end
+	local options = setmetatable({}, {
+		__index = function(_, key) return InUse(key)[key] end,
+		__newindex = function(_, key, value) InUse(key)[key] = value end,
+	})
+	module.characterOptions = { options = options, account = account, own = own }
+	return options
+end
+
+-- The character's set holds a value for every row, so the account's never shows through. One it lacks, at the first
+-- turn-on or for an option added since, starts from the account's; one whose row is gone goes.
+local function FillOwn(own, account, rows)
+	local kept = {}
+	for key, row in pairs(rows) do
+		if own.settings then kept[key] = own.settings[key] end
+		if kept[key] == nil then kept[key] = account[key] end
+		if kept[key] == nil then kept[key] = row.default end
+	end
+	own.settings = kept
+end
+
+-- The checkbox, in Blizzard's words (ChatConfigFrame.lua, text to speech). It has no default, so the page's Defaults
+-- button resets the set in use and never swaps the two.
+local function CharacterRow(module, sections, settings)
+	local account, own, rows = module.characterOptions.account, module.characterOptions.own, {}
+	for _, section in ipairs(sections) do
+		for _, row in ipairs(section.place ~= "working" and section.rows or {}) do
+			if row.key then
+				rows[row.key] = row
+				-- Blizzard writes a checkbox's default only in the set in use, and its panel fails on a setting with no value.
+				if row.kind == "checkbox" and account[row.key] == nil then account[row.key] = row.default end
+			end
+		end
+	end
+	if own.characterSettings then FillOwn(own, account, rows) end
+	return { kind = "checkbox", key = "characterSettings", store = own, label = CHARACTER_SPECIFIC_SETTINGS,
+		tooltip = CHARACTER_SPECIFIC_SETTINGS_TOOLTIP, onChange = function(on)
+			if on then FillOwn(own, account, rows) end
+			module.log.release("character settings", "on", on)
+			-- The rows on the page and the module both hear each value that differs, as they do when the player changes it.
+			for key, row in pairs(rows) do
+				local shared = account[key]
+				if shared == nil then shared = row.default end
+				if own.settings and own.settings[key] ~= shared then settings[key]:NotifyUpdate() end
+			end
+		end }
+end
+
+-- Last among the rows that act on the whole page, or alone above the rest.
+local function AddCharacterRow(module, ordered, settings)
+	local row = CharacterRow(module, ordered, settings)
+	local lead = ordered[1] and ordered[1].place == "lead" and table.remove(ordered, 1)
+	local rows = lead and { unpack(lead.rows) } or {}
+	rows[#rows + 1] = row
+	table.insert(ordered, 1, { place = "lead", rows = rows })
+end
+
 -- The page in its one order. A working section is held until FinishModule has added Commands, so it sits at the very
 -- bottom; its settings join the returned table then.
 function work:BuildOptions(module, db, sections)
 	local settings, checkboxes, main, working = {}, {}, {}, {}
-	for _, section in ipairs(OrderedSections(module, sections)) do
+	local ordered = OrderedSections(module, sections)
+	if module.characterOptions then
+		assert(module.characterOptions.options == db, "BuildOptions needs the table CharacterSettings returned")
+		AddCharacterRow(module, ordered, settings)
+	end
+	for _, section in ipairs(ordered) do
 		table.insert(section.place == "working" and working or main, section)
 	end
 	BuildRows(module, db, main, settings, checkboxes)

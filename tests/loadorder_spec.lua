@@ -960,7 +960,13 @@ describe("load order", function()
 				if self:GetValueDerived() ~= value then self:SetValueDerived(value) end
 				if self.callback then self.callback(self, value) end
 			end
-			function setting:SetValueToDefault() self:SetValue(self:GetDefaultValueDerived()) end -- Blizzard's ignores a modify predicate
+			-- Blizzard's ignores a modify predicate, and leaves a setting with no default alone (Blizzard_Setting.lua).
+			function setting:SetValueToDefault()
+				if self:GetDefaultValueDerived() == nil then return false end
+				self:SetValue(self:GetDefaultValueDerived())
+				return true
+			end
+			function setting:NotifyUpdate() if self.callback then self.callback(self, self:GetValueDerived()) end end
 			function setting:SetValueChangedCallback(fn) self.callback = fn end
 			local view = ReadOnly(setting)
 			registered[setting.key] = view
@@ -1183,6 +1189,130 @@ describe("load order", function()
 		assert(reads == 3 and writes == 10 and unknown == 2 and made.mode.options.maximum == 3,
 			"a choice row maps position to saved value both ways, and an unknown saved value reads as the default")
 		optionsSaved.mode = nil
+	end)
+	-- One login of a character in an addon that shares its options. Returns the table the addon reads, its page's settings,
+	-- the rows in order and every value the addon was told of, by key.
+	local logins = 0
+	local function Login(account, character, schema)
+		logins = logins + 1
+		local owner = tk:RegisterModule("Own" .. logins)
+		_G.OwnDB, _G.OwnChar = account, character
+		local spec = schema or { schema = 1 }
+		spec.character = "OwnChar"
+		local db = tk:LoadSaved(owner, "OwnDB", spec)
+		local saved, own = _G.OwnDB, _G.OwnChar
+		_G.OwnDB, _G.OwnChar = nil, nil
+		local options = tk:CharacterSettings(owner, db)
+		local told = {}
+		local function Tell(key) return function(value) told[key] = told[key] or {}; table.insert(told[key], value) end end
+		buttons = {}
+		local settings = tk:BuildOptions(owner, options, {
+			{ heading = "Things", place = "features", rows = {
+				{ kind = "choice", key = "mode", label = "Mode", tooltip = "t", default = "one", onChange = Tell("mode"),
+					values = { { value = "none", label = "None" }, { value = "one", label = "One" }, { value = "all", label = "All" } } },
+				{ kind = "checkbox", key = "loud", label = "Loud", tooltip = "t", default = true, onChange = Tell("loud") } } },
+			{ heading = "Working Build", place = "working", rows = {
+				{ kind = "checkbox", key = "probe", label = "Probe", tooltip = "t", default = false } } },
+		})
+		tk:RegisterCommands(owner, "own" .. logins, {})
+		tk:FinishModule(owner)
+		return { options = options, settings = settings, told = told, rows = buttons, account = saved, own = own }
+	end
+	setfenv(Login, G)
+	-- Fails if one character's own options reach the account or another character, the first turn-on changes anything, or
+	-- the addon is not told the values that moved, as its own values.
+	it("a character with its own settings keeps them apart from the account's", function()
+		local account, one, two = { schema = 1, loud = true, mode = "all" }, { schema = 1 }, { schema = 1 }
+		local first = Login(account, one)
+		first.settings.characterSettings:SetValue(true)
+		assert(next(first.told) == nil and first.options.mode == "all" and first.options.loud == true, "turning it on changes no option")
+		first.settings.loud:SetValue(false)
+		first.settings.mode:SetValue(1)
+		assert(first.options.loud == false and first.options.mode == "none", "the addon reads the character's")
+		assert(account.loud == true and account.mode == "all", "the account's are not touched")
+		local second = Login(account, two)
+		assert(second.options.loud == true and second.options.mode == "all" and two.characterSettings == false, "another character has the account's")
+		second.settings.loud:SetValue(false)
+		assert(account.loud == false and one.settings.loud == false)
+		local again = Login(account, one)
+		assert(again.options.mode == "none" and again.settings.mode:GetValue() == 1, "the character's own are there at its next login")
+		again.settings.characterSettings:SetValue(false)
+		assert(again.options.mode == "all" and again.settings.mode:GetValue() == 3, "turning it off goes back to the account's")
+		assert(#again.told.mode == 1 and again.told.mode[1] == "all" and again.told.loud == nil, "the addon hears only what moved, once")
+		again.settings.characterSettings:SetValue(true)
+		assert(again.options.mode == "none" and again.told.mode[2] == "none" and #again.told.mode == 2, "and its own are kept for the next time")
+	end)
+	-- Fails if two characters with their own settings share them.
+	it("two characters each keep their own", function()
+		local account, one, two = { schema = 1, mode = "all" }, { schema = 1 }, { schema = 1 }
+		for value, character in ipairs({ one, two }) do
+			local login = Login(account, character)
+			login.settings.characterSettings:SetValue(true)
+			login.settings.mode:SetValue(value)
+		end
+		assert(one.settings.mode == "none" and two.settings.mode == "one" and account.mode == "all")
+	end)
+	-- Fails if an account step reads a character's value, or a character's own step cannot reach its kept one.
+	it("a step for the account sees the account's values while a character has its own", function()
+		local account, one = { schema = 1, old = true }, { schema = 1, characterSettings = true, settings = { old = false } }
+		local login = Login(account, one, { schema = 2,
+			migrations = { [2] = function(db) db.loud, db.old = db.old, nil end },
+			characterMigrations = { [2] = function(own) own.settings.loud, own.settings.old = own.settings.old, nil end } })
+		assert(login.account.loud == true and login.options.loud == false and login.own.settings.old == nil)
+	end)
+	-- Fails if an account with no saved values has nothing to go back to: Blizzard's panel fails on a setting with no value.
+	it("the account has every checkbox's value to go back to, and an unset choice stays unset", function()
+		local login = Login({ schema = 1 }, { schema = 1, characterSettings = true, settings = { loud = false, mode = "all" } })
+		assert(login.account.loud == true and login.account.mode == nil)
+		login.settings.characterSettings:SetValue(false)
+		assert(login.settings.loud:GetValue() == true and login.settings.mode:GetValue() == 2 and login.told.loud[1] == true)
+		assert(login.account.mode == nil, "looking at a choice saves nothing")
+	end)
+	-- Fails if a choice the character never made follows a later change to the account's.
+	it("a choice never made is the character's own from the turn-on", function()
+		local account, one = { schema = 1 }, { schema = 1 }
+		local first = Login(account, one)
+		first.settings.characterSettings:SetValue(true)
+		assert(next(first.told) == nil, "the default is no change")
+		account.mode = "all"
+		assert(Login(account, one).options.mode == "one")
+	end)
+	-- Fails if an option added later has no value of the character's own, or one whose row is gone is still read.
+	it("an option added later starts from the account's, and one that is gone goes", function()
+		local account = { schema = 1, loud = false, probe = false, gone = "account" }
+		local login = Login(account, { schema = 1, characterSettings = true, settings = { mode = "all", gone = "own", probe = true } })
+		assert(login.options.loud == false and login.options.mode == "all" and login.options.gone == "account" and login.options.probe == false)
+		login.settings.loud:SetValue(true)
+		login.settings.probe:SetValue(true)
+		assert(account.loud == false and login.own.settings.gone == nil, "it is kept apart from then on")
+		assert(account.probe == true and login.own.settings.probe == nil, "a working build's rows stay the account's")
+	end)
+	-- Fails if the Defaults button swaps the set in use, or resets the other one.
+	it("the Defaults button resets the set in use and leaves the character's checkbox alone", function()
+		for _, on in ipairs({ true, false }) do
+			local login = Login({ schema = 1, loud = false }, { schema = 1, characterSettings = on, settings = { loud = false } })
+			for _, setting in pairs(login.settings) do setting:SetValueToDefault() end
+			assert(login.settings.characterSettings:GetValue() == on and login.options.loud == true)
+			assert(login.account.loud == not on and login.own.settings.loud == on)
+		end
+	end)
+	-- Fails if the row leaves the top of the page, takes a default or loses its type, or hides what is wrong with a lead block.
+	it("the character's checkbox is last in the lead block, or alone above the rest", function()
+		local login = Login({ schema = 1 }, { schema = 1 })
+		assert(login.rows[1].checkbox == "characterSettings" and login.rows[2].header == "Things", "alone above the rest")
+		assert(registered.characterSettings.varType == "boolean" and registered.characterSettings:GetDefaultValue() == nil)
+		local owner = tk:RegisterModule("OwnLead")
+		_G.OwnDB, _G.OwnChar = nil, nil
+		local options = tk:CharacterSettings(owner, (tk:LoadSaved(owner, "OwnDB", { schema = 1, character = "OwnChar" })))
+		_G.OwnDB, _G.OwnChar = nil, nil
+		local function Build(lead)
+			lead.place, lead.rows = "lead", { { kind = "checkbox", key = "enabled", label = "Enable", tooltip = "t", default = true } }
+			buttons = {}
+			return pcall(tk.BuildOptions, tk, owner, options, { lead })
+		end
+		assert(Build({}) and buttons[1].checkbox == "enabled" and buttons[2].checkbox == "characterSettings", "last in the lead block")
+		assert(not Build({ heading = "Lead" }) and not Build({ tooltip = "Never shown." }), "a headed lead block is still refused")
+		assert(not pcall(tk.BuildOptions, tk, owner, {}, {}), "the page needs the table CharacterSettings returned")
 	end)
 	it("a change reaches the row's onChange", function()
 		built.mode:SetValue(3)
