@@ -105,6 +105,24 @@ describe("sharing", function()
 		Agree(bo, cy)
 	end)
 
+	-- Fails if a friend who comes back is not greeted again. Their own hello comes before the friend list shows them online, so
+	-- it is refused as a stranger's, and neither would learn what the other found meanwhile.
+	for list, battleNet in pairs({ ["friend list"] = false, ["Battle.net list"] = true }) do
+		it("a friend who logs out and back in gets what was found meanwhile, though the " .. list .. " shows them late", function()
+			local ana = world:Login({ name = "Ana", friends = { Bo = true }, battleNet = battleNet })
+			local bo = world:Login({ name = "Bo", friends = { Ana = true }, battleNet = battleNet })
+			world:Run(30)
+			bo:Leave()
+			world:Run(10)
+			ana:Find("v1", "2")
+			world:Run(30)
+			world.listLate = 3
+			world:Login(bo)
+			world:Run(60)
+			assert(bo:Holds(ana))
+		end)
+	end
+
 	-- Fails if a friend no whisper reaches gets one: the game says so in the player's chat each time.
 	it("no Battle.net friend offline, in another game, or on another realm or side is whispered to", function()
 		for _, away in ipairs({ "game", "project", "realm", "faction", "unknown" }) do world:Login({ name = "On" .. away, away = away }) end

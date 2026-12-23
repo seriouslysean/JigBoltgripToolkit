@@ -55,4 +55,4 @@ A stranger who buffed you came before your group. Among strangers the next name 
 ## Reopen if
 
 - Strangers who stand still are never reached in a city.
-- The scan passes 5 ms in a crowd.
+- A scan still passes 5 ms in a crowd once it keeps who each player is. Before that, 20 of 175 sessions had one, 12.0 ms at most (Steam Deck, to 2026-12-21).

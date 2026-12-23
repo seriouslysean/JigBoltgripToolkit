@@ -526,7 +526,8 @@ function Share:ReadBattleNet()
 	if names ~= self.battleNet then self.battleNet, self.friendsDirty = names, true end
 end
 
--- Each friend outside the group and guild gets a hello when first seen online. One who comes back greets this player.
+-- Each friend outside the group and guild gets a hello each time they come online. Their own can arrive before the friend list
+-- shows them, and is refused as a stranger's then.
 function Share:RefreshFriends()
 	self.friendsDirty = nil
 	local online, greeted = {}, self.greeted
@@ -536,6 +537,9 @@ function Share:RefreshFriends()
 	end
 	for name in self.battleNet:gmatch("[^\n]+") do online[name] = true end
 	self.friends = online
+	for name in pairs(greeted) do
+		if not online[name] then greeted[name] = nil end
+	end
 	for name in pairs(online) do
 		if not greeted[name] then
 			greeted[name] = true

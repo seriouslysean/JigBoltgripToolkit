@@ -113,6 +113,8 @@ Each kind of failure is a line the first time in a session. The session line cou
 - A message the game loses with nothing after it leaves a player short until that player's next find or hello. What a guild member outside the group tells during this player's chat lockdown waits the same way.
   - A lost answer to a hello can cost the whole list for that session.
   - Reach: anyone. No loss has been seen in game. Fix on: a log where a player's finds stay short through a session.
+- A friend outside the guild and the group who takes more than 45 seconds to answer, as in a long loading screen, has been given up on. Their late answer is kept, and the rest is asked for at their next find or hello.
+  - Reach: anyone, rarely. Fix on: `share gave up` in a log beside a friend whose finds stay short.
 - An ID is the sender's word, so a friend, guild member or group member can speak in another player's name.
   - One message can hide that player's finds of the next hour from those who hear it. A few hundred can push their finds out of the others' saves. Neither comes back by itself.
   - Such a player can also fill the 50 places over many sessions, and draw pages from another player as fast as the game lets that one send.

@@ -914,6 +914,7 @@ Conformance checks the set.
 - Give every tracked file a reader, which is the game, the packager, a check, a named tool or a doc that links it.
 - Give every tool under `tools/` a line in `dev.md` (conformance).
 - Exclude `AGENTS.md`, `CLAUDE.md`, `docs`, `scripts`, `tests`, `tools` and `Libs/JigBoltgripToolkit/tests` from the package in `.pkgmeta`, whether or not the module has them yet.
+- Exclude `Libs/JigBoltgripToolkit/Share.lua` too unless the module shares, because every module embeds it and only one that shares loads it (conformance).
 - Add any other path there only when it exists.
 - Never commit working notes, and keep them out through `.git/info/exclude`.
 - List the tracked files before a first push.

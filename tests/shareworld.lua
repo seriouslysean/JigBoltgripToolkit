@@ -42,8 +42,8 @@ World.Copy = Copy
 
 function World.New()
 	-- sent: every message that left a client, { from, prefix, text, channel, target }. Lose(message, to) true drops it on
-	-- its way to one player.
-	return setmetatable({ now = 1000, epoch = 1800000000, queue = {}, players = {}, sent = {}, Lose = function() end }, World)
+	-- its way to one player. listLate: the seconds before the others' friend lists show that a player logged in.
+	return setmetatable({ now = 1000, epoch = 1800000000, listLate = 0, queue = {}, players = {}, sent = {}, Lose = function() end }, World)
 end
 
 function World:At(delay, fn, player)
@@ -122,8 +122,16 @@ function World:Login(player)
 		table.insert(self.players, player)
 	end
 	player:Start()
+	player.listedAt = self.now + self.listLate
 	self:Changed(player)
+	if self.listLate > 0 then self:At(self.listLate + 0.1, function() self:Changed(player) end, player) end
 	return player
+end
+
+-- Whether a friend list shows this player online.
+function World:Listed(name)
+	local player = self:Named(name)
+	return player.online and self.now >= player.listedAt or false
 end
 
 function Player:Fire(event, ...)
@@ -192,7 +200,7 @@ local function Client(player)
 		local list = {}
 		for name in pairs(player.friends or {}) do list[#list + 1] = name end
 		table.sort(list, function(a, b)
-			local first, second = Named(a).online or false, Named(b).online or false
+			local first, second = world:Listed(a), world:Listed(b)
 			if first ~= second then return first end
 			return a < b
 		end)
@@ -209,7 +217,7 @@ local function Client(player)
 			if not listed then return end
 			return player.battleNet and 0 or #Friends()
 		end,
-		GetFriendInfoByIndex = function(index) return { name = Friends()[index], connected = Named(Friends()[index]).online } end }
+		GetFriendInfoByIndex = function(index) return { name = Friends()[index], connected = world:Listed(Friends()[index]) } end }
 	env.BNET_CLIENT_WOW, env.WOW_PROJECT_ID = "WoW", 1
 	env.BNGetNumFriends = function() return player.battleNet and #Friends() or 0 end
 	env.C_BattleNet = { GetFriendNumGameAccounts = function() return 1 end,
@@ -221,7 +229,7 @@ local function Client(player)
 		GetFriendGameAccountInfo = function(index)
 			local name = Friends()[index]
 			local away = Named(name).away
-			return { isOnline = Named(name).online, clientProgram = away == "game" and "D4" or "WoW", wowProjectID = away == "project" and 2 or 1,
+			return { isOnline = world:Listed(name), clientProgram = away == "game" and "D4" or "WoW", wowProjectID = away == "project" and 2 or 1,
 				characterName = name, factionName = away == "faction" and "Horde" or "Alliance", gameAccountID = index }
 		end }
 	env.C_SocialRestrictions = { IsChatDisabled = function() return player.chatOff == true end, IsMuted = no, IsAgeVerificationRestricted = no,

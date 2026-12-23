@@ -1341,9 +1341,13 @@ check("the TOC has the fields every module sets", #fields == 0, table.concat(fie
 local workflow = Read(addonDir .. "/.github/workflows/ci.yml") or ""
 check("CI calls the toolkit's workflow at one pinned commit",
 	workflow:find("uses: seriouslysean/JigBoltgripToolkit/%.github/workflows/module%-ci%.yml@" .. ("%x"):rep(40) .. "%s") ~= nil)
-local unpackaged = {}
-for _, entry in ipairs({ "AGENTS.md", "CLAUDE.md", "docs", "scripts", "tests", "tools", "Libs/JigBoltgripToolkit/tests",
-	Read(addonDir .. "/Troubleshooting.lua") and "Troubleshooting.lua" or nil }) do
+local unpackaged, loaded = {}, {}
+for _, file in ipairs(libraries) do loaded[file] = true end
+local repositoryOnly = { "AGENTS.md", "CLAUDE.md", "docs", "scripts", "tests", "tools", "Libs/JigBoltgripToolkit/tests" }
+if Read(addonDir .. "/Troubleshooting.lua") then table.insert(repositoryOnly, "Troubleshooting.lua") end
+-- Every module embeds the kit's sharing file, and only one that shares loads it.
+if not loaded["Libs/JigBoltgripToolkit/Share.lua"] then table.insert(repositoryOnly, "Libs/JigBoltgripToolkit/Share.lua") end
+for _, entry in ipairs(repositoryOnly) do
 	if not pkgmeta:find("\n%s*%- " .. entry:gsub("%p", "%%%0") .. "%s*\n") then unpackaged[#unpackaged + 1] = entry end
 end
 check(".pkgmeta leaves out everything that is not the addon", #unpackaged == 0, table.concat(unpackaged, ", "))
