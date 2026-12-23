@@ -12,6 +12,12 @@ voice() { git ls-files -z '*.md' '*.lua' '*.toc' '*.yml' .luacheckrc .pkgmeta 's
 # Every tracked file a shell runs: the scripts have no one extension.
 shells=()
 while IFS= read -r file; do shells+=("$file"); done < <(git grep -lIE '^#!.*[/ ](ba)?sh$')
+# Four files at a time: most of the specs' time is spent waiting on the scripts they run. A failed file shows its output.
+specs() {
+	export lua
+	# shellcheck disable=SC2016 # the inner shell expands these
+	printf '%s\0' tests/*_spec.lua | xargs -0 -n 1 -P 4 bash -c 'out=$(busted --lua="$lua" "$1" 2>&1) || { echo "$out"; exit 1; }' _
+}
 shell() { shellcheck "${shells[@]}" && shfmt -d "${shells[@]}"; }
 
 step "syntax (Lua 5.1)" syntax
@@ -23,6 +29,6 @@ step "luacheck" luacheck . -q --exclude-files '.claude/**'
 step "comments" "$lua" tests/conformance.lua --comments JigBoltgripToolkit.lua Work.lua Share.lua
 step "client calls" "$lua" tests/conformance.lua --client JigBoltgripToolkit.lua Work.lua Share.lua --libraries tests/LibStub.lua
 step "voice" voice
-step "specs" busted --lua="$lua"
+step "specs" specs
 
 exit $failed
