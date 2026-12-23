@@ -11,7 +11,7 @@ Tackletron talks in the toolkit's device voice, and some lines would repeat.
 
 ## Decision
 
-Every line is the library's `Say` with a noise that has no end mark, then a report whose beats end in "!". Lines live in `Voice.lua`. A line that says what the next press does is said once when the mark is new, and the combat line once per combat. The first time other sounds are lowered, one line says so and where to turn it off.
+Every line is the library's `Say` with a noise that has no end mark, then a report whose beats end in "!". Lines live in `Voice.lua`. A line that says what the next press does is said once when the mark is new, and the combat line once per combat. The first time other sounds are lowered, one line says so.
 
 ## Reasons
 

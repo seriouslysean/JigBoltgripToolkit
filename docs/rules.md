@@ -437,7 +437,6 @@ What the game's profiler counts and misses is in [game.md](game.md), "Profiler".
 - Run `tools/perf-deck` on the Deck logs, which fails on a frame of 50 ms or more, and judge the 5 and 16 ms bars on the `slow frame` lines.
 - Read addon memory only in a working build, at logout, because the game reads every addon in one frame.
 - Measure a change that moves memory or frame time on the Deck before and after.
-- Set memory budgets from the first week of logged play.
 
 ## Gamepad UI
 
