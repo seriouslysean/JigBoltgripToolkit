@@ -80,6 +80,7 @@ One file per decision across the toolkit and its modules, numbered by date, in t
 | 0064 | [The fishing-data probe stays a working-build command](0064-the-fishing-data-probe-stays-a-working-build-command.md) | Tackletron | accepted |
 | 0133 | [The Mac takes a stamped copy, never a link](0133-the-mac-takes-a-stamped-copy.md) | kit, all modules | accepted |
 | 0132 | [Every module ships as its own addon](0132-every-module-ships-as-its-own-addon.md) | kit, all modules | accepted |
+| 0143 | [A look is marked though the character can't wear it](0143-a-look-is-marked-though-the-character-cannot-wear-it.md) | Transmogocle | accepted, seen on the Steam Deck |
 
 ## Safety
 
@@ -90,6 +91,7 @@ One file per decision across the toolkit and its modules, numbered by date, in t
 | 0098 | [Disenchant takes epics and item sets only when allowed](0098-disenchant-takes-epics-and-item-sets-only-when-allowed.md) | Omniadjustor | accepted |
 | 0051 | [Combat with the pole in hand: the weapons go back by themselves, the key is the fallback](0051-combat-with-the-pole-in-hand-the-weapons-go-back-by-themselv.md) | Tackletron | accepted |
 | 0087 | [A peer cannot stall, flood or stretch a share](0087-a-peer-cannot-stall-flood-or-stretch-a-share.md) | Recipe Vacuum, Sparklescope 6000 | superseded by 0140 |
+| 0142 | [Junk sells as the vendor opens, with no question](0142-junk-sells-with-no-question.md) | Grab-o-Matic | accepted, one sale seen on the Steam Deck |
 
 ## Trainers
 
