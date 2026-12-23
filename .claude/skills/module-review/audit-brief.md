@@ -1,6 +1,6 @@
 Read-only analysis, do not modify any file.
 
-Audit <Module>, a World of Warcraft Forever addon (client <version>, build <build>, Lua 5.1), at commit <commit>. The current directory holds the module's tracked files at that commit. Treat each of your findings as wrong until the source proves it.
+Audit <Module>, a World of Warcraft Forever addon (client <version>, build <build>, Lua 5.1), at commit <commit>. The folder `<copy>` holds the module's tracked files at that commit, and every path below is inside it. Treat each of your findings as wrong until the source proves it.
 
 Read first:
 - `AGENTS.md`, `docs/design.md`, `docs/data.md` and `docs/voice.md`: the module's own rules, its choices with their evidence, its departures from Blizzard and its known gaps.

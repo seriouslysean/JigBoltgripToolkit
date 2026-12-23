@@ -34,8 +34,8 @@ Read the current versions in the toolkit checkout beside the module, `<kit>` bel
    - **Tested for a reason.** Does each new or changed spec name the bug or contract it guards and meet rules.md, "Tests"? Remove a spec that cannot fail, restates the code or only checks that a stand-in was called. List work only the client can prove (taint, gamepad, timing, cost) as untested in game.
    - **Why.** Does each comment say what the code cannot, and do docs and records read in one imperative voice?
    - **Needed.** Could a comment, trace, guard, helper or parameter be removed without loss (rules.md, Part 1, rules 7 and 16)?
-3. Run the antagonists below on a change of behavior, and in a release as part of its code audit.
-   - Skip them for a log-only change or an obvious one-line fix, run the checks and say in the PR why they did not run.
+3. Run the outside review below on a change of behavior, and in a release as part of its code audit.
+   - Skip it for a log-only change or an obvious one-line fix, run the checks and say in the PR why it did not run.
 4. For a release, mark each line of rules.md, Part 4, as met, not met or untested in game, and run the code audit.
 
 ## Code audit
@@ -44,15 +44,21 @@ Run it before a release, with one auditing agent rather than one per principle, 
 
 1. The agent reads every module file in full on the nine lenses of [audit-brief.md](audit-brief.md) and writes a pick list.
    - Each finding gives files and lines, the failure scenario, the fix in a line or two, size, risk (none, spec-covered, needs a gamepad check, needs a mouse check), module or kit, whether Blizzard ships the helper and the rule.
-   - The antagonists take the same brief, and their findings join the list.
+   - The outside review takes the same brief, and its findings join the list.
    - A "do not do" list names look-alikes that stay separate (rules.md, Part 1, rule 7).
 2. A second agent attacks the list. Treat each finding as wrong until checked against the source, and verify a "no reader" claim over tests, tools, docs, the kit and the sibling modules, computed keys included.
 3. Wait for the pick, which is not the reviewer's to make.
 4. Make each fix its own commit with the checks run.
 
-## Antagonists
+## Outside review
 
-Two runners attack a change once, read-only and in parallel. One is Grok and the other is Codex. Take the current model IDs and flags from the machine's cross-check setup. A Claude subagent may be added, but it never counts as the outside review.
+One model that did not write the change attacks it once, read-only. Take the current model IDs and flags from the machine's cross-check setup.
+
+- Take the first eligible one of Grok, Codex and Fable. One that wrote the change, has no allowance left or failed its run is not eligible.
+- Never wait for an allowance to reset.
+- Run Grok and Codex as the machine's cross-check setup says. Start Fable as a fresh subagent on the `fable` model, with the filled brief and nothing else.
+- Add a subagent on another Claude model when it helps, but never count it as the outside review.
+- Report the review as blocked when no eligible one is left, and do not call the change ready.
 
 1. Export the tree into a new folder outside the module, because a sandboxed runner reads nothing else. `<base>` is the `base-ref` of step 1 above.
 
@@ -64,12 +70,13 @@ Two runners attack a change once, read-only and in parallel. One is Grok and the
    ```
 
 2. Copy the Blizzard source files the change rests on into `<copy>/.audit/` and name them in the brief's Blizzard files line.
-3. Fill [audit-brief.md](audit-brief.md) and send both runners the same brief.
+3. Fill [audit-brief.md](audit-brief.md), with the absolute path of `<copy>`, and send it to the reviewer.
    - Run Grok with every flag of the machine's cross-check command, `--tools read_file,grep,list_dir` included. Without that list it asks for the web or a shell, and a headless run is cancelled there with no findings, sometimes with exit 0.
    - Count a Grok run only when its JSON has `"stopReason": "end_turn"` and an answer in `text`.
-4. Check every finding against the source, because two models agreeing is not a check.
-5. Report only what is seen or proven by reading, and remove the copy.
-6. Report a runner that did not run by name with its error, and put no other model in its place.
+   - When a reviewer fails, note its name and error and send the same brief to the next eligible one.
+4. Check every finding against the source, because a model's word is not a check.
+5. Report only what is seen or proven by reading.
+6. Remove the copy once a review is in or no eligible reviewer is left.
 
 ## Full pass
 
@@ -77,7 +84,7 @@ Run it on command, on a whole module at its head.
 
 1. Judge every module file on the seven questions.
 2. Walk rules.md, Part 4.
-3. Run the code audit with the antagonists on the same brief.
+3. Run the code audit, with the outside review on the same brief.
 4. Compare the module with two siblings, because they must read as one author's work (rules.md, Part 1, rule 9).
    - Compare file names, the sections of `AGENTS.md` and `docs/`, the module record, naming, comments and spec titles.
    - Skip what conformance checks.
@@ -95,5 +102,5 @@ Give one table, most severe first, and never print the whole diff.
 - Call what has not been seen in game "untested", with the smallest Deck or Mac test that would settle it.
 - Name the proof run for a claim that a change carries no risk (rules.md, "Code"), and judge it as a behavior change without one.
 - List a finding outside the change apart, as existing.
-- Name each antagonist as run or not run, with how many of its findings held.
+- Name the outside reviewer that ran, with how many of its findings held, and each one passed over, with the reason or its error.
 - End with the verdict, which is ready, ready after the listed fixes, or blocked and by what.
