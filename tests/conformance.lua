@@ -322,8 +322,10 @@ function RULES.titleCase(text)
 		first = false
 	end
 end
+-- Where one sentence ends and the next begins: an end mark, a space and the next one's first character.
+local SENTENCE_BREAK = "[.?!][\")]*%s+[%u%d(%%\"]"
 function RULES.oneSentence(text)
-	if text:find("[%.!?]%s+%u") then return "is more than one sentence" end
+	if text:find(SENTENCE_BREAK) then return "is more than one sentence" end
 end
 function RULES.gameTerms(text)
 	local lower = text:lower()
@@ -573,7 +575,7 @@ table.insert(FORBIDDEN, { "[GN][ew][tw]Locale%(%s*\"", "a locale table is named 
 -- Player text goes through the addon's locale table, so it can be translated; a working build's own file writes in place.
 local LITERAL_TEXT = { "%f[%w_]label%s*=%s*\"%a", "%f[%w_]tooltip%s*=%s*\"%a", "%f[%w_]note%s*=%s*\"%a",
 	"%f[%w_]description%s*=%s*\"%a", "%f[%w_]heading%s*=%s*\"%a", "%f[%w_]text%s*=%s*\"%a",
-	"%f[%w_]noise%s*=%s*\"%a", "%f[%w_]report%s*=%s*\"%a", "%f[%w_]notice%s*=%s*\"%a" }
+	"%f[%w_]noise%s*=%s*\"[^\"]", "%f[%w_]report%s*=%s*\"[^\"]", "%f[%w_]notice%s*=%s*\"[^\"]" }
 for _, file in ipairs(files) do
 	if file:find("%.xml$") then
 		check(file .. ": no XML of the addon's own", false, "build frames in Lua on Blizzard's templates")
@@ -1646,8 +1648,7 @@ local OPTION_RULES = {
 		if tooltip and (#tooltip > 120 or not tooltip:find("^%u") or not tooltip:find("%.$")) then
 			Flag(found, name, "is over 120 characters, or does not start with a capital and end with a period")
 		end
-		-- A sentence ends at a period, question mark or exclamation mark, then a space and the next one's first character.
-		if tooltip and select(2, tooltip:gsub("[.?!][\")]*%s+[%u%d(%%\"]", "")) > 1 then Flag(found, name, "has a tooltip of more than two sentences") end
+		if tooltip and select(2, tooltip:gsub(SENTENCE_BREAK, "")) > 1 then Flag(found, name, "has a tooltip of more than two sentences") end
 	end },
 	{ "Tooltips 10: a tooltip and a note never state the default", function(row, _, _, found, name)
 		for _, text in ipairs({ Str(row.tooltip) or "", Str(row.note) or "" }) do

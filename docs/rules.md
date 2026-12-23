@@ -751,7 +751,7 @@ What a report needs.
 
 - Name it with `module.state` (a function returning key and value pairs) and `module.stateCVars`, from which the kit writes one `state` line when the world loads and after a fault, when it differs.
 - The session line says class, race and level (`CharacterFacts`). A `character` line gives level, profession ranks and the UI scale, read each time the world loads and written when one differs from the last.
-- Every line an addon says in chat is a `said` line in a beta and a working build, with its `line`, its `notice` or both ([decision 0147](decisions/0147-a-beta-s-log-keeps-what-an-addon-says.md)). The line is the text before its arguments, so pass a player's name as an argument, never inside the text. The command help is one line, its heading.
+- Every line an addon says in chat is a `said` line in a beta and a working build, with its `line`, its `notice` or both ([decision 0147](decisions/0147-a-beta-s-log-keeps-what-an-addon-says.md)). The line is the text before its arguments, so pass a player's name as an argument, never inside the text. The command help is one line, its heading. A working build's `lib:Debug` lines are not kept.
 - Say where the player stands only through `lib:Place(module)`, which in a release gives only `instance=`.
 - Ship no development commands. `RegisterCommands` leaves out every `troubleshooting` entry, and `/boltgrip log` stays.
 

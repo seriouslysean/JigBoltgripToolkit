@@ -594,8 +594,11 @@ describe("load order", function()
 		{ version = "0.2.0", kept = false } }) do
 		it(("a chat line is %s in the log of %s"):format(case.kept and "kept" or "not kept", case.version), function()
 			local _, tk = Watched(case.version)
-			local module = tk:RegisterModule("Alpha")
-			tk:Print("The saved data was reset.") -- before the log starts, as LoadSaved does
+			local module = tk:NewModule("Alpha")
+			AlphaDB = { schema = 9 } -- a newer build's, so LoadSaved speaks before the page and the log exist
+			tk:LoadSaved(module, "AlphaDB", { schema = 1 })
+			AlphaDB = nil
+			tk:RegisterModule("Alpha")
 			tk:StartLog(module, {}, {})
 			tk:Say(module, { noise = "clicks", report = "Danger! %s is a target!", notice = "Buffing them will flag you." }, "Thrall")
 			tk:Print("Macro created.")
@@ -608,7 +611,7 @@ describe("load order", function()
 			local text = LogText()
 			local voiced = 'said line="Danger! %s is a target!" notice="Buffing them will flag you."'
 			assert((text:find(voiced, 1, true) ~= nil) == case.kept, text)
-			for _, notice in ipairs({ '"The saved data was reset."', '"Macro created."', '"Alpha title commands:"', '"Find it in Options, then' }) do
+			for _, notice in ipairs({ '"Alpha title is out of date. Update it to use your saved data."', '"Macro created."', '"Alpha title commands:"', '"Find it in Options, then' }) do
 				assert((text:find("said notice=" .. notice, 1, true) ~= nil) == case.kept, notice .. " in " .. text)
 			end
 			assert(select(2, text:gsub(" said ", "")) == (case.kept and 5 or 0), text)

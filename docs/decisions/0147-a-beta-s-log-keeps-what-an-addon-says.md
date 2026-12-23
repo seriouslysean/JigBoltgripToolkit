@@ -25,6 +25,7 @@ A player who sends a log often says what they saw in chat, and the log held none
 
 - A name written into the words, not passed as an argument, is kept.
 - The command help is one line, its heading.
+- A working build's `lib:Debug` lines are for whoever is testing it, and are not kept.
 
 ## Versions
 

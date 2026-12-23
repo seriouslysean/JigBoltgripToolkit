@@ -218,6 +218,7 @@ function work:NewModule(addonName, class, command)
 		SetLevel(module)
 		self.records[addonName] = module
 	end
+	self.speaker = module -- whose log a plain notice goes in, LoadSaved's before RegisterModule too
 	module.class = class or module.class
 	module.command = command or module.command or addonName:lower()
 	return module
@@ -322,7 +323,7 @@ function work:RegisterModule(addonName, class)
 	-- The core's addon menu handler opens the page through this, since the core calls only its own code.
 	module.openOptions = function() work:OpenOptions(module) end
 	self.records[addonName] = module
-	self.speaker = module -- whose log a plain notice goes in
+	self.speaker = module
 	module.class = class or module.class
 	return module
 end
