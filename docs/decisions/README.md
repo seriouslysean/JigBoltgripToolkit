@@ -130,7 +130,7 @@ One file per decision across the toolkit and its modules, numbered by date, in t
 | 0059 | [Music, ambience and dialog are lowered while a pole is on](0059-music-ambience-and-dialog-are-lowered-while-a-pole-is-on.md) | Tackletron | accepted |
 | 0072 | [Sparklescope never turns on the Interact Key](0072-sparklescope-never-turns-on-the-interact-key.md) | Sparklescope 6000 | superseded by 0114 |
 | 0114 | [Sparklescope holds the Interact Key only when asked](0114-sparklescope-holds-the-interact-key-only-when-asked.md) | Sparklescope 6000 | accepted |
-| 0127 | [Modules hold a temporary CVar together](0127-modules-hold-a-temporary-cvar-together.md) | kit, all modules | accepted, not checked in game |
+| 0127 | [Modules hold a temporary CVar together](0127-modules-hold-a-temporary-cvar-together.md) | kit, all modules | accepted, seen on the Mac with the keyboard |
 
 ## Buffing
 

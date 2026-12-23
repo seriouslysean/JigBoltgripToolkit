@@ -6,6 +6,6 @@ globals = { "__ADDON__DB" }
 max_line_length = false
 ignore = { "21./self", "212" }
 read_globals = {
-	"EventUtil", "GENERAL", "LibStub",
+	"EventUtil", "LibStub",
 }
 files["tests"] = { std = "+busted" }
