@@ -12,13 +12,12 @@ Working builds wrote every addon's short name, commit and copy second along the 
 ## Decision
 
 - Show one code in the bottom-left corner, the kit's MINOR and four characters made from every working build's version (`jbg160.1e41`).
-- Write the code beside the full list once a session, in every working log.
+- Write the code beside the full list in every working log, at login and again when an addon that starts later changes it.
 - Print the same list in chat with `/boltgrip builds`.
 
 ## Reasons
 
 - The code is the same length for any number of addons.
-- The session line of each log already names its addon's commit, so the list can be made again if the `builds` line is gone.
 - The bottom-left corner was empty in ten Steam Deck and six Mac screenshots. Tooltips and bags open at the bottom right on the Mac.
 
 ## Rejected
@@ -28,6 +27,7 @@ Working builds wrote every addon's short name, commit and copy second along the 
 
 ## Known gaps
 
+- A full log drops its `builds` line with its other old lines. The other addons' logs may still hold it.
 - Two sets of builds can share a code, about one pair in 65,536. The screenshot's time tells them apart.
 
 ## Versions
@@ -37,7 +37,7 @@ Working builds wrote every addon's short name, commit and copy second along the 
 
 ## Tests
 
-- `tests/loadorder_spec.lua`: the code is in every working log beside the list, changes with one copy, and does not change with the load order.
+- `tests/loadorder_spec.lua`: the code is in every working log beside the list, changes with one copy or an addon that starts late, and does not change with the load order.
 - Not seen in game: the code clear of the experience bar and the action bars.
 
 ## Reopen if

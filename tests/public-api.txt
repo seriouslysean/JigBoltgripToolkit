@@ -11,6 +11,7 @@ LINE_COLOR
 LeaveCVars
 Log
 LogAll
+LogBuilds
 LogLines
 LogContext
 LogLine

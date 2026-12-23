@@ -23,7 +23,7 @@ end
 local chat, buttons, epsilonText
 local function NewClient()
 	chat, buttons = {}, {}
-	LibStub = nil
+	LibStub, UIParent = nil, nil
 	dofile(LIBSTUB)
 	SlashCmdList = {}
 	InCombatLockdown = function() return false end
@@ -117,6 +117,111 @@ describe("load order", function()
 		source = assert(io.open(LIBRARY)):read("*a")
 		workSource, shareSource = assert(io.open(WORK)):read("*a"), assert(io.open(SHARE)):read("*a")
 		CURRENT = tonumber(source:match('"JigBoltgripToolkit%-2%.0", (%d+)'))
+	end)
+
+	-- The corner's code. A small client of its own: two working builds and a player's, on stand-in logs.
+	local core, code, list, logins, label, versions
+	local function AddLog(addon, title, working)
+		core.logs[addon] = { module = { addon = addon, title = title, workingSection = working }, lines = {}, saved = {}, tester = not working or nil }
+		core.logOrder[#core.logOrder + 1] = addon
+	end
+	local function BuildLines(addon)
+		local found = {}
+		for _, line in ipairs(core.logs[addon].lines) do
+			if line:find("builds code=", 1, true) then found[#found + 1] = line end
+		end
+		return found
+	end
+	local function Login()
+		local waiting = logins
+		logins = nil
+		for _, callback in ipairs(waiting) do callback() end
+	end
+	local function BuildClient()
+		NewClient()
+		date = date or os.date
+		logins, label = {}, { points = {} }
+		function label:ClearAllPoints() self.points = {} end
+		function label:SetPoint(point) self.points[#self.points + 1] = point end
+		function label:SetText(text) self.text = text end
+		versions = { One = "a81c4ef@08 full hash", Two = "7bd31fa+@42 full hash", Late = "48d4852@11 full hash", Player = "v1.0.0" }
+		C_AddOns.GetAddOnMetadata = function(addon) return versions[addon] end
+		EventUtil.ContinueOnPlayerLogin = function(callback)
+			if logins then logins[#logins + 1] = callback else callback() end
+		end
+		UIParent = { CreateFontString = function() return label end }
+		Load(CURRENT)
+		core = LibStub("JigBoltgripToolkit-2.0")
+		AddLog("Two", "Sparklescope", true)
+		AddLog("Player", "Player", nil)
+		AddLog("One", "Recipe Vacuum", true)
+	end
+	setfenv(BuildClient, G)
+	local function InEachWorkingLog(count, addons)
+		code, list = core:Builds()
+		assert(label.text == code, tostring(label.text) .. " is on the screen, not " .. code)
+		for _, addon in ipairs(addons) do
+			local lines = BuildLines(addon)
+			assert(#lines == count and lines[count]:find(("builds code=%s list=\"%s\""):format(code, list), 1, true),
+				("%s has %d lines, the last %s"):format(addon, #lines, tostring(lines[#lines])))
+		end
+		assert(#core.logs.Player.lines == 0, "a player's build has a line")
+	end
+	-- Fails if a screenshot of a working build can't be traced: the code on it is in no log, or two sets of builds share one.
+	it("the corner shows one code, and every working log keeps it once beside the list", function()
+		BuildClient()
+		core:ShowBuilds()
+		core:ShowBuilds()
+		assert(#label.points == 1 and label.points[1] == "BOTTOMLEFT", table.concat(label.points, " "))
+		assert(#BuildLines("One") == 0, "a line before login, when addons are still loading")
+		Login()
+		InEachWorkingLog(1, { "One", "Two" })
+		assert(list == "rv.a81c4ef@08 s.7bd31fa+@42", list)
+		assert(code:match("^jbg(%d+)%.%x%x%x%x$") == tostring(CURRENT), code)
+		core.logOrder = { "One", "Two", "Player" }
+		assert(core:Builds() == code, "the load order changed the code")
+		versions.Two = "7bd31fa+@43 full hash"
+		assert(core:Builds() ~= code, "another copy has the same code")
+	end)
+	it("an addon that starts its log after login is in the code and in every working log", function()
+		BuildClient()
+		core:ShowBuilds()
+		Login()
+		AddLog("Late", "Tackletron", true)
+		core:ShowBuilds()
+		InEachWorkingLog(2, { "One", "Two" })
+		assert(#BuildLines("Late") == 1 and list:find("t.48d4852@11", 1, true), list)
+	end)
+	it("/boltgrip builds prints the list, and a cleared log keeps it", function()
+		BuildClient()
+		core:ShowBuilds()
+		Login()
+		code, list = core:Builds()
+		SlashCmdList.BOLTGRIP("builds")
+		assert(#chat == 1 and chat[1]:find(code .. ": " .. list, 1, true), tostring(chat[1]))
+		core.logs.One.lines = { "session", unpack(core.logs.One.lines) }
+		SlashCmdList.BOLTGRIP("log clear")
+		assert(core.logs.One.lines[1] == "session" and #BuildLines("One") == 1, "the cleared log lost the list")
+	end)
+	-- A copy up to MINOR 159 wrote every version along the top. Fails if its text stays when only a player's build brings the
+	-- newer copy, which never asks for the corner itself.
+	it("a newer copy moves an older one's text and logs its code", function()
+		BuildClient()
+		core.buildText = label
+		label.points, label.text = { "TOPLEFT" }, "jbg159 / s.7bd31fa+@42 / rv.a81c4ef@08"
+		Load(CURRENT + 1)
+		assert(#label.points == 1 and label.points[1] == "BOTTOMLEFT", table.concat(label.points, " "))
+		Login()
+		InEachWorkingLog(1, { "One", "Two" })
+	end)
+	it("a player's builds show no code and have no command", function()
+		BuildClient()
+		core.logs, core.logOrder = {}, {}
+		AddLog("Player", "Player", nil)
+		Login()
+		SlashCmdList.BOLTGRIP("builds")
+		assert(label.text == nil and #core.logs.Player.lines == 0, "a player's build shows a code")
+		assert(not table.concat(chat, "\n"):find("boltgrip builds", 1, true), "help names a command a player does not have")
 	end)
 
 	-- Each row: the MINOR of the copy the first addon embeds, then of the second addon's copy.
@@ -1563,47 +1668,6 @@ describe("load order", function()
 		listener.script(listener, "LOOT_READY", 7)
 		assert(toolkit:IsLogging(other) and seen[1] == 7,
 			"every module that starts a log is logging, and gets its own events")
-	end)
-	-- Fails if a screenshot of a working build can't be traced: the corner's code is not in the log beside the list, two sets of
-	-- builds share a code, the order addons loaded in changes it, or a player's build is listed.
-	it("the corner shows one code, and every working log keeps it beside the list", function()
-		local core, login, points, text = LibStub("JigBoltgripToolkit-2.0"), nil, {}, nil
-		local keep = { core.logs, core.logOrder, core.buildText, core.buildsLogged }
-		local metadata, continue, parent = C_AddOns.GetAddOnMetadata, EventUtil.ContinueOnPlayerLogin, UIParent
-		local versions = { One = "a81c4ef@08 full hash", Two = "7bd31fa+@42 full hash", Player = "v1.0.0" }
-		local function Log(addon, title, working)
-			return { module = { addon = addon, title = title, workingSection = working }, lines = {}, saved = {}, tester = not working or nil }
-		end
-		core.logs = { One = Log("One", "Recipe Vacuum", true), Two = Log("Two", "Sparklescope", true), Player = Log("Player", "Player", nil) }
-		core.logOrder, core.buildsLogged = { "Two", "Player", "One" }, nil
-		C_AddOns.GetAddOnMetadata = function(addon) return versions[addon] end
-		EventUtil.ContinueOnPlayerLogin = function(callback) assert(not login, "one line a session"); login = callback end
-		-- The line an older copy made, at the top.
-		core.buildText = { ClearAllPoints = function() points = {} end, SetPoint = function(_, point) points[#points + 1] = point end,
-			SetText = function(_, value) text = value end }
-		points[1] = "TOPLEFT"
-		local ok, problem = pcall(function()
-			core:ShowBuilds()
-			core:ShowBuilds()
-			local code, list = core:Builds()
-			assert(list == "rv.a81c4ef@08 s.7bd31fa+@42", list)
-			assert(text == code and code:find("^jbg%d+%.%x%x%x%x$"), tostring(text))
-			assert(#points == 1 and points[1] == "BOTTOMLEFT", table.concat(points, " "))
-			login()
-			local line = ("builds code=%s list=\"%s\""):format(code, list)
-			assert(core.logs.One.lines[1]:find(line, 1, true) and core.logs.Two.lines[1]:find(line, 1, true), tostring(core.logs.One.lines[1]))
-			assert(#core.logs.Player.lines == 0, "a player's build has a line")
-			chat = {}
-			SlashCmdList.BOLTGRIP("builds")
-			assert(#chat == 1 and chat[1]:find(code .. ": " .. list, 1, true), tostring(chat[1]))
-			core.logOrder = { "One", "Two", "Player" }
-			assert(core:Builds() == code, "the load order changed the code")
-			versions.Two = "7bd31fa+@43 full hash"
-			assert(core:Builds() ~= code, "another copy has the same code")
-		end)
-		C_AddOns.GetAddOnMetadata, EventUtil.ContinueOnPlayerLogin, UIParent = metadata, continue, parent
-		core.logs, core.logOrder, core.buildText, core.buildsLogged = keep[1], keep[2], keep[3], keep[4]
-		assert(ok, tostring(problem))
 	end)
 	-- Fails if a log's own handler is left out of its frame's sum, so a slow frame line could not name the log's work.
 	it("times a log's handlers toward their frame, by event", function()

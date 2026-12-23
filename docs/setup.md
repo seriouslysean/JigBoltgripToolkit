@@ -18,7 +18,7 @@ The steps for taking a newer kit, copying test builds and reading what they logg
   - `+` marks uncommitted work, which the copy keeps as a snapshot commit under `refs/deck/`.
   - With `--release` it is `0.0.0-<short>...` and the TOC's debug block is left out, so the copy logs and looks as a release does. Take page shots on one ([assets.md](assets.md)).
 - Working builds show one code in the bottom-left corner, `jbg<MINOR>.<four characters>` (`jbg160.1e41`), and releases never show it.
-  - Each session's log keeps the code beside the builds it stands for, `builds code=jbg160.1e41 list="rv.a81c4ef@08 sc.7bd31fa+@42"`.
+  - Every working log keeps the code beside the builds it stands for, `builds code=jbg160.1e41 list="rv.a81c4ef@08 sc.7bd31fa+@42"`.
   - To name the builds in a screenshot, search the logs for its code.
   - `/boltgrip builds` prints the same list in chat.
 - Releases take the tag through `@project-version@`.

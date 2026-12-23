@@ -908,6 +908,10 @@ local function KitCommand(name, word)
 			log.saved.log, log.lines, log.viewStart = {}, { log.lines[1] }, nil
 			log.state = nil -- the player's settings go in again beside the next fault
 		end
+		if lib.buildText then
+			lib.buildsLogged = nil
+			lib:LogBuilds()
+		end
 		RefreshLogWindow()
 		lib:Print("Logs purged!")
 	elseif word == "all" or word == "" then
@@ -1016,22 +1020,26 @@ function lib:Builds()
 	return ("jbg%d.%04x"):format(MINOR, sum), list
 end
 
--- Working builds show the code in the bottom-left corner, and each log keeps it beside the list, so a screenshot names its
--- builds.
+-- Every working log keeps the code beside the list, so a screenshot names its builds.
+function lib:LogBuilds()
+	local code, list = self:Builds()
+	if code == self.buildsLogged then return end
+	self.buildsLogged = code
+	self:LogAll("builds", "code", code, "list", list)
+end
+
+-- Working builds show the code in the bottom-left corner.
 function lib:ShowBuilds()
 	self.buildText = self.buildText or UIParent:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
 	-- Cleared first: a copy up to MINOR 159 put its line in the top-left corner.
 	self.buildText:ClearAllPoints()
 	self.buildText:SetPoint("BOTTOMLEFT", UIParent, "BOTTOMLEFT", 4, 4)
 	self.buildText:SetText((self:Builds()))
-	if self.buildsLogged then return end
-	self.buildsLogged = true
-	-- By login every addon has joined the list.
-	EventUtil.ContinueOnPlayerLogin(function()
-		local code, list = lib:Builds()
-		lib:LogAll("builds", "code", code, "list", list)
-	end)
+	-- By login nearly every addon has joined. One that joins later changes the code, and its call here logs the new one.
+	EventUtil.ContinueOnPlayerLogin(function() lib:LogBuilds() end)
 end
+-- An older copy's text, when only a player's build brings this one.
+if lib.buildText then lib:ShowBuilds() end
 
 -- Escape closes the copy window through UISpecialFrames. refresh: replace the text of a window already open, without
 -- taking focus or reselecting.
