@@ -1531,7 +1531,8 @@ local ROW_KINDS = { checkbox = true, choice = true, keybinding = true }
 local pageCount, commandCount = 0, 0
 for addon, sections in pairs(pages) do
 	pageCount = pageCount + 1
-	-- ns.db holds the account's value whatever the character chose (docs/rules.md, "Saved data").
+	-- ns.db holds the account's value whatever the character chose (docs/rules.md, "Saved data"). A table passed on under
+	-- another name, or a key put together as it runs, is not seen here.
 	for _, section in ipairs(characterPages[addon] and sections or {}) do
 		for _, row in ipairs(section.place ~= "working" and section.rows or {}) do
 			for _, file in ipairs(row.key and files or {}) do

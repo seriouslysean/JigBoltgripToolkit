@@ -1045,13 +1045,17 @@ end
 -- spec: SourceChoices' fields, label ("Track Recipes From"), shareTooltip, shareNote and onChange.
 function work:SourceRows(module, options, spec)
 	local choices = self:SourceChoices(spec)
-	-- A saved level the module does not offer becomes the nearest one below it that it does, or the lowest offered.
-	if type(options.sourceLevel) == "number" then
-		local nearest = choices[1].value
-		for _, choice in ipairs(choices) do
-			if choice.value <= options.sourceLevel then nearest = choice.value end
+	-- A saved level the module does not offer becomes the nearest one below it that it does, or the lowest offered. Both sets
+	-- where a character can have its own, since either can come into use without a new login.
+	local character = module.characterOptions
+	for _, store in ipairs(character and { character.account, character.own.settings } or { options }) do
+		if type(store.sourceLevel) == "number" then
+			local nearest = choices[1].value
+			for _, choice in ipairs(choices) do
+				if choice.value <= store.sourceLevel then nearest = choice.value end
+			end
+			store.sourceLevel = nearest
 		end
-		options.sourceLevel = nearest
 	end
 	local notes = {}
 	notes[1] = spec.shareTooltip
@@ -1143,20 +1147,24 @@ end
 
 -- A character's own options on a page that saves on the account (decision 0144). The two sets stay apart, each in its own
 -- saved table. The module reads and writes its options through the table returned here, which goes to the set in use, as
--- ChoiceStore does for one row. A key the character's set does not hold goes to the account.
+-- ChoiceStore does for one row. A write goes there whether or not the set holds the key yet; a read of one it lacks, such
+-- as an option added since, gives the account's. A working build's rows are always the account's (`shared`).
 function work:CharacterSettings(module, account)
 	local own = assert(module.characterSaved, "CharacterSettings needs LoadSaved's spec.character")
 	own.characterSettings = own.characterSettings == true
+	if own.characterSettings then own.settings = own.settings or {} end
 	module.log.release("character settings", "on", own.characterSettings)
-	local function InUse(key)
-		local kept = own.characterSettings and own.settings
-		return kept and kept[key] ~= nil and kept or account
-	end
+	local shared = {}
+	local function InUse(key) return own.characterSettings and not shared[key] and own.settings or account end
 	local options = setmetatable({}, {
-		__index = function(_, key) return InUse(key)[key] end,
+		__index = function(_, key)
+			local value = InUse(key)[key]
+			if value == nil then return account[key] end
+			return value
+		end,
 		__newindex = function(_, key, value) InUse(key)[key] = value end,
 	})
-	module.characterOptions = { options = options, account = account, own = own }
+	module.characterOptions = { options = options, account = account, own = own, shared = shared }
 	return options
 end
 
@@ -1175,10 +1183,13 @@ end
 -- The checkbox, in Blizzard's words (ChatConfigFrame.lua, text to speech). It has no default, so the page's Defaults
 -- button resets the set in use and never swaps the two.
 local function CharacterRow(module, sections, settings)
-	local account, own, rows = module.characterOptions.account, module.characterOptions.own, {}
+	local character, rows = module.characterOptions, {}
+	local account, own = character.account, character.own
 	for _, section in ipairs(sections) do
-		for _, row in ipairs(section.place ~= "working" and section.rows or {}) do
-			if row.key then
+		for _, row in ipairs(section.rows) do
+			if row.key and section.place == "working" then
+				character.shared[row.key] = true
+			elseif row.key then
 				rows[row.key] = row
 				-- Blizzard writes a checkbox's default only in the set in use, and its panel fails on a setting with no value.
 				if row.kind == "checkbox" and account[row.key] == nil then account[row.key] = row.default end
@@ -1192,9 +1203,9 @@ local function CharacterRow(module, sections, settings)
 			module.log.release("character settings", "on", on)
 			-- The rows on the page and the module both hear each value that differs, as they do when the player changes it.
 			for key, row in pairs(rows) do
-				local shared = account[key]
-				if shared == nil then shared = row.default end
-				if own.settings and own.settings[key] ~= shared then settings[key]:NotifyUpdate() end
+				local accounts = account[key]
+				if accounts == nil then accounts = row.default end
+				if own.settings and own.settings[key] ~= accounts then settings[key]:NotifyUpdate() end
 			end
 		end }
 end

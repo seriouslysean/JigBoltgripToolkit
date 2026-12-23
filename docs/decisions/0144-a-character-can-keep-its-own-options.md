@@ -24,7 +24,7 @@ Options save on the account (0139), with no way for one character to differ. 013
 ## Reasons
 
 - The two sets stay in their own saved tables and are never copied over each other. A session that ends badly, a failed step or a reset of one table cannot give the account a character's options.
-- The returned table goes to the set in use on each read and write, as the kit's `choice` rows already do for their own value. No module code asks which set it is.
+- The returned table goes to the set in use on each read and write, and a write never depends on what the set holds, as the kit's `choice` rows already do for their own value. No module code asks which set it is.
 - The character's set holds a value for every row, so a later change to the account's never shows through. An option added later starts from the account's.
 - The row has no default. Blizzard's Defaults button skips a setting without one (`Blizzard_Settings_Shared/Blizzard_Setting.lua:139-148`), so it resets the set in use and never swaps the two.
 - Each value that differs is told through the setting's `NotifyUpdate`, Blizzard's call for a value changed outside its setting (`Blizzard_Setting.lua:180-188`, `Blizzard_Settings.lua:206-211`). The open page and the module both hear it. What a row writes for the gamepad then goes through Blizzard's own secure helper (`Blizzard_GamepadSmartNavigation/Utility.lua:46-57`).
@@ -41,8 +41,8 @@ Options save on the account (0139), with no way for one character to differ. 013
 
 ## Tests
 
-- `tests/loadorder_spec.lua`: a character's own options never reach the account or another character. Turning it on changes nothing, and off goes back. A step sees each set's own values. A missing value, an option added later and one that is gone are each covered, and Defaults resets the set in use.
-- `tests/conformance.lua`: a module with the row reads no option from `ns.db`.
+- `tests/loadorder_spec.lua`: a character's own options never reach the account or another character. Turning it on changes nothing, and off goes back. A step sees each set's own values. A missing value, an option added later, a write before the page is built and an option that is gone are each covered, and Defaults resets the set in use.
+- `tests/conformance.lua`: a module with the row names no option as `ns.db.<key>`. It does not see `ns.db[key]`, or `ns.db` passed on under another name.
 - Deck, pending: turn the row on and off with the controller. The other rows follow at once, and the log has no blocked action.
 
 ## Reopen if

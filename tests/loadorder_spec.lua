@@ -1193,7 +1193,7 @@ describe("load order", function()
 	-- One login of a character in an addon that shares its options. Returns the table the addon reads, its page's settings,
 	-- the rows in order and every value the addon was told of, by key.
 	local logins = 0
-	local function Login(account, character, schema)
+	local function Login(account, character, schema, beforePage)
 		logins = logins + 1
 		local owner = tk:RegisterModule("Own" .. logins)
 		_G.OwnDB, _G.OwnChar = account, character
@@ -1203,6 +1203,7 @@ describe("load order", function()
 		local saved, own = _G.OwnDB, _G.OwnChar
 		_G.OwnDB, _G.OwnChar = nil, nil
 		local options = tk:CharacterSettings(owner, db)
+		if beforePage then beforePage(options) end
 		local told = {}
 		local function Tell(key) return function(value) told[key] = told[key] or {}; table.insert(told[key], value) end end
 		buttons = {}
@@ -1233,7 +1234,9 @@ describe("load order", function()
 		local second = Login(account, two)
 		assert(second.options.loud == true and second.options.mode == "all" and two.characterSettings == false, "another character has the account's")
 		second.settings.loud:SetValue(false)
-		assert(account.loud == false and one.settings.loud == false)
+		second.settings.mode:SetValue(2)
+		assert(account.loud == false and account.mode == "one" and one.settings.mode == "none", "and changes them")
+		second.settings.mode:SetValue(3)
 		local again = Login(account, one)
 		assert(again.options.mode == "none" and again.settings.mode:GetValue() == 1, "the character's own are there at its next login")
 		again.settings.characterSettings:SetValue(false)
@@ -1254,16 +1257,44 @@ describe("load order", function()
 	end)
 	-- Fails if an account step reads a character's value, or a character's own step cannot reach its kept one.
 	it("a step for the account sees the account's values while a character has its own", function()
-		local account, one = { schema = 1, old = true }, { schema = 1, characterSettings = true, settings = { old = false } }
+		local account, one = { schema = 1, old = "all" }, { schema = 1, characterSettings = true, settings = { old = "none" } }
 		local login = Login(account, one, { schema = 2,
-			migrations = { [2] = function(db) db.loud, db.old = db.old, nil end },
-			characterMigrations = { [2] = function(own) own.settings.loud, own.settings.old = own.settings.old, nil end } })
-		assert(login.account.loud == true and login.options.loud == false and login.own.settings.old == nil)
+			migrations = { [2] = function(db) db.mode, db.old = db.old, nil end },
+			characterMigrations = { [2] = function(own) own.settings.mode, own.settings.old = own.settings.old, nil end } })
+		assert(login.account.mode == "all" and login.account.old == nil)
+		assert(login.options.mode == "none" and login.own.settings.old == nil)
+	end)
+	-- Fails if a write lands in the account's set because the character's has no value yet: before the page is built for an
+	-- option added since, or after one is cleared.
+	it("a write while a character has its own never reaches the account", function()
+		local account = { schema = 1, loud = false, mode = "all" }
+		local login = Login(account, { schema = 1, characterSettings = true }, nil, function(options)
+			assert(options.loud == false, "a read gives the account's")
+			options.loud = true
+		end)
+		assert(account.loud == false and login.own.settings.loud == true)
+		login.options.mode = nil
+		login.settings.mode:SetValueToDefault()
+		login.settings.mode:SetValue(1)
+		assert(account.mode == "all" and login.own.settings.mode == "none")
+	end)
+	-- Fails if a sharing level no longer offered is put right only in the set in use.
+	it("a sharing level not offered is put right in both sets", function()
+		local owner = tk:RegisterModule("OwnLevel")
+		_G.OwnDB, _G.OwnChar = { schema = 1, sourceLevel = 0 }, { schema = 1, settings = { sourceLevel = 0 } }
+		local db, own = tk:LoadSaved(owner, "OwnDB", { schema = 1, character = "OwnChar" })
+		_G.OwnDB, _G.OwnChar = nil, nil
+		tk:SourceRows(owner, tk:CharacterSettings(owner, db), { label = "Track Things From",
+			self = "Only track things you find yourself.", friends = "Track things you, your party, your guild and your friends find." })
+		assert(db.sourceLevel == 1 and own.settings.sourceLevel == 1, tostring(own.settings.sourceLevel))
 	end)
 	-- Fails if an account with no saved values has nothing to go back to: Blizzard's panel fails on a setting with no value.
 	it("the account has every checkbox's value to go back to, and an unset choice stays unset", function()
 		local login = Login({ schema = 1 }, { schema = 1, characterSettings = true, settings = { loud = false, mode = "all" } })
 		assert(login.account.loud == true and login.account.mode == nil)
+		login.settings.characterSettings:SetValue(false)
+		login.settings.characterSettings:SetValue(true)
+		assert(login.told.loud[2] == false, "a value that is off is told too")
 		login.settings.characterSettings:SetValue(false)
 		assert(login.settings.loud:GetValue() == true and login.settings.mode:GetValue() == 2 and login.told.loud[1] == true)
 		assert(login.account.mode == nil, "looking at a choice saves nothing")
