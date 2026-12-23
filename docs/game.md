@@ -295,6 +295,10 @@ Read from source, `forever` branch, 2026-11-30.
 - `C_Item.GetFirstTriggeredSpellForItem(itemID, 1)` gives the use spell, not the buff. 4593 gives 1249508 (seen).
 - No API maps an item or spell to its effects (source, `Blizzard_APIDocumentationGenerated`).
 - No event or API reports a bobber's splash, or whether water is in range (same source).
+- The player's current mana is a secret value to addon code, in and out of combat (Druidic Manalyzer, Deck and Mac, 71542, to 2026-12-20: every one of 215 readings while shifting).
+  - `UnitPower` hides each power type not flagged as never secret, and the documentation names no combat condition (`SecretWhenUnitPowerRestricted`, `SecretPredicatesDocumentation.lua`).
+  - `UnitPowerMax` hides the maximum only for a unit no player controls, unless the power type is flagged (`SecretWhenUnitPowerMaxRestricted`, source only).
+  - Draw it without reading it: pass `UnitPowerPercent` with a `C_CurveUtil` curve to a call that takes secrets, such as `SetAlpha` (Druidic Manalyzer).
 
 ## Item data
 
