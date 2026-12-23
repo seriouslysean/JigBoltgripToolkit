@@ -501,7 +501,7 @@ Chat lines show a gnomish machine at work, its noise then its report.
 5. Keep an invented reading as flavor, never with a number.
 6. End a line that changes a setting with the plain effect ("A lure for every cast!"), and let no other line explain what the addon will do.
    - Keep a voiced line in the world. It never says PvP, a nameplate, a setting, a named key or anything else of the screen, but it may ask for a press, because a device has its own button (decision 0141).
-   - Follow it with a plain notice where the player needs the game's side ("Buffing flagged players will flag you for PvP.").
+   - Give it a `notice` where the player needs the game's side ("Buffing flagged players will flag you for PvP."). It ends the line in light gray parentheses (decision 0146).
 7. Read real in-game gnome text first and model on it without copying.
    - The game's name and text shapes are in [lingo.md](lingo.md).
    - Read Homing Robot OOX-17/TN ([Rescue OOX-17/TN!](https://warcraft.wiki.gg/wiki/Rescue_OOX-17/TN!)), the Mobile Alert System and Tinkmaster Overspark.
@@ -551,10 +551,12 @@ Conformance checks that player text written in place outside working-build block
 The library prints every chat line, and an addon keeps no chat formatting.
 
 - Say a voiced line with `lib:Say(module, line, ...)`.
-  - `line` is a `Voice.lua` entry `{ noise, report, reportOne }`.
+  - `line` is a `Voice.lua` entry `{ noise, report, reportOne, notice }`.
   - The arguments format the report, and a first argument of 1 picks `reportOne`.
-  - It prints the gear mark, "Boltgrip's", the device's name, the noise and a period, then the report.
-- Print a plain notice with `lib:Print(text)`, in Blizzard's light gray, with the mark and no device voice.
+  - It prints the gear mark, "Boltgrip's", the device's name, the noise and a period, then the report, then the notice.
+  - Write a notice as one sentence that ends in a period, with no parentheses of its own (conformance).
+  - Never follow a voiced line with `lib:Print` for the same event.
+- Print a plain notice that stands alone with `lib:Print(text)`, in Blizzard's light gray, with the mark and no device voice.
   - Keep it short and dry, like the game's system text (`ERR_NOT_IN_COMBAT`).
   - Use a Blizzard global string when one says it.
   - Name the addon inside the sentence, never as a prefix, when a notice names it.
@@ -748,7 +750,8 @@ Privacy.
 What a report needs.
 
 - Name it with `module.state` (a function returning key and value pairs) and `module.stateCVars`, from which the kit writes one `state` line when the world loads and after a fault, when it differs.
-- The session line says class, race and level (`CharacterFacts`), and a `character` line gives level and profession ranks once the world has loaded and when they change.
+- The session line says class, race and level (`CharacterFacts`). A `character` line gives level, profession ranks and the UI scale, read each time the world loads and written when one differs from the last.
+- Every line an addon says in chat is a `said` line in a beta and a working build, with its `line`, its `notice` or both ([decision 0147](decisions/0147-a-beta-s-log-keeps-what-an-addon-says.md)). The line is the text before its arguments, so pass a player's name as an argument, never inside the text. The command help is one line, its heading. A working build's `lib:Debug` lines are not kept.
 - Say where the player stands only through `lib:Place(module)`, which in a release gives only `instance=`.
 - Ship no development commands. `RegisterCommands` leaves out every `troubleshooting` entry, and `/boltgrip log` stays.
 

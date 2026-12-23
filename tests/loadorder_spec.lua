@@ -29,6 +29,7 @@ local function NewClient()
 	InCombatLockdown = function() return false end
 	NORMAL_FONT_COLOR = { WrapTextInColorCode = function(_, text) return "|cffffd100" .. text .. "|r" end }
 	GRAY_FONT_COLOR = { WrapTextInColorCode = function(_, text) return "|cff808080" .. text .. "|r" end }
+	LIGHTGRAY_FONT_COLOR = { r = 0.75, g = 0.75, b = 0.75, WrapTextInColorCode = function(_, text) return "|cffbfbfbf" .. text .. "|r" end }
 	GREEN_FONT_COLOR = { WrapTextInColorCode = function(_, text) return "<green>" .. text .. "</green>" end }
 	HIGHLIGHT_FONT_COLOR = { WrapTextInColorCode = function(_, text) return "<white>" .. text .. "</white>" end }
 	ChatTypeInfo = { SYSTEM = { r = 1, g = 1, b = 0, id = 1 }, MONSTER_SAY = { r = 1, g = 1, b = 0.5, id = 12 } }
@@ -586,6 +587,48 @@ describe("load order", function()
 			"only our own faults are kept")
 		assert(text:find("handler error event=LOOT_READY", 1, true), "a handler's error is kept")
 		assert(tk.LogLine("x", tk:Place(module)) == "x map=1429 pos=0.500,0.250 instance=false", tk.LogLine("x", tk:Place(module)))
+	end)
+
+	-- Fails if a line in chat leaves no trace in a beta's log, if a name given to it does, or if a release keeps it.
+	for _, case in ipairs({ { version = "@project-version@", kept = true }, { version = "0.1.0-beta.5", kept = true },
+		{ version = "0.2.0", kept = false } }) do
+		it(("a chat line is %s in the log of %s"):format(case.kept and "kept" or "not kept", case.version), function()
+			local _, tk = Watched(case.version)
+			local module = tk:NewModule("Alpha")
+			AlphaDB = { schema = 9 } -- a newer build's, so LoadSaved speaks before the page and the log exist
+			tk:LoadSaved(module, "AlphaDB", { schema = 1 })
+			AlphaDB = nil
+			tk:RegisterModule("Alpha")
+			tk:StartLog(module, {}, {})
+			tk:Say(module, { noise = "clicks", report = "Danger! %s is a target!", notice = "Buffing them will flag you." }, "Thrall")
+			tk:Print("Macro created.")
+			tk:RegisterCommands(module, { { action = "probe", description = "Probe", run = function() end } })
+			tk:Dispatch(module.command, "what")
+			local pad = InputUtil
+			ADDONS, InputUtil = "AddOns", { IsGamepadUIEnabled = function() return true end }
+			tk:OpenOptions(module)
+			ADDONS, InputUtil = nil, pad
+			local text = LogText()
+			local voiced = 'said line="Danger! %s is a target!" notice="Buffing them will flag you."'
+			assert((text:find(voiced, 1, true) ~= nil) == case.kept, text)
+			for _, notice in ipairs({ '"Alpha title is out of date. Update it to use your saved data."', '"Macro created."', '"Alpha title commands:"', '"Find it in Options, then' }) do
+				assert((text:find("said notice=" .. notice, 1, true) ~= nil) == case.kept, notice .. " in " .. text)
+			end
+			assert(select(2, text:gsub(" said ", "")) == (case.kept and 5 or 0), text)
+			assert(not text:find("Thrall", 1, true), text)
+		end)
+	end
+
+	-- Fails if the UI scale is read before the game has set it.
+	it("the UI scale is read once the world has loaded", function()
+		local frames, tk = Watched("0.1.0-beta.5")
+		local module, scale = tk:RegisterModule("Alpha"), 1
+		UIParent = { GetEffectiveScale = function() return scale end }
+		tk:StartLog(module, {}, {})
+		scale = 0.6
+		frames.fire("PLAYER_ENTERING_WORLD")
+		local text = LogText()
+		assert(text:find("character level=30 skills=185:200,202:100 ui_scale=0.6", 1, true) and not text:find("ui_scale=1", 1, true), text)
 	end)
 
 	-- Fails if a build reads its level wrong from its version, writes a fuller level's line, or listens for its events.
@@ -1604,6 +1647,18 @@ describe("load order", function()
 		-- The class color (0, 0, 1) with 25% of the line color (91, 217, 222): 23, 54, 247.
 		assert(chat[1] == MARK .. " Boltgrip's |cff1736f7Alpha title|r whirs and rattles. Intake complete!",
 			"a voiced line is the mark, the shared word, the class-colored name, the noise and the report")
+	end)
+	-- Fails if the game's side of a line gets a line of its own, loses its grey or its parentheses, or shows without one.
+	it("a line's notice ends it in grey parentheses", function()
+		chat = {}
+		local line = { noise = "sputters", report = "Lens lost %d times!", reportOne = "Lens lost!", notice = "The key must be enabled." }
+		toolkit:Say({ title = "Plain" }, line, 2)
+		toolkit:Say({ title = "Plain" }, line, 1)
+		toolkit:Say({ title = "Plain" }, "hums", "Ready!", "not a notice")
+		toolkit:Say({ title = "Plain" }, { noise = "hums", report = "Ready!" })
+		assert(#chat == 4 and chat[1] == MARK .. " Boltgrip's Plain sputters. Lens lost 2 times! |cffbfbfbf(The key must be enabled.)|r", chat[1])
+		assert(chat[2] == MARK .. " Boltgrip's Plain sputters. Lens lost! |cffbfbfbf(The key must be enabled.)|r", chat[2])
+		assert(chat[3] == MARK .. " Boltgrip's Plain hums. Ready!" and chat[4] == chat[3], chat[4])
 	end)
 	-- Fails if the line stops being the family's own teal.
 	it("a line is printed in the family's color", function()

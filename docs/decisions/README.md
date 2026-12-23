@@ -185,10 +185,12 @@ One file per decision across the toolkit and its modules, numbered by date, in t
 | 0096 | [Buffulator's line goes you, your group, your target, strangers](0096-buffulators-line-goes-you-group-target-strangers.md) | Buffulator | accepted, its order superseded by 0124 |
 | 0124 | [Buffulator holds a name, and puts your group before strangers](0124-buffulator-holds-a-name-and-puts-your-group-before-strangers.md) | Buffulator | accepted |
 | 0084 | [Devices speak in the terms of their work](0084-devices-speak-in-the-terms-of-their-work.md) | all modules | accepted |
-| 0091 | [Plain notices are grey and dry, in the game's own words](0091-plain-notices-are-grey-and-dry-in-the-game-s-own-words.md) | all modules | accepted |
+| 0091 | [Plain notices are grey and dry, in the game's own words](0091-plain-notices-are-grey-and-dry-in-the-game-s-own-words.md) | all modules | accepted, amended by 0146 |
 | 0093 | [A monitoring line is one fuller diagnostic sentence](0093-a-monitoring-line-is-one-fuller-diagnostic-sentence.md) | all modules | accepted |
 | 0108 | [A voiced line may ask for a setting](0108-a-voiced-line-may-ask-for-a-setting.md) | all modules | superseded by 0141 |
-| 0141 | [A device speaks only of the world](0141-a-device-speaks-only-of-the-world.md) | all modules | accepted |
+| 0141 | [A device speaks only of the world](0141-a-device-speaks-only-of-the-world.md) | all modules | accepted, where its notice goes amended by 0146 |
+| 0146 | [The game's side ends the device's line in parentheses](0146-the-game-s-side-ends-the-device-s-line-in-parentheses.md) | all modules | accepted, not checked in game |
+| 0147 | [A beta's log keeps what an addon says](0147-a-beta-s-log-keeps-what-an-addon-says.md) | kit, every module | accepted, not checked in game |
 | 0109 | [A required line always speaks](0109-a-required-line-always-speaks.md) | all modules | accepted, each line's kind not yet settled |
 | 0110 | [A plain notice names its addon inside the sentence](0110-a-plain-notice-names-its-addon-inside-the-sentence.md) | all modules | accepted |
 
