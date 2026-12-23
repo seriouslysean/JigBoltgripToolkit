@@ -41,7 +41,7 @@ Open: the line's wording, modeled on the game's own gnome machines (Homing Robot
 
 ## Versions
 
-- Built: the levels, the player's own corrections and the zone line. Not built: sharing zones with no built-in level (`cairn:d6767`).
+- Built: the levels, the player's own corrections and the zone line. Sharing zones with no built-in level was dropped (0140).
 - Supersedes 0062. Data tools live in Tackletron `tools/fishing_levels.py` (`086219b`).
 
 ## Tests
