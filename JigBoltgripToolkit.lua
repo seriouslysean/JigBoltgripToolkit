@@ -1023,8 +1023,8 @@ end
 -- Every working log keeps the code beside the list, so a screenshot names its builds.
 function lib:LogBuilds()
 	local code, list = self:Builds()
-	if code == self.buildsLogged then return end
-	self.buildsLogged = code
+	if list == self.buildsLogged then return end
+	self.buildsLogged = list
 	self:LogAll("builds", "code", code, "list", list)
 end
 
@@ -1035,8 +1035,11 @@ function lib:ShowBuilds()
 	self.buildText:ClearAllPoints()
 	self.buildText:SetPoint("BOTTOMLEFT", UIParent, "BOTTOMLEFT", 4, 4)
 	self.buildText:SetText((self:Builds()))
-	-- By login nearly every addon has joined. One that joins later changes the code, and its call here logs the new one.
-	EventUtil.ContinueOnPlayerLogin(function() lib:LogBuilds() end)
+	-- By login nearly every addon has joined. One that joins later changes the list, and its call here logs the new one. A frame
+	-- later, since an addon asks before it writes its session line, which has to stay its log's first.
+	EventUtil.ContinueOnPlayerLogin(function()
+		C_Timer.After(0, function() lib:LogBuilds() end)
+	end)
 end
 -- An older copy's text, when only a player's build brings this one.
 if lib.buildText then lib:ShowBuilds() end

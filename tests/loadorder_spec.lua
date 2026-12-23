@@ -121,7 +121,7 @@ describe("load order", function()
 
 	-- The corner's code. A small client of its own: two working builds and a player's, on stand-in logs.
 	do
-		local core, code, list, logins, label, versions
+		local core, code, list, logins, frames, label, versions
 		local function AddLog(addon, title, working)
 			core.logs[addon] = { module = { addon = addon, title = title, workingSection = working }, lines = {}, saved = {}, tester = not working or nil }
 			core.logOrder[#core.logOrder + 1] = addon
@@ -133,15 +133,22 @@ describe("load order", function()
 			end
 			return found
 		end
+		local function Frame()
+			local waiting = frames
+			frames = {}
+			for _, callback in ipairs(waiting) do callback() end
+		end
 		local function Login()
 			local waiting = logins
 			logins = nil
 			for _, callback in ipairs(waiting) do callback() end
+			Frame()
 		end
 		local function BuildClient()
 			NewClient()
 			date = date or os.date
-			logins, label = {}, { points = {} }
+			logins, frames, label = {}, {}, { points = {} }
+			C_Timer.After = function(_, callback) frames[#frames + 1] = callback end
 			function label:ClearAllPoints() self.points = {} end
 			function label:SetPoint(point) self.points[#self.points + 1] = point end
 			function label:SetText(text) self.text = text end
@@ -184,25 +191,43 @@ describe("load order", function()
 			versions.Two = "7bd31fa+@43 full hash"
 			assert(core:Builds() ~= code, "another copy has the same code")
 		end)
-		it("an addon that starts its log after login is in the code and in every working log", function()
+		-- Fails if the list takes the place of a late addon's session line, which a clear and a full log keep as the first.
+		it("an addon that starts its log after login is in the code and in every working log, under its session line", function()
 			BuildClient()
 			core:ShowBuilds()
 			Login()
 			AddLog("Late", "Tackletron", true)
 			core:ShowBuilds()
+			core.logs.Late.lines[1] = "session"
+			Frame()
 			InEachWorkingLog(2, { "One", "Two" })
 			assert(#BuildLines("Late") == 1 and list:find("t.48d4852@11", 1, true), list)
+			assert(core.logs.Late.lines[1] == "session", core.logs.Late.lines[1])
+			SlashCmdList.BOLTGRIP("log clear")
+			assert(#core.logs.Late.lines == 2 and core.logs.Late.lines[1] == "session" and #BuildLines("Late") == 1, "the cleared log lost a line")
 		end)
-		it("/boltgrip builds prints the list, and a cleared log keeps it", function()
+		-- "rv.a81c4ef@08" and "rv.a81c4ef@08 tt.41c529d@11" share a code.
+		it("a list that changes is logged though its code does not", function()
 			BuildClient()
+			core.logs, core.logOrder = {}, {}
+			AddLog("Player", "Player", nil)
+			AddLog("One", "Recipe Vacuum", true)
 			core:ShowBuilds()
 			Login()
+			local before = core:Builds()
+			versions.Late = "41c529d@11 full hash"
+			AddLog("Late", "Tackle Tron", true)
+			core:ShowBuilds()
+			Frame()
+			InEachWorkingLog(2, { "One" })
+			assert(code == before and #BuildLines("Late") == 1, code .. " and " .. before)
+		end)
+		it("/boltgrip builds prints the list", function()
+			BuildClient()
+			core:ShowBuilds()
 			code, list = core:Builds()
 			SlashCmdList.BOLTGRIP("builds")
 			assert(#chat == 1 and chat[1]:find(code .. ": " .. list, 1, true), tostring(chat[1]))
-			core.logs.One.lines = { "session", unpack(core.logs.One.lines) }
-			SlashCmdList.BOLTGRIP("log clear")
-			assert(core.logs.One.lines[1] == "session" and #BuildLines("One") == 1, "the cleared log lost the list")
 		end)
 		-- A copy up to MINOR 159 wrote every version along the top. Fails if its text stays when only a player's build brings the
 		-- newer copy, which never asks for the corner itself.
