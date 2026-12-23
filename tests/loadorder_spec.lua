@@ -1184,7 +1184,7 @@ describe("load order", function()
 			IsAgeVerificationRestricted = function() return state.age ~= nil end, IsAgeVerificationRestrictedMinor = function() return state.age == "minor" end }
 		local mf = tk:RegisterModule("Foxtrot")
 		buttons = {}
-		local level = tk:SourceRows(mf, {}, { self = "Alone.", friends = "Friends too.", label = "Track Things" })
+		local level = tk:SourceRows(mf, {}, { self = "Alone.", friends = "Friends too.", label = "Track Things", shareNote = "Shared." })
 		Foxtrot = {}
 		tk:BuildOptions(mf, Foxtrot, { { heading = "Foxtrot Sources", place = "sources", rows = { level } } })
 		local slider = made.sourceLevel
@@ -1193,13 +1193,15 @@ describe("load order", function()
 			for _, predicate in ipairs(row.predicates) do if not predicate() then return false end end
 			return true
 		end
-		assert(Changeable(slider) and not tostring(Text(slider)):find("chat is disabled", 1, true), "an open chat gave a reason")
+		-- The whole text of a row with no tooltip of its own: a blank line above each stop, above the note and above the reason.
+		local whole = "\n<white>Self Found</white>: Alone.\n\n<white>Friends</white>: Friends too.\n\n<green>Shared.</green>"
+		assert(Changeable(slider) and Text(slider) == whole, tostring(Text(slider)))
 		for _, case in ipairs({ { "disabled", { disabled = true }, RESTRICT_CHAT_MESSAGE_SUPPRESSED },
 			{ "muted", { muted = true }, ERR_PARENTAL_CONTROLS_CHAT_MUTED }, { "age restricted minor", { age = "minor" }, "Minors" },
 			{ "age restricted unverified", { age = "adult" }, "Verify your age" }, { "trial", { trial = true }, "No trials" },
 			{ "veteran trial", { veteran = true }, "No trials" } }) do
 			state = case[2]
-			assert(Changeable(slider) and Text(slider):find("<red>" .. case[3] .. "</red>", 1, true), case[1] .. ": the level row was greyed or gave no reason")
+			assert(Changeable(slider) and Text(slider) == whole .. "\n\n<red>" .. case[3] .. "</red>", case[1] .. ": the level row was greyed or gave no reason")
 		end
 		state = {}
 		assert(not Text(slider):find("<red>", 1, true), "an open chat left the reason")
