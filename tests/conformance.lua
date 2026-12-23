@@ -1701,8 +1701,13 @@ local OPTION_RULES = {
 				-- A key binding sits straight after its switch, above that switch's children (docs/options.md, "Order and grouping" 4).
 				local first = parent + 1
 				while first < position and section.rows[first].kind == "keybinding" do first = first + 1 end
+				-- The Enable checkbox is no level, so a sibling under it may have children of its own (docs/options.md).
+				local siblings = {}
 				for between = first, position - 1 do
-					if section.rows[between].under ~= row.under then Flag(found, name, "is separated from its parent") return end
+					local above = section.rows[between]
+					local nephew = row.under == "enabled" and above.under ~= nil and siblings[above.under]
+					if above.under == row.under then siblings[above.key or above] = true
+					elseif not nephew then Flag(found, name, "is separated from its parent") return end
 				end
 			end
 		end
