@@ -573,9 +573,15 @@ end
 table.insert(FORBIDDEN, { "[GN][ew][tw]Locale%(%s*\"", "a locale table is named by the addon's name from the TOC, not a string" })
 
 -- Player text goes through the addon's locale table, so it can be translated; a working build's own file writes in place.
-local LITERAL_TEXT = { "%f[%w_]label%s*=%s*\"%a", "%f[%w_]tooltip%s*=%s*\"%a", "%f[%w_]note%s*=%s*\"%a",
-	"%f[%w_]description%s*=%s*\"%a", "%f[%w_]heading%s*=%s*\"%a", "%f[%w_]text%s*=%s*\"%a",
-	"%f[%w_]noise%s*=%s*\"[^\"]", "%f[%w_]report%s*=%s*\"[^\"]", "%f[%w_]notice%s*=%s*\"[^\"]" }
+local LITERAL_TEXT = {}
+for _, field in ipairs({ "label", "tooltip", "note", "description", "heading", "text" }) do
+	table.insert(LITERAL_TEXT, "%f[%w_]" .. field .. "%s*=%s*[\"']%a")
+end
+-- A voiced line's words may start with a quoted setting's name, so any first character counts.
+for _, field in ipairs({ "noise", "report", "notice" }) do
+	table.insert(LITERAL_TEXT, "%f[%w_]" .. field .. "%s*=%s*\"[^\"]")
+	table.insert(LITERAL_TEXT, "%f[%w_]" .. field .. "%s*=%s*'[^']")
+end
 for _, file in ipairs(files) do
 	if file:find("%.xml$") then
 		check(file .. ": no XML of the addon's own", false, "build frames in Lua on Blizzard's templates")
