@@ -613,7 +613,7 @@ Rows.
 - `{ kind = "choice", key, label, tooltip, default = a value, values = { { value, label, description }, ... }, onChange, under }`
 - `{ kind = "keybinding", binding = the Bindings.xml name }`
 - A `choice` is Blizzard's slider with a name at each stop, its saved value is the option's `value`, and a saved value no option has reads as the default (conformance checks row kinds).
-- A note is the tooltip's last line, a command's note goes in its Run button's tooltip and a key binding row takes none (conformance).
+- A note is the tooltip's last line, a blank line under the rest and in green, a command's note goes in its Run button's tooltip and a key binding row takes none (conformance).
 - Keep a command's description to 78 characters, with no end period and its arguments in `usage` (conformance). The kit adds the period to its button's tooltip.
 
 Sources and sharing.

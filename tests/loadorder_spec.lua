@@ -29,6 +29,8 @@ local function NewClient()
 	InCombatLockdown = function() return false end
 	NORMAL_FONT_COLOR = { WrapTextInColorCode = function(_, text) return "|cffffd100" .. text .. "|r" end }
 	GRAY_FONT_COLOR = { WrapTextInColorCode = function(_, text) return "|cff808080" .. text .. "|r" end }
+	GREEN_FONT_COLOR = { WrapTextInColorCode = function(_, text) return "<green>" .. text .. "</green>" end }
+	HIGHLIGHT_FONT_COLOR = { WrapTextInColorCode = function(_, text) return "<white>" .. text .. "</white>" end }
 	ChatTypeInfo = { SYSTEM = { r = 1, g = 1, b = 0, id = 1 }, MONSTER_SAY = { r = 1, g = 1, b = 0.5, id = 12 } }
 	DEFAULT_CHAT_FRAME = { AddMessage = function(_, text, r, g, b) table.insert(chat, text); chat.color = { r, g, b } end }
 	RAID_CLASS_COLORS = { MAGE = { r = 0, g = 0, b = 1 } }
@@ -1103,8 +1105,11 @@ describe("load order", function()
 		assert(registered.record.variable == "Delta_record" and registered.record.varType == "boolean" and registered.mode.varType == "number",
 			"a setting is named after the addon and saved under its key")
 	end)
-	it("a note joins its row's tooltip", function()
-		assert(made.record.tooltip == "t\nWhy.", "a note joins its row's tooltip")
+	-- Fails if a tooltip's parts run together: Blizzard sets a blank line above each option and above its extra line, the
+	-- option's name in white and the extra line in green (Blizzard_Settings.lua, CreateOptionsInitTooltip).
+	it("a tooltip is laid out as Blizzard's, with a blank line above each option and above the note", function()
+		assert(made.record.tooltip == "t\n\n<green>Why.</green>", tostring(made.record.tooltip))
+		assert(made.mode.tooltip == "t\n\n<white>One</white>: The first.", tostring(made.mode.tooltip))
 	end)
 	-- Fails if a checkbox or a choice under a checkbox stops greying with it, or stops hearing it change; a choice ignored
 	-- under and stayed live while its checkbox was off.
@@ -1222,7 +1227,7 @@ describe("load order", function()
 			if row.button then tips[row.button] = row.tooltip end
 			if row.button == "/epsilon go" then goRow = row end
 		end
-		assert(tips["/epsilon go"] == "Go.\nGoes somewhere." and tips["/epsilon stop"] == "Stop.", tostring(tips["/epsilon go"]))
+		assert(tips["/epsilon go"] == "Go.\n\n<green>Goes somewhere.</green>" and tips["/epsilon stop"] == "Stop.", tostring(tips["/epsilon go"]))
 	end)
 	-- Fails if a module's page shows more of the kit's rows than its commands: a row for help, whose label is a slash
 	-- command, a button for a development command, or a Links section from the TOC's addresses.

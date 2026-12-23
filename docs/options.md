@@ -120,10 +120,13 @@ Counts are of Blizzard's 568 `OPTION_TOOLTIP_*` strings in `tests/globalstrings.
 9. Say "you" and "your" (Blizzard: 162).
 10. Never state the default.
 11. Stop descriptions on one row share one shape (`Frame/Controls.lua:161-164`). Every stop has one or none does.
+12. Make a `choice`'s label and stop names enough on their own, because a slider shows no tooltip while the d-pad is on it (Steam Deck, 2026-12-23).
+   - The d-pad selects the row, and Blizzard sets the tooltip on the row's name and on the slider, never on the row (`Settings/Blizzard_SettingControls.lua:366`, `:749-758`). A mouse shows it.
+   - Blizzard's own sliders use the same row. Not yet looked at on the Deck.
 
 ## Notes
 
-The kit adds a row's `note` as the tooltip's last line, as Blizzard adds its own (`Settings/Blizzard_Settings.lua:490-493`).
+The kit adds a row's `note` as the tooltip's last line, a blank line under the rest and in green, as Blizzard adds its own (`Settings/Blizzard_Settings.lua:490-493`).
 
 1. Use a note only for one of three things:
    - a cost: "This will affect performance." (`Shared/Audio.lua:610`)
@@ -225,7 +228,7 @@ Gamepad (Steam Deck, Gamepad UI, other addons off, after a reload):
 - [ ] Open the page, switch to another page and back.
 - [ ] D-pad down stops on every row in order, to the last Commands button, skipping only grayed children.
 - [ ] A toggles each checkbox, left and right step each choice, and each button runs.
-- [ ] Each tooltip shows while the d-pad is on its row.
+- [ ] Each tooltip shows while the d-pad is on its row. A slider's does not (Tooltips 12).
 - [ ] A key binding row can be reached and set.
 - [ ] With only a keyboard key bound, the controller's default still acts. With only a pad button bound, the keyboard's default still acts.
 - [ ] Afterwards a Blizzard page still navigates.
