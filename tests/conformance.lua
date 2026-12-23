@@ -573,7 +573,7 @@ table.insert(FORBIDDEN, { "[GN][ew][tw]Locale%(%s*\"", "a locale table is named 
 -- Player text goes through the addon's locale table, so it can be translated; a working build's own file writes in place.
 local LITERAL_TEXT = { "%f[%w_]label%s*=%s*\"%a", "%f[%w_]tooltip%s*=%s*\"%a", "%f[%w_]note%s*=%s*\"%a",
 	"%f[%w_]description%s*=%s*\"%a", "%f[%w_]heading%s*=%s*\"%a", "%f[%w_]text%s*=%s*\"%a",
-	"%f[%w_]noise%s*=%s*\"%a", "%f[%w_]report%s*=%s*\"%a" }
+	"%f[%w_]noise%s*=%s*\"%a", "%f[%w_]report%s*=%s*\"%a", "%f[%w_]notice%s*=%s*\"%a" }
 for _, file in ipairs(files) do
 	if file:find("%.xml$") then
 		check(file .. ": no XML of the addon's own", false, "build frames in Lua on Blizzard's templates")
@@ -1777,9 +1777,10 @@ check("the addon's voiced lines were found", not speaks or #voiced > 0,
 	"it calls Say, but keeps no { noise = , report = } table in its namespace")
 for _, line in ipairs(voiced) do
 	Text("voiced line", line.noise .. ". " .. line.report, { "gameTerms" })
-	if line.notice then
-		check(("notice %q: a sentence that ends in a period, with no parentheses of its own"):format(line.notice),
-			line.notice:find("%.$") ~= nil and not line.notice:find("[()]"))
+	Text("notice", line.notice, { "oneSentence" })
+	if type(line.notice) == "string" then
+		check(("notice %q: words that end in a period, with no parentheses of their own"):format(line.notice),
+			line.notice:find("%a.*%.$") ~= nil and not line.notice:find("[()]"))
 	end
 	check(("voiced %q: noise without an end mark, report in beats ending \"!\""):format(line.noise),
 		not line.noise:find("[%.!?]$") and line.report:find("!$") ~= nil)

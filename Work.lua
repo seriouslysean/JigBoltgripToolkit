@@ -322,6 +322,7 @@ function work:RegisterModule(addonName, class)
 	-- The core's addon menu handler opens the page through this, since the core calls only its own code.
 	module.openOptions = function() work:OpenOptions(module) end
 	self.records[addonName] = module
+	self.speaker = module -- whose log a plain notice goes in
 	module.class = class or module.class
 	return module
 end
@@ -330,7 +331,7 @@ end
 -- page is instead.
 function work:OpenOptions(module)
 	if core.IsGamepadUI() then
-		core:Print(L["Find it in Options, then %s, %s, %s."]:format(ADDONS, core.title, module.title))
+		self:Print(L["Find it in Options, then %s, %s, %s."]:format(ADDONS, core.title, module.title))
 	else
 		Settings.OpenToCategory(module.category:GetID())
 	end
@@ -567,7 +568,6 @@ end
 local earlyLines, EARLY_LINES = {}, 10
 
 function work:StartLog(module, saved, handlers)
-	self.speaker = module -- whose log a plain notice goes in
 	local fresh = core:StartLog(module, saved)
 	-- Without its saved table a module keeps no log; a working build must not break over it.
 	if not core:IsLogging(module) then return end
@@ -1313,7 +1313,9 @@ function work:PrintHelp(name)
 	local rows = {}
 	AddEntries(rows, command, false)
 	AddEntries(rows, command, true)
-	core:PrintBlock(L["%s commands:"]:format(command.title), rows)
+	local header = L["%s commands:"]:format(command.title)
+	core:PrintBlock(header, rows)
+	if self.speaker then self.speaker.log.beta("said", "notice", header) end
 end
 
 function work:Dispatch(name, message)

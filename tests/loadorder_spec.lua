@@ -590,17 +590,28 @@ describe("load order", function()
 	end)
 
 	-- Fails if a line in chat leaves no trace in a beta's log, if a name given to it does, or if a release keeps it.
-	for _, case in ipairs({ { version = "0.1.0-beta.5", kept = true }, { version = "0.2.0", kept = false } }) do
+	for _, case in ipairs({ { version = "@project-version@", kept = true }, { version = "0.1.0-beta.5", kept = true },
+		{ version = "0.2.0", kept = false } }) do
 		it(("a chat line is %s in the log of %s"):format(case.kept and "kept" or "not kept", case.version), function()
 			local _, tk = Watched(case.version)
 			local module = tk:RegisterModule("Alpha")
+			tk:Print("The saved data was reset.") -- before the log starts, as LoadSaved does
 			tk:StartLog(module, {}, {})
 			tk:Say(module, { noise = "clicks", report = "Danger! %s is a target!", notice = "Buffing them will flag you." }, "Thrall")
 			tk:Print("Macro created.")
+			tk:RegisterCommands(module, { { action = "probe", description = "Probe", run = function() end } })
+			tk:Dispatch(module.command, "what")
+			local pad = InputUtil
+			ADDONS, InputUtil = "AddOns", { IsGamepadUIEnabled = function() return true end }
+			tk:OpenOptions(module)
+			ADDONS, InputUtil = nil, pad
 			local text = LogText()
 			local voiced = 'said line="Danger! %s is a target!" notice="Buffing them will flag you."'
 			assert((text:find(voiced, 1, true) ~= nil) == case.kept, text)
-			assert((text:find('said notice="Macro created."', 1, true) ~= nil) == case.kept, text)
+			for _, notice in ipairs({ '"The saved data was reset."', '"Macro created."', '"Alpha title commands:"', '"Find it in Options, then' }) do
+				assert((text:find("said notice=" .. notice, 1, true) ~= nil) == case.kept, notice .. " in " .. text)
+			end
+			assert(select(2, text:gsub(" said ", "")) == (case.kept and 5 or 0), text)
 			assert(not text:find("Thrall", 1, true), text)
 		end)
 	end
@@ -1641,9 +1652,10 @@ describe("load order", function()
 		toolkit:Say({ title = "Plain" }, line, 2)
 		toolkit:Say({ title = "Plain" }, line, 1)
 		toolkit:Say({ title = "Plain" }, "hums", "Ready!", "not a notice")
-		assert(#chat == 3 and chat[1] == MARK .. " Boltgrip's Plain sputters. Lens lost 2 times! |cffbfbfbf(The key must be enabled.)|r", chat[1])
+		toolkit:Say({ title = "Plain" }, { noise = "hums", report = "Ready!" })
+		assert(#chat == 4 and chat[1] == MARK .. " Boltgrip's Plain sputters. Lens lost 2 times! |cffbfbfbf(The key must be enabled.)|r", chat[1])
 		assert(chat[2] == MARK .. " Boltgrip's Plain sputters. Lens lost! |cffbfbfbf(The key must be enabled.)|r", chat[2])
-		assert(chat[3] == MARK .. " Boltgrip's Plain hums. Ready!", chat[3])
+		assert(chat[3] == MARK .. " Boltgrip's Plain hums. Ready!" and chat[4] == chat[3], chat[4])
 	end)
 	-- Fails if the line stops being the family's own teal.
 	it("a line is printed in the family's color", function()
