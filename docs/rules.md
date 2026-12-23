@@ -783,6 +783,7 @@ What a report needs.
   - A large `to_ms` beside a small `timed_ms` is code the kit does not time.
 - The `zone` line gives IDs first (uiMapID, explored area IDs), then names, and adds `instance_type` and `instance_id` inside an instance (MINOR 109).
 - A d-pad move whose cursor is tainted writes one `pad move` line with `dir`, `to`, `cursor=tainted` and `tainted_by`, and any other move writes none.
+- The `builds` line gives the corner's code and the version of every working build, once a session ([setup.md](setup.md), "Test copies") (MINOR 160).
 - `/boltgrip log [all|clear]` acts on every module that started a log, one section per module. It shows this session, `all` adds the saved ones, and help lists it once a log has started.
 
 ## Versions

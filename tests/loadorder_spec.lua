@@ -1426,7 +1426,7 @@ describe("load order", function()
 		end
 		-- A working build writes its stamp on the screen.
 		local parent = UIParent
-		UIParent = { CreateFontString = function() return { SetPoint = function() end, SetText = function() end } end }
+		UIParent = { CreateFontString = function() return { ClearAllPoints = function() end, SetPoint = function() end, SetText = function() end } end }
 		local zeta = toolkit:RegisterModule("Zeta")
 		toolkit:RegisterCommands(zeta, "zeta", {
 			{ action = "go", description = "Go", run = function() end },
@@ -1563,6 +1563,47 @@ describe("load order", function()
 		listener.script(listener, "LOOT_READY", 7)
 		assert(toolkit:IsLogging(other) and seen[1] == 7,
 			"every module that starts a log is logging, and gets its own events")
+	end)
+	-- Fails if a screenshot of a working build can't be traced: the corner's code is not in the log beside the list, two sets of
+	-- builds share a code, the order addons loaded in changes it, or a player's build is listed.
+	it("the corner shows one code, and every working log keeps it beside the list", function()
+		local core, login, points, text = LibStub("JigBoltgripToolkit-2.0"), nil, {}, nil
+		local keep = { core.logs, core.logOrder, core.buildText, core.buildsLogged }
+		local metadata, continue, parent = C_AddOns.GetAddOnMetadata, EventUtil.ContinueOnPlayerLogin, UIParent
+		local versions = { One = "a81c4ef@08 full hash", Two = "7bd31fa+@42 full hash", Player = "v1.0.0" }
+		local function Log(addon, title, working)
+			return { module = { addon = addon, title = title, workingSection = working }, lines = {}, saved = {}, tester = not working or nil }
+		end
+		core.logs = { One = Log("One", "Recipe Vacuum", true), Two = Log("Two", "Sparklescope", true), Player = Log("Player", "Player", nil) }
+		core.logOrder, core.buildsLogged = { "Two", "Player", "One" }, nil
+		C_AddOns.GetAddOnMetadata = function(addon) return versions[addon] end
+		EventUtil.ContinueOnPlayerLogin = function(callback) assert(not login, "one line a session"); login = callback end
+		-- The line an older copy made, at the top.
+		core.buildText = { ClearAllPoints = function() points = {} end, SetPoint = function(_, point) points[#points + 1] = point end,
+			SetText = function(_, value) text = value end }
+		points[1] = "TOPLEFT"
+		local ok, problem = pcall(function()
+			core:ShowBuilds()
+			core:ShowBuilds()
+			local code, list = core:Builds()
+			assert(list == "rv.a81c4ef@08 s.7bd31fa+@42", list)
+			assert(text == code and code:find("^jbg%d+%.%x%x%x%x$"), tostring(text))
+			assert(#points == 1 and points[1] == "BOTTOMLEFT", table.concat(points, " "))
+			login()
+			local line = ("builds code=%s list=\"%s\""):format(code, list)
+			assert(core.logs.One.lines[1]:find(line, 1, true) and core.logs.Two.lines[1]:find(line, 1, true), tostring(core.logs.One.lines[1]))
+			assert(#core.logs.Player.lines == 0, "a player's build has a line")
+			chat = {}
+			SlashCmdList.BOLTGRIP("builds")
+			assert(#chat == 1 and chat[1]:find(code .. ": " .. list, 1, true), tostring(chat[1]))
+			core.logOrder = { "One", "Two", "Player" }
+			assert(core:Builds() == code, "the load order changed the code")
+			versions.Two = "7bd31fa+@43 full hash"
+			assert(core:Builds() ~= code, "another copy has the same code")
+		end)
+		C_AddOns.GetAddOnMetadata, EventUtil.ContinueOnPlayerLogin, UIParent = metadata, continue, parent
+		core.logs, core.logOrder, core.buildText, core.buildsLogged = keep[1], keep[2], keep[3], keep[4]
+		assert(ok, tostring(problem))
 	end)
 	-- Fails if a log's own handler is left out of its frame's sum, so a slow frame line could not name the log's work.
 	it("times a log's handlers toward their frame, by event", function()

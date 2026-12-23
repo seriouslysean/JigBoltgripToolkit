@@ -211,6 +211,7 @@ One file per decision across the toolkit and its modules, numbered by date, in t
 | No. | Decision | Scope | Status |
 |---|---|---|---|
 | 0067 | [Working-build log lines are logfmt](0067-working-build-log-lines-are-logfmt.md) | all modules | accepted, how a line is written and the event counts' timing superseded by 0135 |
+| 0145 | [The corner shows one code for every build](0145-the-corner-shows-one-code-for-every-build.md) | kit, every module's working build | accepted, not checked in game |
 
 ## Layout
 
