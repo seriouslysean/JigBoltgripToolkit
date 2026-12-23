@@ -411,18 +411,21 @@ end
 -- serves every addon. An error is the first addon's on its stack, the kit's when its own code is on top; what set off a
 -- block can lie further down.
 local function BlameFromStack(stack, gameAddon, isError)
-	local kitVia, other
+	local kitVia, other, foreign
 	for folder, rest in tostring(stack or ""):gmatch("AddOns[/\\]([^/\\]+)[/\\]([^\n:\"]*)") do
 		local library = rest:find("^Libs[/\\]") ~= nil
 		if lib.logs[folder] then
 			if not library then return folder, Tag("owner", folder) end
 			if rest:find("^Libs[/\\]JigBoltgripToolkit") then kitVia = kitVia or folder end
-		elseif not folder:find("^Blizzard_") and not (isError and kitVia) then
+		elseif not folder:find("^Blizzard_") then
 			other = other or folder
-			if isError and not library then break end
+			if isError and not library then
+				foreign = not kitVia -- the kit's own code above it is where the error was
+				break
+			end
 		end
 	end
-	if kitVia and not (isError and other) then return kitVia, Tag("owner", "kit", "copy", kitVia) end
+	if kitVia and not foreign then return kitVia, Tag("owner", "kit", "copy", kitVia) end
 	if gameAddon and lib.logs[gameAddon] then return gameAddon, Tag("owner", gameAddon, "source", "game") end
 	-- No toolkit addon on the stack: name the first other addon there, as a refusal Blizzard's code makes names none.
 	return lib.logOrder[1], Tag("owner", "unknown", "blamed", gameAddon, "stack_addon", other)
@@ -770,7 +773,7 @@ function lib:DropContext() end
 function lib:StartRun() end
 
 function lib:SaveLogs()
-	-- A player who reports "Interface action failed" sees here that it was refused, and that no toolkit addon was behind it.
+	-- For a player's report of "Interface action failed": it was refused, and no toolkit addon was on its stack.
 	local first = self.logs[self.logOrder[1]]
 	if first and self.unownedRefusals then
 		self:Log(first.module, lib.LogLine("unowned refusals", "count", self.unownedRefusals))

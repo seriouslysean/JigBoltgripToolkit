@@ -1300,7 +1300,7 @@ end
 -- so the packager's ignore list is read from .pkgmeta (rules.md, "Repository").
 local ignored, inIgnore = {}, false
 for line in ((Read(addonDir .. "/.pkgmeta") or "") .. "\n"):gmatch("([^\r\n]*)\r?\n") do
-	local entry = inIgnore and line:match("^%s*%-%s+(.-)%s*$")
+	local entry = inIgnore and line:match("^%s+%-%s+(.-)%s*$")
 	if entry then
 		ignored[#ignored + 1], ignored[entry] = entry, true
 	elseif line:find("^%S") and not line:find("^#") then
@@ -1359,8 +1359,8 @@ for _, entry in ipairs(repositoryOnly) do
 	if not ignored[entry] then unpackaged[#unpackaged + 1] = entry end
 end
 check(".pkgmeta leaves out everything that is not the addon", #unpackaged == 0, table.concat(unpackaged, ", "))
--- LeftOut reads whole names, so a wildcard could drop a loaded file unseen.
-check(".pkgmeta names each path in full", not table.concat(ignored, "\n"):find("[*?%[]"), "write no wildcard under ignore")
+-- LeftOut reads whole names, so a wildcard or a quoted name could drop a loaded file unseen.
+check(".pkgmeta names each path in full", not table.concat(ignored, "\n"):find("[*?%[\"']"), "write no wildcard and no quotes under ignore")
 -- A file the TOC loads and .pkgmeta leaves out is missing from the zip alone.
 local lost = {}
 for _, list in ipairs({ files, libraries }) do

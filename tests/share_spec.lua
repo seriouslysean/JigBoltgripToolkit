@@ -122,6 +122,25 @@ describe("sharing", function()
 		assert.are.equal(hellos, world:Count("H", "WHISPER"))
 	end)
 
+	-- Fails if two friends greet each other again and again while one's friend list comes and goes.
+	it("an answer refused while the friend list is empty sends no new hello", function()
+		local ana = world:Login({ name = "Ana", friends = { Bo = true } })
+		local bo = world:Login({ name = "Bo", friends = { Ana = true } })
+		world:Run(30)
+		local friends, hellos = ana.friends, world:Count("H", "WHISPER")
+		for index = 1, 5 do
+			ana.friends = {}
+			ana:Fire("FRIENDLIST_UPDATE")
+			world:Run(1)
+			bo:Find("v1", tostring(index))
+			world:Run(4)
+			ana.friends = friends
+			ana:Fire("FRIENDLIST_UPDATE")
+			world:Run(5)
+		end
+		assert.are.equal(hellos, world:Count("H", "WHISPER"))
+	end)
+
 	-- Fails if a friend who comes back is not greeted again. Their own hello comes before the friend list shows them online, so
 	-- it is refused as a stranger's, and neither would learn what the other found meanwhile.
 	for list, battleNet in pairs({ ["friend list"] = false, ["Battle.net list"] = true }) do

@@ -1429,6 +1429,13 @@ describe("load order", function()
 		LibStub("JigBoltgripToolkit-2.0"):OnLuaError("boom three", "Interface/AddOns/Other/Libs/JigBoltgripToolkit/JigBoltgripToolkit.lua:10: in x\n"
 			.. "Interface/AddOns/Overlay/Chat.lua:5: in y")
 		assert(Holds(otherLog, "message=\"boom three\" owner=kit copy=Other"), "the kit's own error was taken for the addon's that called")
+		local kitFrame = "Interface/AddOns/Other/Libs/JigBoltgripToolkit/JigBoltgripToolkit.lua:10: in x\n"
+		LibStub("JigBoltgripToolkit-2.0"):OnLuaError("boom four", "Interface/AddOns/Overlay/Libs/Queue/Queue.lua:5: in y\n" .. kitFrame
+			.. "Interface/AddOns/Overlay/Chat.lua:5: in z")
+		assert(Holds(otherLog, "message=\"boom four\" owner=kit copy=Other"), "a library the kit called hid the kit")
+		LibStub("JigBoltgripToolkit-2.0"):OnLuaError("boom five", kitFrame .. "Interface/AddOns/Overlay/Chat.lua:5: in z\n"
+			.. "Interface/AddOns/Fresh/Core.lua:42: in w")
+		assert(Holds(otherLog, "message=\"boom five\" owner=kit copy=Other") and not Holds(freshLog, "boom five"), "an addon below another's was blamed")
 	end)
 	-- Fails if an error in an update, one a frame, pushes everything else out of the log, or keeps a surname.
 	it("a repeated error is one report and a count that doubles, and a name loses both its parts", function()

@@ -44,7 +44,7 @@ Every message is one addon message of at most 255 bytes, sent as BULK through Ch
 
 | Limit | Value | Why |
 |---|---|---|
-| Quiet before a group's or guild's hello, or new finds, go out | 3 s, at most 15 s | A group forms in a burst of events. A friend's hello does not wait |
+| Quiet before a group's or guild's hello, or new finds, go out | 3 s, at most 15 s | A group forms in a burst of events. A friend's hello goes at the next look at the friend list, within a second |
 | New finds told at once | 4 messages | More are asked for, by those who lack them |
 | Wait for an answer | 15 s, 3 tries | A message can be lost |
 | Replies before the next player's turn | 16 | A long list holds up nobody |

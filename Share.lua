@@ -316,9 +316,10 @@ function Share:Hear(text, channel, sender)
 	if (id == self.saved.id) ~= (kind == "G") then return end
 	if not self:Trusts(sender) then
 		-- Before the guild's roster has come its members look like strangers; their next message is taken. A friend who comes
-		-- back can write before the friend list shows them, so they are greeted again once it does.
+		-- back can say hello before the friend list shows them, so they are greeted again once it does. Only for a hello: an
+		-- answer refused the same way would have the two greet each other for as long as the list came and went.
 		if channel == "WHISPER" then
-			self.greeted[sender] = nil
+			if kind == "H" then self.greeted[sender] = nil end
 			self:Refuse(sender, channel, "stranger")
 		end
 		return
