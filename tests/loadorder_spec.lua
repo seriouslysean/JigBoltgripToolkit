@@ -2050,6 +2050,66 @@ describe("load order", function()
 		end)
 	end)
 
+	-- Fails if an addon that needs a narrow value gets another's wide one, or loses the reach it asked for itself.
+	it("at most beats at least, lowers the player's own value while it is held, and gives it back", function()
+		SharedHold(function(client)
+			local kit = client.kit
+			local function Is(value, why) assert(C_CVar.GetCVar("Range") == value, why .. ": " .. tostring(C_CVar.GetCVar("Range"))) end
+			client.own.Range = "0"
+			kit:HoldCVar(client.beta, "Range", 2)
+			kit:HoldCVar(client.alpha, "Range", 1)
+			Is("2", "the higher of two at least")
+			assert(kit:HoldCVar(client.alpha, "Range", 1, "at most") == nil, "a lowered value was said to be raised")
+			Is("1", "at most, beside another's at least")
+			kit:HoldCVar(client.beta, "Range", 2)
+			Is("1", "the other asking again")
+			kit:ReleaseCVar(client.beta, "Range")
+			Is("1", "the module's own at least")
+			kit:HoldCVar(client.beta, "Range", 2)
+			kit:ReleaseCVar(client.alpha, "Range")
+			Is("2", "the other's, once at most is let go")
+			kit:ReleaseCVar(client.beta, "Range")
+			assert(client.temp.Range == nil, "the last release left a value")
+
+			client.own.Range = "3"
+			kit:HoldCVar(client.alpha, "Range", 2, "at most")
+			Is("2", "the player's own was not lowered")
+			kit:HoldCVar(client.beta, "Range", 1, "at most")
+			Is("1", "the lowest at most")
+			C_CVar.SetTempCVar("Range", "5") -- another addon
+			Is("1", "another addon's value above it stood")
+			kit:ReleaseCVar(client.beta, "Range")
+			Is("2", "the at most left")
+			kit:ReleaseCVar(client.alpha, "Range")
+			assert(client.temp.Range == nil and client.own.Range == "3", "the player's own did not come back")
+
+			client.own.Range = "1"
+			kit:HoldCVar(client.alpha, "Range", 2, "at most")
+			assert(client.temp.Range == nil, "a value that fits was covered")
+			C_CVar.SetTempCVar("Range", "0") -- another addon's, which fits
+			kit:ReleaseCVar(client.alpha, "Range")
+			assert(client.temp.Range == "0", "a release took another addon's value")
+		end)
+	end)
+
+	-- Fails if a value lowered in one session stays for the next, or a fight's end leaves it.
+	it("a lowered value waits for a fight's end, and a reload in one gives it back", function()
+		SharedHold(function(client)
+			client.own.Range, client.fighting = "3", true
+			client.kit:HoldCVar(client.alpha, "Range", 1, "at most")
+			assert(client.temp.Range == nil and client.refused == 0, "a secure value was tried in a fight")
+			client.fighting = false
+			client.fire("PLAYER_REGEN_ENABLED")
+			assert(client.temp.Range == "1", "the waiting value was not set")
+			client.fighting = true
+			client.fire("PLAYER_LOGOUT")
+			client.start(true)
+			client.fighting = false
+			client.fire("PLAYER_REGEN_ENABLED")
+			assert(client.temp.Range == nil, "a lowered value nobody wants stayed after the reload")
+		end)
+	end)
+
 	it("a secure value waits for the fight to end, and a reload in one is taken back from the save", function()
 		SharedHold(function(client)
 			client.fighting = true

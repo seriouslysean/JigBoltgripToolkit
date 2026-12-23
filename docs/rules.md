@@ -641,12 +641,12 @@ Commands.
 ## Game settings
 
 - Change a game setting only as a temporary value (`C_CVar.SetTempCVar`), so removing the addon leaves the player's settings as they were.
-- Hold it with `lib:HoldCVar(module, name, value)` and let go with `lib:ReleaseCVar(module, name)`, because the client keeps one temporary value for all addons (MINOR 145).
+- Hold it with `lib:HoldCVar(module, name, value, kind)` and let go with `lib:ReleaseCVar(module, name)`, because the client keeps one temporary value for all addons (MINOR 145).
   - `HoldCVar` returns the value before this call raised it, else nil.
-  - The highest demand wins, and the value goes with the last holder.
+  - The kind is `"at least"`, the default, or `"at most"` (MINOR 159). Ask for both where one exact value is needed.
+  - The highest "at least" and the lowest "at most" win, "at most" beats "at least", and the value goes with the last holder.
   - Ask again whenever the value is needed, which puts back a removed one.
   - The kit waits out a fight for a secure CVar and holds nothing on the gamepad interface.
-  - A module sets and removes a setting where the lower value is wanted.
   - Write the player's own value back only where Blizzard's options panel saved over it ([game.md](game.md), "Temporary CVars").
 - Say what changed in one voiced line the first time a module changes something the player did not set, once ever, with `lib:SayOnce(module, db, key, line, ...)`.
 
