@@ -1,7 +1,7 @@
 # 0144. A character can keep its own options
 
 - Date: 2026-12-23
-- Status: accepted, not checked in game
+- Status: accepted, its three modules' exception superseded by 0148
 - Scope: every module that saves its options on the account
 - Kind: data
 
@@ -44,7 +44,7 @@ Options save on the account (0139), with no way for one character to differ. 013
 
 - `tests/loadorder_spec.lua`: a character's own options never reach the account or another character. Turning it on changes nothing, and off goes back. A step sees each set's own values. A missing value, an option added later, a write before the page is built and an option that is gone are each covered, and Defaults resets the set in use.
 - `tests/conformance.lua`: a module with the row names no option as `ns.db.<key>`. It does not see `ns.db[key]`, or `ns.db` passed on under another name.
-- Deck, pending: turn the row on and off with the controller. The other rows follow at once, and the log has no blocked action.
+- Steam Deck, 2026-12-24, client build 71619: the row was turned on and off with the controller in six modules. The other rows followed at once, and the log has no blocked action.
 
 ## Reopen if
 

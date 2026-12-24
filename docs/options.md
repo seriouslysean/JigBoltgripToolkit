@@ -46,10 +46,11 @@ Each Deck result is one run on 2026-11-26 or 27, kept as a summary with no log. 
   - Only the kit calls `Settings.CreateElementInitializer`, and only for the key binding row.
 - Checkbox with a slider (`CreateSettingsCheckboxSliderInitializer`). Deck: blocked once, passed once.
 - A canvas page (`Settings.RegisterCanvasLayoutCategory`, `...Subcategory`): the d-pad cannot enter it ("Toolkit page").
-- An expandable section (Blizzard's `SettingsExpandableSectionTemplate`) holding the module's checkboxes. Deck, 2026-12-12: the d-pad stuck on the checkbox above the first group.
+- An expandable section (Blizzard's `SettingsExpandableSectionTemplate`), whatever it holds. Deck, 2026-12-12: the d-pad stuck on the checkbox above the first group.
   - 12 more presses of Down never left it (Buffulator 0501feb).
   - Setting up its four groups cost one frame of 117.7 ms.
-  - The cause is not known. The taint log was empty and the other addons were on, so it needs a clean retest.
+  - Deck, 2026-12-24, client build 71619, a page with one section holding only text: Blizzard refused `SelectButton` when the d-pad entered the page and on each press of Down, before the section was opened. The other addons were on, and more than 150 presses on their options pages the same morning were not refused.
+  - The cause is not known. The taint log holds nothing for a refusal by `EnsureIsSecure`.
 - Color swatch, checkbox with a button: not measured. No module needs one.
 - Opening a page from module code (`Settings.OpenToCategory`). Use `lib:OpenOptions`.
 

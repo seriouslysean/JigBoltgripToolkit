@@ -51,9 +51,10 @@ One file per decision across the toolkit and its modules, numbered by date, in t
 | 0061 | [Zone fishing facts are kept, never guessed into a level](0061-zone-fishing-facts-are-kept-never-guessed-into-a-level.md) | Tackletron | accepted |
 | 0063 | [Zone fishing levels are built in, as hidden logic](0063-zone-fishing-levels-are-built-in-hidden-logic.md) | Tackletron | accepted, its sharing superseded by 0140 |
 | 0078 | [Positions on a continent move to the zone under them](0078-positions-on-a-continent-move-to-the-zone-under-them.md) | Recipe Vacuum | accepted, test pending |
-| 0090 | [Buffulator saves its options per character](0090-buffulator-saves-its-options-per-character.md) | Buffulator | accepted |
-| 0139 | [Options save on the account](0139-options-save-on-the-account.md) | every module | accepted, amended by 0144 |
-| 0144 | [A character can keep its own options](0144-a-character-can-keep-its-own-options.md) | every module that saves its options on the account | accepted, not checked in game |
+| 0090 | [Buffulator saves its options per character](0090-buffulator-saves-its-options-per-character.md) | Buffulator | superseded by 0148 |
+| 0139 | [Options save on the account](0139-options-save-on-the-account.md) | every module | accepted, amended by 0144 and 0148 |
+| 0144 | [A character can keep its own options](0144-a-character-can-keep-its-own-options.md) | every module that saves its options on the account | accepted, amended by 0148 |
+| 0148 | [Every module has Character Specific Settings](0148-every-module-has-character-specific-settings.md) | Buffulator, Grab-o-Matic, Omniadjustor | accepted, not checked in game |
 
 ## Performance
 
@@ -89,7 +90,7 @@ One file per decision across the toolkit and its modules, numbered by date, in t
 |---|---|---|---|
 | 0002 | [Omniadjustor never acts on equipment set items; no other gate yet](0002-autoomniadjustor-never-acts-on-equipment-set-items-no-other.md) | Omniadjustor | accepted, "no other gate yet" superseded by 0098 |
 | 0036 | [The use key acts only while the marks are on](0036-the-use-key-acts-only-while-the-marks-are-on.md) | Omniadjustor | accepted |
-| 0098 | [Disenchant takes epics and item sets only when allowed](0098-disenchant-takes-epics-and-item-sets-only-when-allowed.md) | Omniadjustor | accepted |
+| 0098 | [Disenchant takes epics and item sets only when allowed](0098-disenchant-takes-epics-and-item-sets-only-when-allowed.md) | Omniadjustor | accepted, amended by 0148 |
 | 0051 | [Combat with the pole in hand: the weapons go back by themselves, the key is the fallback](0051-combat-with-the-pole-in-hand-the-weapons-go-back-by-themselv.md) | Tackletron | accepted |
 | 0087 | [A peer cannot stall, flood or stretch a share](0087-a-peer-cannot-stall-flood-or-stretch-a-share.md) | Recipe Vacuum, Sparklescope 6000 | superseded by 0140 |
 | 0142 | [Junk sells as the vendor opens, with no question](0142-junk-sells-with-no-question.md) | Grab-o-Matic | accepted, one sale seen on the Steam Deck |

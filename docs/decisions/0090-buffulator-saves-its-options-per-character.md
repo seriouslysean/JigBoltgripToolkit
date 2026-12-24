@@ -1,7 +1,7 @@
 # 0090. Buffulator saves its options per character
 
 - Date: 2026-11-28
-- Status: accepted
+- Status: superseded by 0148
 - Scope: Buffulator
 - Kind: data
 
