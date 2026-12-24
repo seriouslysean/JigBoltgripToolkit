@@ -22,7 +22,7 @@ Read the current versions in the toolkit checkout beside the module.
    - List what Blizzard's equivalent does for the player (rules.md, "Look before designing").
    - Read the row in rules.md, "Blizzard's form", then the file it names in the UI source (`~/.cache/wow-ui-source`, branch `forever`) and the client's API documentation tables, and use that form.
    - Take sizes and positions from the module's measured layout record of the live frame, not from reading Blizzard's XML.
-2. Get a measured reason and approval before building on a departure from Blizzard's form.
+2. Get a measured reason and the maintainer's approval before building on a departure from Blizzard's form.
    - Record it as rules.md, Part 1, rule 10, says.
    - Report a departure not yet approved as pending, never as settled.
 3. Have a separate agent attack a design that other work will rest on, such as a data shape, a wire change, the saved-data layout or anything shared.

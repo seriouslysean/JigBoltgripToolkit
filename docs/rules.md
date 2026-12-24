@@ -60,7 +60,7 @@ These outrank everything below. The first five outrank the rest.
     - Name embedded libraries with their licenses, development tools, game-data sites and run-time compatibility checks freely.
     - Cite an outside data source where its numbers are used, in the data tool, the generated file's header or the docs, never in a code comment.
     - Build nothing custom without a real need, and use Blizzard's form (Part 3) wherever it works on this client.
-    - Get a measured reason and approval before building on a departure, and never count another addon doing it as the reason.
+    - Get a measured reason and the maintainer's approval before building on a departure, and never count another addon doing it as the reason.
     - Record each departure under "Departs from Blizzard" in the module's `docs/design.md`, with Blizzard's way, the module's way, the measurement with build and device, the approval date and what would let the module return.
 11. Stay quiet (conformance, quality bar).
     - Speak only when the module did something the player wants to know or needs a setting changed, and say it in one line.
@@ -862,7 +862,9 @@ The release workflow's first step checks these.
 
 - Write it for players, one line per thing a player sees or feels.
 - Leave out a change no player sees or feels, such as a refactor, a test or a doc.
-- Start each line with the verb, give it one idea and end it with no period or semicolon (conformance checks the period).
+- Say what the player can do now, or what went wrong and what happens now.
+- Give each line one idea and end it with no period (conformance checks the period).
+- Put a line that costs the player something first in its group, with what happens next.
 - Keep the game's words and the addon's terms.
 - Join only lines that share one verb and one place.
 - Name what the player saw in a fix, not its cause.
