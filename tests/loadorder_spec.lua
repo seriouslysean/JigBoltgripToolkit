@@ -242,9 +242,11 @@ describe("load order", function()
 			core.logs.One, core.logs.Two = nil, nil
 			core:ShowBuilds()
 			assert(label.text == "", "the last copy's code stays: " .. label.text)
-			core.buildText = nil
+			label.text = nil
 			core:ShowBuilds()
-			assert(core.buildText == nil, "a player gets the label")
+			assert(label.text == nil, "a player gets the label")
+			SlashCmdList.BOLTGRIP("")
+			assert(#chat > 0 and not table.concat(chat, "\n"):find("boltgrip builds", 1, true), "help names a command a player does not have")
 		end)
 		it("/boltgrip builds prints the list", function()
 			BuildClient()
@@ -691,12 +693,13 @@ describe("load order", function()
 		it(("version %s shows a corner code: %s, whichever starts first"):format(tostring(case[1]), tostring(case[2])), function()
 			for _, first in ipairs({ "log", "page" }) do
 				local _, tk = Watched(case[1])
-				local module, shown = tk:RegisterModule("Alpha"), false
-				LibStub("JigBoltgripToolkit-2.0").ShowBuilds = function() shown = true end
+				local module, shown, core = tk:RegisterModule("Alpha"), false, LibStub("JigBoltgripToolkit-2.0")
+				core.ShowBuilds = function() shown = true end
 				if first == "page" then tk:FinishModule(module) end
 				tk:StartLog(module, {}, {})
 				if first == "log" then tk:FinishModule(module) end
-				assert(shown == case[2], ("the %s first, shown=%s"):format(first, tostring(shown)))
+				local _, list = core:Builds()
+				assert(shown == case[2] and (list ~= "") == case[2], ("the %s first, shown=%s list=%q"):format(first, tostring(shown), list))
 			end
 		end)
 	end

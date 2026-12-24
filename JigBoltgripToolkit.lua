@@ -1034,12 +1034,17 @@ end
 -- Working builds show the code in the bottom-left corner.
 function lib:ShowBuilds()
 	local code, list = self:Builds()
-	if list == "" and not self.buildText then return end
+	if list == "" then
+		-- An older kit can have put a player's build here. Its text goes, and /boltgrip builds with it.
+		if self.buildText then self.buildText:SetText("") end
+		self.buildText = nil
+		return
+	end
 	self.buildText = self.buildText or UIParent:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
 	-- Cleared first: a copy up to MINOR 159 put its line in the top-left corner.
 	self.buildText:ClearAllPoints()
 	self.buildText:SetPoint("BOTTOMLEFT", UIParent, "BOTTOMLEFT", 4, 4)
-	self.buildText:SetText(list ~= "" and code or "")
+	self.buildText:SetText(code)
 	-- By login nearly every addon has joined. One that joins later changes the list, and its call here logs the new one. A frame
 	-- later, since an addon asks before it writes its session line, which has to stay its log's first.
 	EventUtil.ContinueOnPlayerLogin(function()
