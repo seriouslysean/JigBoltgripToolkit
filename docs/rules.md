@@ -884,6 +884,8 @@ Conformance checks Install and the toolkit link.
 - Change only what was shown and approved, and never add a section.
 - Change an approved line only when it is no longer true, and keep the rest of its words. Never copy a tooltip into the README.
 - Rewrite Features and Settings whole, never appending.
+- Give each Features bullet one separate feature, and leave out what the brief description or Settings already says.
+- End Features with "Works with a controller" in every module with first-class controller support.
 - Write each Features and Settings bullet as a fragment with no period (conformance).
 - Name an option in bold by its label, then say what it does, with no colon between (conformance).
 - End the player part with "Bugs, Suggestions?", two lines and nothing else.
