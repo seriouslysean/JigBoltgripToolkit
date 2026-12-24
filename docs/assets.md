@@ -79,6 +79,9 @@ A module may use its own icon in the AddOns list and the addon menu ([rules.md](
 | Buzzbuckle | `--ink --crop 640 430 1300` on its `docs/logo-ink.png` (photo built with `--region 285 355 1700 1220 --ruled`): the buckle sits on its strap, which runs off both sides, with the keeper loop inside the square |
 | Druidic Manalyzer | `--ink --crop 1797 1101 2138` on its `docs/logo-ink.png`, the drawing with 700 px of white added on every side: the earring lies on a table with its clasp resting on its shadow, the gem at half size low on the sheet |
 | Transmogocle | `--ruled --region 120 640 1400 1640 --crop 624 486 1620` on the photo: the monocle lies on its side, framed larger than the default square (1371) so it sits at 0.68, about a buckle's size |
+| Grab-o-Matic | `--ink --crop 640 590 1450` on its `docs/logo-ink.png` (photo built with `--ruled --region 80 460 1370 1670`), with the thin motion arcs taken out of the ink |
+| Pocket Posturizer | `--ink --crop 500 495 1136` on its `docs/logo-ink.png` |
+| Buffulator | `--ink --open 400 600 --crop 407 520 1600` on its `docs/logo-ink.png` (photo built with `--ruled`): the ring sits at 0.62, the size of the earring, and the grid shows through the finger hole |
 
 ## A new grid or punch
 

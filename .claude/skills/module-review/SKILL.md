@@ -1,6 +1,6 @@
 ---
 name: module-review
-description: Review a toolkit module's change, release candidate or whole module against the kit's standards, clean paths and quality bar - performance, security (taint), the preferred way, and why. Use after each committed batch, before every release or Deck copy, and for a full pass on command.
+description: Review a toolkit module's change, release candidate or whole module against the kit's standards, clean paths and quality bar - performance, security (taint), the preferred way, and why. Use on each finished batch, before every release or Deck copy, and for a full pass on command.
 ---
 
 # Module review
@@ -34,8 +34,9 @@ Read the current versions in the toolkit checkout beside the module, `<kit>` bel
    - **Tested for a reason.** Does each new or changed spec name the bug or contract it guards and meet rules.md, "Tests"? Remove a spec that cannot fail, restates the code or only checks that a stand-in was called. List work only the client can prove (taint, gamepad, timing, cost) as untested in game.
    - **Why.** Does each comment say what the code cannot, and do docs and records read in one imperative voice?
    - **Needed.** Could a comment, trace, guard, helper or parameter be removed without loss (rules.md, Part 1, rules 7 and 16)?
-3. Run the outside review below on a change of behavior, and in a release as part of its code audit.
-   - Skip it for a log-only change or an obvious one-line fix, run the checks and say in the PR why it did not run.
+3. Run the outside review below once on a finished batch that changes behavior. A release needs one only for what no batch review covered.
+   - Never run it on each commit or small change. A small change waits for the batch it belongs to.
+   - Skip it for a batch with no change of behavior and for a kit update, which the kit's own review covers, and say in the PR why it did not run.
 4. For a release, mark each line of rules.md, Part 4, as met, not met or untested in game, and run the code audit.
 
 ## Code audit
@@ -44,7 +45,7 @@ Run it before a release, with one auditing agent rather than one per principle, 
 
 1. The agent reads every module file in full on the nine lenses of [audit-brief.md](audit-brief.md) and writes a pick list.
    - Each finding gives files and lines, the failure scenario, the fix in a line or two, size, risk (none, spec-covered, needs a gamepad check, needs a mouse check), module or kit, whether Blizzard ships the helper and the rule.
-   - The outside review takes the same brief, and its findings join the list.
+   - An outside review still due (step 3 above) takes the same brief, and its findings join the list.
    - A "do not do" list names look-alikes that stay separate (rules.md, Part 1, rule 7).
 2. A second agent attacks the list. Treat each finding as wrong until checked against the source, and verify a "no reader" claim over tests, tools, docs, the kit and the sibling modules, computed keys included.
 3. Wait for the pick, which is not the reviewer's to make.
@@ -52,9 +53,10 @@ Run it before a release, with one auditing agent rather than one per principle, 
 
 ## Outside review
 
-One model that did not write the change attacks it once, read-only. Take the current model IDs and flags from the machine's cross-check setup.
+One model that did not write the batch attacks it once, read-only. Take the current model IDs and flags from the machine's cross-check setup.
 
 - Take the first eligible one of Grok, Codex and Fable. One that wrote the change, has no allowance left or failed its run is not eligible.
+- Never run two outside reviewers on one batch, or the same one twice.
 - Never wait for an allowance to reset.
 - Run Grok and Codex as the machine's cross-check setup says. Start Fable as a fresh subagent on the `fable` model, with the filled brief and nothing else.
 - Add a subagent on another Claude model when it helps, but never count it as the outside review.
@@ -75,8 +77,9 @@ One model that did not write the change attacks it once, read-only. Take the cur
    - Count a Grok run only when its JSON has `"stopReason": "end_turn"` and an answer in `text`.
    - When a reviewer fails, note its name and error and send the same brief to the next eligible one.
 4. Check every finding against the source, because a model's word is not a check.
-5. Report only what is seen or proven by reading.
-6. Remove the copy once a review is in or no eligible reviewer is left.
+5. Fix what holds and prove each fix with a test, with no second review. Put a fix that changes the design in the next batch's review.
+6. Report only what is seen or proven by reading.
+7. Remove the copy once a review is in or no eligible reviewer is left.
 
 ## Full pass
 

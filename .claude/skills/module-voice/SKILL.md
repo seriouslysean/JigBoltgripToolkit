@@ -29,11 +29,11 @@ From the module, `Voice.lua` and `docs/voice.md`. From two sibling modules besid
    - Keep the meaning. A reader who skips the flavor still learns what happened.
    - Keep every fact exact.
 4. Check the draft before showing it.
-   - Put it in the module's `Voice.lua` and `Locales/enUS.lua` on a branch. Run `scripts/check`.
+   - Put it in the module's `Voice.lua` and `Locales/enUS.lua` on a branch. Run the module's conformance check, `lua Libs/JigBoltgripToolkit/tests/conformance.lua`.
    - Read it against rules.md, "Voice", 1 to 6. The script does not check them all.
 5. Show one draft, never a menu, with the plain sentence, the kind of line and two sibling lines beside it.
 6. On pushback, say what the draft missed and return to step 1 if the behavior was wrong, else to step 3. Never swap one word and ask again.
-7. Record the agreed words exactly, in `Voice.lua`, the locale file and `docs/voice.md`. Run `scripts/check`.
+7. Record the agreed words exactly, in `Voice.lua`, the locale file and `docs/voice.md`. Run the conformance check again.
 
 ## Jig's story
 

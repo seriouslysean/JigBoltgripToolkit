@@ -23,4 +23,4 @@ The client is WoW Forever 1.60.1 (Interface 16001), and Blizzard's UI source for
 
 ## Checks
 
-Run `scripts/check` before every commit ([README.md](README.md), "Checks").
+Run only the specs that cover your change while you work. Leave `scripts/check` to the push, whose hook runs it once ([README.md](README.md), "Checks").
