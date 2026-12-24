@@ -1,6 +1,8 @@
 # Jig Boltgrip's Toolkit
 
-The shared library behind Jig Boltgrip's Toolkit, a set of small WoW Forever addons, and not an addon on its own. Each addon embeds three Lua files, a core that exists once per game session, a work file it loads into its own namespace and a sharing file only an addon that shares loads.
+The code that Jig Boltgrip's addons for WoW Forever share. You don't install it: pick an addon below.
+
+For developers: each addon embeds a core, loaded once per game session, a work file, loaded into the addon's own namespace, and, only if it shares data with other players, a sharing file.
 
 ## Modules
 
@@ -17,6 +19,7 @@ The shared library behind Jig Boltgrip's Toolkit, a set of small WoW Forever add
 | [Transmogocle](https://github.com/seriouslysean/Transmogocle) | Spots the looks you have not collected |
 | [Druidic Manalyzer](https://github.com/seriouslysean/DruidicManalyzer) | Watches your mana while you are shapeshifted |
 | [Grab-o-Matic](https://github.com/seriouslysean/GrabOMatic) | Sells junk and repairs your gear at a vendor |
+| [Pocket Posturizer](https://github.com/seriouslysean/PocketPosturizer) | Opens a wheel of emotes with one key |
 | [Bindarang](https://github.com/seriouslysean/Bindarang) | Sets out your gamepad action bars and puts them back |
 
 Each module's README follows `tests/readme-template.md`.

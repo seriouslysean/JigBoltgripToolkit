@@ -52,5 +52,5 @@ git add -A
 # The index holds the execute bit for the scripts and nothing else, whatever the folder's modes become.
 git update-index --chmod=+x scripts/check scripts/deploy-deck scripts/deploy-mac .githooks/pre-push Libs/JigBoltgripToolkit/tests/module-check.sh Libs/JigBoltgripToolkit/tests/deploy.sh Libs/JigBoltgripToolkit/tests/deploy-deck.sh
 scripts/check
-echo "new-module: $target is ready; commit it, then add the GitHub repository when the owner says so."
+echo "new-module: $target is ready. Commit it. Creating its GitHub repository needs the maintainer's approval."
 echo "new-module: link a worktree into the game's AddOns folder, never this clone; then set git config core.fileMode false in that worktree"

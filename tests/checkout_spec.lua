@@ -1,5 +1,5 @@
 -- conformance.lua run for real on a module whose embedded kit is compared with the toolkit's checkout beside its clone, at
--- the commit the module's workflows pin (decision 0131 for the worktree, cairn:9179m for the pin).
+-- the commit the module's workflows pin (decision 0131 for the worktree).
 local here = debug.getinfo(1, "S").source:sub(2):match("^(.*)/[^/]*$") or "."
 local kit = assert(io.popen("cd " .. here .. "/.. && pwd")):read("*l")
 local lua = assert(io.popen("command -v lua5.1 || command -v lua")):read("*l")

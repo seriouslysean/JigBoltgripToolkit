@@ -15,7 +15,7 @@ No module had been released. Recipe Vacuum goes first, as a beta on CurseForge; 
 - A tag is pushed only after an explicit yes to that version. There is no approval step on GitHub.
 - Each module has its own version, `v0.1.0-beta.1` first. "beta" in the tag makes it a beta on GitHub and CurseForge.
 - The same zip goes to a GitHub release and to CurseForge. CurseForge needs `X-Curse-Project-ID` in the TOC and the repository secret `CF_API_TOKEN`.
-- `CHANGELOG.md` follows Keep a Changelog, in plain words for players. The notes for a version are written and approved before its tag, under a heading with the tag's name, and the release stops when that heading is missing. A change players cannot see adds no line. The packager publishes it (`manual-changelog`).
+- `CHANGELOG.md` follows Keep a Changelog, in plain words for players. The notes for a version are written and approved before its tag, under a heading with the tag's name, and the release stops when that heading is missing. A change players cannot see adds no line. The packager publishes it (`manual-changelog`), cut down to that version's section and a link to the whole file, because Recipe Vacuum's tenth beta repeated all ten versions.
 - Amended 2026-11-29, and replaced by 0135: a release loads no debug block, needs no stamp and logs by its level. It replaced "betas and releases are the same code, with no working log": every beta and release is a tester build (0101), so it keeps its log; the workflow keeps its debug blocks and stamps its TOC. On for simplicity: one build is tested and shipped, and a report comes with its log. Unmeasured: the log's size and login cost on players' clients, to be read from friends' files.
 - Problems are reported in the repository's GitHub issues.
 
@@ -32,7 +32,8 @@ No module had been released. Recipe Vacuum goes first, as a beta on CurseForge; 
 
 ## Tests
 
-- The packager's run above. Uploading is untested.
+- The packager's run above. Uploading was untested then.
+- The cut-down notes, 2026-12-24: v2.7.0 run on Recipe Vacuum's and Tackletron's last tags with uploading off.
 
 ## Reopen if
 

@@ -15,7 +15,7 @@ A test build set a cast sequence of the player's missing buffs when the fight st
 
 ## Decision
 
-A product choice, 2026-12-18 (`cairn:5rkag`).
+A product choice, 2026-12-18.
 
 - On `PLAYER_REGEN_DISABLED`, Buff Next's macro body and secure button get one line: `/castsequence [combat,@target,help,nodead][combat,@player] reset=target/combat`, then every buff the player can cast, by pass, whatever they wear.
 - A friendly target takes the list from its first step. Changing target starts it over.
