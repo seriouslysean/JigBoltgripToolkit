@@ -41,6 +41,9 @@ jobs:
         run: |
           missing=0
           [ -f CHANGELOG.md ] || { echo "::error::CHANGELOG.md is missing"; missing=1; }
+          # Without the tag's own notes, the last version's go out again as this one's.
+          awk -v tag="$GITHUB_REF_NAME" '$1 == "##" && $2 == tag { found = 1 } END { exit !found }' CHANGELOG.md ||
+            { echo "::error::CHANGELOG.md has no '## $GITHUB_REF_NAME' section"; missing=1; }
           grep -q '^manual-changelog:' .pkgmeta || { echo "::error::.pkgmeta has no manual-changelog"; missing=1; }
           grep -q '^## X-Curse-Project-ID: [0-9]' ./*.toc || { echo "::error::the TOC has no X-Curse-Project-ID"; missing=1; }
           exit "$missing"
