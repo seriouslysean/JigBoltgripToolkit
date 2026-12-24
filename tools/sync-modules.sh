@@ -5,19 +5,22 @@
 # each module's scripts/check and prints one line per module. It also points the module's workflows at this checkout's
 # commit, the one pin every module shares, which the release job compares the embedded files against. Nothing else in a
 # module changes, and no git command runs there: a module may be dirty, on a feature branch, with another session in it.
-#   tools/sync-modules.sh [--dry-run | --check]
+#   tools/sync-modules.sh [--dry-run | --check | --no-check]
 # TOOLKIT_MODULES lists module roots (default: each folder beside the kit that embeds Libs/JigBoltgripToolkit).
 # --dry-run (or --check) lists what differs, with each module's kit MINOR, workflow pin and newest released kit, and
 # changes nothing.
+# --no-check copies and runs no check, for a module that is pushed next: its pre-push hook runs scripts/check.
 set -euo pipefail
 
 kit=$(cd "$(dirname "$0")/.." && pwd)
 dry=0
+run=1
 case ${1:-} in
 '') ;;
 --dry-run | --check) dry=1 ;;
+--no-check) run=0 ;;
 *)
-	echo "usage: tools/sync-modules.sh [--dry-run | --check]" >&2
+	echo "usage: tools/sync-modules.sh [--dry-run | --check | --no-check]" >&2
 	exit 2
 	;;
 esac
@@ -204,6 +207,10 @@ for root in "${modules[@]}"; do
 	state=unchanged
 	((${#changed[@]})) && state="synced (${#changed[@]}): ${changed[*]}"
 
+	if ((run == 0)); then
+		echo "$name: $state; scripts/check left to the push"
+		continue
+	fi
 	if [[ -x $root/scripts/check ]]; then
 		code=0
 		(cd "$root" && scripts/check >"$tmp/check" 2>&1) || code=$?

@@ -16,18 +16,25 @@ local function Line(command)
 	return (Sh(command):gsub("%s+$", ""))
 end
 
--- A toolkit checkout of the kit's files as they are now, with two commits: `old`, then `new` with a changed core.
--- A module in a worktree inside its clone embeds the files of `embeds` and pins `pins` in its workflows. Its TOC lists
--- `sharing`, if given, after Work.lua.
-local function Run(embeds, pins, stale, sharing)
-	local root = Line("mktemp -d")
-	local toolkit, clone, worktree = root .. "/JigBoltgripToolkit", root .. "/Mod", root .. "/Mod/.claude/worktrees/w"
+-- A toolkit checkout of the kit's files as they are now, with two commits: `old`, then `new` with a changed core. Made once,
+-- because no run changes it and it costs more than all of them.
+local root, toolkit, commits
+setup(function()
+	root = Line("mktemp -d")
+	toolkit = root .. "/JigBoltgripToolkit"
 	Sh(("mkdir -p %q && cd %q && git ls-files -z | xargs -0 tar -cf - | tar -xf - -C %q"):format(toolkit, kit, toolkit))
 	Sh(("cd %q && git init -q && git add -A && %s commit -q -m old"):format(toolkit, GIT))
-	local commits = { old = Line(("git -C %q rev-parse HEAD"):format(toolkit)) }
+	commits = { old = Line(("git -C %q rev-parse HEAD"):format(toolkit)) }
 	Sh(("cd %q && echo '-- newer' >> JigBoltgripToolkit.lua && %s commit -q -am new"):format(toolkit, GIT))
 	commits.new = Line(("git -C %q rev-parse HEAD"):format(toolkit))
 	commits.unknown = ("0"):rep(40)
+end)
+teardown(function() os.execute(("rm -rf %q"):format(root)) end)
+
+-- A module in a worktree inside its clone embeds the files of `embeds` and pins `pins` in its workflows. Its TOC lists
+-- `sharing`, if given, after Work.lua.
+local function Run(embeds, pins, stale, sharing)
+	local clone, worktree = root .. "/Mod", root .. "/Mod/.claude/worktrees/w"
 	Sh(("mkdir -p %q && git -C %q init -q && %s -C %q commit -q --allow-empty -m x && git -C %q worktree add -q %q")
 		:format(clone, clone, GIT, clone, clone, worktree))
 	-- A module made from the kit's skeleton, as tools/new-module.sh starts one, its workflows pinned.
@@ -51,7 +58,7 @@ local function Run(embeds, pins, stale, sharing)
 	end
 	if stale then Sh(("echo '# stale' >> %q/tests/module-check.sh"):format(lib)) end
 	local out = Sh(("cd %q && %q Libs/JigBoltgripToolkit/tests/conformance.lua ."):format(worktree, lua))
-	os.execute(("rm -rf %q"):format(root))
+	os.execute(("rm -rf %q"):format(clone))
 	return out
 end
 

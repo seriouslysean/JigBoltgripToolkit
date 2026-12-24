@@ -4,10 +4,11 @@ The steps for taking a newer kit, copying test builds and reading what they logg
 
 ## Newer kit
 
-- Run `tools/sync-modules.sh` after a kit merge.
-  - It copies the three kit files, the shared `tests/` files and the opening of `AGENTS.md` into each module, points its workflows at the kit's commit and runs its `scripts/check`.
+- Run `tools/sync-modules.sh --no-check` after a kit merge, and let the push run each module's `scripts/check`.
+  - It copies the three kit files, the shared `tests/` files and the opening of `AGENTS.md` into each module, and points its workflows at the kit's commit.
   - It skips a module on the one-file kit (`JigBoltgripToolkit-1.0`) and one whose core is newer.
   - It commits nothing.
+- Run it with no option on scratch clones before a kit change to a library or shared file merges. It then runs each module's `scripts/check` on the new kit.
 - Run `tools/sync-modules.sh --dry-run` to list what differs, with each module's kit `MINOR`, workflow pin and newest released kit.
 
 ## Test copies
