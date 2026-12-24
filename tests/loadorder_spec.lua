@@ -232,6 +232,22 @@ describe("load order", function()
 			local _, left = core:Builds()
 			assert(left == "" and #core.logs.Player.lines == 0, left)
 		end)
+		-- Fails if a player's build from an older kit, which calls itself a working one, brings the code to a player's screen.
+		it("a player's build with an older kit is never in the list, and alone shows nothing", function()
+			BuildClient()
+			core.logs.Player.module.workingSection = true
+			core:ShowBuilds()
+			code, list = core:Builds()
+			assert(label.text == code and not list:find("v1.0.0", 1, true), list)
+			core.logs.One, core.logs.Two = nil, nil
+			core:ShowBuilds()
+			assert(label.text == "", "the last copy's code stays: " .. label.text)
+			label.text = nil
+			core:ShowBuilds()
+			assert(label.text == nil, "a player gets the label")
+			SlashCmdList.BOLTGRIP("")
+			assert(#chat > 0 and not table.concat(chat, "\n"):find("boltgrip builds", 1, true), "help names a command a player does not have")
+		end)
 		it("/boltgrip builds prints the list", function()
 			BuildClient()
 			core:ShowBuilds()
@@ -672,6 +688,22 @@ describe("load order", function()
 		end)
 	end
 
+	-- Fails if a player sees the corner code, or a test copy loses it, by whether the log or the options page comes first.
+	for _, case in ipairs({ { "1.0.0-beta.1", false }, { "1.0.0", false }, { nil, true } }) do
+		it(("version %s shows a corner code: %s, whichever starts first"):format(tostring(case[1]), tostring(case[2])), function()
+			for _, first in ipairs({ "log", "page" }) do
+				local _, tk = Watched(case[1])
+				local module, shown, core = tk:RegisterModule("Alpha"), false, LibStub("JigBoltgripToolkit-2.0")
+				core.ShowBuilds = function() shown = true end
+				if first == "page" then tk:FinishModule(module) end
+				tk:StartLog(module, {}, {})
+				if first == "log" then tk:FinishModule(module) end
+				local _, list = core:Builds()
+				assert(shown == case[2] and (list ~= "") == case[2], ("the %s first, shown=%s list=%q"):format(first, tostring(shown), list))
+			end
+		end)
+	end
+
 	-- Fails if timing a function costs a player anything, or if a wrapped function's arguments or returns, nils among them, change.
 	it("a timed function is itself in a release, and passes everything through above one", function()
 		local function Call(...) return select("#", ...), nil, ... end
@@ -1011,7 +1043,7 @@ describe("load order", function()
 			"the once-only reset clears every module's once-ever flags")
 	end)
 
-	-- Fails if the kit's log line drifts from logfmt: key order, quoting, nil, booleans, the ms rounding or a secret value.
+	-- Fails if the kit's log line drifts from logfmt: key order, quoting, nil, booleans, the ms rounding, a count or a secret value.
 	it("the kit writes logfmt lines", function()
 		NewClient()
 		Load(CURRENT)
@@ -1020,6 +1052,8 @@ describe("load order", function()
 			"rate", 2.5, "big", 1795795181)
 		assert(line == 'list shown id=171 name="Mana Well" kept=true gone=- ms=1.4 tiny_ms=0.04 rate=2.5 big=1795795181',
 			"the kit writes logfmt lines: " .. line)
+		line = tk.LogLine("counts", "items", 2, "over_50ms", 1, "max_ms", 2)
+		assert(line == "counts items=2 over_50ms=1 max_ms=2.0", "a count reads as a time: " .. line)
 		assert(not pcall(tk.LogLine, "bad", "NotSnake", 1), "a key that is not snake_case is refused")
 		-- Stands in for a secret value: reading it errors, as comparing a real one does.
 		local secret, was = newproxy(true), issecretvalue
