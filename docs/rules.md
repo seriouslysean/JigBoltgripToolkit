@@ -214,6 +214,7 @@ These follow community practice for WoW addons and Lua, because Blizzard publish
 ## Checks
 
 - Run only the specs that cover a change while working on it.
+- Run the quickest check that can prove a change wrong first, and prove a kit change in the kit or one module before every module takes it.
 - Leave `scripts/check`, which runs every check, to the push. The pre-push hook and CI run it.
 - Run `scripts/check` by hand only where no hook runs it.
 - Copy the hook `.githooks/pre-push` byte for byte from splitleafhq/.github.
@@ -255,6 +256,7 @@ These follow community practice for WoW addons and Lua, because Blizzard publish
 - It travels with `tests/stubs.lua` and `tests/clientapi.lua` in `Libs/JigBoltgripToolkit/tests/`, which packaging leaves out.
 - Run it with `lua Libs/JigBoltgripToolkit/tests/conformance.lua .` on PUC Lua 5.1, with its `luac` beside it.
 - It assumes a warrior, and `module-check.sh` runs it once more for each class the module's code names in quotes (`"DRUID"`). `JBT_CLASS=DRUID` runs one class alone.
+- Only the plain run reads the docs, the comments and the embedded kit, because a class or a build changes none of them.
 - A spell's name read with `C_Spell.GetSpellName` passes the rules on words and punctuation, and a name typed into the module's text does not.
 - Keep runtime checks for what would break the page or the line, and never make style a load error for a player.
 
@@ -839,7 +841,8 @@ Conformance checks these.
 - Ship `Libs/Ace3-LICENSE.txt` with embedded Ace3.
 - Keep only the kit's shared files in the embedded tests folder.
 - Embed the kit's three files unchanged.
-- Take a newer kit with `tools/sync-modules.sh` after a kit merge ([setup.md](setup.md), "Newer kit").
+- Take a newer kit with the module's next change, not with each kit merge, unless it fixes something the module needs.
+  - Copy it with `tools/sync-modules.sh --no-check` ([setup.md](setup.md), "Newer kit").
 - Call the kit's workflows at the one commit the sync writes, which every module shares.
 
 ### License

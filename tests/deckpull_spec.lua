@@ -11,8 +11,11 @@ local function Read(path)
 	return text
 end
 local function Write(path, text)
-	os.execute(("mkdir -p %q"):format(path:gsub("/[^/]*$", "")))
-	local file = assert(io.open(path, "w"))
+	local file = io.open(path, "w")
+	if not file then -- a folder is made only when it is missing, since each one starts a program
+		os.execute(("mkdir -p %q"):format(path:gsub("/[^/]*$", "")))
+		file = assert(io.open(path, "w"))
+	end
 	file:write(text)
 	file:close()
 end
