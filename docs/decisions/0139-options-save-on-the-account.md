@@ -1,7 +1,7 @@
 # 0139. Options save on the account
 
 - Date: 2026-12-21
-- Status: accepted, its last rejected option amended by 0144
+- Status: accepted, its last rejected option amended by 0144, its three modules' exception superseded by 0148
 - Scope: every module
 - Kind: data
 

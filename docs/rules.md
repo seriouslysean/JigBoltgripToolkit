@@ -352,8 +352,7 @@ Give each kind of data one home and never copy one into another.
 
 - Load saved data through `lib:LoadSaved(module, globalName, spec)`, whose `spec` holds `schema`, `oldest`, `migrations`, `characterMigrations`, `defaults`, `character`, `characterDefaults`, `newer` and `fresh`.
 - Save options on the account and facts about a character on the character.
-- Keep a module's options on the character only where characters need different answers, as Buffulator's buffs follow the class. The whole page moves together.
-- Let one character keep its own where options save on the account. Name a `character` table in `spec` and set `ns.options = lib:CharacterSettings(module, db)` straight after `LoadSaved` (decision 0144).
+- Let one character keep its own in every module. Name a `character` table in `spec` and set `ns.options = lib:CharacterSettings(module, db)` straight after `LoadSaved` (decisions 0144 and 0148).
   - Read and write every option as `ns.options.<key>`, never `ns.db.<key>`, which is the account's whatever the character chose (conformance). Look by hand for `ns.db[key]` and for `ns.db` passed on under another name. What has no row stays in `ns.db`.
   - Never walk `ns.options` with `pairs`, which finds nothing.
   - Repair a value of the wrong kind in both sets, `ns.db` and `characterDb.settings`, since either can come into use without a new login.
