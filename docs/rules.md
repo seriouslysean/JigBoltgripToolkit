@@ -214,6 +214,7 @@ These follow community practice for WoW addons and Lua, because Blizzard publish
 ## Checks
 
 - Run only the specs that cover a change while working on it.
+- Run the quickest check that can prove a change wrong first, and prove a kit change in the kit or one module before every module takes it.
 - Leave `scripts/check`, which runs every check, to the push. The pre-push hook and CI run it.
 - Run `scripts/check` by hand only where no hook runs it.
 - Copy the hook `.githooks/pre-push` byte for byte from splitleafhq/.github.
