@@ -27,7 +27,6 @@ Buff PvP-Flagged Players is on by default. The first time the next player would 
 ## Versions
 
 - Buffulator `49e73b9`
-- `cairn:5rkag`
 - client 1.60.1 (71139)
 
 ## Tests

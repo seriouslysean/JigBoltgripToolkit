@@ -33,4 +33,4 @@ Blizzard's red leave arrow (the vehicle and taxi button, same size, textures and
 
 ## Reopen if
 
-Blizzard changes the leave button or its anchoring rules, or a player asks for the swap on a mount (`cairn:dk37g`).
+Blizzard changes the leave button or its anchoring rules, or a player asks for the swap on a mount.
