@@ -23,7 +23,7 @@ pulls=${JBT_DECK_PULLS:-$HOME/.local/share/jig-boltgrip-toolkit/deck}
 
 file=$pulls/logs/$module.log
 [[ -s $file ]] || {
-	echo "No log of $module in $pulls/logs: run tools/deck-pull.sh when the owner asks or has played." >&2
+	echo "No log of $module in $pulls/logs. Play it on the Deck, log out, then run tools/deck-pull.sh." >&2
 	exit 1
 }
 

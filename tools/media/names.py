@@ -11,7 +11,7 @@ Runs on a Mac, on this machine only: Apple's Vision (tools/media/ocr.swift) read
 vision model, given the image and the numbered lines, says which hold a player's name. JBT_MODEL_URL is the local
 OpenAI-style server (default splash's, http://127.0.0.1:52078/v1), and must be on this machine, so no image leaves
 it. The first model there that takes images answers.
-The owner's own characters stay: list them one a line in ~/.config/jig-boltgrip-toolkit/names.txt (or the file
+Your own characters stay: list them one a line in ~/.config/jig-boltgrip-toolkit/names.txt (or the file
 JBT_NAMES names), outside every repository; # starts a comment. A name matches one there when it is the same, one
 of its words, or a cut-off start of it at least 5 letters long.
 Each name found prints with its box. --cover replaces each box with the texture beside it (cover.py). The model

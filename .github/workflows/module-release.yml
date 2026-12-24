@@ -60,6 +60,14 @@ jobs:
             cmp -s "$RUNNER_TEMP/kit/$file" "Libs/JigBoltgripToolkit/$file" || { echo "::error::Libs/JigBoltgripToolkit/$file is not the kit's at $pin; run tools/sync-modules.sh"; differs=1; }
           done
           exit "$differs"
+      # The packager publishes the whole CHANGELOG.md, so a player had to find where the new part ends. This leaves the tag's
+      # own section and a link to the rest, as the packager's generated notes have (release.sh, "Full Changelog").
+      - name: Keep only this version's notes
+        run: |
+          notes=$RUNNER_TEMP/notes.md
+          awk -v tag="$GITHUB_REF_NAME" '$1 == "##" { on = ($2 == tag) } on' CHANGELOG.md >"$notes"
+          printf '\n[Full Changelog](%s/%s/blob/%s/CHANGELOG.md)\n' "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$GITHUB_REF_NAME" >>"$notes"
+          mv "$notes" CHANGELOG.md
       - uses: BigWigsMods/packager@01e8631a69c69d7654c788d152630d5fed9e3812 # v2.7.0
         with:
           pandoc: "false" # only WoWInterface uploads need it
