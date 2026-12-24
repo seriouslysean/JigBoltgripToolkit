@@ -46,7 +46,8 @@ git -C "$ace" show FETCH_HEAD:LICENSE.txt >Libs/Ace3-LICENSE.txt
 rm -rf "$ace"
 
 git init -q
-git config core.hooksPath .githooks
+# Not where the machine's git config has a pre-push hook of its own, since the check would run twice (docs/dev.md).
+git config --get-regexp '^hook\..*\.event$' '^pre-push$' >/dev/null || git config core.hooksPath .githooks
 git add -A
 # The index holds the execute bit for the scripts and nothing else, whatever the folder's modes become.
 git update-index --chmod=+x scripts/check scripts/deploy-deck scripts/deploy-mac .githooks/pre-push Libs/JigBoltgripToolkit/tests/module-check.sh Libs/JigBoltgripToolkit/tests/deploy.sh Libs/JigBoltgripToolkit/tests/deploy-deck.sh

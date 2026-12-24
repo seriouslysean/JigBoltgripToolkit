@@ -93,7 +93,7 @@ Every module carries its own copy of the three files, LibStub keeps the newest c
   - Lua 5.1 syntax, ShellCheck, shfmt, actionlint and luacheck.
   - File modes, the comment rule and client calls on the three kit files.
   - The voice and other-addon checks and the specs (busted).
-- Turn the hook on once per clone with `git config core.hooksPath .githooks`.
+- Turn the hook on once per clone with `git config core.hooksPath .githooks`, unless the machine's own pre-push hook already runs `scripts/check`.
 - Each module runs the kit's shared check from its embedded copy, `Libs/JigBoltgripToolkit/tests/module-check.sh`, through its own `scripts/check`.
 - A module's CI calls the shared workflow `.github/workflows/module-ci.yml` at a pinned commit.
 - A new module starts from `skeleton/`.

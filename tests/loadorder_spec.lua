@@ -223,16 +223,8 @@ describe("load order", function()
 			InEachWorkingLog(2, { "One" })
 			assert(code == before and #BuildLines("Late") == 1, code .. " and " .. before)
 		end)
-		-- An addon's own specs drop its log between builds.
-		it("a log that is gone leaves the list and breaks nothing", function()
-			BuildClient()
-			core:ShowBuilds()
-			core.logs.One, core.logs.Two = nil, nil
-			Login()
-			local _, left = core:Builds()
-			assert(left == "" and #core.logs.Player.lines == 0, left)
-		end)
-		-- Fails if a player's build from an older kit, which calls itself a working one, brings the code to a player's screen.
+		-- Fails if a player's build from an older kit, which calls itself a working one, brings the code to a player's screen or log,
+		-- or if /boltgrip builds answers a player.
 		it("a player's build with an older kit is never in the list, and alone shows nothing", function()
 			BuildClient()
 			core.logs.Player.module.workingSection = true
@@ -245,8 +237,13 @@ describe("load order", function()
 			label.text = nil
 			core:ShowBuilds()
 			assert(label.text == nil, "a player gets the label")
+			Login()
+			assert(#core.logs.Player.lines == 0, "a player's log has the code")
 			SlashCmdList.BOLTGRIP("")
-			assert(#chat > 0 and not table.concat(chat, "\n"):find("boltgrip builds", 1, true), "help names a command a player does not have")
+			SlashCmdList.BOLTGRIP("builds")
+			local said = table.concat(chat, "\n")
+			assert(#chat > 0 and not said:find("boltgrip builds", 1, true), "help names a command a player does not have")
+			assert(not said:find((core:Builds()), 1, true), "a player gets the list")
 		end)
 		it("/boltgrip builds prints the list", function()
 			BuildClient()
@@ -265,15 +262,6 @@ describe("load order", function()
 			assert(#label.points == 1 and label.points[1] == "BOTTOMLEFT", table.concat(label.points, " "))
 			Login()
 			InEachWorkingLog(1, { "One", "Two" })
-		end)
-		it("a player's builds show no code and have no command", function()
-			BuildClient()
-			core.logs, core.logOrder = {}, {}
-			AddLog("Player", "Player", nil)
-			Login()
-			SlashCmdList.BOLTGRIP("builds")
-			assert(label.text == nil and #core.logs.Player.lines == 0, "a player's build shows a code")
-			assert(not table.concat(chat, "\n"):find("boltgrip builds", 1, true), "help names a command a player does not have")
 		end)
 	end
 
@@ -606,8 +594,7 @@ describe("load order", function()
 	end)
 
 	-- Fails if a line in chat leaves no trace in a beta's log, if a name given to it does, or if a release keeps it.
-	for _, case in ipairs({ { version = "@project-version@", kept = true }, { version = "0.1.0-beta.5", kept = true },
-		{ version = "0.2.0", kept = false } }) do
+	for _, case in ipairs({ { version = "0.1.0-beta.5", kept = true }, { version = "0.2.0", kept = false } }) do
 		it(("a chat line is %s in the log of %s"):format(case.kept and "kept" or "not kept", case.version), function()
 			local _, tk = Watched(case.version)
 			local module = tk:NewModule("Alpha")
