@@ -7,7 +7,7 @@
 -- The module record's fields this file reads: addon, title, short, workingSection, tester (a player's build), release, once,
 -- saved, savedHeld, openOptions, state and stateCVars. It writes category and layout (RegisterModule). A field it reads is
 -- part of the contract between the files.
-local MAJOR, MINOR = "JigBoltgripToolkit-2.0", 160
+local MAJOR, MINOR = "JigBoltgripToolkit-2.0", 161
 local lib = LibStub:NewLibrary(MAJOR, MINOR)
 if not lib then
 	return
@@ -39,7 +39,8 @@ function lib.LogValue(value)
 end
 
 local function LogNumber(key, value)
-	if key:find("ms$") or value % 1 ~= 0 then
+	-- A time's key is ms or ends in _ms. "items" and "over_50ms" are counts.
+	if key == "ms" or key:find("_ms$") or value % 1 ~= 0 then
 		local size = math.abs(value)
 		return (size > 0 and size < 0.1) and ("%.2f"):format(value) or ("%.1f"):format(value)
 	end
