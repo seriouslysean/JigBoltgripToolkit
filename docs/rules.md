@@ -854,7 +854,7 @@ Conformance checks these.
 
 The release workflow's first step checks these.
 
-- Keep `CHANGELOG.md` and set `manual-changelog` in `.pkgmeta`.
+- Keep `CHANGELOG.md`, with a section headed by the tag's name, and set `manual-changelog` in `.pkgmeta`.
 - Call the kit's `module-release.yml` from `.github/workflows/release.yml`.
 - Set `X-Curse-Project-ID` in the TOC.
 - Embed the kit's three files as they are at the commit `release.yml` calls.
