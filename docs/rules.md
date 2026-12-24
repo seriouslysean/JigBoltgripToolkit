@@ -217,7 +217,8 @@ These follow community practice for WoW addons and Lua, because Blizzard publish
 - Leave `scripts/check`, which runs every check, to the push. The pre-push hook and CI run it.
 - Run `scripts/check` by hand only where no hook runs it.
 - Copy the hook `.githooks/pre-push` byte for byte from splitleafhq/.github.
-- Turn the hook on once per clone with `git config core.hooksPath .githooks`, and never skip it.
+- Turn the hook on once per clone with `git config core.hooksPath .githooks`, unless the machine's own pre-push hook already runs `scripts/check`.
+- Never skip the hook.
 - Copy a build into the game's `AddOns` folder with `scripts/deploy-mac` or `scripts/deploy-deck`, never a link ([game.md](game.md), "Repository and CI").
 - Give a new script its execute bit with `git update-index --chmod=+x`.
 - Run the kit's shared steps from a module's `scripts/check` with `Libs/JigBoltgripToolkit/tests/module-check.sh`.

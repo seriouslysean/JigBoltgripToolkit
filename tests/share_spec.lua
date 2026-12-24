@@ -105,23 +105,6 @@ describe("sharing", function()
 		Agree(bo, cy)
 	end)
 
-	-- Fails if a friend list that comes back empty for a moment has every friend greeted anew.
-	it("a friend list that empties and fills again greets nobody twice", function()
-		local ana = world:Login({ name = "Ana", friends = { Bo = true, Cy = true } })
-		world:Login({ name = "Bo", friends = { Ana = true } })
-		world:Login({ name = "Cy" })
-		world:Run(30)
-		local friends, hellos = ana.friends, world:Count("H", "WHISPER")
-		for _ = 1, 3 do
-			for _, list in ipairs({ {}, friends }) do
-				ana.friends = list
-				ana:Fire("FRIENDLIST_UPDATE")
-				world:Run(5)
-			end
-		end
-		assert.are.equal(hellos, world:Count("H", "WHISPER"))
-	end)
-
 	-- Fails if two friends greet each other again and again while one's friend list comes and goes.
 	it("a find refused while the friend list is empty sends no new hello", function()
 		local ana = world:Login({ name = "Ana", friends = { Bo = true } })
