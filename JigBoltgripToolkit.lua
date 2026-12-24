@@ -1008,8 +1008,10 @@ end
 function lib:Builds()
 	local parts = {}
 	for _, name in ipairs(self.logOrder) do
-		local module = self.logs[name] and self.logs[name].module
-		if module and module.workingSection then
+		local log = self.logs[name]
+		local module = log and log.module
+		-- Up to MINOR 160 a work file could set workingSection on a player's build (log.tester).
+		if module and module.workingSection and not log.tester then
 			local short = module.short or (module.title or name):gsub("[^%u]", ""):lower()
 			local stamp = (C_AddOns.GetAddOnMetadata(name, "Version") or "?"):match("^(%S+)") or "?"
 			table.insert(parts, short .. "." .. stamp)
@@ -1031,11 +1033,13 @@ end
 
 -- Working builds show the code in the bottom-left corner.
 function lib:ShowBuilds()
+	local code, list = self:Builds()
+	if list == "" and not self.buildText then return end
 	self.buildText = self.buildText or UIParent:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
 	-- Cleared first: a copy up to MINOR 159 put its line in the top-left corner.
 	self.buildText:ClearAllPoints()
 	self.buildText:SetPoint("BOTTOMLEFT", UIParent, "BOTTOMLEFT", 4, 4)
-	self.buildText:SetText((self:Builds()))
+	self.buildText:SetText(list ~= "" and code or "")
 	-- By login nearly every addon has joined. One that joins later changes the list, and its call here logs the new one. A frame
 	-- later, since an addon asks before it writes its session line, which has to stay its log's first.
 	EventUtil.ContinueOnPlayerLogin(function()

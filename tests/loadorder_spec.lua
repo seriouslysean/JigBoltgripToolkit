@@ -232,6 +232,20 @@ describe("load order", function()
 			local _, left = core:Builds()
 			assert(left == "" and #core.logs.Player.lines == 0, left)
 		end)
+		-- Fails if a player's build from an older kit, which calls itself a working one, brings the code to a player's screen.
+		it("a player's build with an older kit is never in the list, and alone shows nothing", function()
+			BuildClient()
+			core.logs.Player.module.workingSection = true
+			core:ShowBuilds()
+			code, list = core:Builds()
+			assert(label.text == code and not list:find("v1.0.0", 1, true), list)
+			core.logs.One, core.logs.Two = nil, nil
+			core:ShowBuilds()
+			assert(label.text == "", "the last copy's code stays: " .. label.text)
+			core.buildText = nil
+			core:ShowBuilds()
+			assert(core.buildText == nil, "a player gets the label")
+		end)
 		it("/boltgrip builds prints the list", function()
 			BuildClient()
 			core:ShowBuilds()
