@@ -42,7 +42,7 @@ Read the current versions in the toolkit checkout beside the module.
    - Offer options with a recommendation and leave the choice open (`docs/voice.md` in the module).
    - Write a chat line with the `module-voice` skill.
 8. Write a spec only for a named bug, and see it fail with the code broken (rules.md, "Tests", rules 10 and 12).
-9. See `scripts/check` exit 0 before a commit.
+9. Run the specs that cover the change before a commit, and leave `scripts/check` to the push.
 10. Get an explicit yes before each push, tag and release.
 11. Hand over to `module-profile` to prove the build in game and to `module-review` for the batch.
 

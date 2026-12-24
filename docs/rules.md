@@ -153,6 +153,9 @@ Conformance checks history words.
 These follow community practice for WoW addons and Lua, because Blizzard publishes no standard.
 
 1. Test only to prevent a specific, known bug.
+   - Name the bug or the failure a player would see before adding a test, and extend a test that already fails on it.
+   - Add none for a new function or option, moved code or coverage alone.
+   - Never test in a module what the kit's own specs test.
 2. Title a test with what it asserts.
 3. Run tests under Lua 5.1 (the check script).
 4. Use [busted](https://lunarmodules.github.io/busted/), found through a `.busted` file in the root.
@@ -161,7 +164,7 @@ These follow community practice for WoW addons and Lua, because Blizzard publish
    - Any documented widget method passes on any such type, because neither the docs nor Blizzard's Lua say which systems a type inherits.
    - A frame made from a template answers any name, because a template adds methods the docs do not list.
 6. Run the addon's real files and never re-implement them in a test.
-7. Assert what a player or a saved file would see, never which internal calls were made.
+7. Assert what a player or a saved file would see, never which internal calls were made, what a stand-in was told to answer or the code said again.
 8. Test the files a player gets (the check script).
 9. Never let a test skip itself, and fail the run on a missing input (the check script).
 10. Prove each new test can fail by breaking the code, watching the test fail and restoring the code.
@@ -171,7 +174,7 @@ These follow community practice for WoW addons and Lua, because Blizzard publish
     - Put what the game or the Deck does in [game.md](game.md), and a module's choice in its `docs/design.md`.
 13. Open a fixture by saying where it came from, such as a real saved file, a recorded payload or a made-up shape.
 14. Set no target for coverage or test count, and build no stand-in for the whole client.
-15. Remove a spec that guards no named bug.
+15. Remove a spec that guards no named bug, in the same change that touches what it tests.
 
 ## Code
 
@@ -210,7 +213,9 @@ These follow community practice for WoW addons and Lua, because Blizzard publish
 
 ## Checks
 
-- Run every check with `scripts/check`, which the pre-push hook and CI also run.
+- Run only the specs that cover a change while working on it.
+- Leave `scripts/check`, which runs every check, to the push. The pre-push hook and CI run it.
+- Run `scripts/check` by hand only where no hook runs it.
 - Copy the hook `.githooks/pre-push` byte for byte from splitleafhq/.github.
 - Turn the hook on once per clone with `git config core.hooksPath .githooks`, and never skip it.
 - Copy a build into the game's `AddOns` folder with `scripts/deploy-mac` or `scripts/deploy-deck`, never a link ([game.md](game.md), "Repository and CI").
@@ -221,6 +226,7 @@ These follow community practice for WoW addons and Lua, because Blizzard publish
 - Provision what a spec needs in `scripts/check`, such as Blizzard's UI source at a pinned commit or a saved file, and pass it as environment variables.
 - Use a made-up fixture in `tests/fixtures` where a spec needs none of that.
 - Name a module's workflow `.github/workflows/ci.yml`, `CI`, with one job, `test` (conformance).
+- Give it the skeleton's `concurrency` lines, so `main` has one run at a time and keeps only the newest one waiting.
 - Call the kit's `.github/workflows/module-ci.yml` at the full commit hash of the kit the module embeds (conformance).
 - Run every check on PUC Lua 5.1, at home as in CI, built by `tools/setup-lua.sh`.
 - Run a workflow change, and a module's first CI, with act on the local Podman before pushing.
@@ -236,7 +242,7 @@ These follow community practice for WoW addons and Lua, because Blizzard publish
 - Protect each repository's `main` with a ruleset that requires a pull request, CI's `test` passing, squash merges and no force push.
 - Let only the repository's admin bypass it, and take that work straight to `main`.
 - Put any other feature or issue work on a branch and bring it to `main` through a pull request.
-- Merge once `scripts/check` passed locally and CI is green on the head it tested.
+- Merge once `scripts/check` passed in the push and CI is green on the head it tested.
 - Take the kit into a module only from the kit's `main`.
 - Hold a module's pull request until the kit's pull request merges, then copy `Libs/JigBoltgripToolkit` and its `tests/` from `main`.
 - Do kit work in a git worktree, so the kit checkout beside the modules stays equal to `main` for their checks.

@@ -45,7 +45,7 @@ Read the current versions in the toolkit checkout beside the modules, `<kit>` be
    - **Deprecations.** A name added to the list is a call conformance now rejects, and a removed one is gone from the client or native now.
    - **New API.** Note only what replaces something the toolkit does by hand or what a rule would prefer (rules.md, Part 1, rules 3 and 10).
 
-4. Update the generated lists with their tools, never by hand, and run `scripts/check`.
+4. Update the generated lists with their tools, never by hand, and run the specs that read them.
 
    ```sh
    lua tools/deprecated.lua <source>/Interface/AddOns "<version, e.g. 1.60.1 (71139)>"
