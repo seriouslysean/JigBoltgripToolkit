@@ -43,7 +43,7 @@ One file per decision across the toolkit and its modules, numbered by date, in t
 |---|---|---|---|
 | 0004 | [Known recipes count as met](0004-known-recipes-count-as-met.md) | Recipe Vacuum | accepted |
 | 0020 | [Difficulty re-read stays uncapped](0020-difficulty-re-read-stays-uncapped.md) | Recipe Vacuum | accepted |
-| 0021 | [Built-in data: self found first, with named exceptions](0021-built-in-data-self-found-first-with-named-exceptions.md) | all modules | accepted, amended 2026-12-13 |
+| 0021 | [Built-in data: self found first, with named exceptions](0021-built-in-data-self-found-first-with-named-exceptions.md) | all modules | accepted, amended 2026-12-13 and 2026-12-16 |
 | 0022 | [Sparklescope ships a chest list on for everyone](0022-sparklescope-ships-a-chest-list-on-for-everyone.md) | Sparklescope 6000 | accepted |
 | 0023 | [Quest loot teaches no chest](0023-quest-loot-teaches-no-chest.md) | Sparklescope 6000 | accepted |
 | 0024 | [No sharing safeguard for chests](0024-no-sharing-safeguard-for-chests.md) | Sparklescope 6000 | superseded by 0140 |
@@ -68,6 +68,7 @@ One file per decision across the toolkit and its modules, numbered by date, in t
 | 0119 | [An addon's delayed work runs from its own frame](0119-an-addons-delayed-work-runs-from-its-own-frame.md) | kit, all modules | accepted, the kit's change not yet checked in game |
 | 0120 | [The Deck keeps each save until it is pulled](0120-the-deck-keeps-each-save-until-it-is-pulled.md) | the kit's tools | accepted |
 | 0122 | [A burst of blocks is reported once, and taint is looked for between fights](0122-a-burst-of-blocks-is-reported-once.md) | kit, all modules | accepted, not checked in game |
+| 0149 | [Not built: one after-fight queue](0149-not-built-one-after-fight-queue.md) | kit, all modules | not built |
 | 0123 | [The share tells a module who reported each find, by account code](0123-the-share-tells-a-module-who-reported-each-find.md) | kit, all sharing modules | superseded by 0140 |
 | 0140 | [Only Recipe Vacuum shares, as plain text, and a group hears each answer once](0140-only-recipe-vacuum-shares-as-plain-text.md) | kit, Recipe Vacuum, Sparklescope 6000, Buzzbuckle | accepted, not checked in game |
 | 0125 | [A working build watches NPC windows, and every refused interface action](0125-a-working-build-watches-npc-windows-and-every-refusal.md) | kit, all modules | accepted, the window watch superseded by 0135 |
@@ -132,7 +133,7 @@ One file per decision across the toolkit and its modules, numbered by date, in t
 | 0059 | [Music, ambience and dialog are lowered while a pole is on](0059-music-ambience-and-dialog-are-lowered-while-a-pole-is-on.md) | Tackletron | accepted |
 | 0072 | [Sparklescope never turns on the Interact Key](0072-sparklescope-never-turns-on-the-interact-key.md) | Sparklescope 6000 | superseded by 0114 |
 | 0114 | [Sparklescope holds the Interact Key only when asked](0114-sparklescope-holds-the-interact-key-only-when-asked.md) | Sparklescope 6000 | accepted |
-| 0127 | [Modules hold a temporary CVar together](0127-modules-hold-a-temporary-cvar-together.md) | kit, all modules | accepted, seen on the Mac with the keyboard, amended 2026-12-23 |
+| 0127 | [Modules hold a temporary CVar together](0127-modules-hold-a-temporary-cvar-together.md) | kit, all modules | accepted, seen on the Mac with the keyboard, amended 2026-12-23 and 2026-12-24 |
 
 ## Buffing
 
@@ -235,7 +236,7 @@ One file per decision across the toolkit and its modules, numbered by date, in t
 | 0099 | [A module releases from a tag](0099-a-module-releases-from-a-tag.md) | all modules | accepted |
 | 0101 | [A tester build logs only what is listed, and no names](0101-a-tester-build-logs-only-what-is-listed-and-no-names.md) | all modules | accepted, the lists, the stamp, held zones and repaired saves superseded by 0135; no names stands |
 | 0135 | [One build, three log levels, from the version](0135-three-log-levels-from-the-version.md) | all modules | accepted, not checked in game |
-| 0128 | [Help the player use what they earn by playing](0128-help-the-player-use-what-they-earn-by-playing.md) | all modules | accepted, each module's review open |
+| 0128 | [Help the player use what they earn by playing](0128-help-the-player-use-what-they-earn-by-playing.md) | all modules | accepted, seven modules reviewed |
 | 0129 | [Assume the game knows](0129-assume-the-game-knows.md) | all modules | accepted |
 | 0131 | [Link a worktree into AddOns, never the main clone](0131-link-a-worktree-into-addons.md) | kit, all modules | superseded by 0133 |
 | 0102 | [Recipe Vacuum speaks by level, and its pin line carries the link](0102-recipe-vacuum-speaks-by-level-and-its-pin-line-carries-the-link.md) | Recipe Vacuum | accepted, amended by 0109, now one Chat Alerts slider |

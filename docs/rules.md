@@ -233,7 +233,8 @@ These follow community practice for WoW addons and Lua, because Blizzard publish
 - Run every check on PUC Lua 5.1, at home as in CI, built by `tools/setup-lua.sh`.
 - Run a workflow change, and a module's first CI, with act on the local Podman before pushing.
 - Lint the kit's workflows with actionlint in its `scripts/check`.
-- Let Dependabot (`.github/dependabot.yml`) alone refresh actions pinned by commit, weekly.
+- Let Dependabot (`.github/dependabot.yml`) alone refresh the kit's actions pinned by commit, weekly.
+- Give a module no Dependabot file, because its only actions are the kit's workflows and `tools/sync-modules.sh` moves that pin together with the kit files.
 - Start a new module with `tools/new-module.sh`, which copies `skeleton/`, embeds the kit, LibStub and AceLocale, turns the hook on and runs the check.
 - Name specs `tests/*_spec.lua`.
 - Wrap a spec's `it` and `setup` functions to set the client's globals on the real global table.
@@ -406,6 +407,7 @@ Known gaps.
 - Decide before acting, such as checking that a whisper can arrive (online, this realm, this faction).
 - Never hide anything from the player's chat, or anything else the game shows them.
 - Guard values the client may hide with `lib.Readable(value)`, `lib.Describe(value)` and `lib.GUID(guid)`, never a bare `issecretvalue`.
+- Read a game object's ID with `lib.ObjectID(guid)`, and tell the fishing bobber by `lib.BOBBER_ID`.
 - Check for the gamepad with `lib.IsGamepadUI()`.
 - Add a new path beside the old one until it is proven in game.
 - Keep a fallback for what the seed or cache lacks, so missing, late or bad data, or a game update, makes the module slower, not broken.
@@ -663,7 +665,7 @@ Commands.
   - The kind is `"at least"`, the default, or `"at most"` (MINOR 159). Ask for both where one exact value is needed.
   - Hold whole numbers, since a fraction may read back rounded and be taken for another addon's value.
   - The highest "at least" and the lowest "at most" win, "at most" beats "at least", and the value goes with the last holder.
-  - Ask again whenever the value is needed, which puts back a removed one.
+  - Ask again whenever the value is needed, which puts back a removed one. The kit asks again itself when the game's settings load after world entry (MINOR 162).
   - The kit waits out a fight for a secure CVar and holds nothing on the gamepad interface.
   - Write the player's own value back only where Blizzard's options panel saved over it ([game.md](game.md), "Temporary CVars").
 - Say what changed in one voiced line the first time a module changes something the player did not set, once ever, with `lib:SayOnce(module, db, key, line, ...)`.
@@ -759,6 +761,7 @@ What a report needs.
 
 - Name it with `module.state` (a function returning key and value pairs) and `module.stateCVars`, from which the kit writes one `state` line when the world loads and after a fault, when it differs.
 - The session line says class, race and level (`CharacterFacts`). A `character` line gives level, profession ranks and the UI scale, read each time the world loads and written when one differs from the last.
+- The options builder writes `setting changed key=... value=...` for each option the player changes, in a beta and a working build, so a module logs none itself (MINOR 162).
 - Every line an addon says in chat is a `said` line in a beta and a working build, with its `line`, its `notice` or both ([decision 0147](decisions/0147-a-beta-s-log-keeps-what-an-addon-says.md)). The line is the text before its arguments, so pass a player's name as an argument, never inside the text. The command help is one line, its heading. A working build's `lib:Debug` lines are not kept.
 - Say where the player stands only through `lib:Place(module)`, which in a release gives only `instance=`.
 - Ship no development commands. `RegisterCommands` leaves out every `troubleshooting` entry, and `/boltgrip log` stays.

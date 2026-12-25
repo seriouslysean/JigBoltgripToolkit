@@ -151,6 +151,9 @@ All read from source.
 
 - `C_CVar.SetTempCVar` values are never saved. `C_CVar.RemoveTempCVar` brings back the saved value (source, `Blizzard_Gamepad/Core.lua`).
 - A reload keeps temporary values. `PLAYER_LOGOUT` fires on a reload too.
+- The game's settings can load after world entry. `VARIABLES_LOADED` came after `PLAYER_ENTERING_WORLD` in 12 of 210 loads, up to 2 s later (Deck, 2026-12-15 to 21), and the client downloads a character's settings then (Mac, `Logs/AccountData.log`, 2026-12-23).
+  - Not measured, whether `GetCVar` gives the player's own value before it.
+  - Blizzard's keyboard setup waits for it, then removes its temporary values, an addon's among them (source, `Blizzard_Gamepad/Core.lua`).
 - `SetTempCVar` raises `CVAR_UPDATE`. Three sets logged `count=6` nearly every time, two frames listening (Deck and Mac, 71139, 2026-11-27 and 28).
 - `RemoveTempCVar` raised none in 18 of 18 clean removals, 15 Deck and 3 Mac (same logs).
 - Two removals in combat logged one event each, consistent with Blizzard's own `SoftTargetInteract` write. Two others overlapped a set within 2 s (same logs).
