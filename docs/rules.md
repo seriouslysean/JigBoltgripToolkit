@@ -233,7 +233,8 @@ These follow community practice for WoW addons and Lua, because Blizzard publish
 - Run every check on PUC Lua 5.1, at home as in CI, built by `tools/setup-lua.sh`.
 - Run a workflow change, and a module's first CI, with act on the local Podman before pushing.
 - Lint the kit's workflows with actionlint in its `scripts/check`.
-- Let Dependabot (`.github/dependabot.yml`) alone refresh actions pinned by commit, weekly.
+- Let Dependabot (`.github/dependabot.yml`) alone refresh the kit's actions pinned by commit, weekly.
+- Give a module no Dependabot file, because its only actions are the kit's workflows and `tools/sync-modules.sh` moves that pin together with the kit files.
 - Start a new module with `tools/new-module.sh`, which copies `skeleton/`, embeds the kit, LibStub and AceLocale, turns the hook on and runs the check.
 - Name specs `tests/*_spec.lua`.
 - Wrap a spec's `it` and `setup` functions to set the client's globals on the real global table.
