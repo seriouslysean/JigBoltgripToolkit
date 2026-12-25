@@ -288,7 +288,7 @@ It also checks these.
 - Every `L["text"]` in code is a key in `Locales/enUS.lua`.
 - Every `read_globals` name in `.luacheckrc` appears in the module's Lua, tests or tools.
 - No tracked file holds another addon's name.
-- No line in docs or comments names who decided, and in the kit, none holds a person word.
+- No line in docs or comments names who decided or holds a person word. A module may write "our" for its own frames and code against Blizzard's.
 
 # Part 3. WoW addon standards
 

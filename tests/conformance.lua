@@ -63,13 +63,15 @@ end
 -- text, links and setting labels ("Share My Finds") are left out, so a quoted line or the log key `owner=` passes. The
 -- README's story is Jig's, in the first person (decision 0112); it is the blockquote.
 local PERSON_WORDS = { "[Ww]e", "[Oo]urs?", "[Oo]urselves", "[Uu]s", "[Mm]e", "[Mm]y", "[Oo]wners?'?s?" }
-local function PersonProblems(path, text)
+-- A module may say "our frame" against Blizzard's, and "its owner" for the frame a tooltip hangs on.
+local MODULE_PERSON_WORDS = { "[Ww]e", "[Uu]s", "[Mm]e", "[Mm]y", "[Tt]he owner'?s?" }
+local function PersonProblems(path, text, words)
 	return LineProblems(path, text, function(line)
 		if (path:find("README%.md$") or path:find("readme%-template%.md$")) and line:find("^>") then return nil end
 		local prose = Prose(path, line)
 		if not prose then return nil end
 		prose = prose:gsub("`[^`]*`", ""):gsub('"[^"]*"', ""):gsub("%b[]%b()", ""):gsub("%u%l+ M[ey] %u%l+", "")
-		for _, word in ipairs(PERSON_WORDS) do
+		for _, word in ipairs(words or PERSON_WORDS) do
 			local found = prose:match("%f[%w']" .. word .. "%f[^%w'%-]")
 			if found then return found end
 		end
@@ -1245,6 +1247,7 @@ local function Tracked(what, kinds, rule)
 	check(what, #problems == 0, table.concat(problems, "; "))
 end
 Tracked("docs and comments carry no attributions", PROSE_FILES, VoiceProblems)
+Tracked("docs and comments hold no person word", PROSE_FILES, function(path, text) return PersonProblems(path, text, MODULE_PERSON_WORDS) end)
 Tracked("docs and comments name no other addon as a source", PROSE_FILES .. ' ".luacheckrc"', SourceProblems)
 local devDoc = Read(addonDir .. "/docs/dev.md") or ""
 -- A tool is named by its whole path, in code or as a link: tools/a.lua.old does not document tools/a.lua.
