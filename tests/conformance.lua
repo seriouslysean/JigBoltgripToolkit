@@ -1234,7 +1234,7 @@ for _, doc in ipairs({ "design", "data", "dev", "voice" }) do
 end
 
 -- One check over the tracked files of the given kinds, the embedded libraries left out.
-local PROSE_FILES = '"*.md" "*.lua" "*.sh" "scripts/*" ".githooks/*"'
+local PROSE_FILES = '"*.md" "*.lua" "*.sh" "scripts/*"'
 local function Tracked(what, kinds, rule)
 	if not PLAIN then return end
 	local problems = {}
@@ -1282,7 +1282,7 @@ Tracked("no tracked file holds another addon's name", PROSE_FILES .. ' ".luachec
 -- (docs/rules.md, "Repository"). A module with no license file, icon or CI passed every other check.
 local missing = {}
 for _, file in ipairs({ "LICENSE", "README.md", "AGENTS.md", "CLAUDE.md", ".gitignore", ".editorconfig", ".pkgmeta", ".luacheckrc",
-	".busted", ".github/workflows/ci.yml", ".githooks/pre-push", "scripts/check", "scripts/deploy-deck",
+	".busted", ".github/workflows/ci.yml", "scripts/check", "scripts/deploy-deck",
 	"scripts/deploy-mac" }) do
 	if not Read(addonDir .. "/" .. file) then missing[#missing + 1] = file end
 end

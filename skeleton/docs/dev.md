@@ -1,12 +1,9 @@
 # Development
 
-## Setup
-
-- Turn on the pre-push hook once per clone with `git config core.hooksPath .githooks`, unless the machine's own pre-push hook already runs `scripts/check`.
-
 ## Checks
 
-- `scripts/check` runs the toolkit's shared module check. The pre-push hook and CI run the same.
+- `scripts/check` runs the toolkit's shared module check. CI runs the same.
+- A pre-push hook in the machine's own git config runs it at each push. Run it by hand first where there is none.
 
 ## Development commands
 

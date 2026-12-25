@@ -8,7 +8,7 @@ source tests/check-steps.sh
 
 syntax() { git ls-files -z '*.lua' | xargs -0 "$luac" -p; }
 # Docs and comments, shell comments included, in one voice, citing no other addon (docs/rules.md, Ethos 9 and 10).
-voice() { git ls-files -z '*.md' '*.lua' '*.toc' '*.yml' .luacheckrc .pkgmeta 'skeleton/.pkgmeta' '*.sh' 'scripts/*' 'skeleton/scripts/*' '.githooks/*' 'tools/*' | xargs -0 "$lua" tests/conformance.lua --voice; }
+voice() { git ls-files -z '*.md' '*.lua' '*.toc' '*.yml' .luacheckrc .pkgmeta 'skeleton/.pkgmeta' '*.sh' 'scripts/*' 'skeleton/scripts/*' 'tools/*' | xargs -0 "$lua" tests/conformance.lua --voice; }
 # Every tracked file a shell runs: the scripts have no one extension.
 shells=()
 while IFS= read -r file; do shells+=("$file"); done < <(git grep -lIE '^#!.*[/ ](ba)?sh$')
