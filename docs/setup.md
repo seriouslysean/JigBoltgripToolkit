@@ -48,7 +48,7 @@ Type a module's development commands in chat, which on the Deck is the on-screen
 ## Deck logs
 
 - Run `tools/deck-pull.sh` when asked, or once after play on the Deck is over.
-  - Each module's line ends with the commit its copy came from and how far that is `behind` and `ahead` of main as last fetched.
+  - Each module's line ends with `copy=`, the version of its copy on the Deck. A test copy's commit also gets how far it is `behind` and `ahead` of main as last fetched, when this machine has that commit.
   - It copies every module's saved file and TOC, `taint.log`, the game's `Screenshots` and the Deck's Steam captures in one login.
   - The game may be running. It saves its logs only at logout and reload, so never poll.
   - The Deck keeps a copy of each save until it is pulled, the newest 200 (`tools/deck-keep.sh`), so several reloads between two pulls lose nothing.

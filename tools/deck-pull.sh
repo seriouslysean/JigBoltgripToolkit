@@ -11,7 +11,7 @@
 #   game/jbt-saves/     every save the Deck kept since (tools/deck-keep.sh); those the Deck has dropped stay
 #   taint/              each taint.log copied, named by the time the game last wrote it
 #   pulls.log           each pull's start, seconds and what it added
-# Each module's line ends with the commit its copy on the Deck was made from, against origin/main as last fetched here.
+# Each module's line ends with its copy's version on the Deck, a test copy's commit against origin/main as last fetched here.
 # The Deck is named outside the repository: JBT_DECK_HOST, JBT_DECK_ADDONS and JBT_DECK_SAVED, from the environment or
 # from the file JBT_DECK_CONFIG names (default ~/.config/jig-boltgrip-toolkit/deck.env). JBT_DECK_PULLS moves the folder
 # (default ~/.local/share/jig-boltgrip-toolkit/deck); it holds character names, so it stays out of every repository.

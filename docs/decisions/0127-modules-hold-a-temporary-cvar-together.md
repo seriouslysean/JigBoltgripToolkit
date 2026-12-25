@@ -17,7 +17,7 @@ The client keeps one temporary value for a CVar, whoever set it, and removing it
 - A value another addon sets is theirs while it fits what the modules ask for. The kit leaves it, and does not remove it.
 - A value another addon lowers is put back, on `CVAR_UPDATE`. One it removes is put back when a holder asks again.
 - In a fight a secure CVar waits for the end of it. A reload in a fight leaves a claim in the holder's saved table (another module's when the holder's is not written), and the next load takes the value back or removes it.
-- Amended 2026-12-24: when the game's settings load (`VARIABLES_LOADED`) the kit settles every hold again a frame later. Blizzard's keyboard setup waits for that event and removes the four soft-interact values (`Blizzard_Gamepad/Core.lua`), and it can come after the world entry a module holds at.
+- Amended 2026-12-24: when the game's settings load (`VARIABLES_LOADED`) the kit settles every hold again a frame later. Blizzard's keyboard setup waits for that event and removes the temporary value of every setting the gamepad interface uses, soft interact's among them (`Blizzard_Gamepad/Core.lua`), and it can come after the world entry a module holds at.
 - On the gamepad interface the kit sets and removes nothing, and settles up when the keyboard's comes back. Blizzard sets and removes the same values there.
 
 ## Reasons
