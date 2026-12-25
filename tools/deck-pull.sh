@@ -6,11 +6,12 @@
 #   tools/deck-pull.sh
 # The folder holds:
 #   logs/<Module>.log   every line collected, each with its date; lines the game has dropped since stay
-#   game/               the game's files as last copied: each module's saved variables, Logs/taint.log, Screenshots
+#   game/               the game's files as last copied: each module's saved variables and TOC, Logs/taint.log, Screenshots
 #   game/<app id>/screenshots/  the Deck's Steam captures (Steam + R1), named by the time taken; tools/captures.sh lists them by session
 #   game/jbt-saves/     every save the Deck kept since (tools/deck-keep.sh); those the Deck has dropped stay
 #   taint/              each taint.log copied, named by the time the game last wrote it
 #   pulls.log           each pull's start, seconds and what it added
+# Each module's line ends with the commit its copy on the Deck was made from, against origin/main as last fetched here.
 # The Deck is named outside the repository: JBT_DECK_HOST, JBT_DECK_ADDONS and JBT_DECK_SAVED, from the environment or
 # from the file JBT_DECK_CONFIG names (default ~/.config/jig-boltgrip-toolkit/deck.env). JBT_DECK_PULLS moves the folder
 # (default ~/.local/share/jig-boltgrip-toolkit/deck); it holds character names, so it stays out of every repository.
@@ -49,10 +50,10 @@ else
 		[[ -d $lib ]] && roots+=("${lib%/Libs/*}")
 	done
 fi
-modules=()
+modules=() homes=()
 for folder in "${roots[@]}"; do
 	for toc in "$folder"/*.toc; do
-		[[ -f $toc ]] && modules+=("$(basename "$toc" .toc)")
+		[[ -f $toc ]] && modules+=("$(basename "$toc" .toc)") && homes+=("$folder")
 	done
 done
 ((${#modules[@]})) || {
@@ -77,7 +78,10 @@ while read -r -d / name; do
 	part+="/$name"
 	filters+=("--include=$part/")
 done <<<"$account/"
-for module in "${modules[@]}"; do filters+=("--include=$account/$module.lua"); done
+filters+=(--include=/Interface/ --include=/Interface/AddOns/)
+for module in "${modules[@]}"; do
+	filters+=("--include=$account/$module.lua" "--include=/Interface/AddOns/$module/" "--include=/Interface/AddOns/$module/$module.toc")
+done
 sources=("$host:$root/" ":.local/share/jbt-saves")
 if [[ -n $steam ]]; then
 	app=${steam##*/}
@@ -99,6 +103,20 @@ count=$(grep -c '^>f' <<<"$copied" || true)
 lua=$(command -v lua5.1 || command -v lua)
 failed=0
 Collate() { "$lua" "$kit/tools/deck-collate.lua" "$1" "$pulls/seen/$2.lua" "$pulls/logs/$2.log"; }
+
+# The commit in the copied TOC's version (tests/deploy.sh), and how many commits it lacks of main's and main of its.
+Copied() {
+	local toc=$pulls/game/Interface/AddOns/$1/$1.toc stamp full counts behind ahead
+	[[ -f $toc ]] || return 0
+	read -r _ _ stamp full _ < <(grep '^## Version:' "$toc")
+	# A released copy names no commit.
+	if [[ -n $full ]] && counts=$(git -C "$2" rev-list --left-right --count "origin/main...$full" -- 2>/dev/null); then
+		read -r behind ahead <<<"$counts"
+		echo " copy=${stamp%@*} behind=$behind ahead=$ahead"
+	else
+		echo " copy=${stamp%@*}"
+	fi
+}
 
 # The saves between the last pull and this one, oldest first, then the files as they are now. A save no newer than what
 # was last collated is passed over: its lines are in already.
@@ -130,7 +148,8 @@ done
 rm -rf "$pulls/unpacked"
 
 summary=""
-for module in "${modules[@]}"; do
+for index in "${!modules[@]}"; do
+	module=${modules[index]}
 	file=$pulls/game$account/$module.lua
 	[[ -f $file ]] || continue
 	if result=$(Collate "$file" "$module"); then
@@ -139,7 +158,7 @@ for module in "${modules[@]}"; do
 		result="unreadable"
 		failed=1
 	fi
-	echo "$module $result"
+	echo "$module $result$(Copied "$module" "${homes[index]}")"
 	summary+=" $module:${result// /,}"
 done
 taint=$pulls/game/Logs/taint.log

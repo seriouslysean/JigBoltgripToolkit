@@ -1395,6 +1395,27 @@ describe("load order", function()
 			"a choice row maps position to saved value both ways, and an unknown saved value reads as the default")
 		optionsSaved.mode = nil
 	end)
+	-- Fails if a changed option goes unlogged, is logged before the module acted on it or as the slider's position, or the
+	-- page's Defaults button, which reports every row, logs one that did not move.
+	it("each option that changes is one log line, after the module's own handler", function()
+		local owner, order = tk:RegisterModule("Foxtrot"), {}
+		owner.log.beta = function(event, ...)
+			local key, name, given, value = ...
+			order[#order + 1] = table.concat({ event, key, name, given, tostring(value) }, " ")
+		end
+		local settings = tk:BuildOptions(owner, {}, { { heading = "Things", place = "features", rows = {
+			{ kind = "checkbox", key = "loud", label = "Loud", tooltip = "t", default = true },
+			{ kind = "choice", key = "mode", label = "Mode", tooltip = "t", default = "one",
+				values = { { value = "one", label = "One" }, { value = "all", label = "All" } },
+				onChange = function(value) order[#order + 1] = "told " .. value end } } } })
+		settings.loud:SetValue(false)
+		settings.mode:SetValue(2)
+		settings.loud:SetValueToDefault()
+		settings.loud:SetValueToDefault()
+		local lines = table.concat(order, ", ")
+		assert(lines == "setting changed key loud value false, told all, setting changed key mode value all, "
+			.. "setting changed key loud value true", lines)
+	end)
 	-- One login of a character in an addon that shares its options. Returns the table the addon reads, its page's settings,
 	-- the rows in order and every value the addon was told of, by key.
 	local logins = 0
@@ -2583,6 +2604,35 @@ describe("load order", function()
 			client.pad = false
 			client.fire("INPUT_DEVICE_INTERFACE_TRANSITION")
 			assert(client.temp.Interact == nil, "a value let go on the gamepad interface stayed")
+		end)
+	end)
+
+	-- Fails if settings the game loads after world entry leave the holds dropped, or only a frame this copy made hears it.
+	it("a hold comes back when the game's settings load late, on an older copy's frame too", function()
+		SharedHold(function(client)
+			client.kit:HoldCVar(client.alpha, "Interact", 2)
+			client.temp.Interact = nil -- Blizzard's keyboard setup, which raises nothing
+			client.fire("VARIABLES_LOADED")
+			assert(client.temp.Interact == "2", "the hold stayed dropped")
+			LibStub("JigBoltgripToolkit-2.0").cvarFrame.events.VARIABLES_LOADED = nil
+			Load(CURRENT + 1)
+			client.temp.Interact = nil
+			client.fire("VARIABLES_LOADED")
+			assert(client.temp.Interact == "2", "a newer copy did not listen on the older one's frame")
+		end)
+	end)
+
+	-- Fails if a creature or a hidden GUID passes for an object, so a mob beside the line is taken for the bobber.
+	it("an object's ID comes from its GUID, and from nothing else's", function()
+		SharedHold(function(client)
+			local kit = client.kit
+			strsplit = function(_, text) return text:match("^(%a+)%-(%d+)%-(%d+)%-(%d+)%-(%d+)%-(%d+)") end
+			local bobber = ("GameObject-0-1-1-1-%d-0000000001"):format(kit.BOBBER_ID)
+			local object, creature = kit.ObjectID(bobber), kit.ObjectID((bobber:gsub("GameObject", "Creature")))
+			issecretvalue = function(value) return value == bobber end
+			local hidden = kit.ObjectID(bobber)
+			strsplit, issecretvalue = nil, nil
+			assert(object == kit.BOBBER_ID and creature == nil and hidden == nil, "read as " .. table.concat({ tostring(object), tostring(creature), tostring(hidden) }, " "))
 		end)
 	end)
 

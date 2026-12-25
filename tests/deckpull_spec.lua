@@ -86,6 +86,26 @@ describe("tools/deck-pull.sh", function()
 		assert.matches("pull seconds=%d+ files=4 Mod:added=1,gap=no,undated=0", Read(pulls .. "/pulls.log"))
 	end)
 
+	-- Fails if a copy made before main's last commit reads as current, or a branch's own commits go unsaid.
+	it("says which commit each copy was made from, against main", function()
+		local repo = root .. "/mods/Mod"
+		local git = ("cd %q && export GIT_CONFIG_GLOBAL=/dev/null; git -c user.name=t -c user.email=t@t "):format(repo)
+		Sh(git .. "init -q")
+		local function Commit(name) return (Sh(git .. "commit -q --allow-empty -m " .. name .. " && git rev-parse HEAD"):gsub("%s", "")) end
+		local first = Commit("first")
+		Commit("second")
+		Sh(git .. "update-ref refs/remotes/origin/main HEAD; git checkout -q --detach " .. first)
+		local branch = Commit("branch")
+		Save({ "2026-12-12 10:00:00 session client=1" })
+		local function Copy(version)
+			Write(game .. "/Interface/AddOns/Mod/Mod.toc", "## Title: Mod\n## Version: " .. version .. "\n")
+			return (Run("deck-pull.sh"))
+		end
+		assert.matches("undated=0 copy=aaaaaaa behind=1 ahead=0\n", Copy("aaaaaaa@01 " .. first .. " 2026-12-12T10:00:00Z"))
+		assert.matches("copy=bbbbbbb%+ behind=1 ahead=1\n", Copy("bbbbbbb+@012 " .. branch .. " 2026-12-12T10:00:00Z"))
+		assert.matches("copy=v0.1.0%-beta.8\n", Copy("v0.1.0-beta.8"))
+	end)
+
 	it("adds only new lines, dates each, and keeps those the game has dropped", function()
 		Save({ "09:00:00 step n=0", "", "2026-12-12 23:59:58 session client=1", "23:59:59 said text=\"hi\"" })
 		Run("deck-pull.sh")

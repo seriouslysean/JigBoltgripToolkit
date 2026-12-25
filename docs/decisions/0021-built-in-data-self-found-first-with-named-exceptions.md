@@ -1,7 +1,7 @@
 # 0021. Built-in data: self found first, with named exceptions
 
 - Date: 2026-11-27
-- Status: accepted
+- Status: accepted, amended 2026-12-13 and 2026-12-16
 - Scope: all modules
 - Kind: data
 
@@ -22,6 +22,10 @@ Shipped data shows only at the Public level. A module may ship data on for every
   - Known gap: what decides it is not known, and the list also holds items the client names. How many is not known.
 - The player's own finds still come first, and what others told them is kept apart.
 
+## Amended 2026-12-16: a fourth exception
+
+- Recipe Vacuum's trainer rank rows come from built-in data. A master who tells of a recipe has not taught it, so knowing of the rank is not having it (0128).
+
 ## Reasons
 
 - Fixed world data is not what other players found; Tackletron's levels are used only for the zone the player stands in (`docs/rules.md`, Part 1, rule 13).
@@ -40,4 +44,4 @@ Shipped data shows only at the Public level. A module may ship data on for every
 
 ## Reopen if
 
-A fourth module needs shipped data on for everyone.
+A fifth module needs shipped data on for everyone.
