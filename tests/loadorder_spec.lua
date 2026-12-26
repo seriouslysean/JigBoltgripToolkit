@@ -2102,8 +2102,8 @@ describe("load order", function()
 		end)
 	end)
 
-	-- Fails if whoever is testing has to press a key for a fault or a module's own moment, if a run of them freezes the game
-	-- with a picture each, if a fight gets one, or if a player's build takes any.
+	-- Fails if whoever is testing has to press a key for a fault or a test step, if a run of them freezes the game with a
+	-- picture each, if a fight gets one, or if a player's build takes any.
 	it("a working build takes the picture itself, a few at most and none in a fight", function()
 		local taken = 0
 		FullBuild(function(client)
@@ -2119,14 +2119,24 @@ describe("load order", function()
 			client.fighting = false
 			client.fire("ADDON_ACTION_BLOCKED", "Alpha", "Thing()")
 			assert(taken == 2 and Lines(client.log, "picture why=blocked") == 1, "no picture of a block")
-			local kit = client.kit
+			local alpha = client.log.module
+			client.kit:PictureWhen(alpha, { { "al-focus", "loot closed", focus = true, bag = 2 }, { "al-end", "work done" } })
+			alpha.log.working("loot closed", "bag", 2, "focus", false)
+			alpha.log.working("loot opened", "bag", 2, "focus", true)
+			assert(Lines(client.log, "al-focus") == 0, "a picture of another moment")
+			alpha.log.working("loot closed", "bag", 2, "focus", true)
+			assert(taken == 2 and Lines(client.log, "picture skipped why=al-focus") == 1, "the gap does not hold a step's picture")
+			client.now = client.now + 10
+			for _ = 1, 2 do alpha.log.beta("loot closed", "bag", 2, "focus", true) end
+			assert(taken == 3 and Lines(client.log, "picture why=al-focus") == 1, "a step held back once is lost, or taken twice")
 			for _ = 1, 30 do
 				client.now = client.now + 10
-				kit:Picture(client.log.module, "bags lost the controller")
+				client.core:TakePicture(alpha, "more")
 			end
-			assert(taken == 20 and Lines(client.log, 'picture why="bags lost the controller"') == 18, "no end to a session's pictures")
-			taken = 0
-			kit:Picture({ addon = "Alpha", log = { BETA = true } }, "a moment")
+			assert(taken == 20, "no end to a session's pictures")
+			client.log.tester, taken, client.core.pictures.count = true, 0, 0
+			client.now = client.now + 10
+			client.core:TakePicture(alpha, "a player's")
 			assert(taken == 0, "a player's build took a picture")
 		end)
 	end)

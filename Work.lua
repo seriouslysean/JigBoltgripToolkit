@@ -606,6 +606,34 @@ function work:StartLog(module, saved, handlers)
 	if module.savedHeld then module.log.release("saved held", "reason", module.savedHeld, "sharing", false) end
 end
 
+-- Which moment shows each test step, in a working build: rows of { "step", "event", key = value, ... }. The kit takes a
+-- picture named for the step, once a session, as the log writes that event with those values.
+work.pictureRows, work.pictured = {}, {}
+function work:PictureWhen(module, rows)
+	if module.log.WORKING then self.pictureRows[module.addon] = rows end
+end
+
+local function HoldsAll(row, ...)
+	for key, wanted in pairs(row) do
+		local found = type(key) == "number"
+		for index = 1, found and 0 or select("#", ...), 2 do
+			local name, value = select(index, ...)
+			if name == key and core.Readable(value) and value == wanted then found = true end
+		end
+		if not found then return false end
+	end
+	return true
+end
+
+-- A picture the kit holds back, as in a fight, leaves its row for the next time.
+function work:LookForPicture(module, event, ...)
+	for _, row in ipairs(self.pictureRows[module.addon] or {}) do
+		if row[2] == event and not self.pictured[row] and HoldsAll(row, ...) then
+			self.pictured[row] = core:TakePicture(module, row[1])
+		end
+	end
+end
+
 -- One line in the module's log, for module.log's three calls.
 function work:Write(module, event, ...)
 	if not core:IsLogging(module) then
@@ -619,6 +647,7 @@ function work:Write(module, event, ...)
 	end
 	if module.tester then return core:Log(module, core.LogLine(event, Labelled(...))) end
 	core:Log(module, core.LogLine(event, ...))
+	self:LookForPicture(module, event, ...)
 end
 
 -- Counts by name in one value, sorted, as name:count,... (the form of slow frame's ran=); nil for none.
@@ -809,11 +838,6 @@ function work:LoggedCommand(module, action, run, details)
 		run(text)
 		core:ShowLog(module)
 	end
-end
-
--- A picture of the screen at a moment the module noticed, in a working build; why names the moment in its log.
-function work:Picture(module, why)
-	if module.log.WORKING then core:TakePicture(module, why) end
 end
 
 work.timings = {}

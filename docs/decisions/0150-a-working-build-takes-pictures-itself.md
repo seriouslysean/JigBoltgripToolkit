@@ -13,7 +13,7 @@ A log says what an addon did and not how it looked, so most steps of a test run 
 ## Decision
 
 - A working build takes a screenshot when it writes a Lua error, a blocked action or a refused interface action to its log.
-- A module names its own moments with `ns.toolkit:Picture(module, "why")`.
+- A module lists which log line shows each open test step (`ns.toolkit:PictureWhen`), and the picture is taken as that line is written, once a session, with the step's id as its reason.
 - There is one every 10 seconds at most and 20 a session, for all the addons together, and none in a fight.
 - A beta and a release take none.
 - Each picture writes a line with its reason and what it cost in milliseconds. The `screenshot` line beside it has the file's name.
@@ -26,6 +26,7 @@ A log says what an addon did and not how it looked, so most steps of a test run 
 
 ## Rejected
 
+- A call in the module's code at each moment: the log already writes those moments, and a list in one place is cleared as steps pass.
 - Pictures in a beta: they would fill a player's folder and show other players' names, which a player has not agreed to send.
 - A picture for each line of the log: a long session writes thousands.
 
@@ -40,7 +41,7 @@ A log says what an addon did and not how it looked, so most steps of a test run 
 
 ## Tests
 
-- `tests/loadorder_spec.lua`: an error, a block and a module's moment each take a picture, a second within 10 seconds and one in a fight do not, a session stops at 20, and a player's build takes none.
+- `tests/loadorder_spec.lua`: an error, a block and a listed step each take a picture, one within 10 seconds of another and one in a fight do not, a step held back is taken the next time and only once, a session stops at 20, and a player's build takes none.
 
 ## Reopen if
 

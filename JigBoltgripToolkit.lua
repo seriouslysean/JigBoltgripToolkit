@@ -528,12 +528,16 @@ end
 local PICTURE_GAP, PICTURE_LIMIT = 10, 20
 lib.pictures = lib.pictures or { count = 0 }
 
+-- Whether it takes one.
 function lib:TakePicture(module, why)
 	local log, pictures, now = self.logs[module.addon], self.pictures, GetTime()
 	if not log or log.tester then return end
 	local held = InCombatLockdown() and "fight" or pictures.count >= PICTURE_LIMIT and "limit"
 		or pictures.at and now - pictures.at < PICTURE_GAP and "just_taken"
-	if held then return self:Log(module, lib.LogLine("picture skipped", "why", why, "reason", held)) end
+	if held then
+		self:Log(module, lib.LogLine("picture skipped", "why", why, "reason", held))
+		return
+	end
 	pictures.at, pictures.count = now, pictures.count + 1
 	-- A frame later, once what was noticed is on the screen. The line says what the picture cost: the longer of the two
 	-- frames after it, beside a usual one.
@@ -548,6 +552,7 @@ function lib:TakePicture(module, why)
 			end)
 		end)
 	end)
+	return true
 end
 
 -- Methods, so a newer copy's handler replaces an older copy's on the one listener.
