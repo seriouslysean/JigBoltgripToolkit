@@ -811,6 +811,11 @@ function work:LoggedCommand(module, action, run, details)
 	end
 end
 
+-- A picture of the screen at a moment the module noticed, in a working build; why names the moment in its log.
+function work:Picture(module, why)
+	if module.log.WORKING then core:TakePicture(module, why) end
+end
+
 work.timings = {}
 
 function work:TimeMs(module, name, ms)

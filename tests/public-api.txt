@@ -42,6 +42,7 @@ StartLog
 StartRun
 StartView
 TaintReport
+TakePicture
 UpdateCVar
 UpdateCVars
 UpdateMemory

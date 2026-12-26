@@ -795,6 +795,11 @@ What a report needs.
 - A working build's peak watch reads the addon's `PeakTime` once a second and writes a rise to 10 ms or more, at most 40 a session.
   - `peak rose to_ms=76.1 tier=hitch timed_ms=5.0 timed_part=BIG login=false capped=-`
   - A large `to_ms` beside a small `timed_ms` is code the kit does not time.
+- `lib:Picture(module, why)` takes a screenshot in a working build, at a moment a log line cannot show ([decision 0150](decisions/0150-a-working-build-takes-pictures-itself.md)) (MINOR 163).
+  - Call it when a test step's result is on the screen, or when it should be and is not.
+  - The kit takes its own for a Lua error, a blocked action and a refused interface action.
+  - It takes one in 10 seconds and 20 a session for all addons together, and none in a fight.
+  - It writes `picture why=lua_error count=1 frame_ms=41.0 usual_ms=16.7`, or `picture skipped` with the reason.
 - The `zone` line gives IDs first (uiMapID, explored area IDs), then names, and adds `instance_type` and `instance_id` inside an instance (MINOR 109).
 - A d-pad move whose cursor is tainted writes one `pad move` line with `dir`, `to`, `cursor=tainted` and `tainted_by`, and any other move writes none.
 - The `builds` line gives the corner's code and the version of every working build, at login and when either changes ([setup.md](setup.md), "Test copies") (MINOR 160).
