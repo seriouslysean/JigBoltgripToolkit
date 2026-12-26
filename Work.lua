@@ -627,9 +627,11 @@ end
 
 -- A picture the kit holds back, as in a fight, leaves its row for the next time.
 function work:LookForPicture(module, event, ...)
-	for _, row in ipairs(self.pictureRows[module.addon] or {}) do
+	local rows = self.pictureRows[module.addon]
+	if not rows then return end
+	for _, row in ipairs(rows) do
 		if row[2] == event and not self.pictured[row] and HoldsAll(row, ...) then
-			self.pictured[row] = core:TakePicture(module, row[1])
+			core:TakePicture(module, row[1], function() self.pictured[row] = true end)
 		end
 	end
 end

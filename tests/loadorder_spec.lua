@@ -2125,9 +2125,22 @@ describe("load order", function()
 			alpha.log.working("loot opened", "bag", 2, "focus", true)
 			assert(Lines(client.log, "al-focus") == 0, "a picture of another moment")
 			alpha.log.working("loot closed", "bag", 2, "focus", true)
-			assert(taken == 2 and Lines(client.log, "picture skipped why=al-focus") == 1, "the gap does not hold a step's picture")
+			assert(taken == 2 and Lines(client.log, "picture skipped why=al-focus reason=just_taken") == 1, "the gap does not hold a step's picture")
+			-- The fight starts between the line and its picture.
+			local frame
+			C_Timer = { After = function(_, fn) frame = fn end }
 			client.now = client.now + 10
-			for _ = 1, 2 do alpha.log.beta("loot closed", "bag", 2, "focus", true) end
+			alpha.log.working("loot closed", "bag", 2, "focus", true)
+			client.core:TakePicture(alpha, "same frame")
+			assert(Lines(client.log, 'why="same frame" reason=just_taken') == 1, "two pictures in one frame")
+			client.fighting = true
+			frame()
+			assert(taken == 2 and Lines(client.log, "picture skipped why=al-focus reason=fight") == 1, "a picture in a fight that had just begun")
+			client.fighting, C_Timer = false, { After = function(_, fn) fn() end }
+			for _ = 1, 2 do
+				client.now = client.now + 10
+				alpha.log.beta("loot closed", "bag", 2, "focus", true)
+			end
 			assert(taken == 3 and Lines(client.log, "picture why=al-focus") == 1, "a step held back once is lost, or taken twice")
 			for _ = 1, 30 do
 				client.now = client.now + 10

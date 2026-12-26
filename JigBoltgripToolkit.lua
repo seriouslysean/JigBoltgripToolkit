@@ -528,31 +528,32 @@ end
 local PICTURE_GAP, PICTURE_LIMIT = 10, 20
 lib.pictures = lib.pictures or { count = 0 }
 
--- Whether it takes one.
-function lib:TakePicture(module, why)
-	local log, pictures, now = self.logs[module.addon], self.pictures, GetTime()
+-- taken, if given, runs once the picture is.
+function lib:TakePicture(module, why, taken)
+	local log, pictures = self.logs[module.addon], self.pictures
 	if not log or log.tester then return end
-	local held = InCombatLockdown() and "fight" or pictures.count >= PICTURE_LIMIT and "limit"
-		or pictures.at and now - pictures.at < PICTURE_GAP and "just_taken"
-	if held then
-		self:Log(module, lib.LogLine("picture skipped", "why", why, "reason", held))
-		return
-	end
-	pictures.at, pictures.count = now, pictures.count + 1
+	local function Skip(reason) lib:Log(module, lib.LogLine("picture skipped", "why", why, "reason", reason)) end
+	if InCombatLockdown() then return Skip("fight") end
+	if pictures.count >= PICTURE_LIMIT then return Skip("limit") end
+	if pictures.waits or pictures.at and GetTime() - pictures.at < PICTURE_GAP then return Skip("just_taken") end
+	pictures.waits = true
 	-- A frame later, once what was noticed is on the screen. The line says what the picture cost: the longer of the two
 	-- frames after it, beside a usual one.
 	C_Timer.After(0, function()
-		local usual, started = 1000 / math.max(GetFramerate(), 1), debugprofilestop()
+		pictures.waits = nil
+		if InCombatLockdown() then return Skip("fight") end
+		pictures.at, pictures.count = GetTime(), pictures.count + 1
+		local count, usual, started = pictures.count, 1000 / math.max(GetFramerate(), 1), debugprofilestop()
 		Screenshot()
+		if taken then taken() end
 		C_Timer.After(0, function()
 			local first = debugprofilestop()
 			C_Timer.After(0, function()
-				lib:Log(module, lib.LogLine("picture", "why", why, "count", pictures.count,
+				lib:Log(module, lib.LogLine("picture", "why", why, "count", count,
 					"frame_ms", math.max(first - started, debugprofilestop() - first), "usual_ms", usual))
 			end)
 		end)
 	end)
-	return true
 end
 
 -- Methods, so a newer copy's handler replaces an older copy's on the one listener.

@@ -796,7 +796,7 @@ What a report needs.
   - `peak rose to_ms=76.1 tier=hitch timed_ms=5.0 timed_part=BIG login=false capped=-`
   - A large `to_ms` beside a small `timed_ms` is code the kit does not time.
 - `lib:PictureWhen(module, rows)` says which moment shows each open test step, and a working build takes a screenshot at it ([decision 0150](decisions/0150-a-working-build-takes-pictures-itself.md)) (MINOR 163).
-  - Give each row the step's id, a log event and the values its line must hold, as in `{ "om-next", "loot closed", focus_now = true }`.
+  - Give each row the step's id, an event the module writes with `ns.module.log`, and the values its line must hold, as in `{ "om-next", "loot closed", focus_now = true }`.
   - Add a second row for the step gone wrong, as in `{ "om-next-lost", "loot closed", focus_now = false }`.
   - Pick a line written while the result is on the screen. Write one where there is none.
   - Take a row out once its step has passed.
