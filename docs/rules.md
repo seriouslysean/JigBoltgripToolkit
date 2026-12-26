@@ -234,7 +234,7 @@ These follow community practice for WoW addons and Lua, because Blizzard publish
 - Lint the kit's workflows with actionlint in its `scripts/check`.
 - Let Dependabot (`.github/dependabot.yml`) alone refresh the kit's actions pinned by commit, weekly.
 - Give a module no Dependabot file, because its only actions are the kit's workflows and `tools/sync-modules.sh` moves that pin together with the kit files.
-- Start a new module with `tools/new-module.sh`, which copies `skeleton/`, embeds the kit, LibStub and AceLocale, turns the hook on and runs the check.
+- Start a new module with `tools/new-module.sh`, which copies `skeleton/`, embeds the kit, LibStub and AceLocale and runs the check.
 - Name specs `tests/*_spec.lua`.
 - Wrap a spec's `it` and `setup` functions to set the client's globals on the real global table.
 - Never let a stand-in share a value with the code under test, because a shared color once hid a bug until it showed in game.

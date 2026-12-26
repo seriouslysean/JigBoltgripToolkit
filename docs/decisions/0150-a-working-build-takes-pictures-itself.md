@@ -27,7 +27,7 @@ A log says what an addon did and not how it looked, so most steps of a test run 
 ## Amended 2026-12-26
 
 - The first eight pictures on the Steam Deck took from 7 ms less than a usual frame to 20 ms more, and three were over the 10 ms this record set for another look (kit MINOR 163, build 71619).
-- Pictures stay as they are. Each held one frame, none was in a fight, and no player's build takes one.
+- Pictures stay as they are. None is taken in a fight, a session takes 20 at most, and no player's build takes one.
 - The limit is now a hitch, 50 ms ([rules.md](../rules.md), "Performance"). An addon's own work passes 10 ms now and then too.
 
 ## Rejected
@@ -38,7 +38,7 @@ A log says what an addon did and not how it looked, so most steps of a test run 
 
 ## Known gaps
 
-- `frame_ms` is the whole frame, so it also counts the work that wrote the line, and the picture's own cost is not known apart from it.
+- `frame_ms` is the longer of the two frames after the picture is asked for, so it counts everything else in that frame too. The picture's own share is not known.
 - A picture can show other players' names. It stays on the machine that took it and the one that copies it.
 
 ## Versions
