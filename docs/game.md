@@ -306,6 +306,15 @@ Read from source, `forever` branch, 2026-11-30.
   - Draw it without reading it: pass `UnitPowerPercent` with a `C_CurveUtil` curve to a call that takes secrets, such as `SetAlpha` (Druidic Manalyzer).
 - Ask `C_Secrets.ShouldAurasBeSecret()` before a `C_UnitAuras` call that names an aura by its index, slot or instance: such a call raises an error while auras are secret (`RequiresUnitAuraAccess`, `FailureMode` "Error", `SecretPredicatesDocumentation.lua:48`, build 71619, source only).
 
+## A Blizzard error at the mailbox
+
+- `SoftCursor.lua:174: attempt to perform arithmetic on local 'inX' (a nil value)` names no addon (Deck, 71619, 2026-12-25, once).
+  - On `QUEST_LOG_UPDATE` with a gamepad, `QuestMapFrame_DoFullUpdate` moves the cursor off a button that is hidden, to a quest's row or, with none, to the world map (read in source, `QuestMapFrame.lua:544-558`).
+  - The rows are made only while the map is open (`QuestMapFrame.lua:916-921`). A map never opened since login has none, and no position either.
+  - A mail that is emptied hides its row and leaves the cursor on it (`MailFrame.lua:425-456`).
+  - The map's cursor is marked ready and the interface's cursor suspended before the line that fails (`MapCanvas_ScrollContainerMixin.lua:887-905`). A reload clears both.
+  - Not tried yet with every addon off.
+
 ## Item data
 
 - Blizzard waits for item data with `GET_ITEM_INFO_RECEIVED` in its item buttons, the merchant window and the trade window (source, `Blizzard_ItemButton/Shared/ItemButtonTemplate.lua:36,170-176`; `Blizzard_UIPanels_Game/Mainline/MerchantFrame.lua:113,238-245`; `Blizzard_UIPanels_Game/Mainline/TradeFrame.lua:14,46`).

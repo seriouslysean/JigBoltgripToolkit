@@ -1206,7 +1206,8 @@ describe("load order", function()
 			{ heading = "Keybindings", place = "blizzard", rows = {} },
 			{ heading = "Combat", place = "blizzard", rows = {} },
 			{ heading = "Things", place = "features", rows = {
-				{ kind = "checkbox", key = "record", label = "Record Things", tooltip = "t", default = true, note = "Why." },
+				{ kind = "checkbox", key = "record", label = "Record Things", tooltip = "t", default = true, note = "Why.",
+					lines = { { label = "Target", description = "You wave at %s." }, { label = "No Target", description = "You wave." } } },
 				{ kind = "checkbox", key = "announce", label = "Announce Things", tooltip = "t", default = true, under = "record" },
 				{ kind = "choice", key = "mode", label = "Mode", tooltip = "t", default = 20,
 					values = { { value = 10, label = "One", description = "The first." }, { value = 20, label = "Two" },
@@ -1320,7 +1321,8 @@ describe("load order", function()
 	-- Fails if a tooltip's parts run together: Blizzard sets a blank line above each option and above its extra line, the
 	-- option's name in white and the extra line in green (Blizzard_Settings.lua, CreateOptionsInitTooltip).
 	it("a tooltip is laid out as Blizzard's, with a blank line above each option and above the note", function()
-		assert(made.record.tooltip == "t\n\n<green>Why.</green>", tostring(made.record.tooltip))
+		assert(made.record.tooltip == "t\n\n<white>Target</white>: You wave at %s.\n\n<white>No Target</white>: You wave.\n\n<green>Why.</green>",
+			tostring(made.record.tooltip))
 		assert(made.mode.tooltip == "t\n\n<white>One</white>: The first.", tostring(made.mode.tooltip))
 	end)
 	-- Fails if a checkbox or a choice under a checkbox stops greying with it, or stops hearing it change; a choice ignored
