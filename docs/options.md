@@ -125,6 +125,9 @@ Counts are of Blizzard's 568 `OPTION_TOOLTIP_*` strings in `tests/globalstrings.
 12. Make a `choice`'s label and stop names enough on their own, because its row shows no tooltip while the d-pad is on it (Steam Deck, 2026-12-23).
    - The d-pad selects the row and runs the row's enter script (`Blizzard_GamepadSmartNavigation/SmartNavigation.lua:697`, `:747-751`). `Settings.CreateSlider` puts the tooltip on the row's name and on the slider, never on the row (`Settings/Blizzard_SettingControls.lua:326-328`, `:366`, `:749-758`). A mouse shows it.
    - Blizzard's own rows made by that call have the same gap. Not yet looked at on the Deck. View Distance and its neighbors use another template, which sets it on the row (`Shared/Graphics.lua:366-368`).
+13. Give a `checkbox` `lines`, a list of `{ label, description }`, to show text the game prints for the thing it turns on, such as an emote's chat line.
+   - The kit sets them as it sets a `choice`'s stops, each a blank line below the last with its name in white.
+   - Use only the game's own text and names in them. The word rules do not check them.
 
 ## Notes
 
