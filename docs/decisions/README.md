@@ -172,6 +172,7 @@ One file per decision across the toolkit and its modules, numbered by date, in t
 | 0137 | [Omniadjustor's marks glow with Blizzard's spell proc glow](0137-omniadjustors-marks-glow-with-the-spell-proc-glow.md) | Omniadjustor | accepted, not checked in game |
 | 0037 | [Overlays are our own frames over Blizzard's buttons](0037-overlays-are-our-own-frames-over-blizzard-s-buttons.md) | Omniadjustor | superseded by 0138 |
 | 0138 | [A mark is a texture on Blizzard's button](0138-a-mark-is-a-texture-on-blizzards-button.md) | every module that marks an item button | accepted, bags and loot seen on the Steam Deck |
+| 0151 | [A check means the player has it, and gray means it can't be used now](0151-a-check-means-the-player-has-it.md) | every addon | accepted |
 | 0049 | [One key setting: the binding; with none bound, Interact fishes, or F when Interact has no key](0049-one-key-setting-the-binding-f-fishes-when-none-is-bound-inte.md) | Tackletron | accepted |
 
 ## Chat
