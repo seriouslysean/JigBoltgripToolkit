@@ -28,6 +28,7 @@ These outrank everything below. The first five outrank the rest.
 5. Be clear (conformance).
    - Say one thing plainly in every label, line and doc.
 6. Do one job the game leaves undone, and do it well (quality bar).
+   - Add to the game's own windows, and never replace them.
    - Leave anything else out, or make it its own module.
 7. Keep it simple.
    - Build the smallest version that does the job.
@@ -474,6 +475,9 @@ Under the Gamepad UI (Steam Deck), anything addon code adds to Blizzard's Settin
   - Place the frame again on `PLAYER_REGEN_ENABLED`.
   - Say why once a session if the control's window is open when combat starts.
 - Draw a mark as a texture the item button makes, and use the module's own frame on `UIParent` only where a texture can't do the job.
+- Give a mark or a color the same meaning in every addon (decision 0151).
+  - Put a check on something the player has, such as a known recipe or an owned look.
+  - Gray out something the player can't use now, such as a recipe out of reach.
 - Keep a decoration on a Blizzard frame in the module's weak table keyed by that frame.
 - Make a module's panel a child of a Blizzard window, never a window of its own, because Forever shows one window at a time.
   - Share the gamepad record of a window the panel extends.
