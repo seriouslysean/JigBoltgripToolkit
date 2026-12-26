@@ -32,8 +32,8 @@ end)
 teardown(function() os.execute(("rm -rf %q"):format(root)) end)
 
 -- A module in a worktree inside its clone embeds the files of `embeds` and pins `pins` in its workflows. Its TOC lists
--- `sharing`, if given, after Work.lua.
-local function Run(embeds, pins, stale, sharing)
+-- `sharing`, if given, after Work.lua, and `prose` is a line of its docs and a comment in its code.
+local function Run(embeds, pins, stale, sharing, prose)
 	local clone, worktree = root .. "/Mod", root .. "/Mod/.claude/worktrees/w"
 	Sh(("mkdir -p %q && git -C %q init -q && %s -C %q commit -q --allow-empty -m x && git -C %q worktree add -q %q")
 		:format(clone, clone, GIT, clone, clone, worktree))
@@ -57,6 +57,10 @@ local function Run(embeds, pins, stale, sharing)
 		file:close()
 	end
 	if stale then Sh(("echo '# stale' >> %q/tests/module-check.sh"):format(lib)) end
+	if prose then
+		Sh(("echo %q > %q/docs/note.md && echo %q >> %q/Core.lua && git -C %q add docs Core.lua")
+			:format(prose, worktree, "-" .. prose, worktree, worktree))
+	end
 	local out = Sh(("cd %q && %q Libs/JigBoltgripToolkit/tests/conformance.lua ."):format(worktree, lua))
 	os.execute(("rm -rf %q"):format(clone))
 	return out
@@ -102,6 +106,22 @@ describe("the sharing file's place in the TOC", function()
 		it("gets a " .. verdict .. " for " .. sharing:gsub("\n", ", then "), function()
 			local out = Run("new", "new", false, sharing)
 			assert.truthy(out:find(verdict .. " ChatThrottleLib loads before the kit's sharing file", 1, true), out)
+		end)
+	end
+end)
+
+describe("the person words of a module's docs", function()
+	-- Fails if a module's docs may say who acts, or may not tell the module's own frame from Blizzard's.
+	for prose, verdict in pairs({
+		["- Label a find by how near its finder is to me."] = "FAIL",
+		["- Run it when the owner asks."] = "FAIL",
+		["- Hide it once we're done."] = "FAIL",
+		["- Anchor our frame to the hint, which moves to its owner."] = "PASS",
+	}) do
+		it("get a " .. verdict .. " for " .. prose, function()
+			local out = Run("new", "new", false, nil, prose)
+			assert.truthy(out:find(verdict .. " docs and comments hold no person word", 1, true), out)
+			assert.truthy(out:find("PASS Core.lua: comments carry no history", 1, true), out)
 		end)
 	end
 end)

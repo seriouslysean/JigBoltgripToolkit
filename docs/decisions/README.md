@@ -193,7 +193,7 @@ One file per decision across the toolkit and its modules, numbered by date, in t
 | 0141 | [A device speaks only of the world](0141-a-device-speaks-only-of-the-world.md) | all modules | accepted, where its notice goes amended by 0146 |
 | 0146 | [The game's side ends the device's line in parentheses](0146-the-game-s-side-ends-the-device-s-line-in-parentheses.md) | all modules | accepted, not checked in game |
 | 0147 | [A beta's log keeps what an addon says](0147-a-beta-s-log-keeps-what-an-addon-says.md) | kit, every module | accepted, not checked in game |
-| 0150 | [A working build takes pictures itself](0150-a-working-build-takes-pictures-itself.md) | kit, every module's working build | accepted, not checked in game |
+| 0150 | [A working build takes pictures itself](0150-a-working-build-takes-pictures-itself.md) | kit, every module's working build | accepted, amended 2026-12-26 |
 | 0109 | [A required line always speaks](0109-a-required-line-always-speaks.md) | all modules | accepted, each line's kind not yet settled |
 | 0110 | [A plain notice names its addon inside the sentence](0110-a-plain-notice-names-its-addon-inside-the-sentence.md) | all modules | accepted |
 

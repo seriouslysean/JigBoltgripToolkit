@@ -14,7 +14,7 @@ The steps for taking a newer kit, copying test builds and reading what they logg
 ## Test copies
 
 - Copy a test build with `scripts/deploy-deck` for the Deck or `scripts/deploy-mac` for the Mac. Both run the kit's `tests/deploy.sh`, and `deploy-mac` refuses a link.
-- Copy a build to the Deck when asked, with the game running or not. A reload loads it, and a new addon's folder needs the game restarted.
+- Copy a build to the Deck when asked, with the game running or not. A reload loads it, new Lua files included (Deck, 71619, 2026-12-26), and a new addon's folder needs the game restarted.
 - The copy's TOC version becomes `<short>[+]@SS <full hash> <UTC time>`.
   - `+` marks uncommitted work, which the copy keeps as a snapshot commit under `refs/deck/`.
   - With `--release` it is `0.0.0-<short>...` and the TOC's debug block is left out, so the copy logs and looks as a release does. Take page shots on one ([assets.md](assets.md)).

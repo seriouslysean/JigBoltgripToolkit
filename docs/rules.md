@@ -217,8 +217,7 @@ These follow community practice for WoW addons and Lua, because Blizzard publish
 - Run the quickest check that can prove a change wrong first, and prove a kit change in the kit or one module before every module takes it.
 - Leave `scripts/check`, which runs every check, to the push. The pre-push hook and CI run it.
 - Run `scripts/check` by hand only where no hook runs it.
-- Copy the hook `.githooks/pre-push` byte for byte from splitleafhq/.github.
-- Turn the hook on once per clone with `git config core.hooksPath .githooks`, unless the machine's own pre-push hook already runs `scripts/check`.
+- Keep no copy of the hook in a repository, because the machine's own pre-push hook runs `scripts/check` in every clone.
 - Never skip the hook.
 - Copy a build into the game's `AddOns` folder with `scripts/deploy-mac` or `scripts/deploy-deck`, never a link ([game.md](game.md), "Repository and CI").
 - Give a new script its execute bit with `git update-index --chmod=+x`.
@@ -235,7 +234,7 @@ These follow community practice for WoW addons and Lua, because Blizzard publish
 - Lint the kit's workflows with actionlint in its `scripts/check`.
 - Let Dependabot (`.github/dependabot.yml`) alone refresh the kit's actions pinned by commit, weekly.
 - Give a module no Dependabot file, because its only actions are the kit's workflows and `tools/sync-modules.sh` moves that pin together with the kit files.
-- Start a new module with `tools/new-module.sh`, which copies `skeleton/`, embeds the kit, LibStub and AceLocale, turns the hook on and runs the check.
+- Start a new module with `tools/new-module.sh`, which copies `skeleton/`, embeds the kit, LibStub and AceLocale and runs the check.
 - Name specs `tests/*_spec.lua`.
 - Wrap a spec's `it` and `setup` functions to set the client's globals on the real global table.
 - Never let a stand-in share a value with the code under test, because a shared color once hid a bug until it showed in game.
@@ -288,7 +287,7 @@ It also checks these.
 - Every `L["text"]` in code is a key in `Locales/enUS.lua`.
 - Every `read_globals` name in `.luacheckrc` appears in the module's Lua, tests or tools.
 - No tracked file holds another addon's name.
-- No line in docs or comments names who decided, and in the kit, none holds a person word.
+- No line in docs or comments names who decided or holds a person word. A module may write "our" for its own frames and code against Blizzard's.
 
 # Part 3. WoW addon standards
 
@@ -846,7 +845,7 @@ Conformance checks these.
 
 - Name the TOC file for the title's letters and digits, where only the case may differ.
 - Keep `README.md`, `AGENTS.md`, a one-line `CLAUDE.md`, `LICENSE`, `.pkgmeta`, `.luacheckrc`, `.busted`, `.gitignore` and `.editorconfig`.
-- Keep `scripts/check`, `scripts/deploy-deck`, `scripts/deploy-mac`, `.githooks/pre-push` and `.github/workflows/ci.yml`.
+- Keep `scripts/check`, `scripts/deploy-deck`, `scripts/deploy-mac` and `.github/workflows/ci.yml`.
 - Put every other document in lowercase `docs/`.
 - Open `AGENTS.md` with the kit's opening, then rules, file layout and a table of the docs.
 - Ship `Libs/Ace3-LICENSE.txt` with embedded Ace3.
