@@ -53,6 +53,7 @@ What WoW Forever's client does, measured or read in Blizzard's code. Put game fa
 - `GAME_PAD_ACTIVE_CHANGED (isActive)` fires on switching between gamepad and keyboard and mouse. Working-build logs record it as `input device=…`.
 - The Steam Deck's key picker has no Print Screen. Bind a numpad key (Num Pad \* ignores Num Lock) to a back button with Double Press, and WoW's Screen Shot to that key.
   - Each screenshot is logged (`SCREENSHOT_SUCCEEDED`) with the file's time stamp.
+  - An addon may call `Screenshot()` itself, with no key pressed (read in source, `ClientDocumentation.lua:95`, build 71619).
 - An addon-made `ScrollBox` is refused at selection. `EnsureIsSecure` under `SelectButton` prints "Interface action failed because of an AddOn". Its rows are found (Deck, 71139, 2026-11-30).
 - A plain `ScrollFrame` scrolled by engine calls navigates clean, over a hundred moves (Deck, 71139, 2026-11-30). Recipe Vacuum's list, with real buttons near the view only, took 88 and 104 cursor moves with no refusal.
 - A pool of one screenful of relabelled rows left the d-pad stuck at the last row shown (Steam Deck, 2026-11-26).

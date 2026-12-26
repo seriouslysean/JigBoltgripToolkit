@@ -13,9 +13,9 @@ files["JigBoltgripToolkit.lua"] = {
 		"JigBoltgripToolkit_OnAddonCompartmentEnter", "JigBoltgripToolkit_OnAddonCompartmentLeave" },
 	read_globals = { "C_AddOnProfiler", "C_AddOns", "C_CVar", "C_Timer", "ChatFrameUtil", "CreateFrame", "CreateSettingsButtonInitializer",
 		"CreateSettingsListSectionHeaderInitializer", "date", "debugprofilestop", "debugstack", "CHAT_FRAMES", "DEFAULT_CHAT_FRAME", "DisplayInterfaceActionBlockedMessage", "Enum",
-		"EventRegistry", "EventUtil", "GamepadSharedUtility", "GameTooltip", "GameTooltip_Hide", "GameTooltip_SetTitle", "GetTime", "InCombatLockdown",
+		"EventRegistry", "EventUtil", "GamepadSharedUtility", "GameTooltip", "GameTooltip_Hide", "GameTooltip_SetTitle", "GetFramerate", "GetTime", "InCombatLockdown",
 		"GRAY_FONT_COLOR", "hooksecurefunc", "InputUtil", "INTERFACE_ACTION_BLOCKED", "issecretvalue", "issecurevariable",
-		"LibStub", "LIGHTGRAY_FONT_COLOR", "RESET", "ScriptErrorsFrame", "ScrollUtil", "Settings",
+		"LibStub", "LIGHTGRAY_FONT_COLOR", "RESET", "Screenshot", "ScriptErrorsFrame", "ScrollUtil", "Settings",
 		"SMART_NAV_INPUT_DIRECTION", "SmartNavigation", "strtrim", "UIParent", "UISpecialFrames", "UnitName",
 		"UpdateAddOnMemoryUsage" },
 }

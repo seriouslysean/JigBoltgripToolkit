@@ -47,6 +47,7 @@ local function NewClient()
 	C_Timer = { After = function() end }
 	GetTime = GetTime or os.clock -- the kit's frame sum tells frames apart by it
 	GetServerTime = os.time -- released work files read it at load
+	GetFramerate, Screenshot = function() return 60 end, function() end
 	-- Blizzard's Settings page order (GameplaySettingsGroup.lua), enUS titles.
 	CUSTOM_GAMEPLAY_SETTINGS_ORDER = { ["Combat"] = 10, ["Keybindings"] = 14 }
 	SETTINGS_KEYBINDINGS_LABEL = "Keybindings"
@@ -2036,7 +2037,7 @@ describe("load order", function()
 			Load(CURRENT)
 			local kit = LoadWork("Alpha")
 			kit:StartLog(kit:RegisterModule("Alpha"), {}, {})
-			client.core = LibStub("JigBoltgripToolkit-2.0")
+			client.core, client.kit = LibStub("JigBoltgripToolkit-2.0"), kit
 			client.log = client.core.logs.Alpha
 			client.fire = function(event, ...)
 				for _, frame in ipairs(frames) do
@@ -2098,6 +2099,58 @@ describe("load order", function()
 			client.stack = "[Interface/AddOns/Overlay/Loot.lua]:33: in function 'func'\n[Interface/AddOns/Alpha/Core.lua]:5: in function 'w'"
 			DisplayInterfaceActionBlockedMessage()
 			assert(Holds(client.log, "interface blocked text=refused owner=Alpha"), "ours on the stack is the owner")
+		end)
+	end)
+
+	-- Fails if whoever is testing has to press a key for a fault or a test step, if a run of them freezes the game with a
+	-- picture each, if a fight gets one, or if a player's build takes any.
+	it("a working build takes the picture itself, a few at most and none in a fight", function()
+		local taken = 0
+		FullBuild(function(client)
+			Screenshot = function() taken = taken + 1 end
+			local function Break(text) client.core:OnLuaError(text, "Interface/AddOns/Alpha/Core.lua:1: x") end
+			Break("one")
+			assert(taken == 1 and Lines(client.log, "picture why=lua_error count=1 frame_ms=") == 1, table.concat(client.log.lines, "\n"))
+			Break("two")
+			assert(taken == 1 and Lines(client.log, "picture skipped why=lua_error reason=just_taken") == 1, "a picture for each of a run")
+			client.now, client.fighting = client.now + 10, true
+			Break("three")
+			assert(taken == 1 and Lines(client.log, "reason=fight") == 1, "a picture in a fight")
+			client.fighting = false
+			client.fire("ADDON_ACTION_BLOCKED", "Alpha", "Thing()")
+			assert(taken == 2 and Lines(client.log, "picture why=blocked") == 1, "no picture of a block")
+			local alpha = client.log.module
+			client.kit:PictureWhen(alpha, { { "al-focus", "loot closed", focus = true, bag = 2 }, { "al-end", "work done" } })
+			alpha.log.working("loot closed", "bag", 2, "focus", false)
+			alpha.log.working("loot opened", "bag", 2, "focus", true)
+			assert(Lines(client.log, "al-focus") == 0, "a picture of another moment")
+			alpha.log.working("loot closed", "bag", 2, "focus", true)
+			assert(taken == 2 and Lines(client.log, "picture skipped why=al-focus reason=just_taken") == 1, "the gap does not hold a step's picture")
+			-- The fight starts between the line and its picture.
+			local frame
+			C_Timer = { After = function(_, fn) frame = fn end }
+			client.now = client.now + 10
+			alpha.log.working("loot closed", "bag", 2, "focus", true)
+			client.core:TakePicture(alpha, "same frame")
+			assert(Lines(client.log, 'why="same frame" reason=just_taken') == 1, "two pictures in one frame")
+			client.fighting = true
+			frame()
+			assert(taken == 2 and Lines(client.log, "picture skipped why=al-focus reason=fight") == 1, "a picture in a fight that had just begun")
+			client.fighting, C_Timer = false, { After = function(_, fn) fn() end }
+			for _ = 1, 2 do
+				client.now = client.now + 10
+				alpha.log.beta("loot closed", "bag", 2, "focus", true)
+			end
+			assert(taken == 3 and Lines(client.log, "picture why=al-focus") == 1, "a step held back once is lost, or taken twice")
+			for _ = 1, 30 do
+				client.now = client.now + 10
+				client.core:TakePicture(alpha, "more")
+			end
+			assert(taken == 20, "no end to a session's pictures")
+			client.log.tester, taken, client.core.pictures.count = true, 0, 0
+			client.now = client.now + 10
+			client.core:TakePicture(alpha, "a player's")
+			assert(taken == 0, "a player's build took a picture")
 		end)
 	end)
 

@@ -795,6 +795,15 @@ What a report needs.
 - A working build's peak watch reads the addon's `PeakTime` once a second and writes a rise to 10 ms or more, at most 40 a session.
   - `peak rose to_ms=76.1 tier=hitch timed_ms=5.0 timed_part=BIG login=false capped=-`
   - A large `to_ms` beside a small `timed_ms` is code the kit does not time.
+- `lib:PictureWhen(module, rows)` says which moment shows each open test step, and a working build takes a screenshot at it ([decision 0150](decisions/0150-a-working-build-takes-pictures-itself.md)) (MINOR 163).
+  - Give each row the step's id, an event the module writes with `ns.module.log`, and the values its line must hold, as in `{ "om-next", "loot closed", focus_now = true }`.
+  - Add a second row for the step gone wrong, as in `{ "om-next-lost", "loot closed", focus_now = false }`.
+  - Pick a line written while the result is on the screen. Write one where there is none.
+  - Take a row out once its step has passed.
+  - Each row is taken once a session. One held back waits for the next such line.
+  - The kit takes its own for a Lua error, a blocked action and a refused interface action.
+  - It takes one in 10 seconds and 20 a session for all addons together, and none in a fight.
+  - It writes `picture why=lua_error count=1 frame_ms=41.0 usual_ms=16.7`, or `picture skipped` with the reason.
 - The `zone` line gives IDs first (uiMapID, explored area IDs), then names, and adds `instance_type` and `instance_id` inside an instance (MINOR 109).
 - A d-pad move whose cursor is tainted writes one `pad move` line with `dir`, `to`, `cursor=tainted` and `tainted_by`, and any other move writes none.
 - The `builds` line gives the corner's code and the version of every working build, at login and when either changes ([setup.md](setup.md), "Test copies") (MINOR 160).
