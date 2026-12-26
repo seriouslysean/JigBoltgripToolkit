@@ -303,6 +303,7 @@ Read from source, `forever` branch, 2026-11-30.
   - `UnitPower` hides each power type not flagged as never secret, and the documentation names no combat condition (`SecretWhenUnitPowerRestricted`, `SecretPredicatesDocumentation.lua`).
   - `UnitPowerMax` hides the maximum only for a unit no player controls, unless the power type is flagged (`SecretWhenUnitPowerMaxRestricted`, source only).
   - Draw it without reading it: pass `UnitPowerPercent` with a `C_CurveUtil` curve to a call that takes secrets, such as `SetAlpha` (Druidic Manalyzer).
+- Ask `C_Secrets.ShouldAurasBeSecret()` before a `C_UnitAuras` call that names an aura by its index, slot or instance: such a call raises an error while auras are secret (`RequiresUnitAuraAccess`, `FailureMode` "Error", `SecretPredicatesDocumentation.lua:48`, build 71619, source only).
 
 ## Item data
 

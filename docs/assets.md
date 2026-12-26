@@ -101,7 +101,8 @@ Rules.
 - Add up to three more, one per thing the module does, showing the result.
 - Never show an options page.
 - Crop to the module's own windows.
-- Show no character's name, other player or other addon.
+- Show no character's name and no other player.
+- Show another addon only when it belongs to the toolkit and the page names it.
 - Show only the module's lines in a chat image.
 - Tile up to four into `main.png`, in the order a player meets them, no two alike.
 
