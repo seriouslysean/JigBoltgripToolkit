@@ -110,9 +110,9 @@ Counts are of Blizzard's 568 `OPTION_TOOLTIP_*` strings in `tests/globalstrings.
    - Keep a sentence to 20 words. 94 in 100 of Blizzard's tooltips fit.
 4. Open with a condition only where the nearest Blizzard tooltip does.
    - "Check this" and "Check to" 15, "When" 14, "If" 8.
-5. Write two sentences at most. Nearly nine in ten of Blizzard's are one.
+5. Write one or two sentences, and three at most. Of Blizzard's 568, 555 are one or two.
    - Use the second for a consequence: "Disabling this can sometimes improve performance." Blizzard opens it "Disabling this" 11 times.
-6. Keep it to 120 characters. Nine in ten of Blizzard's fit.
+6. Keep it to 180 characters, and to 120 where that says it all. Of Blizzard's 568, 549 fit 180 and 515 fit 120.
 7. Start with a capital. End with a period (Blizzard: 459).
 8. Put another setting's label in double quotes (Blizzard: 21).
    - `OPTION_TOOLTIP_AUTO_LOOT_ALT_KEY`: Use the "ALT" key to Loot when "Auto Loot" is checked, and to Auto Loot when it is not.
