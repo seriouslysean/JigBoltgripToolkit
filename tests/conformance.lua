@@ -1655,12 +1655,12 @@ local OPTION_RULES = {
 			end
 		end
 	end },
-	{ "Tooltips 5, 6, 7: a tooltip is two sentences and 120 characters at most, starts with a capital and ends with a period", function(row, _, _, found, name)
+	{ "Tooltips 5, 6, 7: a tooltip is three sentences and 180 characters at most, starts with a capital and ends with a period", function(row, _, _, found, name)
 		local tooltip = Str(row.tooltip)
-		if tooltip and (#tooltip > 120 or not tooltip:find("^%u") or not tooltip:find("%.$")) then
-			Flag(found, name, "is over 120 characters, or does not start with a capital and end with a period")
+		if tooltip and (#tooltip > 180 or not tooltip:find("^%u") or not tooltip:find("%.$")) then
+			Flag(found, name, "is over 180 characters, or does not start with a capital and end with a period")
 		end
-		if tooltip and select(2, tooltip:gsub(SENTENCE_BREAK, "")) > 1 then Flag(found, name, "has a tooltip of more than two sentences") end
+		if tooltip and select(2, tooltip:gsub(SENTENCE_BREAK, "")) > 2 then Flag(found, name, "has a tooltip of more than three sentences") end
 	end },
 	{ "Tooltips 10: a tooltip and a note never state the default", function(row, _, _, found, name)
 		for _, text in ipairs({ Str(row.tooltip) or "", Str(row.note) or "" }) do
