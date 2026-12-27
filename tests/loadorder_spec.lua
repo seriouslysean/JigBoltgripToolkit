@@ -2704,6 +2704,32 @@ describe("load order", function()
 		end)
 	end)
 
+	-- Fails if an addon keeps a pad button while a menu needs it, or raises where the game has no gamepad bars.
+	it("a gamepad menu is open when the game's own bars can't be used, and while a layout or a bar is edited", function()
+		SharedHold(function(client)
+			local usable, open = true, {}
+			open[1] = client.kit.GamepadMenuOpen()
+			GamepadMainActionBarFrame = { GetActionBars = function()
+				return { topBar = { IsActionBarUsable = function() return usable end } }
+			end }
+			open[2] = client.kit.GamepadMenuOpen()
+			usable = false
+			open[3] = client.kit.GamepadMenuOpen()
+			usable, GamepadMainActionBarFrame.editModeActive = true, true
+			open[4] = client.kit.GamepadMenuOpen()
+			GamepadMainActionBarFrame.editModeActive = false
+			local editing = true
+			GamepadActionBarEditFrame = { IsVisible = function() return editing end }
+			open[5] = client.kit.GamepadMenuOpen()
+			editing = false
+			open[6] = client.kit.GamepadMenuOpen()
+			GamepadMainActionBarFrame, GamepadActionBarEditFrame = nil, nil
+			for index, want in ipairs({ false, false, true, true, true, false }) do
+				assert(open[index] == want, "case " .. index .. " answered " .. tostring(open[index]))
+			end
+		end)
+	end)
+
 	-- Fails if the first block of a fight walks every table (about 200 ms, decision 0122), or the report is lost with it.
 	it("a block in a fight is reported at once and its tables walked as the fight ends", function()
 		FullBuild(function(client)

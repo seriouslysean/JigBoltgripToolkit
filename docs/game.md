@@ -48,6 +48,10 @@ What WoW Forever's client does, measured or read in Blizzard's code. Put game fa
 - Not seen in game, whether the scan names the writer of the `OverrideActionBarButton3:SetAttribute()` block, and what one scan costs on the Deck.
 - A gamepad bar trigger held with a face button arrives as that button's binding, RT + X as `PAD3`, LT + X as `SHIFT-PAD3` (Tackletron, 2026-11-26).
   - `GamepadMode.OnCrossBarModifierChanged`, run by the `GAMEPADLEFTMOD`/`GAMEPADRIGHTMOD` bindings, is the hookable moment a trigger changes.
+- 1.60.2 removes `GamepadSharedUtility.InputBindingManager` and keeps its replacement private (source, test client build 71567, `Blizzard_GamepadSharedUtility/GamepadSharedUtility.lua`, `Blizzard_GamepadInputStack/Secure.lua`).
+  - A gamepad bar's `IsActionBarUsable()` gives the same answer on 1.60.1 and 1.60.2 in play and in menus (source, `Blizzard_GamepadActionBars/MainActionBarFrame.lua`, `AreActionBarsUsable`).
+  - It is always true in Edit Mode. On 1.60.1 it is also true while `GamepadActionBarEditFrame` takes the buttons (source, `Blizzard_Gamepad/Utility/Bindings/HoldBindings.lua`, `SetOverrideAllowLeftRightModifiers`).
+  - `Gamepad.PreferredGamepadInteractTargetChanged` does not fire for Edit Mode. An addon that waits for that event listens to `EditMode.Enter` and `EditMode.Exit` too, and asks a frame later (source, `MainActionBarFrame.lua`, `Blizzard_EditMode/Shared/EditModeManager.lua:105`, `:124`).
 - A normal key binding on a pad button loses to the gamepad bars' binding context (`GamepadModeInGameCore`). Only an override binding outranks it (Tackletron, 2026-11-26).
   - Set an override click on the addon's own secure frame, out of combat.
 - `GAME_PAD_ACTIVE_CHANGED (isActive)` fires on switching between gamepad and keyboard and mouse. Working-build logs record it as `input device=…`.

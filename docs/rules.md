@@ -409,6 +409,7 @@ Known gaps.
 - Guard values the client may hide with `lib.Readable(value)`, `lib.Describe(value)` and `lib.GUID(guid)`, never a bare `issecretvalue`.
 - Read a game object's ID with `lib.ObjectID(guid)`, and tell the fishing bobber by `lib.BOBBER_ID`.
 - Check for the gamepad with `lib.IsGamepadUI()`.
+- Check for an open gamepad menu with `ns.toolkit.GamepadMenuOpen()`, and leave the pad's buttons alone while one is open.
 - Add a new path beside the old one until it is proven in game.
 - Keep a fallback for what the seed or cache lacks, so missing, late or bad data, or a game update, makes the module slower, not broken.
 
