@@ -129,7 +129,7 @@ Steps.
 
 Rules.
 
-- Name the project with the module's name, a hyphen, then two to five words a player would search for, such as "Transmogocle - Transmog Marks". Keep the slug the module's name alone.
+- Name the project with the module's name, a hyphen, then a few words a player would search for, such as "Transmogocle - Transmog Marks". Name a skill as the game does, such as "Pick Lock". Keep the slug the module's name alone.
   - CurseForge's search weighs the name most. With those words added on 2026-12-27, and nothing else changed, five addons moved up at once in the Forever results, such as Transmogocle from 33rd to 3rd for "transmog" and Druidic Manalyzer from 15th to 2nd for "druid mana".
   - CurseForge's form advises against category words in a name. Other addons use them, and every public project stayed approved.
 - Use the brief description as the summary, word for word.

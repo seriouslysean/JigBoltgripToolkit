@@ -10,16 +10,16 @@ For developers: each addon embeds a core, loaded once per game session, a work f
 
 | Module | What it does |
 |---|---|
-| [Recipe Vacuum](https://github.com/seriouslysean/RecipeVacuum) | Remembers the recipes you come across and where you saw them |
-| [Tackletron](https://github.com/seriouslysean/Tackletron) | Keeps your pole, lure and food handy for fishing |
-| [Sparklescope 6000](https://github.com/seriouslysean/Sparklescope6000) | Makes the things you gather easy to spot |
-| [Buzzbuckle](https://github.com/seriouslysean/Buzzbuckle) | Tells you which creatures might have what your quest needs |
-| [Buffulator](https://github.com/seriouslysean/Buffulator) | Buffs players who need yours and thanks those who buff you |
-| [Omniadjustor](https://github.com/seriouslysean/Omniadjustor) | Disenchants, picks locks and reads scrolls from your bags with one key |
-| [Transmogocle](https://github.com/seriouslysean/Transmogocle) | Spots the looks you have not collected |
-| [Druidic Manalyzer](https://github.com/seriouslysean/DruidicManalyzer) | Watches your mana while you are shapeshifted |
-| [Grab-o-Matic](https://github.com/seriouslysean/GrabOMatic) | Sells junk and repairs your gear at a vendor |
-| [Pocket Posturizer](https://github.com/seriouslysean/PocketPosturizer) | Opens a wheel of emotes with one key |
+| [Recipe Vacuum](https://github.com/seriouslysean/RecipeVacuum) | Finds unlearned recipes and where to get them |
+| [Tackletron](https://github.com/seriouslysean/Tackletron) | Fishes with one key or controller button |
+| [Sparklescope 6000](https://github.com/seriouslysean/Sparklescope6000) | Sparkles on herbs, ore, containers and your fishing bobber |
+| [Buzzbuckle](https://github.com/seriouslysean/Buzzbuckle) | Marks the mobs and NPCs your quests still need |
+| [Buffulator](https://github.com/seriouslysean/Buffulator) | Buffs players who need it and thanks those who buff you |
+| [Omniadjustor](https://github.com/seriouslysean/Omniadjustor) | Disenchants, unlocks and comprehends items in your bags |
+| [Transmogocle](https://github.com/seriouslysean/Transmogocle) | Spots the transmog appearances you haven't collected |
+| [Druidic Manalyzer](https://github.com/seriouslysean/DruidicManalyzer) | Shows your mana in cat and bear form |
+| [Grab-o-Matic](https://github.com/seriouslysean/GrabOMatic) | Sells junk and repairs gear at a vendor |
+| [Pocket Posturizer](https://github.com/seriouslysean/PocketPosturizer) | Sends emotes from a wheel |
 | [Bindarang](https://github.com/seriouslysean/Bindarang) | Sets out your gamepad action bars and puts them back |
 
 Each module's README follows `tests/readme-template.md`.
