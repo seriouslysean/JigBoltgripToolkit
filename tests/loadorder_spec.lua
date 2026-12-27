@@ -2777,6 +2777,7 @@ describe("load order", function()
 			C_AddOns = setmetatable({ IsAddOnLoaded = function() return false end }, { __index = kept.C_AddOns })
 			EventUtil = setmetatable({ ContinueOnAddOnLoaded = function(_, fn) fn() end }, { __index = kept.EventUtil })
 			hooksecurefunc = function(object, name, hook)
+				if type(object) ~= "table" then return end
 				local original = object[name]
 				object[name] = function(...) original(...) hook(...) end
 			end
@@ -2824,7 +2825,10 @@ describe("load order", function()
 			pad.saw = function() local did = table.concat(pad.did, " ") pad.did = {} return did end
 			pad.watching = function() return watch.shown end
 			client.pad = true
-			local ok, problem = xpcall(function() body(client, pad) end, debug.traceback)
+			local ok, problem = xpcall(function()
+				client.kit:StartLog(client.alpha, {}, {}) -- its own d-pad hook runs beside the hold in every addon
+				body(client, pad)
+			end, debug.traceback)
 			for _, name in ipairs(names) do _G[name] = kept[name] end
 			assert(ok, problem)
 		end)
@@ -2844,6 +2848,13 @@ describe("load order", function()
 				{ "a hold with nothing picked", "", function() pad.hold() pad.release("PAD6") end },
 				{ "a hold and down", "Wheel", function() pad.hold() pad.press("PAD4") pad.release("PAD4", "PAD6") end },
 				{ "a hold and left, which nobody asked for", "game1", function() pad.hold() pad.press("PAD1") pad.release("PAD1", "PAD6") end },
+				{ "left, first offered during the hold", "", function()
+					pad.hold()
+					client.kit:SetPadChoice(client.alpha, "left", "Lure")
+					pad.frame()
+					pad.press("PAD1") pad.release("PAD1", "PAD6")
+					client.kit:SetPadChoice(client.alpha, "left", nil)
+				end },
 				{ "down right after a hold", "game4", function() pad.hold() pad.release("PAD6") pad.press("PAD4") pad.release("PAD4") end },
 				{ "down right after a tap", "menu game4", function() pad.press("PAD6") pad.release("PAD6") pad.press("PAD4") pad.release("PAD4") end },
 			}) do
@@ -2858,18 +2869,20 @@ describe("load order", function()
 	end)
 
 	-- Fails if a second press in the same hold acts, whether it is the same direction, another one before the next frame, or one
-	-- that the first click offered.
+	-- that the first click offered, or if an addon goes on showing directions after one is used.
 	it("one hold does one thing", function()
 		PadHold(function(client, pad)
-			client.kit:SetPadChoice(client.beta, "down", "Wheel")
+			local heard = {}
+			client.kit:SetPadChoice(client.beta, "down", "Wheel", function(phase) heard[#heard + 1] = phase end)
 			client.kit:SetPadChoice(client.alpha, "up", "Pole")
 			pad.frame()
 			pad.hold()
 			pad.press("PAD2") pad.release("PAD2") pad.press("PAD4") pad.release("PAD4")
+			assert(table.concat(heard, " ") == "begin full end", "the addon heard " .. table.concat(heard, " "))
 			pad.frame()
 			pad.press("PAD2") pad.release("PAD2", "PAD6")
 			local did = pad.saw()
-			assert(did == "Pole", "one hold did " .. did)
+			assert(did == "Pole" and #heard == 3, "one hold did " .. did .. ", and the addon heard " .. table.concat(heard, " "))
 			pad.clicks.Pole = (function(click)
 				return function()
 					client.kit:SetPadChoice(client.alpha, "up", nil)
@@ -2881,6 +2894,7 @@ describe("load order", function()
 			pad.hold()
 			pad.press("PAD2") pad.release("PAD2")
 			pad.frame()
+			pad.press("PAD2") pad.release("PAD2")
 			pad.press("PAD1") pad.release("PAD1", "PAD6")
 			did = pad.saw()
 			assert(did == "Pole", "the hold that put the pole on did " .. did)
