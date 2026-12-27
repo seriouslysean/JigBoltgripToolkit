@@ -36,6 +36,7 @@ One file per decision across the toolkit and its modules, numbered by date, in t
 | 0100 | [Our rows leave nothing that Options search reads unprotected](0100-our-rows-leave-nothing-search-reads-unprotected.md) | all modules | accepted, checks in game pending |
 | 0077 | [The panel steps aside while the map holds the profession window's slot](0077-the-panel-steps-aside-while-the-map-holds-the-profession-window-slot.md) | Recipe Vacuum | accepted, test pending |
 | 0083 | [Protected controls grey out in combat](0083-protected-controls-grey-out-in-combat.md) | all modules | accepted, Buffulator exception 0134 |
+| 0152 | [Holding Y gives each direction to one addon](0152-holding-y-gives-each-direction-to-one-addon.md) | kit, Tackletron, Pocket Posturizer | accepted, its riskiest part seen in game |
 
 ## Data
 

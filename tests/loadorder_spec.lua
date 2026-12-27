@@ -2730,6 +2730,158 @@ describe("load order", function()
 		end)
 	end)
 
+	-- The gamepad's keys on a stand-in for the client: a key clicks what its override names, press and release alike, and a
+	-- secure button passes a click on by its attributes (SecureTemplates.lua).
+	local function PadHold(body)
+		SharedHold(function(client)
+			local globals = { "CreateFrame", "GetTime", "GetBindingKey", "GetBindingAction", "SetOverrideBinding", "SetOverrideBindingClick",
+				"ClearOverrideBindings", "IsKeyDown", "Enum", "GamepadMode", "GamepadMainActionBarFrame", "C_AddOns" }
+			local kept, over, down, named, watch = {}, {}, {}, {}, nil
+			for _, name in ipairs(globals) do kept[name] = _G[name] end
+			local pad = { menus = 0, now = 0, did = {} }
+			local makeFrame = CreateFrame
+			CreateFrame = function(kind, name)
+				local frame = makeFrame(kind, name)
+				frame.scripts, frame.attributes, frame.shown = {}, {}, true
+				local setScript = frame.SetScript
+				frame.SetScript = function(self, script, fn)
+					self.scripts[script] = fn
+					if script == "OnEvent" then setScript(self, script, fn) elseif script == "OnUpdate" then watch = self end
+				end
+				frame.RegisterForClicks = function() end
+				frame.SetShown = function(self, shown) self.shown = shown end
+				frame.Show = function(self) self.shown = true end
+				frame.SetAttribute = function(self, key, value)
+					assert(not client.fighting, "an attribute was set in a fight")
+					self.attributes[key] = value
+				end
+				if name then named[name] = frame end
+				return frame
+			end
+			local function Override(_, _, key, target, mouseButton)
+				assert(not client.fighting, "a key was taken in a fight")
+				assert(not down[key], "a held key was bound anew")
+				over[key] = target and { target, mouseButton or "LeftButton" } or nil
+			end
+			SetOverrideBinding, SetOverrideBindingClick = Override, Override
+			ClearOverrideBindings = function() over = {} end
+			GetTime = function() return pad.now end
+			GetBindingKey = function(action) local key = "PAD" .. action:match("%d$") return not over[key] and key or nil end
+			GetBindingAction = function(key) return pad.own == key and "CLICK OwnButton:LeftButton" or "" end
+			IsKeyDown = function(key) return down[key] ~= nil end
+			Enum = { BindingContext = {} }
+			C_AddOns = setmetatable({ IsAddOnLoaded = function() return false end }, { __index = kept.C_AddOns })
+			local function Up() return false end
+			GamepadMode = { IsLeftModifierDown = function() return pad.trigger == true end, IsRightModifierDown = Up,
+				IsTargetingModifierDown = Up, IsHUDBindingModifierDown = Up }
+			local menuButton = { Click = function() pad.menus = pad.menus + 1 end }
+			GamepadMainActionBarFrame = { GetActionBars = function()
+				return { topBar = { IsActionBarUsable = function() return true end, Right = { ActionButton2 = menuButton } } }
+			end }
+			local function Click(bound, isDown)
+				local frame, mouseButton = named[bound[1]], bound[2]
+				if not frame then
+					if isDown and pad.clicks[bound[1]] then pad.clicks[bound[1]]() end
+					return
+				end
+				frame.scripts.PreClick(frame, mouseButton, isDown)
+				if not isDown and mouseButton == "LeftButton" and frame.attributes.type1 == "click" then frame.attributes.clickbutton1.Click() end
+			end
+			pad.clicks = {}
+			for _, name in ipairs({ "Pole", "Lure", "Wheel" }) do pad.clicks[name] = function() pad.did[#pad.did + 1] = name end end
+			pad.wait = function(seconds)
+				pad.now = pad.now + seconds
+				if watch.shown then watch.scripts.OnUpdate(watch, seconds) end
+			end
+			pad.press = function(key)
+				down[key] = over[key] or { "game" }
+				Click(down[key], true)
+				pad.wait(0.02)
+			end
+			pad.release = function(key)
+				local bound = down[key]
+				down[key] = nil
+				Click(bound, false)
+				pad.wait(0.1)
+			end
+			pad.taken = function(key) return over[key] ~= nil end
+			client.pad = true
+			local ok, problem = xpcall(function() body(client, pad) end, debug.traceback)
+			for _, name in ipairs(globals) do _G[name] = kept[name] end
+			assert(ok, problem)
+		end)
+	end
+	setfenv(PadHold, G)
+
+	-- Fails if letting go after a hold opens the target's menu, or a tap no longer does.
+	it("a tap of Y still opens the target's menu, and a hold gives the directions to the addons", function()
+		PadHold(function(client, pad)
+			client.kit:SetPadChoice(client.alpha, "up", "Pole")
+			assert(client.kit:SetPadChoice(client.beta, "down", "Wheel"), "the second addon was refused its own direction")
+			assert(not client.kit:SetPadChoice(client.beta, "up", "Wheel"), "two addons were given one direction")
+			pad.wait(0.1)
+			pad.press("PAD6") pad.release("PAD6")
+			assert(pad.menus == 1 and #pad.did == 0, "a tap did not open the menu once")
+			pad.press("PAD6") pad.press("PAD4") pad.release("PAD4")
+			assert(#pad.did == 0, "a direction acted before the hold was long enough")
+			pad.wait(0.5) pad.wait(0.02)
+			assert(client.kit.PadKey(6) == "PAD6" and client.kit.PadKey(4) == "PAD4", "a key taken here could not be told")
+			pad.press("PAD4") pad.release("PAD4") pad.release("PAD6")
+			assert(pad.menus == 1 and table.concat(pad.did, " ") == "Wheel", "the hold did " .. table.concat(pad.did, " ") .. ", menus " .. pad.menus)
+			assert(not pad.taken("PAD4") and not pad.taken("PAD2"), "a direction was kept after Y was let go")
+		end)
+	end)
+
+	-- Fails if the lure is used by the same hold that put the pole on, once the pole's click offers it.
+	it("one hold does one thing, though the click changes what is offered", function()
+		PadHold(function(client, pad)
+			client.kit:SetPadChoice(client.alpha, "up", "Pole")
+			pad.clicks.Pole = function()
+				pad.did[#pad.did + 1] = "Pole"
+				client.kit:SetPadChoice(client.alpha, "up", nil)
+				client.kit:SetPadChoice(client.alpha, "left", "Lure")
+			end
+			pad.wait(0.1)
+			pad.press("PAD6") pad.wait(0.5) pad.wait(0.02)
+			pad.press("PAD2") pad.release("PAD2")
+			pad.press("PAD1") pad.release("PAD1") pad.release("PAD6")
+			assert(table.concat(pad.did, " ") == "Pole", "one hold did " .. table.concat(pad.did, " "))
+			pad.press("PAD6") pad.wait(0.5) pad.wait(0.02)
+			pad.press("PAD1") pad.release("PAD1") pad.release("PAD6")
+			assert(table.concat(pad.did, " ") == "Pole Lure", "the next hold did " .. table.concat(pad.did, " "))
+		end)
+	end)
+
+	-- Fails if the kit keeps Y where the game or the player needs it, or a fight that starts during a hold opens the menu.
+	it("Y is the game's in a fight, with a trigger held, with nothing offered and under the player's own binding", function()
+		PadHold(function(client, pad)
+			local phases = {}
+			client.kit:SetPadChoice(client.alpha, "up", "Pole", function(phase) phases[#phases + 1] = phase end)
+			pad.wait(0.1)
+			pad.press("PAD6") pad.release("PAD6")
+			pad.press("PAD6")
+			client.fire("PLAYER_REGEN_DISABLED")
+			client.fighting = true
+			pad.release("PAD6")
+			assert(pad.menus == 1 and not pad.taken("PAD6"), "a fight during a hold opened the menu, or kept Y")
+			assert(table.concat(phases, " ") == "begin end begin end", "the addon heard " .. table.concat(phases, " "))
+			client.fighting = false
+			pad.wait(0.1)
+			assert(pad.taken("PAD6"), "Y was not taken after the fight")
+			pad.trigger = true
+			pad.wait(0.1)
+			assert(not pad.taken("PAD6"), "Y was kept with a trigger held")
+			pad.trigger, pad.own = false, "PAD6"
+			pad.wait(0.1)
+			assert(not pad.taken("PAD6"), "Y was taken from the player's own binding")
+			pad.own = nil
+			pad.wait(0.1)
+			client.kit:SetPadChoice(client.alpha, "up", nil)
+			pad.wait(0.1)
+			assert(not pad.taken("PAD6"), "Y was kept with nothing offered")
+		end)
+	end)
+
 	-- Fails if the first block of a fight walks every table (about 200 ms, decision 0122), or the report is lost with it.
 	it("a block in a fight is reported at once and its tables walked as the fight ends", function()
 		FullBuild(function(client)

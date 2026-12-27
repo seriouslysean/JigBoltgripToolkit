@@ -487,6 +487,12 @@ Under the Gamepad UI (Steam Deck), anything addon code adds to Blizzard's Settin
   - Arrange or mark the module's frames so the search answers right, by ignoring them or setting a cursor anchor at a wide row's left edge (`Blizzard_Settings_Shared/Blizzard_CategoryList.lua`).
 - Open the options page with `lib:OpenOptions(module)`, never `Settings.OpenToCategory` (conformance). Under the Gamepad UI the kit says where the page is instead.
 - Ask for the interface style where it is used and never keep it, because the client switches it without a reload.
+- Offer a quick action on a controller with `lib:SetPadChoice(module, direction, button, onHold)`, and take no controller button in the module for it (MINOR 164, decision 0152).
+  - Holding Y gives each d-pad direction to one addon. Up is Tackletron's fishing pole and down is Pocket Posturizer's wheel. Left and right are Tackletron's lure and food while the pole is on.
+  - Offer a direction only while its action can run, because the kit leaves Y to the game when nothing is offered.
+  - Name a button the module owns. The kit binds the direction to it once Y has been held for half a second.
+  - `onHold` hears `"begin"`, `"full"` and `"end"`, for the prompts a module draws.
+  - Read a gamepad bar slot's key with `lib:PadKey(slot)`, because `GetBindingKey` leaves out a key an override has taken.
 - Make a module's list a native `ScrollFrame` (`UIPanelScrollFrameTemplate` or `ScrollFrameTemplate`) holding the list's full height in one child.
   - Make real `Button`s only for items near the view, at their true positions, from `CreateUnsecuredFramePool`.
   - Never give a frame another item while it is in the window.

@@ -63,6 +63,7 @@ What WoW Forever's client does, measured or read in Blizzard's code. Put game fa
 - A pool of one screenful of relabelled rows left the d-pad stuck at the last row shown (Steam Deck, 2026-11-26).
 - The nearest-button search measures a button from its rect's center unless it has a custom cursor anchor (`SmartNavigation_SetCustomCursorAnchorPointForFrame`). Small controls beat a 270 px row (Deck, 71139, 2026-11-30).
 - `HandleScroll` centers the button the search lands on, so each re-entry can move a list half a view (Deck, 71139, 2026-11-30).
+- A frame that comes back gets the cursor on the button it was last on, else on its `SetTargetButtonForFrame` button (source, `SmartNavigation.lua:951-954`).
 - The wrapped `SelectTopLeftButton()` and `SetTargetButtonForFrame(activeInfo.frame, button)` move the cursor from addon code out of combat, clean (Deck, 2026-11-29, build not recorded).
 - `SetScrollFrameForFrame` on a Blizzard window's record points the right stick at an addon's scroll frame, clean (Deck, 71139, 2026-11-30).
 - The cursor stays drawn where a button was when that button hides (Deck, 2026-11-29).
@@ -81,6 +82,8 @@ All read from source.
 
 - Interact (slot 5) acts on release for a tap and at 0.5 s for a hold (`MainActionBarFrame.lua`, `SetupNonBindableInteractFunction`; `InputButtonUtility.lua`).
 - Inspect (slot 6) acts on release and opens the target's menu. With no target it does nothing (`SetupNonBindableInspect`).
+  - An addon's secure button bound to Inspect's key can pass a tap on as a `click` on `topBar.Right.ActionButton2`, with `useOnKeyDown` false. The menu opened on both taps with a target and on none of 10 holds of 0.77 s or more, 2 of them with a target. No action was blocked (Deck, 71619, 2026-12-26).
+- A gamepad bar button that is pressed keeps its release, even if its key is bound to something else in between (`MainActionBarFrame.lua`, `PressActionButton`). Take a key before its press or after its release.
 - While a targeting modifier is held, Inspect's icon becomes the next raid marker.
 - Both shoulders page the action bars. A shoulder picks a party member (`GamepadPersistentInputLegend.lua`).
 - The radial's choice acts on the direction's release and ignores a release it never saw pressed (`GamepadRadial.lua`, `OnButton`).
