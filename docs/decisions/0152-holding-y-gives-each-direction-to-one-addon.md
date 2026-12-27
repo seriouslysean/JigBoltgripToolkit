@@ -22,14 +22,15 @@ Read in `Blizzard_GamepadActionBars/MainActionBarFrame.lua` (`SetupNonBindableBa
 - Up is Tackletron's fishing pole, and down is Pocket Posturizer's wheel. Left and right are Tackletron's lure and food while the pole is on.
 - Holding B with the pole on still puts the weapons back.
 - The kit holds Y for every addon, and an addon offers a direction only while its action can run (`SetPadChoice`, MINOR 164).
-- One hold does one thing.
-- Y stays the game's in a fight, in a gamepad menu, with a trigger or a shoulder button held, beside ConsolePort, and where the player bound the button to an addon's own key.
+- One hold does one thing. Any direction pressed after it in the same hold does nothing.
+- Y stays the game's in a fight, in a gamepad menu, with a trigger or a shoulder button held, on a pet or stance bar, beside ConsolePort, and where the player bound the button to an addon's own key.
 
 ## Reasons
 
 - The game acts on Y only as it is let go, so a hold can be told from a tap before anything happens, and the target stays.
 - The key has to be taken before the press, because the pressed gamepad button keeps its release. Two addons can't both do that for one key.
 - A tap goes to the game's own button through a secure click, so the game opens its menu itself.
+- A trigger, a shoulder and the pet and stance bars give Y another action (`PageUnit.lua`, `ActionBarModKeyDownStateCheck`), so the kit has Y only while the top bar is the active one.
 
 ## Evidence
 

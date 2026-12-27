@@ -83,6 +83,7 @@ All read from source.
 - Interact (slot 5) acts on release for a tap and at 0.5 s for a hold (`MainActionBarFrame.lua`, `SetupNonBindableInteractFunction`; `InputButtonUtility.lua`).
 - Inspect (slot 6) acts on release and opens the target's menu. With no target it does nothing (`SetupNonBindableInspect`).
   - An addon's secure button bound to Inspect's key can pass a tap on as a `click` on `topBar.Right.ActionButton2`, with `useOnKeyDown` false. The menu opened on both taps with a target and on none of 10 holds of 0.77 s or more, 2 of them with a target. No action was blocked (Deck, 71619, 2026-12-26).
+- Y and every other gamepad bar button act on the page's active bar. `GamepadMainActionBarFrame.PageUnit:GetActiveBar()` is the top bar only with no trigger held and no pet or stance bar in its place (source, `PageUnit.lua`, `ActionBarModKeyDownStateCheck`).
 - A gamepad bar button that is pressed keeps its release, even if its key is bound to something else in between (`MainActionBarFrame.lua`, `PressActionButton`). Take a key before its press or after its release.
 - While a targeting modifier is held, Inspect's icon becomes the next raid marker.
 - Both shoulders page the action bars. A shoulder picks a party member (`GamepadPersistentInputLegend.lua`).

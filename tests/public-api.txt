@@ -24,6 +24,7 @@ OnDeviceChanged
 OnInterfaceBlocked
 OnLuaError
 OnPadEvent
+OnPadPick
 OnPadPress
 OnPadUpdate
 PadKey
