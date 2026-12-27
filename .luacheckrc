@@ -15,7 +15,7 @@ files["JigBoltgripToolkit.lua"] = {
 		"CreateSettingsListSectionHeaderInitializer", "date", "debugprofilestop", "debugstack", "CHAT_FRAMES", "DEFAULT_CHAT_FRAME", "DisplayInterfaceActionBlockedMessage", "Enum",
 		"EventRegistry", "EventUtil", "GamepadSharedUtility", "GameTooltip", "GameTooltip_Hide", "GameTooltip_SetTitle", "GetFramerate", "GetTime", "InCombatLockdown",
 		"GRAY_FONT_COLOR", "hooksecurefunc", "InputUtil", "INTERFACE_ACTION_BLOCKED", "issecretvalue", "issecurevariable",
-		"LibStub", "LIGHTGRAY_FONT_COLOR", "RESET", "Screenshot", "ScriptErrorsFrame", "ScrollUtil", "Settings",
+		"LibStub", "LIGHTGRAY_FONT_COLOR", "RESET", "ResetView", "Screenshot", "ScriptErrorsFrame", "ScrollUtil", "Settings", "SetView",
 		"SMART_NAV_INPUT_DIRECTION", "SmartNavigation", "strtrim", "UIParent", "UISpecialFrames", "UnitName",
 		"UpdateAddOnMemoryUsage" },
 }

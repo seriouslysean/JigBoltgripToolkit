@@ -7,7 +7,7 @@
 -- The module record's fields this file reads: addon, title, short, workingSection, tester (a player's build), release, once,
 -- saved, savedHeld, openOptions, state and stateCVars. It writes category and layout (RegisterModule). A field it reads is
 -- part of the contract between the files.
-local MAJOR, MINOR = "JigBoltgripToolkit-2.0", 163
+local MAJOR, MINOR = "JigBoltgripToolkit-2.0", 164
 local lib = LibStub:NewLibrary(MAJOR, MINOR)
 if not lib then
 	return
@@ -22,6 +22,7 @@ do
 	for _, text in ipairs({
 		"Working Build", "Read the working log. Working builds only.", "Working Log", "Show",
 		"Opens every module's working log in the copy window.", "Once-Only Lines", "Clears every module's once-only lines and tips, so each shows again.",
+		"Camera", "Puts the camera back to the game's default view.",
 	}) do
 		english[text] = true
 	end
@@ -977,6 +978,12 @@ local function AddKitWorkingRows()
 		L["Opens every module's working log in the copy window."], false))
 	layout:AddInitializer(CreateSettingsButtonInitializer(L["Once-Only Lines"], RESET, function() lib:ResetOnce() end,
 		L["Clears every module's once-only lines and tips, so each shows again."], false))
+	-- Zoom and pitch are awkward to put back with a controller. As the game's Reset View 2 and Set View 2 bindings do
+	-- (Blizzard_FrameXML/Bindings_Camelot.xml).
+	layout:AddInitializer(CreateSettingsButtonInitializer(L["Camera"], RESET, function()
+		ResetView(2)
+		SetView(2)
+	end, L["Puts the camera back to the game's default view."], false))
 end
 
 -- Registers the module's log in its saved table. The first call turns on the fault listeners and the toolkit page's

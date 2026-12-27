@@ -191,7 +191,7 @@ The kit adds a row's `note` as the tooltip's last line, a blank line under the r
 ## Toolkit page
 
 - A canvas About page (MINOR 72) came up empty on the Deck and broke the controller ("Interface action failed because of an AddOn", 2026-11-27).
-- In working builds the core adds two rows: Working Log (Show) and Once-Only Lines (Reset).
+- In working builds the core adds three rows: Working Log (Show), Once-Only Lines (Reset) and Camera (Reset).
 - Add no module rows, no Reload UI row and no switch for the working build's log.
 - Name the thing on a button row and put the verb on the button ("Export Recipe Sources", "Export"), never a slash command.
 
