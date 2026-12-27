@@ -4,6 +4,7 @@
 Builds
 Debug
 DropContext
+GamepadMenuOpen
 HoldCVar
 IsGamepadUI
 IsLogging
@@ -12,9 +13,9 @@ LeaveCVars
 Log
 LogAll
 LogBuilds
-LogLines
 LogContext
 LogLine
+LogLines
 LogState
 LogValue
 OnBlocked
@@ -22,6 +23,11 @@ OnCVarEvent
 OnDeviceChanged
 OnInterfaceBlocked
 OnLuaError
+OnPadEvent
+OnPadPick
+OnPadPress
+OnPadUpdate
+PadKey
 PadMove
 Print
 PrintBlock
@@ -34,6 +40,7 @@ ResetOnce
 SaveLogs
 ScanTaint
 Scrub
+SetPadChoice
 ShowAllLogs
 ShowBuilds
 ShowLog
@@ -46,5 +53,6 @@ TakePicture
 UpdateCVar
 UpdateCVars
 UpdateMemory
+UpdatePadHold
 WatchTaint
 title

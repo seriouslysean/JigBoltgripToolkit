@@ -18,7 +18,7 @@ The client is WoW Forever 1.60.1 (Interface 16001), and Blizzard's UI source for
 - Put behavior that older hooks rely on in methods, so it runs the newest code.
 - Keep `Work.lua`'s state in its own tables, one set for each addon.
 - Use only Blizzard's templates, Settings initializers, global strings and chat colors, and mark any copied value with the file it came from.
-- Add no global beyond the slash commands, the binding header, the three addon menu functions and one named frame, all the core's (`.luacheckrc`), and each module's slash word and saved variables, which the work file sets.
+- Add no global beyond the slash commands, the binding header, the three addon menu functions and two named frames, all the core's (`.luacheckrc`), and each module's slash word and saved variables, which the work file sets.
 - Say why in a comment, briefly.
 
 ## Checks
