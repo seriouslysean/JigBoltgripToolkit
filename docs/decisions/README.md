@@ -68,6 +68,7 @@ One file per decision across the toolkit and its modules, numbered by date, in t
 | 0130 | [A working build reads memory every ten minutes outside a fight](0130-a-working-build-reads-memory-every-ten-minutes.md) | kit, all modules | superseded by 0135 |
 | 0119 | [An addon's delayed work runs from its own frame](0119-an-addons-delayed-work-runs-from-its-own-frame.md) | kit, all modules | accepted, the kit's change not yet checked in game |
 | 0120 | [The Deck keeps each save until it is pulled](0120-the-deck-keeps-each-save-until-it-is-pulled.md) | the kit's tools | accepted |
+| 0153 | [The Mac keeps every save](0153-the-mac-keeps-every-save.md) | the kit's tools | accepted |
 | 0122 | [A burst of blocks is reported once, and taint is looked for between fights](0122-a-burst-of-blocks-is-reported-once.md) | kit, all modules | accepted, not checked in game |
 | 0149 | [Not built: one after-fight queue](0149-not-built-one-after-fight-queue.md) | kit, all modules | not built |
 | 0123 | [The share tells a module who reported each find, by account code](0123-the-share-tells-a-module-who-reported-each-find.md) | kit, all sharing modules | superseded by 0140 |

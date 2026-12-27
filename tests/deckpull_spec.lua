@@ -213,6 +213,62 @@ describe("tools/deck-pull.sh", function()
 		assert.equal(2, Copies())
 	end)
 
+	-- The Mac's half, run here as its launchd would.
+	it("the Mac keeps every account's saves apart, and all of them", function()
+		local other = saved:gsub("1#1", "NAME")
+		local archive = root .. "/saves"
+		local function Each()
+			-- The Deck's limit is set, which the Mac's copies must not take.
+			return Sh(("JBT_KEEP_SETTLE=0 JBT_KEEP_NEWEST=2 bash %s/tools/deck-keep.sh keep-each %q %q"):format(kit,
+				game .. "/WTF/Account", archive))
+		end
+		Save({ "2026-12-12 10:00:00 session client=1" })
+		os.execute(("mkdir -p %q && cp %q %q"):format(other, saved .. "/Mod.lua", other))
+		assert.equal(0, select(2, Each()))
+		for index = 2, 3 do
+			os.execute("sleep 1.1")
+			Save({ "2026-12-12 10:00:00 session client=" .. index })
+			Each()
+		end
+		local function In(account) return (Sh(("ls %q | grep -c 'tar.gz$'"):format(archive .. "/" .. account)):match("%d+")) end
+		assert.equal("3", In("1#1"))
+		assert.equal("1", In("NAME"))
+	end)
+
+	-- Fails if the job waits for a clock, misses an account, is loaded with nothing to watch or runs a command that copies
+	-- nothing; and if taking it off leaves the job loaded or takes the copies too.
+	it("the Mac's job starts on a save to any account, and removing it leaves the copies", function()
+		local home, addons = root .. "/home", game .. "/Interface/AddOns"
+		Write(root .. "/bin/launchctl", '#!/bin/sh\necho "$1" >>"' .. root .. '/launchctl"\n[ "$1" != print ]\n')
+		os.execute(("chmod +x %q"):format(root .. "/bin/launchctl"))
+		local function Mac(verb)
+			return Sh(("%s HOME=%q JBT_MAC_ADDONS=%q bash %s/tools/deck-keep.sh mac %s"):format(env, home, addons, kit, verb))
+		end
+		assert.equal(2, select(2, Mac("install")))
+		assert.is_nil(Read(root .. "/launchctl"))
+		local other = saved:gsub("1#1", "NAME")
+		os.execute(("mkdir -p %q %q"):format(saved, other))
+		local out, code = Mac("install")
+		assert.equal(0, code, out)
+		assert.equal("bootout\nprint\nbootstrap\n", Read(root .. "/launchctl"))
+		local unit = home .. "/Library/LaunchAgents/jbt-keep.plist"
+		local watched = Read(unit):match("<key>WatchPaths</key><array>(.-)</array>")
+		assert.equal(("<string>%s</string><string>%s</string>"):format(saved, other), watched)
+		assert.not_matches("Interval", Read(unit))
+		Save({ "2026-12-12 10:00:00 session client=1" })
+		local command = {}
+		for word in Read(unit):match("<key>ProgramArguments</key>%s*<array>(.-)</array>"):gmatch("<string>(.-)</string>") do
+			command[#command + 1] = ("%q"):format(word)
+		end
+		out, code = Sh("JBT_KEEP_SETTLE=0 " .. table.concat(command, " "))
+		assert.equal(0, code, out)
+		local kept = home .. "/.local/share/jig-boltgrip-toolkit/mac/saves/1#1"
+		assert.equal(0, select(2, Mac("remove")))
+		assert.is_nil(Read(unit))
+		assert.equal("bootout\nprint\nbootstrap\nbootout\n", Read(root .. "/launchctl"))
+		assert.truthy((Sh(("cd %q && tar -xzOf *.tar.gz Mod.lua"):format(kept))):find("client=1", 1, true))
+	end)
+
 	it("does not guess the day of a line from before the first dated one", function()
 		Save({ "09:00:00 step n=0", "2026-12-12 10:00:00 session client=1" })
 		assert.matches("added=2 gap=no undated=1", (Run("deck-pull.sh")))
