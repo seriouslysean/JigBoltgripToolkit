@@ -786,6 +786,7 @@ What a report needs.
   - It tags a stack through kit code only as `owner=kit copy=<Folder>`, and one with no toolkit addon as `owner=unknown blamed=<addon>`.
   - On a blocked action it lists the fields an addon wrote in the gamepad and action bar tables (`tainted field path=... addon=...`, depth 4, first 40, gamepad tables first), and a burst gets one list, then a `blocked again count=...` line each time the count doubles.
   - It also walks `GamepadSharedUtility.InputBindingManager` as the options close, after the input device changes and after a refused interface action, and writes `taint scan why=... paths=... ms=... by=<addon>:<count>`, at most five paths an addon, waiting for a fight to end.
+  - Where the client keeps that table from addons, as 1.60.2 does, both lists say `bindings=hidden`. That is not a clean scan.
 - `lib:StartLog(module, saved, { release = {}, beta = {}, working = {} })` starts the log, from `Core.lua` after `ns.InitSettings`. Each level lists `EVENT = handler`, and a build listens only for its own level's and the lesser ones'.
 - `lib:LoggedCommand(module, action, run, details)` wraps a command with a header and shows its lines.
 - `lib:EventFrame(module, handlers, options)` registers every event `handlers` names, sets the one `OnEvent` and runs `handlers[event](...)` (conformance fails `SetScript("OnEvent"` and `WatchEvents(`).

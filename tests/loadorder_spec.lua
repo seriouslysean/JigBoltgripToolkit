@@ -1975,6 +1975,27 @@ describe("load order", function()
 			table.concat(freshLog.lines, "\n", #freshLog.lines - 8))
 	end)
 
+	-- Fails if a client that hides its bindings from addons, as 1.60.2 does, gets "paths=0" or a bare field count: both read
+	-- as bindings no addon wrote, when nobody looked.
+	it("a scan says the gamepad's bindings are hidden, never that they are clean", function()
+		local core = LibStub("JigBoltgripToolkit-2.0")
+		local full, lockdown, secure = core.fullBuild, InCombatLockdown, issecurevariable
+		core.fullBuild, InCombatLockdown, issecurevariable = true, function() return false end, function() return true end
+		GamepadSharedUtility = { BindingStack = {} }
+		core:WatchTaint("bindings_gone")
+		local hidden = core:TaintReport()[1]
+		GamepadSharedUtility = { InputBindingManager = {} }
+		core:WatchTaint("bindings_back")
+		local read = core:TaintReport()[1]
+		GamepadSharedUtility = nil
+		core.fullBuild, InCombatLockdown, issecurevariable = full, lockdown, secure
+		local gone = table.concat(freshLog.lines, "\n"):match("(taint scan why=bindings_gone[^\n]*)")
+		assert(gone == "taint scan why=bindings_gone bindings=hidden", gone)
+		assert(Holds(freshLog, "taint scan why=bindings_back paths=0"), "a table that can be read is counted")
+		assert(hidden == "tainted fields count=0 capped=false bindings=hidden", hidden)
+		assert(read == "tainted fields count=0 capped=false bindings=read", read)
+	end)
+
 	-- Fails if the scan is never asked for: the options close or the input device changes and no line is written,
 	-- or if a trackpad that flips the device over and over gets a scan each time.
 	it("a working build scans as the options close, and once for a run of device changes", function()
