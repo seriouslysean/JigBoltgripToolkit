@@ -29,7 +29,7 @@ done
 set -- "${args[@]+"${args[@]}"}"
 most=0
 [[ $target == deck ]] && most=1
-if (($# > most)) || [[ ${1:-} == --* ]]; then
+if (($# > most)) || [[ ${1:-} == -* ]]; then
 	echo "Unknown arguments: $*. Usage: deploy.sh deck|mac [--release|--beta] [ssh-host for deck]." >&2
 	exit 2
 fi

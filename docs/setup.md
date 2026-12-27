@@ -19,7 +19,7 @@ The steps for taking a newer kit, copying test builds and reading what they logg
   - `+` marks uncommitted work, which the copy keeps as a snapshot commit under `refs/deck/`.
   - With `--release` it is `0.0.0-<short>...` and the TOC's debug block is left out, so the copy logs and looks as a release does. Take page shots on one ([assets.md](assets.md)).
   - With `--beta` it is `0.0.0-beta-<short>...`, the same files with a beta's log. Copy one before a first beta, because no test copy runs what players get.
-  - Either one empties the log a test copy of that addon left, so pull the logs first.
+  - Either one empties the log a working copy of that addon left, so pull the logs first.
 - Working builds show one code in the bottom-left corner, `jbg<MINOR>.<four characters>` (`jbg160.1e41`), and releases never show it.
   - Every working log keeps the code beside the builds it stands for, `builds code=jbg160.1e41 list="rv.a81c4ef@08 sc.7bd31fa+@42"`.
   - To name the builds in a screenshot, search the logs for its code.
@@ -59,6 +59,12 @@ Type a module's development commands in chat, which on the Deck is the on-screen
   - A line dated `0000-00-00` came before the first dated line, so its day is not known.
   - A `-- gap` line marks lines the game dropped before they were copied.
 - Keep that folder out of every repository, because it holds character names.
+
+## Mac saves
+
+- Run `tools/deck-keep.sh mac install` once, and again after playing on a new account. The Mac then keeps a copy of every save, in `~/.local/share/jig-boltgrip-toolkit/mac/saves/<account>/<UTC time>.tar.gz`.
+- `mac status` says whether the last copy worked and names the newest. `mac remove` stops it and leaves the copies.
+- Keep that folder out of every repository too.
 
 ## Captures
 
