@@ -94,6 +94,25 @@ Read from 184 use and flavor texts. 108 are one sentence. 57 are two.
 - The effect comes first and is exact. Numbers sit in it, never in the catch.
 - A module's voiced line follows "Voice", not these shapes.
 
+## One word for each thing
+
+Every README, project page and repository description uses the same word for the same thing.
+
+| Write | Never |
+|---|---|
+| mobs | enemies, creatures |
+| appearances | looks |
+| unlock | pick locks |
+| comprehend | read scrolls |
+| junk | what you don't need |
+| containers | chests |
+| Interact Key | Interact key |
+| key for a keyboard, button for a controller | one of them for both |
+
+- An option's own label stays as the game or the module shows it, such as "Chests and Containers".
+- A project's name uses the spell's name, which is what a player searches for, such as "Pick Lock" and "Comprehend Scroll".
+- Jig's stories are his own words and don't follow this table.
+
 ## Word bank
 
 - Readings from the game are resonance, coherence, pressure, polarity, flux, static, anomaly.
