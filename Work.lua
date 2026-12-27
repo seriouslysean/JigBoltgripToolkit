@@ -167,11 +167,13 @@ function work.IsGamepadUI()
 end
 
 -- Whether a gamepad menu or window has the pad's buttons. Asked of a gamepad bar, because 1.60.2 keeps the bindings' own
--- table from addons. The bar always answers usable in Edit Mode (Blizzard_GamepadActionBars/MainActionBarFrame.lua).
+-- table from addons. The bar answers usable in Edit Mode (Blizzard_GamepadActionBars/MainActionBarFrame.lua) and, on 1.60.1,
+-- while the action bar editor takes the buttons (HoldBindings.lua, SetOverrideAllowLeftRightModifiers).
 function work.GamepadMenuOpen()
 	local page = GamepadMainActionBarFrame
 	if not page then return false end
-	return page.editModeActive == true or not page:GetActionBars().topBar:IsActionBarUsable()
+	if page.editModeActive or GamepadActionBarEditFrame and GamepadActionBarEditFrame:IsVisible() then return true end
+	return not page:GetActionBars().topBar:IsActionBarUsable()
 end
 
 function work.Readable(value)
