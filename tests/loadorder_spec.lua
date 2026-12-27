@@ -1985,11 +1985,13 @@ describe("load order", function()
 		core:WatchTaint("bindings_gone")
 		local hidden = core:TaintReport()[1]
 		GamepadSharedUtility = { InputBindingManager = {} }
+		core:WatchTaint("bindings_back")
 		local read = core:TaintReport()[1]
 		GamepadSharedUtility = nil
 		core.fullBuild, InCombatLockdown, issecurevariable = full, lockdown, secure
-		assert(Holds(freshLog, "taint scan why=bindings_gone bindings=hidden") and not Holds(freshLog, "why=bindings_gone paths="),
-			table.concat(freshLog.lines, "\n", #freshLog.lines - 3))
+		local gone = table.concat(freshLog.lines, "\n"):match("(taint scan why=bindings_gone[^\n]*)")
+		assert(gone == "taint scan why=bindings_gone bindings=hidden", gone)
+		assert(Holds(freshLog, "taint scan why=bindings_back paths=0"), "a table that can be read is counted")
 		assert(hidden == "tainted fields count=0 capped=false bindings=hidden", hidden)
 		assert(read == "tainted fields count=0 capped=false bindings=read", read)
 	end)

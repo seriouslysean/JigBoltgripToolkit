@@ -49,7 +49,7 @@ What WoW Forever's client does, measured or read in Blizzard's code. Put game fa
 - A gamepad bar trigger held with a face button arrives as that button's binding, RT + X as `PAD3`, LT + X as `SHIFT-PAD3` (Tackletron, 2026-11-26).
   - `GamepadMode.OnCrossBarModifierChanged`, run by the `GAMEPADLEFTMOD`/`GAMEPADRIGHTMOD` bindings, is the hookable moment a trigger changes.
 - 1.60.2 removes `GamepadSharedUtility.InputBindingManager` and keeps its replacement private (source, test client build 71567, `Blizzard_GamepadSharedUtility/GamepadSharedUtility.lua`, `Blizzard_GamepadInputStack/Secure.lua`).
-  - A working build's scan can't read the bindings there, and its lines say `bindings=hidden` instead of a count ([rules.md](rules.md), "Working build helpers").
+  - A working build's scan can't read the bindings there, and its lines say `bindings=hidden`, so a `count=0` beside it covers the other tables only ([rules.md](rules.md), "Working build helpers").
   - A gamepad bar's `IsActionBarUsable()` gives the same answer on 1.60.1 and 1.60.2 in play and in menus (source, `Blizzard_GamepadActionBars/MainActionBarFrame.lua`, `AreActionBarsUsable`).
   - It is always true in Edit Mode. On 1.60.1 it is also true while `GamepadActionBarEditFrame` takes the buttons (source, `Blizzard_Gamepad/Utility/Bindings/HoldBindings.lua`, `SetOverrideAllowLeftRightModifiers`).
   - `Gamepad.PreferredGamepadInteractTargetChanged` does not fire for Edit Mode. An addon that waits for that event listens to `EditMode.Enter` and `EditMode.Exit` too, and asks a frame later (source, `MainActionBarFrame.lua`, `Blizzard_EditMode/Shared/EditModeManager.lua:105`, `:124`).
