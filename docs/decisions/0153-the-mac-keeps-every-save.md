@@ -31,7 +31,7 @@ The game writes an addon's saved file only at logout and reload, and replaces th
 ## Known gaps
 
 - Apple's `launchd.plist` page says `WatchPaths` can miss a change. The next save brings the lines, up to the 20 sessions.
-- A save replaced within 5 seconds by the next is not copied.
+- A save replaced within 5 seconds by the next is not copied. Accounts are copied one after another, so each one adds 5 seconds to that.
 - An account used for the first time is watched after the next `mac install`.
 - The copies hold character names. The folder is the user's own (mode 700).
 - The readers for the Deck's logs don't read these copies.

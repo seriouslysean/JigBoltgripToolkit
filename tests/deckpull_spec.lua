@@ -218,7 +218,8 @@ describe("tools/deck-pull.sh", function()
 		local other = saved:gsub("1#1", "NAME")
 		local archive = root .. "/saves"
 		local function Each()
-			return Sh(("JBT_KEEP_SETTLE=0 JBT_KEEP_NEWEST=0 bash %s/tools/deck-keep.sh keep-each %q %q"):format(kit,
+			-- The Deck's limit is set, which the Mac's copies must not take.
+			return Sh(("JBT_KEEP_SETTLE=0 JBT_KEEP_NEWEST=2 bash %s/tools/deck-keep.sh keep-each %q %q"):format(kit,
 				game .. "/WTF/Account", archive))
 		end
 		Save({ "2026-12-12 10:00:00 session client=1" })
@@ -234,8 +235,8 @@ describe("tools/deck-pull.sh", function()
 		assert.equal("1", In("NAME"))
 	end)
 
-	-- Fails if the job waits for a clock, misses an account, or is loaded with nothing to watch; and if taking it off takes
-	-- the copies too.
+	-- Fails if the job waits for a clock, misses an account, is loaded with nothing to watch or runs a command that copies
+	-- nothing; and if taking it off leaves the job loaded or takes the copies too.
 	it("the Mac's job starts on a save to any account, and removing it leaves the copies", function()
 		local home, addons = root .. "/home", game .. "/Interface/AddOns"
 		Write(root .. "/bin/launchctl", '#!/bin/sh\necho "$1" >>"' .. root .. '/launchctl"\n[ "$1" != print ]\n')
@@ -254,11 +255,18 @@ describe("tools/deck-pull.sh", function()
 		local watched = Read(unit):match("<key>WatchPaths</key><array>(.-)</array>")
 		assert.equal(("<string>%s</string><string>%s</string>"):format(saved, other), watched)
 		assert.not_matches("Interval", Read(unit))
-		local kept = home .. "/.local/share/jig-boltgrip-toolkit/mac/saves/1#1/a.tar.gz"
-		Write(kept, "copy")
+		Save({ "2026-12-12 10:00:00 session client=1" })
+		local command = {}
+		for word in Read(unit):match("<key>ProgramArguments</key>%s*<array>(.-)</array>"):gmatch("<string>(.-)</string>") do
+			command[#command + 1] = ("%q"):format(word)
+		end
+		out, code = Sh("JBT_KEEP_SETTLE=0 " .. table.concat(command, " "))
+		assert.equal(0, code, out)
+		local kept = home .. "/.local/share/jig-boltgrip-toolkit/mac/saves/1#1"
 		assert.equal(0, select(2, Mac("remove")))
 		assert.is_nil(Read(unit))
-		assert.equal("copy", Read(kept))
+		assert.equal("bootout\nprint\nbootstrap\nbootout\n", Read(root .. "/launchctl"))
+		assert.truthy((Sh(("cd %q && tar -xzOf *.tar.gz Mod.lua"):format(kept))):find("client=1", 1, true))
 	end)
 
 	it("does not guess the day of a line from before the first dated one", function()

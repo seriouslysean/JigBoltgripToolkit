@@ -62,6 +62,7 @@ if [[ ${1:-} == keep && $# == 3 ]]; then
 fi
 if [[ ${1:-} == keep-each && $# == 3 ]]; then
 	failed=0
+	export JBT_KEEP_NEWEST=0 # the Mac keeps them all, whatever the Deck's limit
 	for saved in "$2"/*/SavedVariables; do
 		[[ -d $saved ]] || continue
 		account=${saved%/SavedVariables}
@@ -105,7 +106,6 @@ Mac() {
 	<key>Label</key><string>jbt-keep</string>
 	<key>ProgramArguments</key>
 	<array><string>/bin/bash</string><string>$home/deck-keep.sh</string><string>keep-each</string><string>$accounts</string><string>$home/saves</string></array>
-	<key>EnvironmentVariables</key><dict><key>JBT_KEEP_NEWEST</key><string>0</string></dict>
 	<key>WatchPaths</key><array>$watched</array>
 	<key>RunAtLoad</key><true/>
 	<key>ProcessType</key><string>Background</string>
