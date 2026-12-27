@@ -39,18 +39,25 @@ describe("the Mac copy", function()
 		assert.is_nil(tests)
 	end)
 
-	-- Fails if a release copy, which page shots are taken on, loads a working build's file or reads as one by its version.
-	it("drops the TOC's debug block from a release copy and gives it a release's version", function()
+	-- Fails if a player's copy loads a working build's file, or its version names the wrong level: a look at a beta that ran
+	-- as a release, or as a working build, says nothing of what players get.
+	it("drops the TOC's debug block from a release or beta copy and gives it that level's version", function()
 		local root, module, addons = Setup()
 		Sh(("cd %q && printf 'Core.lua\\n#@debug@\\nTroubleshooting.lua\\n#@end-debug@\\nSettings.lua\\n' >> Mod.toc && git add -A && "
 			.. "git -c user.name=t -c user.email=t@t commit -q -m y"):format(module))
 		local out, code = Deploy(module, addons, "--release")
 		local released = assert(io.open(addons .. "/Mod/Mod.toc")):read("*a")
+		local betaOut, betaCode = Deploy(module, addons, "--beta")
+		local beta = assert(io.open(addons .. "/Mod/Mod.toc")):read("*a")
+		local _, bothCode = Deploy(module, addons, "--beta --release")
 		Deploy(module, addons)
 		local working = assert(io.open(addons .. "/Mod/Mod.toc")):read("*a")
 		os.execute(("rm -rf %q"):format(root))
 		assert.are.equal(0, code, out)
 		assert.truthy(released:find("\n## Version: 0%.0%.0%-%x%x%x%x%x%x%x@.-\nCore%.lua\nSettings%.lua\n$"), released)
+		assert.are.equal(0, betaCode, betaOut)
+		assert.truthy(beta:find("\n## Version: 0%.0%.0%-beta%-%x%x%x%x%x%x%x@.-\nCore%.lua\nSettings%.lua\n$"), beta)
+		assert.are.equal(2, bothCode)
 		assert.truthy(working:find("\nTroubleshooting.lua\n", 1, true), working)
 	end)
 

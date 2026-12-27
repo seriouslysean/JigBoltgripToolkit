@@ -18,6 +18,8 @@ The steps for taking a newer kit, copying test builds and reading what they logg
 - The copy's TOC version becomes `<short>[+]@SS <full hash> <UTC time>`.
   - `+` marks uncommitted work, which the copy keeps as a snapshot commit under `refs/deck/`.
   - With `--release` it is `0.0.0-<short>...` and the TOC's debug block is left out, so the copy logs and looks as a release does. Take page shots on one ([assets.md](assets.md)).
+  - With `--beta` it is `0.0.0-beta-<short>...`, the same files with a beta's log. Copy one before a first beta, because no test copy runs what players get.
+  - Either one empties the log a test copy of that addon left, so pull the logs first.
 - Working builds show one code in the bottom-left corner, `jbg<MINOR>.<four characters>` (`jbg160.1e41`), and releases never show it.
   - Every working log keeps the code beside the builds it stands for, `builds code=jbg160.1e41 list="rv.a81c4ef@08 sc.7bd31fa+@42"`.
   - To name the builds in a screenshot, search the logs for its code.
