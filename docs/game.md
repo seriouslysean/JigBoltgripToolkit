@@ -49,6 +49,7 @@ What WoW Forever's client does, measured or read in Blizzard's code. Put game fa
 - A gamepad bar trigger held with a face button arrives as that button's binding, RT + X as `PAD3`, LT + X as `SHIFT-PAD3` (Tackletron, 2026-11-26).
   - `GamepadMode.OnCrossBarModifierChanged`, run by the `GAMEPADLEFTMOD`/`GAMEPADRIGHTMOD` bindings, is the hookable moment a trigger changes.
 - 1.60.2 removes `GamepadSharedUtility.InputBindingManager` and keeps its replacement private (source, test client build 71567, `Blizzard_GamepadSharedUtility/GamepadSharedUtility.lua`, `Blizzard_GamepadInputStack/Secure.lua`).
+  - A working build's scan can't read the bindings there, and its lines say `bindings=hidden` instead of a count ([rules.md](rules.md), "Working build helpers").
   - A gamepad bar's `IsActionBarUsable()` gives the same answer on 1.60.1 and 1.60.2 in play and in menus (source, `Blizzard_GamepadActionBars/MainActionBarFrame.lua`, `AreActionBarsUsable`).
   - It is always true in Edit Mode. On 1.60.1 it is also true while `GamepadActionBarEditFrame` takes the buttons (source, `Blizzard_Gamepad/Utility/Bindings/HoldBindings.lua`, `SetOverrideAllowLeftRightModifiers`).
   - `Gamepad.PreferredGamepadInteractTargetChanged` does not fire for Edit Mode. An addon that waits for that event listens to `EditMode.Enter` and `EditMode.Exit` too, and asks a frame later (source, `MainActionBarFrame.lua`, `Blizzard_EditMode/Shared/EditModeManager.lua:105`, `:124`).
@@ -64,6 +65,7 @@ What WoW Forever's client does, measured or read in Blizzard's code. Put game fa
 - The nearest-button search measures a button from its rect's center unless it has a custom cursor anchor (`SmartNavigation_SetCustomCursorAnchorPointForFrame`). Small controls beat a 270 px row (Deck, 71139, 2026-11-30).
 - `HandleScroll` centers the button the search lands on, so each re-entry can move a list half a view (Deck, 71139, 2026-11-30).
 - A frame that comes back gets the cursor on the button it was last on, else on its `SetTargetButtonForFrame` button (source, `SmartNavigation.lua:951-954`).
+- `SmartNavigation:HideCursor()` also forgets the button the cursor was on. Pass `true` to keep it (source, `SmartNavigation.lua:396-409`).
 - The wrapped `SelectTopLeftButton()` and `SetTargetButtonForFrame(activeInfo.frame, button)` move the cursor from addon code out of combat, clean (Deck, 2026-11-29, build not recorded).
 - `SetScrollFrameForFrame` on a Blizzard window's record points the right stick at an addon's scroll frame, clean (Deck, 71139, 2026-11-30).
 - The cursor stays drawn where a button was when that button hides (Deck, 2026-11-29).
@@ -234,6 +236,7 @@ Read from source, `forever` branch, 2026-11-30.
 - A bag item button triggers `ContainerFrameItemButton.EnterButton` and `ContainerFrameItemButton.ExitButton` on `EventRegistry` from its `OnEnter` and `OnLeave`, with the button (source, `Blizzard_UIPanels_Game/Mainline/ContainerFrame.lua:1718,1732`).
 - Do not read `GameTooltip:SetBagItem` as a hover. The button's `UpdateTooltip` is its `OnUpdate`, which sets the tooltip again every `TOOLTIP_UPDATE_TIME` (0.2 s) while it owns the tooltip, and on each bag update (source, `ContainerFrame.lua:1655,1735-1750,1234,2006-2009`; `Blizzard_GameTooltip/Mainline/GameTooltip.lua:450-460`; `Blizzard_SharedXML/SharedConstants.lua:145`).
 - `ContainerFrame.CloseBag` fires from every container frame's `OnHide`, the combined bags included. It fires on any hide, not only the player's close (source, `ContainerFrame.lua:785-786,2739-2740,2875-2876`; `ContainerFrame.xml:274`).
+- `MerchantFrame` never unregisters `BAG_UPDATE`, so it redraws on each bag change after it closes. Closed on the Buyback tab, that redraw calls `SmartNavigation:SelectTopLeftButton()`, which moves the controller's cursor in the window now in use (source, `Blizzard_UIPanels_Game/Mainline/MerchantFrame.lua:11,102-104,598-599`; `SmartNavigation.lua:968-976`).
 - `ContainerFrame1` to `ContainerFrame7` and `ContainerFrameCombinedBags` are made at load from XML, each with its own copy of its mixin's functions (source, `ContainerFrame.xml:298-313`).
   - The derived container mixins, the backpack's and the combined bags' among them, copy `ContainerFrameMixin` with `CreateFromMixins` (source, `ContainerFrame.lua:846,2692,2730,2790,2822`).
   - Hook each frame's `UpdateItems`. A hook on `ContainerFrameMixin` reaches none of them.

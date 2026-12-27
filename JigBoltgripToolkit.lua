@@ -7,7 +7,7 @@
 -- The module record's fields this file reads: addon, title, short, workingSection, tester (a player's build), release, once,
 -- saved, savedHeld, openOptions, state and stateCVars. It writes category and layout (RegisterModule). A field it reads is
 -- part of the contract between the files.
-local MAJOR, MINOR = "JigBoltgripToolkit-2.0", 165
+local MAJOR, MINOR = "JigBoltgripToolkit-2.0", 166
 local lib = LibStub:NewLibrary(MAJOR, MINOR)
 if not lib then
 	return
@@ -624,27 +624,32 @@ end
 
 -- From depth 2, where the walk from GamepadSharedUtility reaches the bindings by their short name. Reached first by the long
 -- one, each binding lay past the depth limit and the table was already marked seen.
+-- Returns whether there was a table to walk: 1.60.2 keeps it from addons (docs/game.md, Gamepad), and no field found in a
+-- table nobody could read is not a clean one.
 local function BindingFields(seen, out)
 	local bindings = GamepadSharedUtility and GamepadSharedUtility.InputBindingManager
+	if not bindings then return "hidden" end
 	TaintedFields("GamepadSharedUtility.InputBindingManager", bindings, 2, seen, out)
+	return "read"
 end
 
 local function TaintRows()
 	local out, seen = {}, {}
-	BindingFields(seen, out)
+	local bindings = BindingFields(seen, out)
 	for _, root in ipairs(TAINT_ROOTS) do
 		local t = _G[root]
 		if type(t) == "table" then TaintedFields(root, t, 1, seen, out) end
 	end
-	return out
+	return out, bindings
 end
 
 function lib:ScanTaint()
+	local rows, bindings = TaintRows()
 	local lines = {}
-	for index, row in ipairs(TaintRows()) do
+	for index, row in ipairs(rows) do
 		lines[index] = lib.LogLine("tainted field", "path", row.path, "addon", row.addon)
 	end
-	return lines
+	return lines, bindings
 end
 
 -- The player's own name out of free text, such as an error's message, both parts of it (Camelot/NameUtil.lua joins the
@@ -804,8 +809,8 @@ function lib:OnBlocked(event, addon, action)
 end
 
 function lib:TaintReport()
-	local fields = self:ScanTaint()
-	local report = { lib.LogLine("tainted fields", "count", #fields, "capped", #fields >= TAINT_MAX) }
+	local fields, bindings = self:ScanTaint()
+	local report = { lib.LogLine("tainted fields", "count", #fields, "capped", #fields >= TAINT_MAX, "bindings", bindings) }
 	for _, field in ipairs(fields) do report[#report + 1] = field end
 	return report
 end
@@ -829,7 +834,10 @@ function lib:WatchTaint(why)
 		return
 	end
 	local started, rows = debugprofilestop(), {}
-	BindingFields({}, rows)
+	if BindingFields({}, rows) == "hidden" then
+		self:LogAll("taint scan", "why", why, "bindings", "hidden")
+		return
+	end
 	local ms = debugprofilestop() - started
 	local counts, order = {}, {}
 	for _, row in ipairs(rows) do
