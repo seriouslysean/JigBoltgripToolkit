@@ -72,7 +72,8 @@ These outrank everything below. The first five outrank the rest.
     - Never break the controller.
     - Make only an extra beside the main feature mouse and keyboard only, and keep it out of the controller's way.
     - Add no minimap button, because the game's addon menu holds each module's one entry.
-    - Release only after both inputs are checked in game.
+    - Check each feature in game on one device before a release.
+    - Check it on the other device too only when its keys or buttons, its Blizzard window or the module's code differ there.
 13. Put Self Found and friends first.
     - Know only what the character could know.
     - Put the player's own finds first and what friends, guild or group told them second, kept apart.
@@ -205,7 +206,7 @@ These follow community practice for WoW addons and Lua, because Blizzard publish
   - Put methods on the mixin and state on the frame (`self`).
   - Keep one part per file.
   - Move a file near Lua's limits (200 locals in a main chunk, 60 upvalues in a function) to mixins instead of regrouping its locals.
-  - Treat restructuring an existing file as a designed change with an in-game pass on both inputs.
+  - Treat restructuring an existing file as a designed change with an in-game pass on each input whose code it touches.
 - Change nothing a reader relies on in a readability or tidiness change, such as a saved key, a wire field, a public kit function, player text or a callback another file holds.
 - Prove the risk of a readability or tidiness change before calling it safe.
   - A comment-only change leaves the same code once a Lua-aware strip removes comments from both sides, compared token for token. Stripped bytecode still carries line numbers.
@@ -986,7 +987,7 @@ Check every line before a release. Parts 1 to 3 hold too, and these lines add wh
 
 - [ ] Every feature works with mouse and keyboard and with a gamepad.
 - [ ] Nothing is reachable only one way.
-- [ ] Both were checked in game, mouse and keyboard on a desktop and a gamepad on the Steam Deck.
+- [ ] Every feature was checked in game on one device, and on the other where its keys or buttons, its Blizzard window or the module's code differ.
 - [ ] The options page passed [options.md](options.md), "Validating a page".
 - [ ] A module's panel in or beside a Blizzard gamepad window does what the window's own frames do, seen on a gamepad.
   - [ ] The cursor starts on a sensible button, and again when it enters the module's frames.

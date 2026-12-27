@@ -109,7 +109,7 @@ Every README, project page and repository description uses the same word for the
 | Interact Key | Interact key |
 | key for a keyboard, button for a controller | one of them for both |
 
-- An option's own label stays as the game or the module shows it, such as "Chests and Containers".
+- In-game options and tooltips follow Blizzard's own words instead, such as "enemies" and "Chests and Containers".
 - A project's name uses the spell's name, which is what a player searches for, such as "Pick Lock" and "Comprehend Scroll".
 - Jig's stories are his own words and don't follow this table.
 
