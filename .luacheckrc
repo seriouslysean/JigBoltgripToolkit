@@ -26,7 +26,7 @@ files["Work.lua"] = {
 		"C_MapExplorationInfo", "C_SocialRestrictions", "C_Timer", "CHARACTER_SPECIFIC_SETTINGS", "CHARACTER_SPECIFIC_SETTINGS_TOOLTIP",
 		"CreateFrame", "CreateSettingsButtonInitializer",
 		"CreateSettingsListSectionHeaderInitializer", "CUSTOM_GAMEPLAY_SETTINGS_ORDER", "date", "debugprofilestop", "Enum",
-		"ERR_FEATURE_RESTRICTED_TRIAL", "ERR_PARENTAL_CONTROLS_CHAT_MUTED", "EventUtil", "FRIENDS", "GetAddOnMemoryUsage", "GetBuildInfo",
+		"ERR_FEATURE_RESTRICTED_TRIAL", "ERR_PARENTAL_CONTROLS_CHAT_MUTED", "EventUtil", "FRIENDS", "GamepadMainActionBarFrame", "GetAddOnMemoryUsage", "GetBuildInfo",
 		"GetInstanceInfo", "GetLocale", "GetPhysicalScreenSize", "GetProfessionInfo", "GetProfessions", "GetSubZoneText",
 		"GetTime", "GREEN_FONT_COLOR", "HIGHLIGHT_FONT_COLOR", "InCombatLockdown", "IsBindingForGamePad", "IsInInstance", "issecretvalue", "IsTrialAccount", "IsVeteranTrialAccount", "LibStub", "LIGHTGRAY_FONT_COLOR", "MinimalSliderWithSteppersMixin", "NORMAL_FONT_COLOR",
 		"OPTION_TOOLTIP_DISABLE_CHAT_AGE_RESTRICTED_MINOR", "OPTION_TOOLTIP_DISABLE_CHAT_AGE_RESTRICTED_UNVERIFIED",
