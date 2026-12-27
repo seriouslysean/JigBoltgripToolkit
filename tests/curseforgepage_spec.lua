@@ -51,6 +51,8 @@ describe("tools/curseforge-page.lua", function()
 		for _, readme in ipairs({
 			"No title here.\n",
 			(Template():gsub("[^\n]*%[Jig Boltgrip's Toolkit%][^\n]*\n$", "")),
+			(Template():gsub("part of %[Jig", "part of ![Jig")), -- an image, which the page leaves out
+			(Template():gsub("(JigBoltgripToolkit)%)%.\n$", "%1\n")), -- a link never closed
 		}) do
 			local out, code = Run(readme, "description")
 			assert(code == 1 and out:match("^curseforge%-page: "), out)

@@ -42,7 +42,7 @@ if part == "summary" then
 end
 local last = #lines
 while last > first and lines[last] == "" do last = last - 1 end
-if not lines[last]:find("[Jig Boltgrip's Toolkit](", 1, true) then Fail("the last line is not the toolkit link") end
+if not lines[last]:match("[Pp]art of %[Jig Boltgrip's Toolkit%]%([^)]+%)%.$") then Fail("the last line is not the toolkit link") end
 
 local out, skipping, install = {}, false, false
 for index = first, last do
