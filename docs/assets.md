@@ -129,12 +129,16 @@ Steps.
 
 Rules.
 
+- Name the project with the module's name, a hyphen, then two to five words a player would search for, such as "Transmogocle - Transmog Marks". Keep the slug the module's name alone.
+  - CurseForge's search weighs the name most. With those words added on 2026-12-27, and nothing else changed, five addons moved up at once in the Forever results, such as Transmogocle from 33rd to 3rd for "transmog" and Druidic Manalyzer from 15th to 2nd for "druid mana".
+  - CurseForge's form advises against category words in a name. Other addons use them, and every public project stayed approved.
 - Use the brief description as the summary, word for word.
-- Use the README as the description, from the brief description to "Part of Jig Boltgrip's Toolkit", word for word, leaving out the badges, the images and Install.
+- Use the README as the description, from the brief description to the closing line that links the toolkit, word for word, leaving out the badges, the images and Install.
 - Upload `main.png` and the numbered images to the gallery by hand, `main.png` first and then in the README's order.
 - Star `main.png` and one image of each place the module shows its main use, such as a target frame and a nameplate. A star puts an image in the slideshow above the description.
 - Leave extras, such as a chat line, unstarred.
 - Create the module's GitHub repository before its CurseForge project, so the README's issue link works.
+- Once the project is public, point the repository's website at it, and add topics for what the module does, such as `fishing`, and `gamepad` for one with controller support. Both need an admin of the repository.
 
 Give every project the same settings.
 
