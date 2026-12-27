@@ -38,4 +38,4 @@ Open an issue on [GitHub](https://github.com/seriouslysean/<Folder>/issues) and 
 
 `_forever_\WTF\Account\<account>\SavedVariables\<Folder>.lua`
 
-Part of [Jig Boltgrip's Toolkit](https://github.com/seriouslysean/JigBoltgripToolkit).
+<Title> is a World of Warcraft Forever addon for <what it does, in the words a player would search for>, part of [Jig Boltgrip's Toolkit](https://github.com/seriouslysean/JigBoltgripToolkit).

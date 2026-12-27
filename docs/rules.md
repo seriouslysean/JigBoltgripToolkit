@@ -915,6 +915,7 @@ Conformance checks Install and the toolkit link.
 - End the player part with "Bugs, Suggestions?", two lines and nothing else.
   - "Open an issue on GitHub and attach your log.", with GitHub linking the module's issues.
   - The file's path on its own line.
+- Close the README with one plain sentence that says what the module is, in the words a player would search for, and links the toolkit. It is the line a search engine or an AI answer can repeat, since the brief description is in the device's world. Use the same words as the GitHub repository's description.
 
 ### TOC
 

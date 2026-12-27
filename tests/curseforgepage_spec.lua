@@ -41,7 +41,8 @@ describe("tools/curseforge-page.lua", function()
 		assert(out:find("> A cave wasted my day.", 1, true) and out:find("## Features\n\n- Lights things", 1, true)
 			and out:find("**Show Lights**", 1, true) and out:find("`_forever_\\WTF\\Account\\<account>\\SavedVariables\\<Folder>.lua`", 1, true),
 			"the story, features, settings and saved-file path stay as written: " .. out)
-		assert(out:match("Part of %[Jig Boltgrip's Toolkit%]%([^)]+%)%.\n$"), "it ends at the toolkit link")
+		assert(out:match("\n<Title> is a World of Warcraft Forever addon for [^\n]+, part of %[Jig Boltgrip's Toolkit%]%([^)]+%)%.\n$"),
+			"it ends at the plain line with the toolkit link")
 		assert(not out:find("\n\n\n", 1, true), "no run of blank lines")
 	end)
 
@@ -49,7 +50,7 @@ describe("tools/curseforge-page.lua", function()
 	it("prints nothing and fails for a README out of the template's form", function()
 		for _, readme in ipairs({
 			"No title here.\n",
-			(Template():gsub("Part of %[Jig Boltgrip's Toolkit%][^\n]*", "")),
+			(Template():gsub("[^\n]*%[Jig Boltgrip's Toolkit%][^\n]*\n$", "")),
 		}) do
 			local out, code = Run(readme, "description")
 			assert(code == 1 and out:match("^curseforge%-page: "), out)

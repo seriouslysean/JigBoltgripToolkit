@@ -1387,7 +1387,7 @@ check("every file the TOC loads is in the zip", #lost == 0, table.concat(lost, "
 local readme = Read(addonDir .. "/README.md") or ""
 check("README.md has an Install section", readme:find("\n## Install\n", 1, true) ~= nil)
 check("README.md links the toolkit",
-	readme:find("Part of [Jig Boltgrip's Toolkit](https://github.com/seriouslysean/JigBoltgripToolkit)", 1, true) ~= nil)
+	readme:find("art of [Jig Boltgrip's Toolkit](https://github.com/seriouslysean/JigBoltgripToolkit)", 1, true) ~= nil)
 local listProblems = ListProblems(readme, false)
 for _, problem in ipairs(ListProblems(Read(addonDir .. "/CHANGELOG.md") or "", true)) do listProblems[#listProblems + 1] = problem end
 check("README and CHANGELOG list lines are fragments", #listProblems == 0, table.concat(listProblems, "; "))
