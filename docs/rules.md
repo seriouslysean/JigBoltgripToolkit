@@ -258,7 +258,7 @@ These follow community practice for WoW addons and Lua, because Blizzard publish
 - It travels with `tests/stubs.lua` and `tests/clientapi.lua` in `Libs/JigBoltgripToolkit/tests/`, which packaging leaves out.
 - Run it with `lua Libs/JigBoltgripToolkit/tests/conformance.lua .` on PUC Lua 5.1, with its `luac` beside it.
 - It assumes a warrior, and `module-check.sh` runs it once more for each class the module's code names in quotes (`"DRUID"`). `JBT_CLASS=DRUID` runs one class alone.
-- Only the plain run reads the docs, the comments and the embedded kit, because a class or a build changes none of them.
+- Only the plain run scans the addon's source, its docs and the embedded kit, because a class or a build changes none of them. The others check what the loaded addon does.
 - A spell's name read with `C_Spell.GetSpellName` passes the rules on words and punctuation, and a name typed into the module's text does not.
 - Keep runtime checks for what would break the page or the line, and never make style a load error for a player.
 
@@ -477,6 +477,7 @@ Under the Gamepad UI (Steam Deck), anything addon code adds to Blizzard's Settin
   - Place the frame again on `PLAYER_REGEN_ENABLED`.
   - Say why once a session if the control's window is open when combat starts.
 - Draw a mark as a texture the item button makes, and use the module's own frame on `UIParent` only where a texture can't do the job.
+  - Make it with `lib.NewMark(button)`, size and place `mark.Icon`, and call `mark:SetAtlas(atlas)` and `mark:SetShown(shown)`. A black outline follows the icon (MINOR 167).
 - Give a mark or a color the same meaning in every addon (decision 0151).
   - Put a check on something the player has, such as a known recipe or an owned look.
   - Gray out something the player can't use now, such as a recipe out of reach.
@@ -488,6 +489,7 @@ Under the Gamepad UI (Steam Deck), anything addon code adds to Blizzard's Settin
   - Arrange or mark the module's frames so the search answers right, by ignoring them or setting a cursor anchor at a wide row's left edge (`Blizzard_Settings_Shared/Blizzard_CategoryList.lua`).
 - Open the options page with `lib:OpenOptions(module)`, never `Settings.OpenToCategory` (conformance). Under the Gamepad UI the kit says where the page is instead.
 - Ask for the interface style where it is used and never keep it, because the client switches it without a reload.
+- Stop the closed vendor window from moving the controller's cursor with `lib:QuietVendor(module, wanted)`, where `wanted()` says whether the module needs that now, and never by the module's own hook on `MerchantFrame` (MINOR 167; [game.md](game.md), "Bags").
 - Offer a quick action on a controller with `lib:SetPadChoice(module, direction, button, onHold)`, and take no controller button in the module for it (MINOR 164, decision 0152).
   - Holding Y gives each d-pad direction to one addon. Up is Tackletron's fishing pole and down is Pocket Posturizer's wheel. Left and right are Tackletron's lure and food while the pole is on.
   - Offer a direction only while its action can run, because the kit leaves Y to the game when nothing is offered.
@@ -771,7 +773,7 @@ Privacy.
 What a report needs.
 
 - Name it with `module.state` (a function returning key and value pairs) and `module.stateCVars`, from which the kit writes one `state` line when the world loads and after a fault, when it differs.
-- The session line says class, race and level (`CharacterFacts`). A `character` line gives level, profession ranks and the UI scale, read each time the world loads and written when one differs from the last.
+- The session line says class, race and level. A `character` line gives level, profession ranks and the UI scale, read each time the world loads and written when one differs from the last.
 - The options builder writes `setting changed key=... value=...` for each option the player changes, in a beta and a working build, so a module logs none itself (MINOR 162).
 - Every line an addon says in chat is a `said` line in a beta and a working build, with its `line`, its `notice` or both ([decision 0147](decisions/0147-a-beta-s-log-keeps-what-an-addon-says.md)). The line is the text before its arguments, so pass a player's name as an argument, never inside the text. The command help is one line, its heading. A working build's `lib:Debug` lines are not kept.
 - Say where the player stands only through `lib:Place(module)`, which in a release gives only `instance=`.
@@ -803,7 +805,11 @@ What a report needs.
 - `lib:FrameWork(module, name, started)`, where `started` is a `debugprofilestop()` reading, sums a module's work a frame, and counts work inside other work once.
   - The dispatcher, `lib:Coalesce` and the `StartLog` handlers (as `log <EVENT>`, MINOR 150) report theirs, and a module reports only work it puts off itself.
   - A slow frame writes `slow frame at=<time> work_ms=<total> tier=<watch|slow|hitch|freeze> ran=<name:ms,...>` with the six largest parts.
-  - A working build writes one for a frame of 5 ms or more, at most 40 a session, and a beta for 10 ms or more, at most 10. The last is marked `capped`, and the first 10 seconds are marked `login` and not counted.
+  - A working build writes one for a frame of 5 ms or more, at most 40 a session, and a beta for 10 ms or more, at most 10. The last is marked `capped`. Those of login are marked `login` and not counted, and it ends 10 seconds after the world first loads (up to MINOR 166, after the log started).
+- The `cpu` line at logout gives the addon's own numbers from the game's profiler, in every build.
+  - `game_avg_ms`, `game_peak_ms`, `game_over_50ms` and `game_over_100ms` are the whole game's frames, so one log says how smooth the game ran (MINOR 167).
+  - The counts are from the log's start. The average and the peak are the profiler's own and can reach back before it.
+  - They have not been compared with a second frame counter yet.
 - A working build's peak watch reads the addon's `PeakTime` once a second and writes a rise to 10 ms or more, at most 40 a session.
   - `peak rose to_ms=76.1 tier=hitch timed_ms=5.0 timed_part=BIG login=false capped=-`
   - A large `to_ms` beside a small `timed_ms` is code the kit does not time.
@@ -1024,7 +1030,7 @@ Blizzard's code for such a panel is `Blizzard_GamepadSmartNavigation/SmartNaviga
 - [ ] Speed is measured in the game, not judged from the code.
 - [ ] No frame of the module's is over its bar (Part 3, "Performance") in a Deck session that used every feature.
 - [ ] `tools/perf-deck 4 <Module>` passes.
-- [ ] Login, its first 10 seconds, is measured and reported apart.
+- [ ] Login, up to 10 seconds after the world first loads, is measured and reported apart.
 
 ## Voiced lines
 

@@ -15,7 +15,7 @@ files["JigBoltgripToolkit.lua"] = {
 		"CreateSettingsListSectionHeaderInitializer", "date", "debugprofilestop", "debugstack", "CHAT_FRAMES", "DEFAULT_CHAT_FRAME", "DisplayInterfaceActionBlockedMessage", "Enum",
 		"EventRegistry", "EventUtil", "GamepadActionBarEditFrame", "GamepadMainActionBarFrame", "GamepadMode", "GamepadSharedUtility", "GameTooltip", "GameTooltip_Hide", "GameTooltip_SetTitle", "GetBindingAction", "GetBindingKey", "GetFramerate", "GetTime", "InCombatLockdown",
 		"GRAY_FONT_COLOR", "hooksecurefunc", "InputUtil", "INTERFACE_ACTION_BLOCKED", "IsKeyDown", "issecretvalue", "issecurevariable",
-		"LibStub", "LIGHTGRAY_FONT_COLOR", "RESET", "ResetView", "Screenshot", "ScriptErrorsFrame", "ScrollUtil", "Settings", "SetOverrideBinding", "SetOverrideBindingClick", "SetView",
+		"LibStub", "LIGHTGRAY_FONT_COLOR", "MerchantFrame", "RESET", "ResetView", "Screenshot", "ScriptErrorsFrame", "ScrollUtil", "Settings", "SetOverrideBinding", "SetOverrideBindingClick", "SetView",
 		"SMART_NAV_INPUT_DIRECTION", "SmartNavigation", "strtrim", "UIParent", "UISpecialFrames", "UnitName",
 		"UpdateAddOnMemoryUsage" },
 }
@@ -28,7 +28,7 @@ files["Work.lua"] = {
 		"CreateSettingsListSectionHeaderInitializer", "CUSTOM_GAMEPLAY_SETTINGS_ORDER", "date", "debugprofilestop", "Enum",
 		"ERR_FEATURE_RESTRICTED_TRIAL", "ERR_PARENTAL_CONTROLS_CHAT_MUTED", "EventUtil", "FRIENDS", "GetAddOnMemoryUsage", "GetBuildInfo",
 		"GetInstanceInfo", "GetLocale", "GetPhysicalScreenSize", "GetProfessionInfo", "GetProfessions", "GetSubZoneText",
-		"GetTime", "GREEN_FONT_COLOR", "HIGHLIGHT_FONT_COLOR", "InCombatLockdown", "IsBindingForGamePad", "IsInInstance", "issecretvalue", "IsTrialAccount", "IsVeteranTrialAccount", "LibStub", "LIGHTGRAY_FONT_COLOR", "MinimalSliderWithSteppersMixin", "NORMAL_FONT_COLOR",
+		"GetTime", "GREEN_FONT_COLOR", "HIGHLIGHT_FONT_COLOR", "InCombatLockdown", "IsBindingForGamePad", "IsInInstance", "IsLoggedIn", "issecretvalue", "IsTrialAccount", "IsVeteranTrialAccount", "LibStub", "LIGHTGRAY_FONT_COLOR", "MinimalSliderWithSteppersMixin", "NORMAL_FONT_COLOR",
 		"OPTION_TOOLTIP_DISABLE_CHAT_AGE_RESTRICTED_MINOR", "OPTION_TOOLTIP_DISABLE_CHAT_AGE_RESTRICTED_UNVERIFIED",
 		"RAID_CLASS_COLORS", "RED_FONT_COLOR", "RESTRICT_CHAT_MESSAGE_SUPPRESSED", "RunNextFrame", "Settings",
 		"SETTINGS_KEYBINDINGS_LABEL", "strsplit", "strtrim", "UIParent", "UnitClass", "UnitFactionGroup", "UnitLevel",
