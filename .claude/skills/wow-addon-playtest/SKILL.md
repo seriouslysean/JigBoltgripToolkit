@@ -1,9 +1,9 @@
 ---
-name: play-report
-description: Pull a World of Warcraft play session from the Steam Deck and write its rundown - logs, captures, faults, speed and what each toolkit addon did. Use on "pull the deck", "pull logs", "I logged out", "how did the addons do", or to check a rundown another agent wrote. Not for testing one question in a build, which is module-profile.
+name: wow-addon-playtest
+description: World of Warcraft addon development - pull a playtest of the toolkit's addons from the Steam Deck and write its rundown, with logs, captures, faults, speed and what each addon did. Use on "pull the deck", "pull logs", "I logged out", "how did the addons do", or to check a rundown another agent wrote. Not for testing one question in a build, which is module-profile.
 ---
 
-# Play report
+# WoW addon playtest
 
 A script counts, and you read. The rundown is a first look for the player, and a start for whoever checks it later. Report only. Change no addon, setting or file on the Deck, and leave every fix and release to the addon's own session.
 
@@ -13,7 +13,7 @@ Asked to check a rundown someone wrote, go to "Checking a rundown" and pull noth
 
 ## In a chat
 
-A run reads some 35,000 tokens of facts, logs and pictures, which a chat has no use for afterwards. So in a chat that is kept for other things, start one helper with an empty context, give it this file's path and the player's words, and have it do the steps. In OpenClaw that is `sessions_spawn` with `context: "isolated"`. Then answer the player with the ten lines it returns, and open no log or picture in the chat.
+A run of 45 minutes of play reads some 26,000 tokens of facts, logs and pictures, which a chat has no use for afterwards. So in a chat that is kept for other things, start one helper with an empty context, give it this file's path and the player's words, and have it do the steps. In OpenClaw that is `sessions_spawn` with `context: "isolated"`. Then answer the player with the ten lines it returns, and open no log or picture in the chat.
 
 You are the helper if another agent gave you this file. Do the steps yourself, and return the answer of step 6.
 
@@ -45,7 +45,7 @@ You are the helper if another agent gave you this file. Do the steps yourself, a
 |---|---|
 | a fault | Always report it, with its time and count. `owner` and `blamed` name the addon if one is known. With neither the cause is not known, even if every file in the stack is Blizzard's |
 | a tainted path | An addon touched what the game protects. Report it even with nothing blocked. A scan that could not see the bindings proves nothing |
-| a slow frame | One addon worked more than 5 ms in one frame, or 10 ms in a beta. At 60 frames a second a frame has 16.7 ms. One in play that repeats matters more than one at login. "Or more" means the log stopped counting |
+| a slow frame | One addon worked more than 5 ms in one frame, or 10 ms in a beta. At 60 frames a second a frame has 16.7 ms. It is the work of that addon alone, not how long the frame took. One in play that repeats matters more than one at login. "Or more" means the log stopped counting |
 | timed work | What the toolkit's addons cost. The game's own frame rate is not in the logs, so never say what caused a choppy game |
 | `fight start`, `fight end` | One pair a fight. Count fights from one addon only |
 | `target mark why=needed` | Buzzbuckle found the target counts for a quest, and `not_needed` that it does not |
@@ -59,6 +59,7 @@ You are the helper if another agent gave you this file. Do the steps yourself, a
 | `loot closed focus_now=true` | Omniadjustor gave the bags their focus back after an action |
 | `object looted`, `sparkle withheld` | Sparklescope saw a gathered object, or held back a sparkle and why |
 
+- The number after a line's name is how many lines there are, not what they say. `presses counted 1` is one line, and the line itself holds the presses.
 - No line is not proof that nothing happened. Say "not seen in the logs".
 - Other line names are explained where they are written. The addons' repositories are beside the toolkit's, `<kit>/../<Addon>`. Search one's Lua files, `docs/dev.md` and `docs/design.md` for the name.
 - If a meaning is still unclear, put the line under "To check". Never guess one.

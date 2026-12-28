@@ -323,6 +323,9 @@ describe("tools/deck-pull.sh", function()
 			{ Login("23:50:00"), '2026-12-12 23:59:59 lua error message="x"', "2026-12-13 00:10:00 step n=1" }, nil, 1 },
 		["lines the game dropped"] = { "missing%*%* from Mod.-Day not known, at least 1 times",
 			{ Login("10:00:00"), "-- gap: lines dropped", '0000-00-00 09:00:00 lua error message="x"' }, nil, 1 },
+		["work after a slow load as login work, whatever the line says"] = { "| Mod | not timed | 1 | 1 | 6%.0 |",
+			{ Login("10:00:00"), '2026-12-12 10:00:12 slow frame work_ms=17.8 ran="a:17.8" login=- capped=-',
+				'2026-12-12 10:05:00 slow frame work_ms=6.0 ran="b:6.0" login=- capped=-' }, nil, 1 },
 		["a check with a pattern Lua cannot read"] = { "Not a check, so not looked for: `Mod|%^%[|x`.-Seen 1 times.-hits",
 			{ Login("10:00:00"), "2026-12-12 10:05:00 step n=1" }, nil, 1, "Mod|^[|x\nMod|^step|hits\n" },
 	}) do
