@@ -489,7 +489,8 @@ Under the Gamepad UI (Steam Deck), anything addon code adds to Blizzard's Settin
   - Arrange or mark the module's frames so the search answers right, by ignoring them or setting a cursor anchor at a wide row's left edge (`Blizzard_Settings_Shared/Blizzard_CategoryList.lua`).
 - Open the options page with `lib:OpenOptions(module)`, never `Settings.OpenToCategory` (conformance). Under the Gamepad UI the kit says where the page is instead.
 - Ask for the interface style where it is used and never keep it, because the client switches it without a reload.
-- Stop the closed vendor window from moving the controller's cursor with `lib:QuietVendor(module, wanted)`, where `wanted()` says whether the module needs that now, and never by the module's own hook on `MerchantFrame` (MINOR 167; [game.md](game.md), "Bags").
+- Stop the closed vendor window from moving the controller's cursor with `lib:QuietVendor(module, wanted)`, and never by the module's own hook on `MerchantFrame` (MINOR 167; [game.md](game.md), "Bags").
+  - The kit asks `wanted()` once, as the window closes, and the answer holds until it opens again. Answer with the module's own option, never with what can change meanwhile, such as whether a controller is in use.
 - Offer a quick action on a controller with `lib:SetPadChoice(module, direction, button, onHold)`, and take no controller button in the module for it (MINOR 164, decision 0152).
   - Holding Y gives each d-pad direction to one addon. Up is kept for Tackletron's fishing pole and down for Pocket Posturizer's wheel. Left and right are kept for Tackletron's lure and food while the pole is on.
   - Offer a direction only while its action can run, because the kit leaves Y to the game when nothing is offered.

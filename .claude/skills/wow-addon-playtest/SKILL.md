@@ -55,7 +55,7 @@ You are the helper if another agent gave you this file. Do the steps yourself, a
 | `line in result=catch` | Tackletron hooked a fish, and `by=key` that its key did it |
 | `next buff`, `thanks` | What Buffulator offers to cast, and that it thanked someone. `none=true reason=no_buff_known` is a character with no buff to give, and `reason=combat` a fight |
 | `fight cast set=false` | Buffulator had nothing to put on its macro for that fight |
-| `fight`, `damage meter` | Bindarang's damage and `dps` for one fight, and whether the game's meter is on. Compare fights of like `seconds`, `level` and `place`, by `bars`. Leave out one with `unread`, or with the `session` of the line before |
+| `fight`, `damage meter` | Bindarang's damage and `dps` for one fight, and whether the game's meter is on. Compare fights of like `seconds`, `level` and `place`, by `bars`. Leave out one with `unread`, or with the `session` of the line before. `unread=no_damage` is a mob the player ran past, and no fault |
 | `hidden value` | Druidic Manalyzer's test build trying what the game lets it read. `result=error` there is a refused read, and no fault |
 | `loot closed focus_now=true` | Omniadjustor gave the bags their focus back after an action |
 | `object looted`, `sparkle withheld` | Sparklescope saw a gathered object, or held back a sparkle and why |
