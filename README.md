@@ -63,16 +63,16 @@ Set `## Category: Jig Boltgrip's Toolkit` in the TOC. `Work.lua` sets `ns.toolki
 ```lua
 local toolkit = ns.toolkit
 -- The class (a RAID_CLASS_COLORS key) colors the module's name in chat.
-local module = toolkit:RegisterModule(addonName) -- the record NewModule made at file load, so a file can name the module before settings
+local module = toolkit:RegisterModule(addonName, "MAGE") -- the record NewModule made at file load, so a file can name the module before settings
 -- The whole page is data: the kit builds every row, in one order, from Blizzard's controls.
 toolkit:BuildOptions(module, savedTable, {
 	{ heading = L["Thing Sources"], place = "sources", rows = {
-		{ kind = "choice", key = "level", label = L["Thing Sources"], default = toolkit.SOURCE_LEVEL.FRIENDS,
+		{ kind = "choice", key = "level", label = L["Track Things From"], default = toolkit.SOURCE_LEVEL.FRIENDS,
 			values = toolkit:SourceChoices({ self = L["Only track things you find yourself."],
 				friends = L["Track things you, your party, your guild and your friends find."] }) },
 	} },
 	{ heading = L["Things"], place = "features", rows = {
-		{ kind = "checkbox", key = "record", label = L["Record Things"], default = true, tooltip = L["Remember the things you see."] },
+		{ kind = "checkbox", key = "record", label = L["Show Things"], default = true, tooltip = L["Display the things you see."] },
 	} },
 })
 toolkit:RegisterCommands(module, { -- the kit adds the "open the options" entry and help

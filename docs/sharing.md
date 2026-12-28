@@ -94,7 +94,7 @@ ns.share = toolkit:NewShare(ns.module, {
 | `share:Mark(entry, context)` | An own find is new, or what `write` makes of it is different now. A mark for anything else sends the same text again, and friends save it again |
 | `share:News()` | For chat lines. Returns the finds new since the last call, those counted apart, and once a session whether someone runs a newer release |
 
-List ChatThrottleLib and `Work.lua` before `Share.lua` in the TOC, since it takes both as it loads. A module that does not share lists neither ChatThrottleLib nor `Share.lua` (conformance).
+List ChatThrottleLib and `Work.lua` before `Share.lua` in the TOC, since it takes both as it loads. A module that does not share lists neither ChatThrottleLib nor `Share.lua`, of which conformance checks only `Share.lua`.
 
 ## Log
 
@@ -141,4 +141,4 @@ Each kind of failure is a line the first time in a session. The session line cou
 - `Blizzard_APIDocumentationGenerated/ChatInfoDocumentation.lua`: a chat lockdown hides the text of `CHAT_MSG_SYSTEM`, and nothing of `CHAT_MSG_ADDON`.
 - [C_ChatInfo.SendAddonMessage](https://warcraft.wiki.gg/wiki/API_C_ChatInfo.SendAddonMessage): 255 characters a message, 16 a prefix, 10 messages and 1 more a second.
 - `Blizzard_APIDocumentationGenerated/ChatInfoDocumentation.lua` and `ChatConstantsDocumentation.lua`: `InChatMessagingLockdown`, `SendAddonMessageResult`, `RegisterAddonMessagePrefix`.
-- `Blizzard_FriendsFrame/Camelot/FriendsFrame.lua:2062-2063`: which Battle.net friends are on the realm.
+- `Blizzard_FriendsFrame/Camelot/FriendsFrame.lua`: which Battle.net friends are on the realm.

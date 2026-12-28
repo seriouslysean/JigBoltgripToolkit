@@ -1,10 +1,11 @@
 #!/usr/bin/env bash
 # Brings each module's embedded kit up to this checkout in one command, so a kit merge does not leave every module's
 # scripts/check failing until its files are copied by hand (docs/setup.md, "Newer kit"): the kit's Lua files and the shared
-# files of tests/ byte for byte, and the first ## section of AGENTS.md, which is tests/agents-opening.md. Then it runs
-# each module's scripts/check and prints one line per module. It also points the module's workflows at this checkout's
-# commit, the one pin every module shares, which the release job compares the embedded files against. Nothing else in a
-# module changes, and no git command runs there: a module may be dirty, on a feature branch, with another session in it.
+# files of tests/ byte for byte, the skeleton's two deploy scripts, the TOC's addon menu lines, and the first ## section of
+# AGENTS.md, which is tests/agents-opening.md. Then it runs each module's scripts/check and prints one line per module. It
+# also points the module's workflows at this checkout's commit, the one pin every module shares, which the release job
+# compares the embedded files against. Nothing else in a module changes, and git there only reads and stages a new script:
+# a module may be dirty, on a feature branch, with another session in it.
 #   tools/sync-modules.sh [--dry-run | --check | --no-check]
 # TOOLKIT_MODULES lists module roots (default: each folder beside the kit that embeds Libs/JigBoltgripToolkit).
 # --dry-run (or --check) lists what differs, with each module's kit MINOR, workflow pin and newest released kit, and

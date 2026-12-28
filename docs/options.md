@@ -268,6 +268,6 @@ Left to review: the verb form, stops from least to most, shared stop shapes, a n
 ## Kit gaps
 
 - A `choice` writes its default into saved data only once changed, so modules repeat it where they read it (Sparklescope 6000 `Finds.lua:11`, Buffulator `Settings.lua:9-13`).
-- Every module page ends in the kit's button rows and two hold key binding rows. The button rows are unproven (Allowed controls).
+- Every module page ends in the kit's button rows, and four hold key binding rows. The button rows are unproven (Allowed controls).
 - The kit's Commands heading holds tooltip text. Not tested, whether the tooltip shows with the d-pad on one.
 - Conformance cannot tell working-build rows. A release section headed by text that is no locale key escapes the text rules.

@@ -16,6 +16,7 @@ while (($#)); do
 	case $1 in
 	-o)
 		out=$2
+		mkdir -p "$(dirname "$out")"
 		shift
 		;;
 	--strings) strings=1 ;;

@@ -3,7 +3,8 @@
 # captures and what each addon logged. It only counts. Reading them is .claude/skills/wow-addon-playtest/SKILL.md.
 #   tools/deck-report.sh                                          pull, and report what is new
 #   tools/deck-report.sh --no-pull --since "YYYY-MM-DD HH:MM:SS"  count again from then, with nothing marked as reported
-# Prints the file's path, <pull folder>/reports/<time of the last line>.facts.md, or reports/recounts/ for a second count.
+# Prints the file's path, <pull folder>/reports/<time of the last line>.facts.md (then -2 and on, if two end in one second), or
+# reports/recounts/ for a second count.
 # With no report yet it takes the last day's play. If the pull fails it reads what is there and says so, in the file too.
 # Exit 3 when the pull worked and nothing is new, 1 when it failed and nothing is new. JBT_DECK_PULLS names the folder, as
 # for deck-pull.sh.

@@ -56,7 +56,7 @@ These outrank everything below. The first five outrank the rest.
     - Follow Blizzard's own code by default, which needs no citation.
     - Take other evidence from game data and in-game tests.
     - Mark a value or pattern copied from Blizzard's source once, with its file and no line number, because lines move with each client.
-    - Cite `file:line` only in [game.md](game.md), which names the commit its lines were read at.
+    - Cite `file:line` only in [game.md](game.md) and [options.md](options.md), which name the commit their lines were read at, and in a decision, which has a date.
     - Never name another addon as a source, model or comparison (conformance).
     - Name embedded libraries with their licenses, development tools, game-data sites and run-time compatibility checks freely.
     - Cite an outside data source where its numbers are used, in the data tool, the generated file's header or the docs, never in a code comment.
@@ -80,7 +80,7 @@ These outrank everything below. The first five outrank the rest.
     - Make public data, such as included tables and outside databases, opt-in.
     - Default the source choice to Friends where the module shares, else Self Found.
     - Ship data on by default only where the game tells the player something an addon cannot read and a decision record names it.
-    - Keep to the three lists that ship on for everyone, which are Sparklescope 6000's chest list (its `docs/design.md`, "How each kind is recognized"), Tackletron's fishing level for the zone the player stands in and Buzzbuckle's quest drop list.
+    - Keep to the four lists that ship on for everyone ([decision 0021](decisions/0021-built-in-data-self-found-first-with-named-exceptions.md)), which are Sparklescope 6000's chest list (its `docs/design.md`, "How each kind is recognized"), Tackletron's fishing level for the zone the player stands in, Buzzbuckle's quest drop list and Recipe Vacuum's trainer rank rows.
 14. Test only known bugs (Part 2, "Tests").
 15. Keep the why in docs (conformance for history words).
     - Put reasons, decisions and history in docs.
@@ -228,7 +228,7 @@ These follow community practice for WoW addons and Lua, because Blizzard publish
 - Print one `ok` or `FAIL` line per step with its seconds, and show a failure's output.
 - Provision what a spec needs in `scripts/check`, such as Blizzard's UI source at a pinned commit or a saved file, and pass it as environment variables.
 - Use a made-up fixture in `tests/fixtures` where a spec needs none of that.
-- Name a module's workflow `.github/workflows/ci.yml`, `CI`, with one job, `test` (conformance).
+- Name a module's workflow `CI`, in `.github/workflows/ci.yml` (conformance checks that the file is there), with one job, `test`.
 - Give it the skeleton's `concurrency` lines, so `main` has one run at a time and keeps only the newest one waiting.
 - Call the kit's `.github/workflows/module-ci.yml` at the full commit hash of the kit the module embeds (conformance).
 - Run every check on PUC Lua 5.1, at home as in CI, built by `tools/setup-lua.sh`.
@@ -491,7 +491,7 @@ Under the Gamepad UI (Steam Deck), anything addon code adds to Blizzard's Settin
 - Ask for the interface style where it is used and never keep it, because the client switches it without a reload.
 - Stop the closed vendor window from moving the controller's cursor with `lib:QuietVendor(module, wanted)`, where `wanted()` says whether the module needs that now, and never by the module's own hook on `MerchantFrame` (MINOR 167; [game.md](game.md), "Bags").
 - Offer a quick action on a controller with `lib:SetPadChoice(module, direction, button, onHold)`, and take no controller button in the module for it (MINOR 164, decision 0152).
-  - Holding Y gives each d-pad direction to one addon. Up is Tackletron's fishing pole and down is Pocket Posturizer's wheel. Left and right are Tackletron's lure and food while the pole is on.
+  - Holding Y gives each d-pad direction to one addon. Up is kept for Tackletron's fishing pole and down for Pocket Posturizer's wheel. Left and right are kept for Tackletron's lure and food while the pole is on.
   - Offer a direction only while its action can run, because the kit leaves Y to the game when nothing is offered.
   - Name a button the module owns. The kit binds the direction to it once Y has been held for half a second.
   - `onHold` hears `"begin"`, `"full"` and `"end"`, for the prompts a module draws. `"end"` comes as a direction is used or as the hold ends. An offer made during a hold counts from the next one, and an offer taken back during a hold still hears its `"end"` (MINOR 165).
@@ -637,7 +637,7 @@ Sections.
 - Write sections as `sections = { { heading = text, rows = { row, ... } }, ... }`.
 - Give a row a `note`, or a headed section a `tooltip`, as needed.
 - A row's value lives in `db[key]`, and the setting is named `<addon>_<key>`.
-- Make `onChange` safe to run twice for one change. A slider on the open page sets its value again when its setting tells it one, as with the Defaults button (`Blizzard_Settings_Shared/Blizzard_SettingControls.lua:765-780`).
+- Make `onChange` safe to run twice for one change. A slider on the open page sets its value again when its setting tells it one, as with the Defaults button (`Blizzard_Settings_Shared/Blizzard_SettingControls.lua`).
 
 Rows.
 
@@ -881,7 +881,7 @@ Conformance checks these.
 
 ### Release
 
-The release workflow's first step checks these.
+The release workflow's first two steps check these.
 
 - Keep `CHANGELOG.md`, with a section headed by the tag's name, and set `manual-changelog` in `.pkgmeta`.
 - Call the kit's `module-release.yml` from `.github/workflows/release.yml`.
@@ -929,7 +929,7 @@ Conformance checks Install and the toolkit link.
 Conformance checks these.
 
 - Set `Title`, `Notes`, `Author`, `Version: @project-version@` and `X-License: GPL-3.0`.
-- Use the brief description as `Notes`, word for word.
+- Use the brief description as `Notes`, word for word. Conformance checks only that there is one.
 - Set `Category: Jig Boltgrip's Toolkit`.
 - Let the sync write `AddonCompartmentFunc: JigBoltgripToolkit_OnAddonCompartmentClick`, `AddonCompartmentFuncOnEnter: JigBoltgripToolkit_OnAddonCompartmentEnter` and `AddonCompartmentFuncOnLeave: JigBoltgripToolkit_OnAddonCompartmentLeave`, whose press opens the module's options out of combat.
 - Point `IconTexture` at a Blizzard icon (`Interface\Icons\...`) or at `Interface\AddOns\<Module>\Art\Icon`.
