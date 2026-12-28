@@ -1,4 +1,4 @@
--- tools/deck-pull.sh, deck-session.sh and perf-deck run for real against a temporary game folder, through a stand-in ssh
+-- tools/deck-pull.sh, deck-session.sh, deck-report.sh and perf-deck run for real against a temporary game folder, through a stand-in ssh
 -- that runs the remote command here. Its path has the spaces and brackets of the Deck's.
 local here = debug.getinfo(1, "S").source:sub(2):match("^(.*)/[^/]*$") or "."
 local kit = assert(io.popen("cd " .. here .. "/.. && pwd")):read("*l")
@@ -285,6 +285,67 @@ describe("tools/deck-pull.sh", function()
 		Save({ "2026-12-12 10:00:00 session client=1", "10:00:01 step n=1" })
 		assert.matches("added=1 gap=no", (Run("deck-pull.sh")))
 		assert.equal("2026-12-12 10:00:00 session client=1\n2026-12-12 10:00:01 step n=1\n", Kept())
+	end)
+
+	local function Login(time, name)
+		return ('2026-12-12 %s session client=1 build=2 addon="abc1234@01 x" character=%s level=4 build_kind=working'):format(time, name or "Some")
+	end
+	local function Log(module, lines) Write(pulls .. "/logs/" .. module .. ".log", table.concat(lines, "\n") .. "\n") end
+	local function Report(more)
+		local out, code = Run("deck-report.sh " .. (more or ""))
+		return code == 0 and Read(out:match("([^\n]+)\n$")) or out, code
+	end
+
+	-- Fails if reading goes by the clock: an addon whose lines came late lost them, a fault among them, to the report before.
+	it("the report takes what no report has, however late a log delivers it, and once", function()
+		Log("Mod", { Login("10:00:00"), "2026-12-12 10:20:00 step n=1" })
+		Log("Other", { Login("10:00:01"), "2026-12-12 10:05:00 step n=1" })
+		assert.matches("## Faults\n\nNone", (Report("--no-pull")))
+		assert.equal(3, select(2, Report("--no-pull")))
+		Log("Other", { Login("10:00:01"), "2026-12-12 10:05:00 step n=1", "2026-12-12 10:17:00 blocked event=X addon=Other call=Y()",
+			"2026-12-12 10:17:02 blocked again count=8 addon=Other call=Y()", "2026-12-12 10:18:00 action blocked index=0" })
+		local facts = Report("--no-pull")
+		assert.matches("10:17:00, at least 8 times, last 10:17:02, in Other's log: `blocked", facts)
+		assert.matches("%*%*2026%-12%-12 10:17:00 to 10:18:00%*%*, 1 min, Some, level 4, in since 2026%-12%-12 10:00:01", facts)
+		assert.not_matches("step", facts)
+		assert.not_matches("action blocked index", facts)
+		-- A second count of the whole session leaves the reports and what is new alone.
+		assert.matches("step 1", (Report('--no-pull --since "2026-12-12 10:00:00"')))
+		assert.equal(3, select(2, Report("--no-pull")))
+	end)
+
+	-- Each row is a session the first version counted wrong, with what the report has to say.
+	for what, case in pairs({
+		["two logins half a minute apart, in both logs"] = { "None in the logs",
+			{ Login("10:00:00"), Login("10:00:30"), "2026-12-12 10:05:00 step n=1" },
+			{ Login("10:00:01"), Login("10:00:31"), "2026-12-12 10:05:00 step n=1" }, 2 },
+		["a session past midnight, on the first report"] = { "lua error message",
+			{ Login("23:50:00"), '2026-12-12 23:59:59 lua error message="x"', "2026-12-13 00:10:00 step n=1" }, nil, 1 },
+		["lines the game dropped"] = { "missing%*%* from Mod.-Day not known, at least 1 times",
+			{ Login("10:00:00"), "-- gap: lines dropped", '0000-00-00 09:00:00 lua error message="x"' }, nil, 1 },
+		["a check with a pattern Lua cannot read"] = { "Not a check, so not looked for: `Mod|%^%[|x`.-Seen 1 times.-hits",
+			{ Login("10:00:00"), "2026-12-12 10:05:00 step n=1" }, nil, 1, "Mod|^[|x\nMod|^step|hits\n" },
+	}) do
+		it("the report counts " .. what, function()
+			local says, mod, other, logins, wanted = unpack(case, 1, 5)
+			Log("Mod", mod)
+			if other then Log("Other", other) end
+			if wanted then Write(pulls .. "/waiting.txt", wanted) end
+			local facts, code = Report("--no-pull")
+			assert.equal(0, code, facts)
+			assert.matches(says, facts)
+			assert.equal(logins, select(2, facts:gsub("min, Some", "")))
+		end)
+	end
+
+	-- Fails if a pull that failed reads as a Deck with nothing played.
+	it("the report says when the Deck was not read", function()
+		Log("Mod", { Login("10:00:00") })
+		Write(root .. "/bin/ssh", "#!/bin/sh\nexit 255\n")
+		assert.matches("The pull failed", (Report()))
+		local out, code = Report()
+		assert.equal(1, code)
+		assert.matches("The pull failed", out)
 	end)
 
 	it("the readers work from the folder with no login, names masked", function()
