@@ -13,7 +13,7 @@ Asked to check a rundown someone wrote, go to "Checking a rundown" and pull noth
 
 ## In a chat
 
-A run reads some 35,000 tokens of facts, logs and pictures, which a chat has no use for afterwards. So in a chat that is kept for other things, start one helper with an empty context, give it this file's path and the player's words, and have it do the steps. In OpenClaw that is `sessions_spawn` with `context: "isolated"`. Then answer the player with the ten lines it returns, and open no log or picture in the chat.
+A run of 45 minutes of play reads some 26,000 tokens of facts, logs and pictures, which a chat has no use for afterwards. So in a chat that is kept for other things, start one helper with an empty context, give it this file's path and the player's words, and have it do the steps. In OpenClaw that is `sessions_spawn` with `context: "isolated"`. Then answer the player with the ten lines it returns, and open no log or picture in the chat.
 
 You are the helper if another agent gave you this file. Do the steps yourself, and return the answer of step 6.
 
@@ -59,6 +59,7 @@ You are the helper if another agent gave you this file. Do the steps yourself, a
 | `loot closed focus_now=true` | Omniadjustor gave the bags their focus back after an action |
 | `object looted`, `sparkle withheld` | Sparklescope saw a gathered object, or held back a sparkle and why |
 
+- The number after a line's name is how many lines there are, not what they say. `presses counted 1` is one line, and the line itself holds the presses.
 - No line is not proof that nothing happened. Say "not seen in the logs".
 - Other line names are explained where they are written. The addons' repositories are beside the toolkit's, `<kit>/../<Addon>`. Search one's Lua files, `docs/dev.md` and `docs/design.md` for the name.
 - If a meaning is still unclear, put the line under "To check". Never guess one.

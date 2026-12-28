@@ -321,7 +321,7 @@ for _, capture in ipairs(captures) do
 end
 if unread > 0 then Say("\n%d files in the capture folders have a name not read as a capture.", unread) end
 
-Say("\n## What each addon logged\n")
+Say("\n## What each addon logged\n\nEach line's name, and how many of them there are.\n")
 for _, module in ipairs(modules) do
 	local names, count = {}, counts[module]
 	for name in pairs(count) do if not COMMON[name] then names[#names + 1] = name end end
