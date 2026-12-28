@@ -45,7 +45,7 @@ You are the helper if another agent gave you this file. Do the steps yourself, a
 |---|---|
 | a fault | Always report it, with its time and count. `owner` and `blamed` name the addon if one is known. With neither the cause is not known, even if every file in the stack is Blizzard's |
 | a tainted path | An addon touched what the game protects. Report it even with nothing blocked. A scan that could not see the bindings proves nothing |
-| a slow frame | One addon worked more than 5 ms in one frame, or 10 ms in a beta. At 60 frames a second a frame has 16.7 ms. One in play that repeats matters more than one at login. "Or more" means the log stopped counting |
+| a slow frame | One addon worked more than 5 ms in one frame, or 10 ms in a beta. At 60 frames a second a frame has 16.7 ms. It is the work of that addon alone, not how long the frame took. One in play that repeats matters more than one at login. "Or more" means the log stopped counting |
 | timed work | What the toolkit's addons cost. The game's own frame rate is not in the logs, so never say what caused a choppy game |
 | `fight start`, `fight end` | One pair a fight. Count fights from one addon only |
 | `target mark why=needed` | Buzzbuckle found the target counts for a quest, and `not_needed` that it does not |

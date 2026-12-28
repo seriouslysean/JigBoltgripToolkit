@@ -11,6 +11,9 @@ local SAME_LOGIN = 60 -- modules write their session line within seconds of each
 local NEAR = 3 -- a picture's file is named within this of the log line that asked for it
 local FIRST_RUN = 24 * 3600 -- with nothing reported yet, the logins begun this long before the last line
 local SLOW_SHOWN, NAMES_SHOWN, WIDTH = 12, 14, 420
+-- A line's own login mark ends ten seconds after the addon loads, which a slow load uses up. In a week of play the work of
+-- a login went on for 20 seconds, up to 50 ms a frame, and stayed under 13 ms after that.
+local AT_LOGIN = 20
 local NO_DATE = "^0000" -- deck-collate.lua, a line whose day is not known
 
 local folder, since = arg[1], arg[2] ~= "-" and arg[2] or nil
@@ -217,7 +220,7 @@ for _, entry in ipairs(entries) do
 			login.work[module] = (login.work[module] or 0) + (tonumber(Value(text, "total_ms")) or 0)
 		elseif name == "slow frame" then
 			login.slow[#login.slow + 1] = { when = when, module = module, ms = tonumber(Value(text, "work_ms")) or 0,
-				ran = (Value(text, "ran") or ""):match("^[^,]*"), start = Value(text, "login") == "true", capped = Value(text, "capped") == "true" }
+				ran = (Value(text, "ran") or ""):match("^[^,]*"), start = Value(text, "login") == "true" or Seconds(when) - Seconds(login.start) <= AT_LOGIN, capped = Value(text, "capped") == "true" }
 		end
 	end
 	for _, wait in ipairs(waiting) do
@@ -284,8 +287,8 @@ for _, login in ipairs(logins) do
 	for module, ms in pairs(login.work) do work[module], all = (work[module] or 0) + ms, all + ms end
 	for _, frame in ipairs(login.slow) do slow[#slow + 1] = frame end
 end
-Say("Work the addons timed: %.0f ms in %.0f minutes, about %.3f%% of the time. An estimate: a part timed inside another counts twice, and work no addon times is missing.\n",
-	all, seconds / 60, seconds > 0 and all / seconds / 10 or 0)
+Say("Work the addons timed: %.0f ms in %.0f minutes, about %.3f%% of the time. An estimate: a part timed inside another counts twice, and work no addon times is missing. At login is the first %d seconds.\n",
+	all, seconds / 60, seconds > 0 and all / seconds / 10 or 0, AT_LOGIN)
 Say("| Addon | Timed work, ms | Slow frames at login | Slow frames in play | Worst in play, ms |\n|---|---|---|---|---|")
 for _, module in ipairs(modules) do
 	local start, play, worst, more = 0, 0, 0, ""
@@ -296,7 +299,7 @@ for _, module in ipairs(modules) do
 		end
 	end
 	if work[module] or start + play > 0 then
-		Say("| %s | %s | %d | %d%s | %s |", module, work[module] and ("%.0f"):format(work[module]) or "not timed", start, play, more, play > 0 and worst .. more or "-")
+		Say("| %s | %s | %d | %d%s | %s |", module, work[module] and ("%.0f"):format(work[module]) or "not timed", start, play, more, play > 0 and ("%.1f"):format(worst) .. more or "-")
 	end
 end
 table.sort(slow, function(a, b) return a.ms > b.ms end)
