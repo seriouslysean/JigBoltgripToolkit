@@ -1,5 +1,5 @@
 -- Writes the facts of the play not yet reported, from the logs tools/deck-pull.sh keeps, so whoever writes the rundown
--- starts from counted numbers (tools/deck-report.sh runs it; .claude/skills/play-report/SKILL.md says how to read them).
+-- starts from counted numbers (tools/deck-report.sh runs it; .claude/skills/wow-addon-playtest/SKILL.md says how to read them).
 --   lua tools/deck-report.lua <pull folder> <since, "YYYY-MM-DD HH:MM:SS", or "-"> <log>... < <captures and taint lines>
 -- With "-" it takes each log from the line it last got to (reports/read.txt), so lines an addon delivers late still count,
 -- writes reports/<time of the last line>.facts.md and moves those places on. With a time it counts again from then, into

@@ -1,9 +1,9 @@
 ---
-name: play-report
-description: Pull a World of Warcraft play session from the Steam Deck and write its rundown - logs, captures, faults, speed and what each toolkit addon did. Use on "pull the deck", "pull logs", "I logged out", "how did the addons do", or to check a rundown another agent wrote. Not for testing one question in a build, which is module-profile.
+name: wow-addon-playtest
+description: World of Warcraft addon development - pull a playtest of the toolkit's addons from the Steam Deck and write its rundown, with logs, captures, faults, speed and what each addon did. Use on "pull the deck", "pull logs", "I logged out", "how did the addons do", or to check a rundown another agent wrote. Not for testing one question in a build, which is module-profile.
 ---
 
-# Play report
+# WoW addon playtest
 
 A script counts, and you read. The rundown is a first look for the player, and a start for whoever checks it later. Report only. Change no addon, setting or file on the Deck, and leave every fix and release to the addon's own session.
 

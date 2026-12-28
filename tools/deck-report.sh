@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Pulls the Deck, then writes the facts of the play not yet reported to one file: logins, places, faults, speed, the
-# captures and what each addon logged. It only counts. Reading them is .claude/skills/play-report/SKILL.md.
+# captures and what each addon logged. It only counts. Reading them is .claude/skills/wow-addon-playtest/SKILL.md.
 #   tools/deck-report.sh                                          pull, and report what is new
 #   tools/deck-report.sh --no-pull --since "YYYY-MM-DD HH:MM:SS"  count again from then, with nothing marked as reported
 # Prints the file's path, <pull folder>/reports/<time of the last line>.facts.md, or reports/recounts/ for a second count.

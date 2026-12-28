@@ -59,7 +59,7 @@ Type a module's development commands in chat, which on the Deck is the on-screen
   - A line dated `0000-00-00` came before the first dated line, so its day is not known.
   - A `-- gap` line marks lines the game dropped before they were copied.
 - Run `tools/deck-report.sh` for a rundown of a play session. It pulls, then writes what is in no report yet to `reports/<time>.facts.md` in that folder: logins, places, faults, speed, captures and what each addon logged.
-  - The `play-report` skill says how to read it and how a rundown looks. Any agent on this machine can use it through a link in its skill folder.
+  - The `wow-addon-playtest` skill says how to read it and how a rundown looks. Any agent on this machine can use it through a link in its skill folder.
   - `waiting.txt` in that folder names the log lines a check waits for, one a line as `<Module>|^<Lua pattern>|<what it shows when it is right>`, and the report says whether each was seen.
 - Keep that folder out of every repository, because it holds character names.
 
