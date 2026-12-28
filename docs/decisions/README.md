@@ -85,6 +85,7 @@ One file per decision across the toolkit and its modules, numbered by date, in t
 | 0064 | [The fishing-data probe stays a working-build command](0064-the-fishing-data-probe-stays-a-working-build-command.md) | Tackletron | accepted |
 | 0133 | [The Mac takes a stamped copy, never a link](0133-the-mac-takes-a-stamped-copy.md) | kit, all modules | accepted |
 | 0132 | [Every module ships as its own addon](0132-every-module-ships-as-its-own-addon.md) | kit, all modules | accepted |
+| 0154 | [Known recipes at a vendor are Recipe Vacuum's](0154-known-recipes-at-a-vendor-are-recipe-vacuums.md) | Grab-o-Matic, Recipe Vacuum | accepted, not built |
 | 0143 | [A look is marked though the character can't wear it](0143-a-look-is-marked-though-the-character-cannot-wear-it.md) | Transmogocle | accepted, seen on the Steam Deck |
 
 ## Safety

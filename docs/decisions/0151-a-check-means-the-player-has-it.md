@@ -7,7 +7,7 @@
 
 ## Context
 
-Grab-o-Matic is to show what the player already knows at a vendor. A gray item and a check were both possible. The addons already used both looks, and no rule said what each one means.
+An addon is to show what the player already knows at a vendor (Recipe Vacuum, decision 0154). A gray item and a check were both possible. The addons already used both looks, and no rule said what each one means.
 
 | Look | Where | Meaning there |
 |---|---|---|
@@ -38,7 +38,7 @@ Grab-o-Matic is to show what the player already knows at a vendor. A gray item a
 ## Known gaps
 
 - Recipe Vacuum's rows use the quest tracker's check, which is other art with the same meaning. It sits in a list row and not on an item's icon.
-- Whether the game calls a demon's book known while another demon is out has not been seen.
+- The game calls a demon's book known only while that demon is out (Steam Deck, 2026-12-26, build 71619), so an unmarked book may still be known.
 
 ## Reopen if
 
