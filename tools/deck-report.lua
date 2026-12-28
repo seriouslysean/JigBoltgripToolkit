@@ -11,8 +11,8 @@ local SAME_LOGIN = 60 -- modules write their session line within seconds of each
 local NEAR = 3 -- a picture's file is named within this of the log line that asked for it
 local FIRST_RUN = 24 * 3600 -- with nothing reported yet, the logins begun this long before the last line
 local SLOW_SHOWN, NAMES_SHOWN, WIDTH = 12, 14, 420
--- Up to toolkit 166 a line's own login mark ended ten seconds after the addon loaded, which a slow load used up. In a week of
--- play the work of a login went on for 20 seconds, up to 50 ms a frame, and stayed under 13 ms after that.
+-- At login is what the line marks as login, and the first 20 seconds whatever it marks. In a week of play the work of a login
+-- went on that long, up to 50 ms a frame, and stayed under 13 ms after that.
 local AT_LOGIN = 20
 local NO_DATE = "^0000" -- deck-collate.lua, a line whose day is not known
 
@@ -217,7 +217,9 @@ for _, entry in ipairs(entries) do
 		elseif name == "character" then
 			login.reached = Value(text, "level") or login.reached
 		elseif name == "cpu" and Value(text, "game_avg_ms") then
-			login.game = login.game or text -- each addon writes it, from its own log's start
+			-- Each addon writes it, counted from its own log's start, so the log begun first has the most.
+			local long = tonumber(Value(text, "game_over_50ms")) or 0
+			if not login.game or long > login.long then login.game, login.long = text, long end
 		elseif name == "timing" then
 			login.work[module] = (login.work[module] or 0) + (tonumber(Value(text, "total_ms")) or 0)
 		elseif name == "slow frame" then

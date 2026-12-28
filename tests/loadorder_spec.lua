@@ -636,31 +636,35 @@ describe("load order", function()
 	end)
 
 	-- Fails if a slow load uses up login's seconds before the world is there, or if its frames then use up a session's lines.
-	it("login's seconds count from the world's first load", function()
-		local kept = { debugprofilestop = debugprofilestop, GetTime = GetTime, RunNextFrame = RunNextFrame }
-		local clock, now = 0, 100
-		debugprofilestop, GetTime, RunNextFrame = function() return clock end, function() return now end, function(fn) fn() end
-		local frames, tk = Watched("0.1.0-beta.5")
-		local module = tk:RegisterModule("Alpha")
-		tk:StartLog(module, {}, {})
-		local function Slow(at, name)
-			now, clock = at, clock + 20
-			tk:FrameWork(module, name, clock - 20)
-		end
-		Slow(112, "loading")
-		now = 114
-		frames.fire("PLAYER_ENTERING_WORLD")
-		Slow(123, "login")
-		Slow(125, "play")
-		now = 300
-		frames.fire("PLAYER_ENTERING_WORLD") -- into a dungeon
-		Slow(301, "dungeon")
-		for name, value in pairs(kept) do _G[name] = value end
-		RunNextFrame = kept.RunNextFrame
-		local marks = {}
-		for part, login in LogText():gmatch("ran=(%l+):20%.0 login=(%S+)") do marks[#marks + 1] = part .. "=" .. login end
-		assert(table.concat(marks, " ") == "loading=true login=true play=- dungeon=-", table.concat(marks, " "))
-	end)
+	-- A log may start in PLAYER_LOGIN, where IsLoggedIn already says yes.
+	for from, case in pairs({ ["as the addon loads"] = { 100, false }, ["in PLAYER_LOGIN"] = { 111, true } }) do
+		it("login's seconds count from the world's first load, with a log begun " .. from, function()
+			local kept = { debugprofilestop = debugprofilestop, GetTime = GetTime, RunNextFrame = RunNextFrame }
+			local clock, now = 0, case[1]
+			debugprofilestop, GetTime, RunNextFrame = function() return clock end, function() return now end, function(fn) fn() end
+			local frames, tk = Watched("0.1.0-beta.5")
+			IsLoggedIn = function() return case[2] end
+			local module = tk:RegisterModule("Alpha")
+			tk:StartLog(module, {}, {})
+			local function Slow(at, name)
+				now, clock = at, clock + 20
+				tk:FrameWork(module, name, clock - 20)
+			end
+			Slow(112, "loading")
+			now = 114
+			frames.fire("PLAYER_ENTERING_WORLD", true, false)
+			Slow(123, "login")
+			Slow(125, "play")
+			now = 300
+			frames.fire("PLAYER_ENTERING_WORLD", false, false) -- into a dungeon
+			Slow(301, "dungeon")
+			for name, value in pairs(kept) do _G[name] = value end
+			RunNextFrame = kept.RunNextFrame
+			local marks = {}
+			for part, login in LogText():gmatch("ran=(%l+):20%.0 login=(%S+)") do marks[#marks + 1] = part .. "=" .. login end
+			assert(table.concat(marks, " ") == "loading=true login=true play=- dungeon=-", table.concat(marks, " "))
+		end)
+	end
 
 	-- Fails if a player's log can't say how smooth the whole game ran, or counts the frames of before a reload.
 	it("the cpu line has the whole game's frames since the log's start", function()

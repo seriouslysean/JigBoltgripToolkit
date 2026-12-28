@@ -341,9 +341,11 @@ describe("tools/deck-pull.sh", function()
 		end)
 	end
 
-	-- Fails if the game's own frames, which every addon's log has, are left out, or said once an addon.
+	-- Fails if the game's own frames, which every addon's log has, are left out, said once an addon, or taken from a log
+	-- begun late, which missed some.
 	it("the report says how the game ran, once a login", function()
 		local cpu = "2026-12-12 10:05:00 cpu avg_ms=0.1 peak_ms=9.5 over_50ms=0 game_avg_ms=16.9 game_peak_ms=312.0 game_over_50ms=12 game_over_100ms=1"
+		Log("Late", { Login("10:00:30"), (cpu:gsub("game_over_50ms=12", "game_over_50ms=2")) })
 		Log("Mod", { Login("10:00:00"), cpu })
 		Log("Other", { Login("10:00:01"), cpu })
 		local facts = Report("--no-pull")

@@ -317,7 +317,7 @@ Read from source, `forever` branch, 2026-11-30.
   - `UnitPowerMax` hides the maximum only for a unit no player controls, unless the power type is flagged (`SecretWhenUnitPowerMaxRestricted`, source only).
   - Draw it without reading it: pass `UnitPowerPercent` with a `C_CurveUtil` curve to a call that takes secrets, such as `SetAlpha` (Druidic Manalyzer).
 - Ask `C_Secrets.ShouldAurasBeSecret()` before a `C_UnitAuras` call marked `RequiresUnitAuraAccess`, which raises an error while auras are secret (`FailureMode` "Error", `SecretPredicatesDocumentation.lua:48`, build 71619).
-  - Every call that names an aura by its index, slot or instance is one, and so is `GetUnitAuras`, which takes only a unit and a filter (`UnitAuraDocumentation.lua:495`).
+  - `GetUnitAuras` is one, though it takes no index, slot or instance (`UnitAuraDocumentation.lua:495`).
   - `GetUnitAuras` raised it 4 times in one day of play (Buffulator, Deck, 71619, 2026-12-27).
 
 ## A Blizzard error at the mailbox

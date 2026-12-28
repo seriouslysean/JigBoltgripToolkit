@@ -565,7 +565,8 @@ local function WatchEvent(module, event, ...)
 	if event == "PLAYER_LOGOUT" then return WriteClosing(module) end
 	if event == "PLAYER_ENTERING_WORLD" then
 		local state = work.frameWork[module.addon]
-		if state then state.since = math.min(state.since, GetTime()) end
+		local atLogin, afterReload = ...
+		if state and (atLogin or afterReload) then state.since = GetTime() end
 		LogCharacter(module)
 		core:LogState(module)
 	end
