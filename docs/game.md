@@ -55,7 +55,7 @@ What WoW Forever's client does, measured or read in Blizzard's code. Put game fa
   - `Gamepad.PreferredGamepadInteractTargetChanged` does not fire for Edit Mode. An addon that waits for that event listens to `EditMode.Enter` and `EditMode.Exit` too, and asks a frame later (source, `MainActionBarFrame.lua`, `Blizzard_EditMode/Shared/EditModeManager.lua:105`, `:124`).
 - A normal key binding on a pad button loses to the gamepad bars' binding context (`GamepadModeInGameCore`). Only an override binding outranks it (Tackletron, 2026-11-26).
   - Set an override click on the addon's own secure frame, out of combat.
-- `GAME_PAD_ACTIVE_CHANGED (isActive)` fires on switching between gamepad and keyboard and mouse. Working-build logs record it as `input device=…`.
+- `GAME_PAD_ACTIVE_CHANGED (isActive)` fires on switching between gamepad and keyboard and mouse. Every build's log has it as `input device=…`.
 - The Steam Deck's key picker has no Print Screen. Bind a numpad key (Num Pad \* ignores Num Lock) to a back button with Double Press, and WoW's Screen Shot to that key.
   - Each screenshot is logged (`SCREENSHOT_SUCCEEDED`) with the file's time stamp.
   - An addon may call `Screenshot()` itself, with no key pressed (read in source, `ClientDocumentation.lua:95`, build 71619).
@@ -416,7 +416,7 @@ What addon code can do under the Gamepad UI, each row with its source. Safe is m
   - DECK clean (38 pad moves, bags, game menu after; RecipeVacuum 91a2101, 3cefaa4).
 - B5. The other secure button types with plain attributes ("SECURE_ACTIONS"): SRC `SecureTemplates.lua:262-665`, not tested on the Deck.
 - B6. `SetOverrideBinding(owner, true, key, "<BINDING NAME>")`, `SetOverrideBindingClick(owner, true, key, "<global button name>", button)`, `SetOverrideBindingMacro`: the client runs the binding body from the press.
-  - Names: `TOGGLEPROFESSIONBOOK` (`ToggleProfessionsBook()`), `TOGGLEWORLDMAP`, `TOGGLEQUESTLOG`, `TOGGLESPELLBOOK`, `TOGGLETALENTS`, `TOGGLEACHIEVEMENT`, `TOGGLECOLLECTIONS*`, `TOGGLEFRIENDSTAB`, `TOGGLEGAMEMENU`, `TOGGLEENCOUNTERJOURNAL`, `CLICK <button>:<mouse button>` (SRC `Blizzard_FrameXML/Bindings_Camelot.xml:1169-1271`).
+  - Names: `TOGGLEPROFESSIONBOOK` (`ToggleProfessionsBook()`), `TOGGLEWORLDMAP`, `TOGGLEQUESTLOG`, `TOGGLESPELLBOOK`, `TOGGLETALENTS`, `TOGGLECOLLECTIONS*`, `TOGGLEFRIENDSTAB`, `TOGGLEGAMEMENU`, `CLICK <button>:<mouse button>` (SRC `Blizzard_FrameXML/Bindings_Camelot.xml:1169-1271`).
   - Out of combat only, for the addon that made the frame. Restricted-snippet form: `Blizzard_RestrictedAddOnEnvironment/RestrictedFrames.lua:545-596`.
   - UNVERIFIED on the Deck (E3). Override bindings outrank the gamepad bar context (Tackletron, 2026-11-26).
 - B7. A hyperlink the player clicks in a Blizzard chat frame runs Blizzard's handler ("Hyperlink handlers").
@@ -540,7 +540,7 @@ Macro-run caveats:
 - D12. A custom `_type` function, `menu-function`, `OnSmartNavClick` and `PreClick` are addon code and run insecure (`forceinsecure()`, `SecureTemplates.lua:744`). Fine for the addon's frame, never for Blizzard state.
 - D13. Changing attributes of, showing, hiding, moving or enabling a protected button in combat is refused. SmartNavigation overrides likewise (`IsSecureOrOutOfCombatRestriction`). WEB. SRC `SecureHelper.lua:25-27`.
 - D14. `C_SettingsUtil.OpenSettingsPanel` or `Settings.OpenToCategory` from addon code: `FocusContainer`/`SelectButton` were blocked after it. Whether the event path alone is clean is unmeasured.
-  - SRC `Blizzard_Settings.lua:144`, `SettingsPanel.lua:145`.
+  - SRC `Blizzard_Settings.lua:144`, `Blizzard_SettingsPanel.lua:145`.
 - D15. `CreateSecureDelegate`, `secretunwrap`, `loadstring_untainted`, `CreateSecureMixinCopy` are `nil` after Blizzard loads (SRC `Blizzard_EnvironmentCleanup/Mainline/EnvironmentCleanup.lua:272-277`).
 - D16. Never cache the interface style at load (`InputUtil.IsGamepadUIEnabled`): it switches on `INPUT_DEVICE_INTERFACE_TRANSITION` without a reload.
 - D17. Addon-inserted rows in a Blizzard `ScrollBox` or Settings list: `HandleScroll` reads each row's element data, and tainted rows break the whole list. DECK.

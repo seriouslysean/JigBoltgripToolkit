@@ -1,7 +1,7 @@
 # 0055. One lure per escape, and Use Lures steps Always, Auto, Never
 
 - Date: 2026-11-23
-- Status: accepted
+- Status: accepted, amended 2026-12-28
 - Scope: Tackletron
 - Kind: fishing gear
 
@@ -12,6 +12,12 @@ A fish that gets away says a lure may help, but a lure should not be pushed all 
 ## Decision
 
 The zones where a fish got away since the last lure went on are kept for the session. One lure answers it. The mark clears when a lure lands on the pole, so after it wears off nothing is suggested until a fish gets away again, and an escape with a lure on marks the zone for the next one. The key applies a lure by the Use Lures setting, always, when a fish gets away, or never. Right-click on the lure square steps through them, shown the way the pet bar shows autocast, with corner marks while the key may use it and circling lights for always. The middle stop is named Auto and explained in its tooltip. The change is said in chat. Auto also applies a lure where the cast is refused and the best lure makes it land (2026-12-21): a refused cast lets no fish get away, so an escape never comes there. A dungeon has no map, so one mark serves them all.
+
+## Amended 2026-12-28: Auto uses a lure only where one can help
+
+- Use no lure where no fish can get away at the player's skill. There a lure changes nothing and is used up.
+- On a refused cast, use only a lure known to make the cast land. One that leaves it refused is used up for no fish.
+- Not checked in game yet.
 
 ## Reasons
 

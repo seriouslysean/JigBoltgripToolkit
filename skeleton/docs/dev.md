@@ -8,7 +8,7 @@
 ## Development commands
 
 - `/__COMMAND__ help` lists them.
-- `/boltgrip log` shows each addon's lines this session, `log all` the saved sessions too, and `log clear` empties them. The log is saved at `/reload` or logout.
+- `/boltgrip log` shows each addon's lines this session, `log all` the saved sessions too, and `log clear` empties both but for this session's first line. The log is saved at `/reload` or logout.
 
 ## Release
 

@@ -212,7 +212,7 @@ One file per decision across the toolkit and its modules, numbered by date, in t
 
 | No. | Decision | Scope | Status |
 |---|---|---|---|
-| 0055 | [One lure per escape, and Use Lures steps Always, Auto, Never](0055-one-lure-per-escape-and-use-lures-steps-always-auto-never.md) | Tackletron | accepted |
+| 0055 | [One lure per escape, and Use Lures steps Always, Auto, Never](0055-one-lure-per-escape-and-use-lures-steps-always-auto-never.md) | Tackletron | accepted, amended 2026-12-28 |
 
 ## Working build
 
