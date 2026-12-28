@@ -635,6 +635,49 @@ describe("load order", function()
 		assert(text:find("character level=30 skills=185:200,202:100 ui_scale=0.6", 1, true) and not text:find("ui_scale=1", 1, true), text)
 	end)
 
+	-- Fails if a slow load uses up login's seconds before the world is there, or if its frames then use up a session's lines.
+	it("login's seconds count from the world's first load", function()
+		local kept = { debugprofilestop = debugprofilestop, GetTime = GetTime, RunNextFrame = RunNextFrame }
+		local clock, now = 0, 100
+		debugprofilestop, GetTime, RunNextFrame = function() return clock end, function() return now end, function(fn) fn() end
+		local frames, tk = Watched("0.1.0-beta.5")
+		local module = tk:RegisterModule("Alpha")
+		tk:StartLog(module, {}, {})
+		local function Slow(at, name)
+			now, clock = at, clock + 20
+			tk:FrameWork(module, name, clock - 20)
+		end
+		Slow(112, "loading")
+		now = 114
+		frames.fire("PLAYER_ENTERING_WORLD")
+		Slow(123, "login")
+		Slow(125, "play")
+		now = 300
+		frames.fire("PLAYER_ENTERING_WORLD") -- into a dungeon
+		Slow(301, "dungeon")
+		for name, value in pairs(kept) do _G[name] = value end
+		RunNextFrame = kept.RunNextFrame
+		local marks = {}
+		for part, login in LogText():gmatch("ran=(%l+):20%.0 login=(%S+)") do marks[#marks + 1] = part .. "=" .. login end
+		assert(table.concat(marks, " ") == "loading=true login=true play=- dungeon=-", table.concat(marks, " "))
+	end)
+
+	-- Fails if a player's log can't say how smooth the whole game ran, or counts the frames of before a reload.
+	it("the cpu line has the whole game's frames since the log's start", function()
+		local kept, counts = { C_AddOnProfiler = C_AddOnProfiler, Enum = Enum }, { 0, 0 }
+		Enum = { AddOnProfilerMetric = { SessionAverageTime = 0, RecentAverageTime = 1, PeakTime = 4, CountTimeOver50Ms = 8, CountTimeOver100Ms = 9 } }
+		C_AddOnProfiler = { IsEnabled = function() return true end, GetAddOnMetric = function() return 1 end, GetOverallMetric = function() return 2 end,
+			GetApplicationMetric = function(metric) return ({ [0] = 16.7, [1] = 16.6, [4] = 312, [8] = counts[1], [9] = counts[2] })[metric] end }
+		local frames, tk = Watched("1.0.0")
+		counts = { 40, 5 }
+		local saved = {}
+		tk:StartLog(tk:RegisterModule("Alpha"), saved, {})
+		counts = { 52, 6 }
+		frames.fire("PLAYER_LOGOUT")
+		C_AddOnProfiler, Enum = kept.C_AddOnProfiler, kept.Enum
+		assert(saved.log[1]:find("game_avg_ms=16.7 game_peak_ms=312.0 game_over_50ms=12 game_over_100ms=1", 1, true), saved.log[1])
+	end)
+
 	-- Fails if a build reads its level wrong from its version, writes a fuller level's line, or listens for its events.
 	for _, case in ipairs({
 		{ version = "0.1.0-beta.5", level = "beta" },
@@ -714,18 +757,23 @@ describe("load order", function()
 		for _, first in ipairs(work and { "released", "current" } or {}) do
 			it(("the log of an addon with the kit of %s (MINOR %s) goes on beside the current kit's, %s first"):format(releases, minor, first), function()
 				local older, olderModule, olderSaved = nil, nil, { devLog = { "an earlier session" } }
+				-- Up to MINOR 155 a line was written with Trace.
+				local function OlderLine(...)
+					if older.Trace then return older:Trace(olderModule, ...) end
+					olderModule.log.release(...)
+				end
 				local function StartOlder()
 					assert(loadstring(Released(commit, "JigBoltgripToolkit.lua"), "JigBoltgripToolkit@released"))()
 					older = LoadWork("Older", work, nil, Released(commit, "Share.lua"))
 					olderModule = older:RegisterModule("Older")
 					older:StartLog(olderModule, olderSaved, {})
-					older:Trace(olderModule, "early line", "stack", "one\ntwo")
+					OlderLine("early line", "stack", "one\ntwo")
 				end
 				local frames, tk = Watched(nil, first == "released" and StartOlder or nil)
 				local module, saved = tk:RegisterModule("Alpha"), {}
 				tk:StartLog(module, saved, {})
 				if first == "current" then StartOlder() end
-				older:Trace(olderModule, "late line")
+				OlderLine("late line")
 				module.log.working("own line")
 				frames.fire("PLAYER_LOGOUT")
 				local text = olderSaved.log[1]
@@ -919,6 +967,37 @@ describe("load order", function()
 		assert(got and got[1] == "nav" and got[2] == false and got[3] == 3, "the hook did not call the method")
 	end)
 
+	-- Fails if the closed vendor window still redraws with each bag change while a module wants it quiet, stays deaf once it is
+	-- open, or if an event another addon stopped is started for it (Grab-o-Matic v0.1.0-beta.1 has hooks of its own).
+	it("the closed vendor window hears no bag change while a module wants that, and hears them again once open", function()
+		NewClient()
+		Load(CURRENT)
+		local hooks, events, wants = { OnHide = {}, OnShow = {} }, { BAG_UPDATE = "any", UNIT_INVENTORY_CHANGED = "player" }, {}
+		MerchantFrame = {
+			HookScript = function(_, name, fn) table.insert(hooks[name], fn) end,
+			IsEventRegistered = function(_, event) return events[event] ~= nil end,
+			UnregisterEvent = function(_, event) events[event] = nil end,
+			RegisterEvent = function(_, event) events[event] = "any" end,
+			RegisterUnitEvent = function(_, event, unit) events[event] = unit end,
+		}
+		local function Heard(script)
+			for _, fn in ipairs(hooks[script]) do fn(MerchantFrame) end
+			return tostring(events.BAG_UPDATE) .. " " .. tostring(events.UNIT_INVENTORY_CHANGED)
+		end
+		for _, addon in ipairs({ "Alpha", "Beta" }) do
+			local tk, module = StartAddon(addon, addon:lower())
+			tk:QuietVendor(module, function() return wants[addon] end)
+		end
+		local got = { Heard("OnHide"), Heard("OnShow") }
+		wants.Beta = true
+		got[3], got[4] = Heard("OnHide"), Heard("OnShow")
+		events.BAG_UPDATE = nil
+		got[5], got[6] = Heard("OnHide"), Heard("OnShow")
+		MerchantFrame = nil
+		local text = table.concat(got, ", ")
+		assert(text == "any player, any player, nil nil, any player, nil nil, nil player", text)
+	end)
+
 	-- Fails if a working-build line reads like a player's line: it must be grey and tagged.
 	it("a debug line is grey and tagged [Debug]", function()
 		NewClient()
@@ -936,7 +1015,7 @@ describe("load order", function()
 		local manager = { RemoveSet = function() end, coreSet = {} }
 		GamepadSharedUtility = { InputBindingManager = manager }
 		issecurevariable = function(t, key) if t == manager and key == "RemoveSet" then return false, "Tackletron" end return true end
-		local fields = toolkit:ScanTaint()
+		local fields = LibStub("JigBoltgripToolkit-2.0"):ScanTaint()
 		GamepadSharedUtility, issecurevariable = nil, nil
 		assert(#fields == 1 and fields[1] == "tainted field path=GamepadSharedUtility.InputBindingManager.RemoveSet addon=Tackletron",
 			"a blocked action names gamepad fields an addon tainted")
@@ -973,7 +1052,7 @@ describe("load order", function()
 		ActionBarActionEventsFrame = { frames = { [button] = button } }
 		HelpTip = { framePool = { activeObjects = { [tip] = true } } }
 		issecurevariable = SecureVariable({ [button] = { UpdatePressAndHoldAction = true }, [tip] = { info = true } })
-		local fields = toolkit:ScanTaint()
+		local fields = LibStub("JigBoltgripToolkit-2.0"):ScanTaint()
 		ActionBarActionEventsFrame, HelpTip, issecurevariable = nil, nil, nil
 		table.sort(fields)
 		assert(#fields == 2
@@ -990,7 +1069,7 @@ describe("load order", function()
 		local hidden, button = Frame(nil, true), Frame("ActionButton1")
 		ActionBarButtonEventsFrame = { frames = { hidden, button } }
 		issecurevariable = SecureVariable({ [hidden] = { OnEvent = true }, [button] = { OnEvent = true } })
-		local ok, fields = pcall(toolkit.ScanTaint, toolkit)
+		local ok, fields = pcall(LibStub("JigBoltgripToolkit-2.0").ScanTaint)
 		ActionBarButtonEventsFrame, issecurevariable = nil, nil
 		assert(ok and #fields == 1 and fields[1] == "tainted field path=ActionButton1.OnEvent addon=Tackletron",
 			"a blocked action skips a forbidden frame: " .. tostring(ok and table.concat(fields, " | ") or fields))
@@ -1011,7 +1090,7 @@ describe("load order", function()
 		ActionBarButtonEventsFrame = { frames = bar }
 		GamepadSharedUtility = { InputBindingManager = manager }
 		issecurevariable = SecureVariable(tainted)
-		local fields = toolkit:ScanTaint()
+		local fields = LibStub("JigBoltgripToolkit-2.0"):ScanTaint()
 		ActionBarButtonEventsFrame, GamepadSharedUtility, issecurevariable = nil, nil, nil
 		assert(#fields == 40 and fields[1] == "tainted field path=GamepadSharedUtility.InputBindingManager.RemoveSet addon=Tackletron",
 			"a blocked action names gamepad fields first and stops at the cap: " .. #fields .. " " .. tostring(fields[1]))
@@ -1803,7 +1882,7 @@ describe("load order", function()
 		otherLog = LibStub("JigBoltgripToolkit-2.0").logs.Other
 		CreateFrame = realCreateFrame
 		listener.script(listener, "LOOT_READY", 7)
-		assert(toolkit:IsLogging(other) and seen[1] == 7,
+		assert(LibStub("JigBoltgripToolkit-2.0"):IsLogging(other) and seen[1] == 7,
 			"every module that starts a log is logging, and gets its own events")
 	end)
 	-- Fails if a log's own handler is left out of its frame's sum, so a slow frame line could not name the log's work.
@@ -1886,6 +1965,22 @@ describe("load order", function()
 		GetTime, UnitName = clock, name
 		assert(full == 1 and again == 5, ("full=%d again=%d"):format(full, again))
 		assert(scrubbed == "me me broke", scrubbed)
+	end)
+	-- Fails if an error whose words change each time adds a count that stays for the session, or if clearing them ends one that
+	-- still goes on.
+	it("a burst that has ended is dropped as the next begins", function()
+		local core, clock, now = LibStub("JigBoltgripToolkit-2.0"), GetTime, 8000
+		GetTime = function() return now end
+		for index = 1, 30 do
+			now = now + 4
+			core:OnLuaError("row " .. index .. " broke", "Interface/AddOns/Fresh/Core.lua:9: in x")
+			core:OnLuaError("steady broke", "Interface/AddOns/Fresh/Core.lua:9: in y")
+		end
+		GetTime = clock
+		local kept, steady = 0, 0
+		for _ in pairs(core.blockBursts) do kept = kept + 1 end
+		for _, line in ipairs(freshLog.lines) do if line:find('lua error message="steady broke"', 1, true) then steady = steady + 1 end end
+		assert(kept <= 4 and steady == 1, ("kept=%d steady=%d"):format(kept, steady))
 	end)
 	it("a block with no addon file in its stack goes to the module the game blamed", function()
 		debugstack = function() return "" end
@@ -2998,8 +3093,9 @@ describe("load order", function()
 	-- Slow frames of one module, on a clock the body sets: at(frame, event, ...) runs the event in the given frame, work(ms) is
 	-- time passing in a handler, written() the lines so far. The stand-ins are put back even when an assertion fails.
 	local function SlowFrames(whose, handlers, body)
-		local kept = { debugprofilestop = debugprofilestop, GetTime = GetTime, RunNextFrame = RunNextFrame }
+		local kept = { debugprofilestop = debugprofilestop, GetTime = GetTime, RunNextFrame = RunNextFrame, IsLoggedIn = IsLoggedIn }
 		local clock, now, later = 0, 0, {}
+		IsLoggedIn = function() return true end -- so login's seconds count from the first work below
 		debugprofilestop, GetTime = function() return clock end, function() return now end
 		RunNextFrame = function(fn) later[#later + 1] = fn end
 		local log = freshCore.logs[whose.addon]
@@ -3007,7 +3103,7 @@ describe("load order", function()
 		toolkit.frameWork[whose.addon] = nil
 		local frame = HeardBy(whose, handlers(function(ms) clock = clock + ms end))
 		local ok, problem = xpcall(function()
-			toolkit:FrameWork(whose, "first", clock) -- the login seconds count from here
+			toolkit:FrameWork(whose, "first", clock)
 			body(function(at, event, ...)
 				now = at
 				frame.script(frame, event, ...)

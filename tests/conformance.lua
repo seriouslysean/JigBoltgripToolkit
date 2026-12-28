@@ -508,8 +508,8 @@ end
 -- JBT_BUILD=beta or release: the addon as the packager ships that tag, its version the tag's and the TOC's debug block gone.
 local BUILD = os.getenv("JBT_BUILD")
 assert(BUILD == nil or BUILD == "beta" or BUILD == "release", "JBT_BUILD is beta or release")
--- Docs, comments and the embedded kit are the same files whichever class or build a run stands for, so the plain run alone
--- reads them (module-check.sh runs it first).
+-- The addon's source, its docs and the embedded kit are the same files whichever class or build a run stands for, so the plain
+-- run alone scans them (module-check.sh runs it first).
 local PLAIN = not BUILD and not os.getenv("JBT_CLASS")
 
 -- The addon's own files, in load order, from its TOC (the library and other embedded libraries excluded). debugFiles are
@@ -588,7 +588,7 @@ for _, field in ipairs({ "noise", "report", "notice" }) do
 	table.insert(LITERAL_TEXT, "%f[%w_]" .. field .. "%s*=%s*\"[^\"]")
 	table.insert(LITERAL_TEXT, "%f[%w_]" .. field .. "%s*=%s*'[^']")
 end
-for _, file in ipairs(files) do
+for _, file in ipairs(PLAIN and files or {}) do
 	if file:find("%.xml$") then
 		check(file .. ": no XML of the addon's own", false, "build frames in Lua on Blizzard's templates")
 	else
@@ -645,7 +645,7 @@ local function ConstantOrder(text)
 end
 -- One line per Lua file of the addon for a rule that reads the file's text and returns its problems.
 local function EachFile(what, rule)
-	for _, file in ipairs(files) do
+	for _, file in ipairs(PLAIN and files or {}) do
 		if file:find("%.lua$") then
 			local problems = rule(Read(addonDir .. "/" .. file) or "")
 			check(file .. ": " .. what, #problems == 0, table.concat(problems, "; "))
@@ -653,7 +653,7 @@ local function EachFile(what, rule)
 	end
 end
 EachFile("constants are declared before they are read", ConstantOrder)
-for _, file in ipairs(KIT_FILES) do
+for _, file in ipairs(PLAIN and KIT_FILES or {}) do
 	local problems = ConstantOrder(Read(kitDir .. "/" .. file) or "")
 	check(file .. ": constants are declared before they are read", #problems == 0, table.concat(problems, "; "))
 end
@@ -780,7 +780,7 @@ local function LogCallProblems(text)
 	return problems
 end
 EachFile("log lines go through the kit's event and pairs", LogCallProblems)
-do
+if PLAIN then
 	local checked, others = {}, {}
 	for _, file in ipairs(files) do
 		if file:find("%.lua$") then checked[#checked + 1] = file end
@@ -909,7 +909,7 @@ end
 
 -- Dead code luacheck cannot see: it follows locals, not fields of the shared namespace, locale keys or the lint file's own
 -- list. Plain text scans of the addon's TOC files, `tests/` and `tools/`; where a name cannot be proved unused it counts as used.
-do
+if PLAIN then
 	local ESCAPES = { n = "\n", t = "\t", r = "\r", a = "\a", b = "\b", f = "\f", v = "\v" }
 	local function Unescape(text)
 		return (text:gsub("\\(%d?%d?%d?)(.?)", function(digits, after)

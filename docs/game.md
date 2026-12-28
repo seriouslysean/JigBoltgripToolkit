@@ -138,6 +138,7 @@ All read from source.
   - 2 slots and 8 macros, 0.2 ms, one edit.
   - 7 slots and 10 macros, 3.3 ms on average over 177 edits.
   - 14 slots and 27 macros, 4.7 to 10.0 ms over 15 edits. A later run gave 6.4 ms on average, 8.7 at most, over 50.
+  - 24 slots and 28 macros, 5.3 to 6.7 ms for a whole run with one edit, over 6 runs (Bindarang, Deck, 71619, 2026-12-27).
   - A new icon costs the same as a new body.
 - A secure attribute and a macro body set in `PLAYER_REGEN_DISABLED` hold through the fight. `EditMacro` there took 6.5 ms (Buffulator de4adb8, Deck, 71542, 2026-12-18).
 - Auras still read in `PLAYER_REGEN_DISABLED` (Buffulator de4adb8, Deck, 71542, 2026-12-18).
@@ -236,7 +237,7 @@ Read from source, `forever` branch, 2026-11-30.
 - A bag item button triggers `ContainerFrameItemButton.EnterButton` and `ContainerFrameItemButton.ExitButton` on `EventRegistry` from its `OnEnter` and `OnLeave`, with the button (source, `Blizzard_UIPanels_Game/Mainline/ContainerFrame.lua:1718,1732`).
 - Do not read `GameTooltip:SetBagItem` as a hover. The button's `UpdateTooltip` is its `OnUpdate`, which sets the tooltip again every `TOOLTIP_UPDATE_TIME` (0.2 s) while it owns the tooltip, and on each bag update (source, `ContainerFrame.lua:1655,1735-1750,1234,2006-2009`; `Blizzard_GameTooltip/Mainline/GameTooltip.lua:450-460`; `Blizzard_SharedXML/SharedConstants.lua:145`).
 - `ContainerFrame.CloseBag` fires from every container frame's `OnHide`, the combined bags included. It fires on any hide, not only the player's close (source, `ContainerFrame.lua:785-786,2739-2740,2875-2876`; `ContainerFrame.xml:274`).
-- `MerchantFrame` never unregisters `BAG_UPDATE`, so it redraws on each bag change after it closes. Closed on the Buyback tab, that redraw calls `SmartNavigation:SelectTopLeftButton()`, which moves the controller's cursor in the window now in use (source, `Blizzard_UIPanels_Game/Mainline/MerchantFrame.lua:11,102-104,598-599`; `SmartNavigation.lua:968-976`).
+- `MerchantFrame` never unregisters `BAG_UPDATE`, so it redraws on each bag change after it closes. Closed on the Buyback tab, that redraw calls `SmartNavigation:SelectTopLeftButton()`, which moves the controller's cursor in the window now in use (source, `Blizzard_UIPanels_Game/Mainline/MerchantFrame.lua:11,102-104,598-599`; `SmartNavigation.lua:968-976`). The core's `QuietVendor` stops both events while the window is closed.
 - `ContainerFrame1` to `ContainerFrame7` and `ContainerFrameCombinedBags` are made at load from XML, each with its own copy of its mixin's functions (source, `ContainerFrame.xml:298-313`).
   - The derived container mixins, the backpack's and the combined bags' among them, copy `ContainerFrameMixin` with `CreateFromMixins` (source, `ContainerFrame.lua:846,2692,2730,2790,2822`).
   - Hook each frame's `UpdateItems`. A hook on `ContainerFrameMixin` reaches none of them.
@@ -315,15 +316,18 @@ Read from source, `forever` branch, 2026-11-30.
   - `UnitPower` hides each power type not flagged as never secret, and the documentation names no combat condition (`SecretWhenUnitPowerRestricted`, `SecretPredicatesDocumentation.lua`).
   - `UnitPowerMax` hides the maximum only for a unit no player controls, unless the power type is flagged (`SecretWhenUnitPowerMaxRestricted`, source only).
   - Draw it without reading it: pass `UnitPowerPercent` with a `C_CurveUtil` curve to a call that takes secrets, such as `SetAlpha` (Druidic Manalyzer).
-- Ask `C_Secrets.ShouldAurasBeSecret()` before a `C_UnitAuras` call that names an aura by its index, slot or instance: such a call raises an error while auras are secret (`RequiresUnitAuraAccess`, `FailureMode` "Error", `SecretPredicatesDocumentation.lua:48`, build 71619, source only).
+- Ask `C_Secrets.ShouldAurasBeSecret()` before a `C_UnitAuras` call marked `RequiresUnitAuraAccess`, which raises an error while auras are secret (`FailureMode` "Error", `SecretPredicatesDocumentation.lua:48`, build 71619).
+  - Every call that names an aura by its index, slot or instance is one, and so is `GetUnitAuras`, which takes only a unit and a filter (`UnitAuraDocumentation.lua:495`).
+  - `GetUnitAuras` raised it 4 times in one day of play (Buffulator, Deck, 71619, 2026-12-27).
 
 ## A Blizzard error at the mailbox
 
-- `SoftCursor.lua:174: attempt to perform arithmetic on local 'inX' (a nil value)` names no addon (Deck, 71619, 2026-12-25, once).
+- `SoftCursor.lua:174: attempt to perform arithmetic on local 'inX' (a nil value)` names no addon (Deck, 71619, 2026-12-25 and 2026-12-27, once each).
   - On `QUEST_LOG_UPDATE` with a gamepad, `QuestMapFrame_DoFullUpdate` moves the cursor off a button that is hidden, to a quest's row or, with none, to the world map (read in source, `QuestMapFrame.lua:544-558`).
   - The rows are made only while the map is open (`QuestMapFrame.lua:916-921`). A map never opened since login has none, and no position either.
   - A mail that is emptied hides its row and leaves the cursor on it (`MailFrame.lua:425-456`).
   - The map's cursor is marked ready and the interface's cursor suspended before the line that fails (`MapCanvas_ScrollContainerMixin.lua:887-905`). A reload clears both.
+  - 1.60.2 still has the same steps and the line that fails (build 71567, source only, `SoftCursor.lua:227`).
   - Not tried yet with every addon off.
 
 ## Item data

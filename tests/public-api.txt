@@ -27,10 +27,13 @@ OnPadEvent
 OnPadPick
 OnPadPress
 OnPadUpdate
+OnVendorHide
+OnVendorShow
 PadKey
 PadMove
 Print
 PrintBlock
+QuietVendor
 Readable
 ReclaimCVars
 RegisterCommand
