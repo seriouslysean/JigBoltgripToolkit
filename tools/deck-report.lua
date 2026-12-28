@@ -332,7 +332,7 @@ for _, module in ipairs(modules) do
 	local shown = {}
 	for index = 1, math.min(#names, NAMES_SHOWN) do shown[index] = names[index] .. " " .. count[names[index]] end
 	if #names > NAMES_SHOWN then shown[#shown + 1] = ("and %d more"):format(#names - NAMES_SHOWN) end
-	if #shown > 0 then Say("- %s: %s", module, table.concat(shown, ", ")) end
+	if next(count) then Say("- %s: %s", module, #shown > 0 and table.concat(shown, ", ") or "only the lines every addon writes") end
 end
 Say("\n## Pull\n\n    %s", ((os.getenv("JBT_PULLED") or "?"):gsub("\n", "\n    ")))
 
