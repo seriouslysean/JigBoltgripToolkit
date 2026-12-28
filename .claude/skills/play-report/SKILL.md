@@ -11,6 +11,12 @@ A script counts, and you read. The rundown is a first look for the player, and a
 
 Asked to check a rundown someone wrote, go to "Checking a rundown" and pull nothing.
 
+## In a chat
+
+A run reads some 35,000 tokens of facts, logs and pictures, which a chat has no use for afterwards. So in a chat that is kept for other things, start one helper with an empty context, give it this file's path and the player's words, and have it do the steps. In OpenClaw that is `sessions_spawn` with `context: "isolated"`. Then answer the player with the ten lines it returns, and open no log or picture in the chat.
+
+You are the helper if another agent gave you this file. Do the steps yourself, and return the answer of step 6.
+
 ## Steps
 
 1. Pull and count. The game saves its logs only at logout or reload, so ask for one if the player is still in.
