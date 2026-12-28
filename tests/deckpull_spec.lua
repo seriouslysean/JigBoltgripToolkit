@@ -314,20 +314,59 @@ describe("tools/deck-pull.sh", function()
 		assert.equal(3, select(2, Report("--no-pull")))
 	end)
 
-	-- Each row is a session the first version counted wrong, with what the report has to say.
+	-- Fails if a report takes the name of the one before it: both end in one second, and the fault is only in the first.
+	it("the report leaves the one before it, though both end in one second", function()
+		local lines = { Login("10:00:00"), '2026-12-12 10:20:00 lua error message="x"' }
+		Log("Mod", lines)
+		Report("--no-pull")
+		lines[3] = "2026-12-12 10:20:00 step n=1"
+		Log("Mod", lines)
+		assert.not_matches("lua error", (Report("--no-pull")))
+		assert.matches("lua error", Read(pulls .. "/reports/2026-12-12_102000.facts.md"))
+	end)
+
+	-- Fails if the game's taint.log is read only for the time of the new lines: a block it wrote late was in no report.
+	it("the report has a block the game's taint.log brings after its login's report, and once", function()
+		local function Taint(seconds)
+			local lines = {}
+			for index, second in ipairs(seconds) do
+				lines[index] = ("12/12 10:05:%s.250  An action was blocked because of taint from Mod - Call%s()\n"):format(second, second)
+			end
+			Write(pulls .. "/taint/2026-12-12_102500.log", table.concat(lines))
+		end
+		Log("Mod", { Login("10:00:00"), "2026-12-12 10:20:00 step n=1" })
+		Taint({ "01" })
+		assert.matches("10:05:01, in the game's taint.log: `[^\n]*Call01", (Report("--no-pull")))
+		Taint({ "01", "02" })
+		local facts = Report("--no-pull")
+		assert.matches("10:05:02, in the game's taint.log: `[^\n]*Call02", facts)
+		assert.not_matches("Call01", facts)
+		assert.equal(3, select(2, Report("--no-pull")))
+	end)
+
+	-- Each row is a session an earlier version counted wrong, with what the report has to say.
 	for what, case in pairs({
 		["two logins half a minute apart, in both logs"] = { "None in the logs",
 			{ Login("10:00:00"), Login("10:00:30"), "2026-12-12 10:05:00 step n=1" },
 			{ Login("10:00:01"), Login("10:00:31"), "2026-12-12 10:05:00 step n=1" }, 2 },
 		["a session past midnight, on the first report"] = { "lua error message",
 			{ Login("23:50:00"), '2026-12-12 23:59:59 lua error message="x"', "2026-12-13 00:10:00 step n=1" }, nil, 1 },
+		["an error from before the first day known, on the first report"] = { "Day not known, at least 1 times[^\n]*x",
+			{ '0000-00-00 09:00:00 lua error message="x"', Login("10:00:00") }, nil, 1 },
+		["one call blocked for two addons, and tainted fields as one fault"] = {
+			"at least 1 times[^\n]*addon=One.-at least 1 times[^\n]*tainted fields.-at least 1 times[^\n]*addon=Two",
+			{ Login("10:00:00"), "2026-12-12 10:05:00 blocked event=X addon=One call=Y()", "2026-12-12 10:05:00 tainted fields count=45 capped=true",
+				"2026-12-12 10:05:01 blocked event=X addon=Two call=Y()" }, nil, 1 },
+		["two taint scans in one second"] = { "1 clean, 1 found",
+			{ Login("10:00:00"), "2026-12-12 10:05:00 taint scan why=a paths=0 ms=1.0", "2026-12-12 10:05:00 taint scan why=b paths=2 ms=1.0" }, nil, 1 },
 		["lines the game dropped"] = { "missing%*%* from Mod.-Day not known, at least 1 times",
 			{ Login("10:00:00"), "-- gap: lines dropped", '0000-00-00 09:00:00 lua error message="x"' }, nil, 1 },
 		["work after a slow load as login work, whatever the line says"] = { "| Mod | not timed | 1 | 1 | 6%.0 |",
 			{ Login("10:00:00"), '2026-12-12 10:00:12 slow frame work_ms=17.8 ran="a:17.8" login=- capped=-',
 				'2026-12-12 10:05:00 slow frame work_ms=6.0 ran="b:6.0" login=- capped=-' }, nil, 1 },
-		["a check with a pattern Lua cannot read"] = { "Not a check, so not looked for: `Mod|%^%[|x`.-Seen 1 times.-hits",
-			{ Login("10:00:00"), "2026-12-12 10:05:00 step n=1" }, nil, 1, "Mod|^[|x\nMod|^step|hits\n" },
+		["a check with a pattern Lua cannot read, at once or further on"] = {
+			"Not a check, so not looked for: `Mod|%^%[|x`.-Not a check, so not looked for: `Mod|%^step %[|y`.-Seen 1 times.-hits",
+			{ Login("10:00:00"), "2026-12-12 10:05:00 step n=1" }, nil, 1, "Mod|^[|x\nMod|^step [|y\nMod|^step|hits\n" },
 	}) do
 		it("the report counts " .. what, function()
 			local says, mod, other, logins, wanted = unpack(case, 1, 5)

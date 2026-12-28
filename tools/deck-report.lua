@@ -2,8 +2,8 @@
 -- starts from counted numbers (tools/deck-report.sh runs it; .claude/skills/wow-addon-playtest/SKILL.md says how to read them).
 --   lua tools/deck-report.lua <pull folder> <since, "YYYY-MM-DD HH:MM:SS", or "-"> <log>... < <captures and taint lines>
 -- With "-" it takes each log from the line it last got to (reports/read.txt), so lines an addon delivers late still count,
--- writes reports/<time of the last line>.facts.md and moves those places on. With a time it counts again from then, into
--- reports/recounts, and moves nothing. Prints the file's path. Exit 3, with nothing written, when there is nothing new.
+-- writes reports/<time of the last line>.facts.md, or -2 and on if that is there, and moves those places on. With a time it
+-- counts again from then, into reports/recounts, and moves nothing. Prints the file's path. Exit 3, with nothing written, when there is nothing new.
 -- waiting.txt in the pull folder, if there, names the lines a check waits for, one a line:
 -- <Module>|^<Lua pattern, from the line's name on>|<what it shows when it is right>.
 -- JBT_PULLED is what the pull said, kept in the file.
@@ -75,15 +75,14 @@ for index = 3, #arg do
 	modules[#modules + 1], now[module] = module, #lines
 	local place, from = tonumber(read[module] or 0), since
 	if place > #lines then place = 0 end
-	if not since and not reported and #lines > 0 then
-		local last
-		for at = #lines, 1, -1 do
-			last = lines[at]:match("^%d+%-%d+%-%d+ %d+:%d+:%d+")
-			if last and not last:find(NO_DATE) then break end
-		end
-		from = os.date("%Y-%m-%d %H:%M:%S", Seconds(last) - FIRST_RUN)
+	local oldest, newest
+	for _, line in ipairs(lines) do
+		local when = line:match("^%d%d%d%d%-%d%d%-%d%d %d%d:%d%d:%d%d")
+		if when and not when:find(NO_DATE) then oldest, newest = oldest or when, when end
 	end
-	local new
+	if not since and not reported and newest then from = os.date("%Y-%m-%d %H:%M:%S", Seconds(newest) - FIRST_RUN) end
+	-- A line from before the first day known goes with that day, or its fault is never told.
+	local new = from and oldest and oldest >= from
 	for at, line in ipairs(lines) do
 		local when, text = line:match("^(%d%d%d%d%-%d%d%-%d%d %d%d:%d%d:%d%d) (.*)$")
 		if text and text:find("^session client=") then header = { module = module, when = when, text = text, level = Value(text, "level") } end
@@ -110,7 +109,7 @@ end)
 local captures, taints, unread = {}, {}, 0
 for line in io.lines() do
 	local path = line:match("^capture (.+)$")
-	local written, stamp, text = line:match("/(%d+%-%d+)[^/]*%.log:(%d+/%d+ %d+:%d+:%d+)%.%d+%s+(.*)$")
+	local written, stamp, part, text = line:match("/(%d+%-%d+)[^/]*%.log:(%d+/%d+ %d+:%d+:%d+)(%.%d+)%s+(.*)$")
 	if path then
 		local name = path:match("[^/]+$")
 		local year, month, day, hour, min, sec = name:match("^(%d%d%d%d)(%d%d)(%d%d)(%d%d)(%d%d)(%d%d)_%d+%.")
@@ -129,20 +128,30 @@ for line in io.lines() do
 		-- taint.log has no year: a month after the file's own is the year before.
 		local year, month = written:match("(%d+)%-(%d+)")
 		if stamp:sub(1, 2) > month then year = year - 1 end
-		taints[#taints + 1] = { when = ("%s-%s-%s"):format(year, stamp:sub(1, 2), stamp:sub(4)), text = text }
+		local when = ("%s-%s-%s"):format(year, stamp:sub(1, 2), stamp:sub(4))
+		taints[#taints + 1] = { when = when, key = (when .. part):gsub("%D", ""), text = text }
 	end
 end
-table.sort(captures, function(a, b) return a.key < b.key end)
-local newest = captures[#captures]
-do
-	local from = since or not reported and entries[1] and entries[1].when
-	local kept = {}
-	for _, capture in ipairs(captures) do
-		if from and capture.when >= from or not from and capture.key > (read.captures or "") then kept[#kept + 1] = capture end
+-- What no report has, and the place to go on from. The game can write taint.log after the save it belongs to, so its lines
+-- have a place of their own. With none kept yet, both start at the first line of a known day.
+local function News(list, place)
+	table.sort(list, function(a, b) return a.key < b.key end)
+	local from, kept = since, {}
+	for _, entry in ipairs(not from and not place and entries or {}) do
+		if not entry.when:find(NO_DATE) then
+			from = entry.when
+			break
+		end
 	end
-	captures = kept
+	for _, item in ipairs(list) do
+		if from and item.when >= from or not from and item.key > (place or "") then kept[#kept + 1] = item end
+	end
+	return kept, list[#list] and list[#list].key or place or "0"
 end
-if #entries == 0 and #captures == 0 then os.exit(3) end
+local capturesTo, taintsTo
+captures, capturesTo = News(captures, read.captures)
+taints, taintsTo = News(taints, read.taint)
+if #entries == 0 and #captures == 0 and #taints == 0 then os.exit(3) end
 
 -- One login each: the modules' session lines within a minute of each other, for one character, taken in order of time. A
 -- module's second is another login, however soon. A released copy writes "me-1" for a name.
@@ -173,7 +182,7 @@ local waiting = {}
 for _, line in ipairs(Lines(folder .. "/waiting.txt")) do
 	local module, pattern, words = line:match("^([%w_]+)|(%^[^|]+)|(.+)$")
 	local ok, empty = pcall(string.find, "", pattern or "")
-	if line ~= "" then waiting[#waiting + 1] = { module = module, pattern = pattern, words = words, count = 0, bad = (not ok or empty) and line or nil } end
+	if line ~= "" then waiting[#waiting + 1] = { line = line, module = module, pattern = pattern, words = words, count = 0, bad = not ok or empty } end
 end
 
 local faults, faultOf, counts, pictures, scanned, scans, loose = {}, {}, {}, {}, {}, { clean = 0, hidden = 0, tainted = 0 }, 0
@@ -181,14 +190,17 @@ for _, module in ipairs(modules) do counts[module] = {} end
 local function Fault(name, entry)
 	local text = entry.text
 	-- Every module can log one fault, so it counts once a second, and a burst's own count is at least how many there were.
-	local key = name .. (Value(text, "call") or Value(text, "message") or Value(text, "text") or text)
+	-- One call blocked for two addons is two faults.
+	local key = name .. (Value(text, "addon") or "") .. (Value(text, "call") or Value(text, "message") or Value(text, "text") or text)
 	local fault = faultOf[key]
 	if not fault then
 		fault = { first = entry.when, count = 0, module = entry.module, text = text }
 		faultOf[key], faults[#faults + 1] = fault, fault
 	end
 	if fault.last ~= entry.when then fault.count = fault.count + 1 end
-	fault.last, fault.most = entry.when, math.max(fault.most or 1, tonumber(Value(text, "count")) or 1)
+	-- Here the count is of fields, not of times.
+	local times = name ~= "tainted fields" and tonumber(Value(text, "count")) or 1
+	fault.last, fault.most = entry.when, math.max(fault.most or 1, times)
 end
 for _, entry in ipairs(entries) do
 	local module, when, text, login = entry.module, entry.when, entry.text, entry.header and entry.header.login
@@ -196,8 +208,9 @@ for _, entry in ipairs(entries) do
 	local base = name:gsub(" again$", "")
 	counts[module][name] = (counts[module][name] or 0) + 1
 	if FAULTS[base] then Fault(base, entry) end
-	if name == "taint scan" and not scanned[when] then
-		scanned[when] = true
+	-- Every module logs one scan in the same words, and two scans can share a second.
+	if name == "taint scan" and not scanned[when .. text] then
+		scanned[when .. text] = true
 		local found = tonumber(Value(text, "paths")) or 0
 		local kind = found > 0 and "tainted" or (Value(text, "bindings") == "hidden" or not Value(text, "paths")) and "hidden" or "clean"
 		scans[kind] = scans[kind] + 1
@@ -228,14 +241,17 @@ for _, entry in ipairs(entries) do
 		end
 	end
 	for _, wait in ipairs(waiting) do
-		if not wait.bad and wait.module == module and text:find(wait.pattern) then
-			wait.count, wait.first, wait.last, wait.text = wait.count + 1, wait.first or when, when, text
+		if not wait.bad and wait.module == module then
+			-- Lua reads a pattern only as far as it matches, so a mistake further on shows here.
+			local ok, found = pcall(string.find, text, wait.pattern)
+			wait.bad = not ok
+			if ok and found then wait.count, wait.first, wait.last, wait.text = wait.count + 1, wait.first or when, when, text end
 		end
 	end
 end
 
-local first = #logins > 0 and logins[1].from or entries[1] and entries[1].when or captures[1].when
-local last = entries[#entries] and entries[#entries].when or captures[#captures].when
+local ends = entries[1] and entries or captures[1] and captures or taints
+local first, last = #logins > 0 and logins[1].from or ends[1].when, ends[#ends].when
 Say("# Play on the Deck, %s to %s", first:sub(1, 16), last:sub(1, 10) == first:sub(1, 10) and last:sub(12, 16) or last:sub(1, 16))
 Say("\nCounted by tools/deck-report.sh from the logs in %s/logs, %s.", folder, since and "again from " .. since or "every line not in an earlier report")
 
@@ -263,7 +279,7 @@ if #waiting > 0 then
 	Say("\n## Checks being waited for\n")
 	for _, wait in ipairs(waiting) do
 		if wait.bad then
-			Say("- Not a check, so not looked for: `%s`", wait.bad)
+			Say("- Not a check, so not looked for: `%s`", wait.line)
 		elseif wait.count > 0 then
 			Say("- **Seen %d times**, %s to %s: %s\n  - Last line, %s: `%s`", wait.count, wait.first, wait.last, wait.words, wait.module, wait.text:sub(1, WIDTH))
 		else
@@ -280,7 +296,7 @@ end
 local refused = {}
 for _, taint in ipairs(taints) do
 	local line = ("- %s, in the game's taint.log: `%s`"):format(taint.when, taint.text:sub(1, WIDTH))
-	if taint.when >= first and taint.when <= last and not refused[line] then
+	if not refused[line] then
 		refused[line] = true
 		Say("%s", line)
 	end
@@ -349,11 +365,18 @@ Say("\n## Pull\n\n    %s", ((os.getenv("JBT_PULLED") or "?"):gsub("\n", "\n    "
 
 local name = last:gsub(" ", "_"):gsub(":", "")
 local path = ("%s/reports/%s%s.facts.md"):format(folder, since and "recounts/" or "", name)
+-- Two reports can end in one second, and only the first has its faults.
+local more = 1
+while not since and #Lines(path) > 0 do
+	more = more + 1
+	path = ("%s/reports/%s-%d.facts.md"):format(folder, name, more)
+end
 Write(path, table.concat(out, "\n") .. "\n")
 if not since then
 	local places = {}
 	for _, module in ipairs(modules) do places[#places + 1] = module .. " " .. now[module] end
-	if newest then places[#places + 1] = "captures " .. newest.key end
+	places[#places + 1] = "captures " .. capturesTo
+	places[#places + 1] = "taint " .. taintsTo
 	Write(folder .. "/reports/read.txt", table.concat(places, "\n") .. "\n")
 end
 print(path)
