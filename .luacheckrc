@@ -11,7 +11,7 @@ files["JigBoltgripToolkit.lua"] = {
 	enable = { "113" },
 	globals = { "SLASH_BOLTGRIP1", "BINDING_HEADER_JIGBOLTGRIPTOOLKIT", "JigBoltgripToolkit_OnAddonCompartmentClick",
 		"JigBoltgripToolkit_OnAddonCompartmentEnter", "JigBoltgripToolkit_OnAddonCompartmentLeave" },
-	read_globals = { "C_AddOnProfiler", "C_AddOns", "C_CVar", "C_Timer", "ChatFrameUtil", "ClearOverrideBindings", "CreateFrame", "CreateSettingsButtonInitializer",
+	read_globals = { "C_AddOnProfiler", "C_AddOns", "C_CVar", "C_GamePad", "C_Timer", "ChatFrameUtil", "ClearOverrideBindings", "CreateFrame", "CreateSettingsButtonInitializer",
 		"CreateSettingsListSectionHeaderInitializer", "date", "debugprofilestop", "debugstack", "CHAT_FRAMES", "DEFAULT_CHAT_FRAME", "DisplayInterfaceActionBlockedMessage", "Enum",
 		"EventRegistry", "EventUtil", "GamepadActionBarEditFrame", "GamepadMainActionBarFrame", "GamepadMode", "GamepadSharedUtility", "GameTooltip", "GameTooltip_Hide", "GameTooltip_SetTitle", "GetBindingAction", "GetBindingKey", "GetFramerate", "GetTime", "InCombatLockdown",
 		"GRAY_FONT_COLOR", "hooksecurefunc", "InputUtil", "INTERFACE_ACTION_BLOCKED", "IsKeyDown", "issecretvalue", "issecurevariable",

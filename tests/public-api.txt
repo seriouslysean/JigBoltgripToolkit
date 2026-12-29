@@ -8,6 +8,7 @@ GamepadMenuOpen
 HoldCVar
 IsGamepadUI
 IsLogging
+KeyDown
 LINE_COLOR
 LeaveCVars
 Log

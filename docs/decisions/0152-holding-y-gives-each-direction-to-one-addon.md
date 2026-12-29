@@ -51,6 +51,7 @@ Read in `Blizzard_GamepadActionBars/MainActionBarFrame.lua` (`SetupNonBindableBa
 ## Known gaps
 
 - The game's Y button is not drawn pressed while Y is held.
+- A button the client can't read stays the game's, since nothing could tell when it is let go (MINOR 168).
 - In a fight there is no hold, since bindings can't change. The wheel then needs its macro on a bar.
 
 ## Reopen if
