@@ -2860,7 +2860,7 @@ describe("load order", function()
 				"C_GamePad", "Pole", "Lure", "Wheel" }
 			local kept, over, down, named, watch = {}, {}, {}, {}, nil
 			for _, name in ipairs(names) do kept[name] = _G[name] end
-			local pad = { now = 0, did = {}, clicks = {}, menuButton = {}, refused = {} }
+			local pad = { now = 0, did = {}, before = {}, clicks = {}, menuButton = {}, refused = {} }
 			local function Did(what) pad.did[#pad.did + 1] = what end
 			local makeFrame = CreateFrame
 			CreateFrame = function(kind, name)
@@ -2905,19 +2905,23 @@ describe("load order", function()
 				local original = object[name]
 				object[name] = function(...) original(...) hook(...) end
 			end
-			local topBar, otherBar = { IsActionBarUsable = function() return true end, Right = { ActionButton2 = pad.menuButton } }, {}
+			local topBar, otherBar = { IsActionBarUsable = function() return not pad.menu end, Right = { ActionButton2 = pad.menuButton } }, {}
 			GamepadMode = { IsTargetingModifierDown = function() return false end, IsHUDBindingModifierDown = function() return false end,
 				OnCrossBarModifierChanged = function(_, held) pad.other = held end, SetTargetModifier = function() end, SetHUDBindingModifier = function() end }
 			GamepadMainActionBarFrame = { GetActionBars = function() return { topBar = topBar } end,
 				PageUnit = { GetActiveBar = function() return pad.other and otherBar or topBar end } }
 			for _, name in ipairs({ "Pole", "Lure", "Wheel" }) do
-				_G[name] = { HookScript = function(_, _, fn) local own = pad.clicks[name] pad.clicks[name] = function() own() fn() end end }
-				pad.clicks[name] = function() Did(name) end
+				_G[name] = { HookScript = function(_, script, fn)
+					if script == "PreClick" then pad.before[name] = fn return end
+					local own = pad.clicks[name]
+					pad.clicks[name] = function() own() fn() end
+				end }
+				pad.before[name], pad.clicks[name] = function() end, function() Did(name) end
 			end
 			local function Click(bound, isDown)
 				local frame, mouseButton = named[bound[1]], bound[2]
 				if not frame then
-					if isDown then pad.clicks[bound[1]]() end
+					if isDown then pad.before[bound[1]]() pad.clicks[bound[1]]() end
 					return
 				end
 				frame.scripts.PreClick(frame, mouseButton, isDown)
@@ -3029,6 +3033,33 @@ describe("load order", function()
 			pad.press("PAD1") pad.release("PAD1", "PAD6")
 			did = pad.saw()
 			assert(did == "Lure", "the next hold did " .. did)
+		end)
+	end)
+
+	-- Fails if a menu that the picked action itself opens ends the hold before the pick is known, as a lure's /use did on the
+	-- Deck by opening the bags, or if the addon then hears a second end or a direction stays taken.
+	it("a direction whose own click opens a menu is the hold's pick", function()
+		PadHold(function(client, pad)
+			local heard = {}
+			client.kit:SetPadChoice(client.alpha, "left", "Lure", function(phase) heard[#heard + 1] = phase end)
+			client.kit:SetPadChoice(client.beta, "down", "Wheel")
+			pad.frame()
+			pad.clicks.Lure = (function(click)
+				return function()
+					pad.menu = true
+					GamepadMode.SetTargetModifier() -- as the game's own menus do, which the kit hears
+					pad.menu = nil
+					click()
+				end
+			end)(pad.clicks.Lure)
+			pad.hold()
+			pad.press("PAD1") pad.release("PAD1")
+			pad.frame()
+			assert(pad.saw() == "Lure" and table.concat(heard, " ") == "begin full end", "the addon heard " .. table.concat(heard, " "))
+			assert(not pad.taken("PAD1") and not pad.taken("PAD4"), "a direction was kept")
+			local ends = {}
+			for _, line in ipairs(LibStub("JigBoltgripToolkit-2.0").logs.Alpha.lines) do ends[#ends + 1] = line:match("pad hold end why=menu.* (picked=%S+)") end
+			assert(table.concat(ends, " ") == "picked=left", "the log said " .. table.concat(ends, " "))
 		end)
 	end)
 
