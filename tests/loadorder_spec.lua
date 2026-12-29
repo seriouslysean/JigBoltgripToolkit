@@ -3101,13 +3101,22 @@ describe("load order", function()
 		for _, case in ipairs({
 			{ "Y in a full hold", function(pad) pad.hold() pad.lose("PAD6") end, "begin full end" },
 			{ "a direction before the hold is full", function(pad) pad.press("PAD6") pad.frame() pad.lose("PAD2") pad.frame(0.5) pad.release("PAD6") end, "begin end" },
+			{ "a direction in a full hold", function(pad) pad.hold() pad.lose("PAD2") end, "begin full end" },
+			{ "a direction down before Y", function(pad)
+				pad.press("PAD2") pad.saw() pad.press("PAD6") pad.frame() pad.lose("PAD2") pad.frame(0.5)
+			end, "begin end" },
+			{ "a direction as the last choice is taken back", function(pad, client)
+				pad.press("PAD6") pad.frame()
+				client.kit:SetPadChoice(client.alpha, "up", nil) client.kit:SetPadChoice(client.beta, "down", nil)
+				pad.lose("PAD2")
+			end, "begin end" },
 		}) do
 			PadHold(function(client, pad)
 				local heard = {}
 				client.kit:SetPadChoice(client.alpha, "up", "Pole", function(phase) heard[#heard + 1] = phase end)
 				client.kit:SetPadChoice(client.beta, "down", "Wheel")
 				pad.frame()
-				case[2](pad)
+				case[2](pad, client)
 				pad.frame()
 				assert(table.concat(heard, " ") == case[3], case[1] .. ": the addon heard " .. table.concat(heard, " "))
 				assert(not pad.taken("PAD2") and not pad.taken("PAD4"), case[1] .. ": a direction was kept")
