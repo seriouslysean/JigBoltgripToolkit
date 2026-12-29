@@ -87,6 +87,7 @@ All read from source.
   - An addon's secure button bound to Inspect's key can pass a tap on as a `click` on `topBar.Right.ActionButton2`, with `useOnKeyDown` false. The menu opened on both taps with a target and on none of 10 holds of 0.77 s or more, 2 of them with a target. No action was blocked (Deck, 71619, 2026-12-26).
 - Y and every other gamepad bar button act on the page's active bar. `GamepadMainActionBarFrame.PageUnit:GetActiveBar()` is the top bar only with no trigger held and no pet or stance bar in its place (source, `PageUnit.lua`, `ActionBarModKeyDownStateCheck`).
 - A gamepad bar button that is pressed keeps its release, even if its key is bound to something else in between (`MainActionBarFrame.lua`, `PressActionButton`). Take a key before its press or after its release.
+- `IsKeyDown` can raise "bad argument #1" for a key that `GetBindingKey` gave for a gamepad bar slot (seen, a player's Tackletron v0.1.0-beta.5, client 1.60.1, 2026-12-29). Not known, whether the key's name or a controller that is off does it.
 - While a targeting modifier is held, Inspect's icon becomes the next raid marker.
 - Both shoulders page the action bars. A shoulder picks a party member (`GamepadPersistentInputLegend.lua`).
 - The radial's choice acts on the direction's release and ignores a release it never saw pressed (`GamepadRadial.lua`, `OnButton`).

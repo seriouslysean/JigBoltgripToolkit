@@ -497,6 +497,7 @@ Under the Gamepad UI (Steam Deck), anything addon code adds to Blizzard's Settin
   - Name a button the module owns. The kit binds the direction to it once Y has been held for half a second.
   - `onHold` hears `"begin"`, `"full"` and `"end"`, for the prompts a module draws. `"end"` comes as a direction is used or as the hold ends. An offer made during a hold counts from the next one, and an offer taken back during a hold still hears its `"end"` (MINOR 165).
   - Read a gamepad bar slot's key with `lib:PadKey(slot)`, because `GetBindingKey` leaves out a key an override has taken.
+  - The kit reads whether a key is down only with `lib.KeyDown(key)`, which is nil for a key the client refuses ([game.md](game.md), "Gamepad buttons and bars"). It leaves such a button to the game, ends a hold it happens in and logs the key once as `key refused` (MINOR 168).
 - Make a module's list a native `ScrollFrame` (`UIPanelScrollFrameTemplate` or `ScrollFrameTemplate`) holding the list's full height in one child.
   - Make real `Button`s only for items near the view, at their true positions, from `CreateUnsecuredFramePool`.
   - Never give a frame another item while it is in the window.

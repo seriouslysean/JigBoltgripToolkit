@@ -7,7 +7,7 @@
 -- The module record's fields this file reads: addon, title, short, workingSection, tester (a player's build), release, once,
 -- saved, savedHeld, openOptions, state and stateCVars. It writes category and layout (RegisterModule). A field it reads is
 -- part of the contract between the files.
-local MAJOR, MINOR = "JigBoltgripToolkit-2.0", 167
+local MAJOR, MINOR = "JigBoltgripToolkit-2.0", 168
 local lib = LibStub:NewLibrary(MAJOR, MINOR)
 if not lib then
 	return
@@ -330,6 +330,7 @@ lib.padChoices = lib.padChoices or {} -- by slot
 lib.padKeys = lib.padKeys or {} -- the key of each slot taken now, which its override hides from GetBindingKey
 lib.padTargets = lib.padTargets or {} -- what each key taken now clicks
 lib.padButtonsHeard = lib.padButtonsHeard or {} -- the addons' buttons whose clicks are heard
+lib.keysRefused = lib.keysRefused or {} -- by name, once logged
 
 -- A gamepad bar slot's key, also while it is taken here. None beside ConsolePort, which owns the pad's buttons.
 function lib:PadKey(slot)
@@ -347,6 +348,18 @@ local function LogPad(...)
 			told[choice.module.addon] = true
 			lib:Log(choice.module, line)
 		end
+	end
+end
+
+-- Whether a key is down, or nil for one the client can't read. The client can raise an error for a key its own bindings hold,
+-- and keys are read again and again, so an unguarded read repeats it. What it refuses is not known, so the log has the device.
+function lib.KeyDown(key)
+	if not key then return nil end
+	local read, down = pcall(IsKeyDown, key)
+	if read then return down or false end
+	if not lib.keysRefused[key] then
+		lib.keysRefused[key] = true
+		LogPad("key refused", "key", key, "pad_ui", GamepadUI() and true or false, "pad_device", (C_GamePad.GetActiveDeviceID()))
 	end
 end
 
@@ -371,19 +384,29 @@ end
 -- player's own to an addon's button stays theirs.
 local function PadTaken(key)
 	local page = GamepadMainActionBarFrame
+	-- Nothing could tell whether a key that can't be read was let go. A direction offered is taken only once it is up.
+	for _, taken in pairs(lib.padKeys) do
+		if lib.KeyDown(taken) == nil then return "unreadable" end
+	end
+	for slot in pairs(lib.padState.offers or {}) do
+		if lib.KeyDown(lib:PadKey(slot)) == nil then return "unreadable" end
+	end
 	if not next(lib.padChoices) then return "no_choice" end
 	if not (page and key) then return "no_key" end
+	if lib.KeyDown(key) == nil then return "unreadable" end
 	if lib.GamepadMenuOpen() then return "menu" end
 	if page.PageUnit:GetActiveBar() ~= page:GetActionBars().topBar then return "bar" end
 	if GamepadMode.IsTargetingModifierDown() or GamepadMode.IsHUDBindingModifierDown() then return "shoulder" end
 	if (GetBindingAction(key) or ""):find("^CLICK ") then return "own_binding" end
 end
 
--- A key that is down keeps what it does until it is let go, or its release would run something else.
+-- A key that is down keeps what it does until it is let go, or its release would run something else. One that can't be read
+-- is given back and never taken.
 local function TakePad(slot, target, mouseButton)
 	if lib.padTargets[slot] == target then return end
 	local key = lib.padKeys[slot] or lib:PadKey(slot)
-	if not key or IsKeyDown(key) then return end
+	local down = lib.KeyDown(key)
+	if not key or down or target and down == nil then return end
 	lib.padTargets[slot], lib.padKeys[slot] = target, target and key or nil
 	if not target then
 		SetOverrideBinding(lib.padWatch, true, key, nil)
@@ -454,7 +477,7 @@ end
 function lib:OnPadUpdate(elapsed)
 	local state, key = self.padState, self.padKeys[PAD_Y]
 	-- A release that never came.
-	if state.pressed and not (key and IsKeyDown(key)) then
+	if state.pressed and not self.KeyDown(key) then
 		state.pressed = nil
 		EndPadHold("lost")
 	end
@@ -487,8 +510,11 @@ function lib:OnPadPress(mouseButton, down)
 		self.padButton:SetAttribute("type1", nil)
 		state.pressed, state.startedAt, state.full, state.picked, state.offers, state.hearers = true, GetTime(), nil, nil, {}, {}
 		for slot, choice in pairs(self.padChoices) do
-			state.offers[slot] = choice.button
-			if choice.onHold then state.hearers[choice.onHold] = true end
+			-- A direction whose key can't be read stays the game's, so its addon draws nothing for it.
+			if self.KeyDown(self:PadKey(slot)) ~= nil then
+				state.offers[slot] = choice.button
+				if choice.onHold then state.hearers[choice.onHold] = true end
+			end
 		end
 		TellPad("begin")
 	else

@@ -2857,10 +2857,10 @@ describe("load order", function()
 		SharedHold(function(client)
 			local names = { "CreateFrame", "GetTime", "GetBindingKey", "GetBindingAction", "SetOverrideBinding", "SetOverrideBindingClick",
 				"ClearOverrideBindings", "IsKeyDown", "Enum", "GamepadMode", "GamepadMainActionBarFrame", "C_AddOns", "EventUtil", "hooksecurefunc",
-				"Pole", "Lure", "Wheel" }
+				"C_GamePad", "Pole", "Lure", "Wheel" }
 			local kept, over, down, named, watch = {}, {}, {}, {}, nil
 			for _, name in ipairs(names) do kept[name] = _G[name] end
-			local pad = { now = 0, did = {}, clicks = {}, menuButton = {} }
+			local pad = { now = 0, did = {}, clicks = {}, menuButton = {}, refused = {} }
 			local function Did(what) pad.did[#pad.did + 1] = what end
 			local makeFrame = CreateFrame
 			CreateFrame = function(kind, name)
@@ -2892,7 +2892,11 @@ describe("load order", function()
 			GetTime = function() return pad.now end
 			GetBindingKey = function(action) local key = "PAD" .. action:match("%d$") return not over[key] and key or nil end
 			GetBindingAction = function(key) return pad.own == key and "CLICK OwnButton:LeftButton" or "" end
-			IsKeyDown = function(key) return down[key] ~= nil end
+			IsKeyDown = function(key)
+				if pad.refused[key] then error("bad argument #1 to 'IsKeyDown'") end
+				return down[key] ~= nil
+			end
+			C_GamePad = { IsEnabled = function() return true end, GetActiveDeviceID = function() return 1 end }
 			Enum = { BindingContext = {} }
 			C_AddOns = setmetatable({ IsAddOnLoaded = function() return false end }, { __index = kept.C_AddOns })
 			EventUtil = setmetatable({ ContinueOnAddOnLoaded = function(_, fn) fn() end }, { __index = kept.EventUtil })
@@ -2940,6 +2944,8 @@ describe("load order", function()
 					if bound ~= "game" then Click(bound, false) end
 				end
 			end
+			-- The controller goes away under a held key: no release comes, and the client no longer knows the key.
+			pad.lose = function(key) down[key], pad.refused[key] = nil, true end
 			pad.hold = function() pad.press("PAD6") pad.frame(0.5) pad.frame() end
 			pad.taken = function(key) return over[key] ~= nil end
 			pad.saw = function() local did = table.concat(pad.did, " ") pad.did = {} return did end
@@ -3064,6 +3070,60 @@ describe("load order", function()
 			pad.frame(0.1)
 			assert(not pad.taken("PAD6") and not pad.watching(), "Y was kept with nothing offered")
 		end)
+	end)
+
+	-- Fails if a key the client refuses raises its error at each read (a player's report, Tackletron v0.1.0-beta.5), is taken from
+	-- the game, or is still promised to an addon.
+	it("a button the client can't read stays the game's, and is logged once", function()
+		for _, case in ipairs({
+			{ key = "PAD6", press = function(pad) pad.press("PAD6", "PAD2") pad.release("PAD2", "PAD6") end, did = "game6 game2", heard = "" },
+			{ key = "PAD2", press = function(pad) pad.hold() pad.press("PAD2", "PAD4") pad.release("PAD4", "PAD2", "PAD6") end, did = "game2 Wheel", heard = "" },
+		}) do
+			PadHold(function(client, pad)
+				local heard = {}
+				pad.refused[case.key] = true
+				client.kit:SetPadChoice(client.alpha, "up", "Pole", function(phase) heard[#heard + 1] = phase end)
+				client.kit:SetPadChoice(client.beta, "down", "Wheel")
+				for _ = 1, 3 do pad.frame(0.1) end
+				assert(not pad.taken(case.key), case.key .. " was taken")
+				case.press(pad)
+				local did = pad.saw()
+				assert(did == case.did, "with " .. case.key .. " refused the pad did " .. did)
+				assert(table.concat(heard, " ") == case.heard, "the addon heard " .. table.concat(heard, " "))
+				local refusals = Lines(LibStub("JigBoltgripToolkit-2.0").logs.Alpha, "key refused key=" .. case.key)
+				assert(refusals == 1, "the refusal was logged " .. refusals .. " times")
+			end)
+		end
+	end)
+
+	-- Fails if a hold whose Y or direction can no longer be read goes on, or keeps any of the pad's buttons.
+	it("a hold ends and gives its buttons back when the client can't read one any more", function()
+		for _, case in ipairs({
+			{ "Y in a full hold", function(pad) pad.hold() pad.lose("PAD6") end, "begin full end" },
+			{ "a direction before the hold is full", function(pad) pad.press("PAD6") pad.frame() pad.lose("PAD2") pad.frame(0.5) pad.release("PAD6") end, "begin end" },
+			{ "a direction in a full hold", function(pad) pad.hold() pad.lose("PAD2") end, "begin full end" },
+			{ "a direction down before Y", function(pad)
+				pad.press("PAD2") pad.saw() pad.press("PAD6") pad.frame() pad.lose("PAD2") pad.frame(0.5)
+			end, "begin end" },
+			{ "a direction as the last choice is taken back", function(pad, client)
+				pad.press("PAD6") pad.frame()
+				client.kit:SetPadChoice(client.alpha, "up", nil) client.kit:SetPadChoice(client.beta, "down", nil)
+				pad.lose("PAD2")
+			end, "begin end" },
+		}) do
+			PadHold(function(client, pad)
+				local heard = {}
+				client.kit:SetPadChoice(client.alpha, "up", "Pole", function(phase) heard[#heard + 1] = phase end)
+				client.kit:SetPadChoice(client.beta, "down", "Wheel")
+				pad.frame()
+				case[2](pad, client)
+				pad.frame()
+				assert(table.concat(heard, " ") == case[3], case[1] .. ": the addon heard " .. table.concat(heard, " "))
+				assert(not pad.taken("PAD2") and not pad.taken("PAD4"), case[1] .. ": a direction was kept")
+				assert(not (pad.refused.PAD6 and pad.taken("PAD6")), case[1] .. ": Y was kept")
+				assert(pad.saw() == "", case[1] .. ": something ran")
+			end)
+		end
 	end)
 
 	-- Fails if the first block of a fight walks every table (about 200 ms, decision 0122), or the report is lost with it.
