@@ -492,10 +492,10 @@ Under the Gamepad UI (Steam Deck), anything addon code adds to Blizzard's Settin
 - Stop the closed vendor window from moving the controller's cursor with `lib:QuietVendor(module, wanted)`, and never by the module's own hook on `MerchantFrame` (MINOR 167; [game.md](game.md), "Bags").
   - The kit asks `wanted()` once, as the window closes, and the answer holds until it opens again. Answer with the module's own option, never with what can change meanwhile, such as whether a controller is in use.
 - Offer a quick action on a controller with `lib:SetPadChoice(module, direction, button, onHold)`, and take no controller button in the module for it (MINOR 164, decision 0152).
-  - Holding Y gives each d-pad direction to one addon. Up is kept for Tackletron's fishing pole and down for Pocket Posturizer's wheel. Left and right are kept for Tackletron's lure and food while the pole is on.
+  - Holding Y gives each d-pad direction to one addon. Down is kept for Pocket Posturizer's wheel, and up is free. Left and right are kept for Tackletron's lure and food while the pole is on.
   - Offer a direction only while its action can run, because the kit leaves Y to the game when nothing is offered.
   - Name a button the module owns. The kit binds the direction to it once Y has been held for half a second.
-  - `onHold` hears `"begin"`, `"full"` and `"end"`, for the prompts a module draws. `"end"` comes as a direction is used or as the hold ends. An offer made during a hold counts from the next one, and an offer taken back during a hold still hears its `"end"` (MINOR 165).
+  - `onHold` hears `"begin"`, `"full"` and `"end"`, for the prompts a module draws. `"end"` comes just before a used direction's click acts or as the hold ends. An offer made during a hold counts from the next one, and an offer taken back during a hold still hears its `"end"` (MINOR 165).
   - Read a gamepad bar slot's key with `lib:PadKey(slot)`, because `GetBindingKey` leaves out a key an override has taken.
   - The kit reads whether a key is down only with `lib.KeyDown(key)`, which is nil for a key the client refuses ([game.md](game.md), "Gamepad buttons and bars"). It leaves such a button to the game, ends a hold it happens in and logs the key once as `key refused` (MINOR 168).
 - Make a module's list a native `ScrollFrame` (`UIPanelScrollFrameTemplate` or `ScrollFrameTemplate`) holding the list's full height in one child.

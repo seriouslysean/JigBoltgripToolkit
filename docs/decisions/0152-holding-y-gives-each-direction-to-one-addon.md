@@ -1,7 +1,7 @@
 # 0152. Holding Y gives each direction to one addon
 
 - Date: 2026-12-26
-- Status: accepted
+- Status: accepted, amended 2026-12-29
 - Scope: kit, Tackletron, Pocket Posturizer
 - Kind: keys and marks
 
@@ -24,6 +24,12 @@ Read in `Blizzard_GamepadActionBars/MainActionBarFrame.lua` (`SetupNonBindableBa
 - The kit holds Y for every addon, and an addon offers a direction only while its action can run (`SetPadChoice`, MINOR 164).
 - One hold does one thing. Any direction pressed after it in the same hold does nothing.
 - Y stays the game's in a fight, in a gamepad menu, with a trigger or a shoulder button held, on a pet or stance bar, beside ConsolePort, and where the player bound the button to an addon's own key.
+
+## Amended 2026-12-29: up is free, and a pick is known before it acts
+
+- Tackletron puts the pole on with a hold of B and then up, as it was released. One button then puts the pole on and off, and Y stays the game's with no pole on.
+- No addon offers up on Y now. Left and right stay Tackletron's lure and food while the pole is on, and down stays offered to Pocket Posturizer's wheel.
+- The kit hears of a pick before the picked button's click acts (MINOR 169). On the Deck (build 71619) left used a lure, whose `/use` opened the bags inside the click, and the hold ended as a menu with no pick.
 
 ## Reasons
 
